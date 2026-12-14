@@ -4986,6 +4986,7 @@ const Map<String, String> kTlEn = <String, String>{
   'حرارة الجهاز': 'Device temperature',
   'حرارة الفايبر': 'Fiber temperature',
   'حرارة الفايبر عالية': 'High fiber temperature',
+  'حرارة المعالج': 'CPU temperature',
   'حرارة جهاز الفايبر': 'Fiber device temperature',
   'حراريّ ٥٨ مضغوط': 'Thermal 58 compact',
   'حراريّ ٨٠': 'Thermal 80',

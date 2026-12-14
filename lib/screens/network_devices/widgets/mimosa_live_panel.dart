@@ -472,7 +472,10 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
               if (s.perTxRatePct != null) tl('إرسال {0}', [iso('${s.perTxRatePct!.toStringAsFixed(1)}%')]),
             ], ' · ')),
           ),
-          DeskTempTile(celsius: s.temperatureC),
+          DeskTempTile(
+              celsius: s.temperatureC,
+              label: s.tempIsCpu ? tl('حرارة المعالج') : tl('الحرارة'),
+              cpuSensor: s.tempIsCpu),
         ]),
         DeskTrafficCard(
           samples: [for (final h in _history) (rx: h.rxBps, tx: h.txBps)],
@@ -728,11 +731,11 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
           if (s.temperatureC != null)
             Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(LucideIcons.thermometer300,
-                  size: 12, color: _tempColor(s.temperatureC!)),
+                  size: 12, color: _tempColor(s.temperatureC!, cpu: s.tempIsCpu)),
               const SizedBox(width: 2),
               Text('${s.temperatureC!.toStringAsFixed(1)}°C',
                   textDirection: TextDirection.ltr,
-                  style: AppType.pillBold(color: _tempColor(s.temperatureC!))),
+                  style: AppType.pillBold(color: _tempColor(s.temperatureC!, cpu: s.tempIsCpu))),
             ]),
         ]),
         const SizedBox(height: 12),
@@ -1528,7 +1531,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
 
   Color _snrColor(double snr) => Grade.snr(snr).fill;
 
-  Color _tempColor(double t) => Grade.temperature(t).fill;
+  Color _tempColor(double t, {bool cpu = false}) => Grade.temperature(t, cpuSensor: cpu).fill;
 
   Color _errColor(double? pct) => Grade.errorRate(pct).fill;
 

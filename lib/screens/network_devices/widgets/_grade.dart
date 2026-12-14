@@ -60,11 +60,13 @@ class Grade {
     return AppTone.success;
   }
 
-  /// حرارة الجهاز بالدرجة المئويّة.
-  static AppTone temperature(num? c) {
+  /// حرارة الجهاز بالدرجة المئويّة. [cpuSensor]: حسّاس **المعالج** لا اللوحة — Mimosa C5/C5c/C5x/B5-Lite (١٤ ديسمبر؛ الشركة:
+  /// «طبيعيّةٌ دون 100°م» للمعالج مقابل 80° للّوحة) ⇒ الحدود نفسها أعلى بعشرين.
+  static AppTone temperature(num? c, {bool cpuSensor = false}) {
     if (c == null || c <= 0) return AppTone.neutral;
-    if (c >= 75) return AppTone.danger;
-    if (c >= 60) return AppTone.warning;
+    final up = cpuSensor ? 20 : 0;
+    if (c >= 75 + up) return AppTone.danger;
+    if (c >= 60 + up) return AppTone.warning;
     return AppTone.success;
   }
 

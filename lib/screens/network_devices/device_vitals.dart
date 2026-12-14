@@ -249,6 +249,7 @@ class DeviceGlance {
     this.cpu,
     this.mem,
     this.temp,
+    this.tempIsCpu = false,
     this.voltage,
     this.poeWatts,
     this.ppp,
@@ -280,6 +281,9 @@ class DeviceGlance {
     this.portsUnread = false,
     this.hasRadio,
   });
+
+  /// [temp] من حسّاس المعالج لا اللوحة (Mimosa C5 — [MimosaApi.cpuTempModel]): «حرارة المعالج» بحدودها، ويُعلَم الخادم.
+  final bool tempIsCpu;
 
   /// مدّة التشغيل بالثواني — أو مدّة **الوصلة** حين [linkUptime] (ميموزا: عمر وكيل SNMP يُصفَّر بلا سقوط، فلا يُعرض).
   final int? uptimeSec;
@@ -1223,6 +1227,7 @@ class DeviceVitals {
       linkUptime: true,
       peersKnown: clientsRead,
       temp: s.temperatureC?.round(),
+      tempIsCpu: s.tempIsCpu,
       signal: s.totalRxPowerDbm?.round(),
       // أسوأ سلسلة لا متوسّطها: سلسلةٌ ضعيفة تكفي لتكسر الوصلة.
       snr: worst(s.chains.map((c) => c.snrDb), low: true),
@@ -1258,11 +1263,11 @@ class DeviceVitals {
         s.temperatureC == null
             ? Vital.empty.withIcon(LucideIcons.thermometer300)
             : Vital(
-                label: tl('الحرارة'),
+                label: s.tempIsCpu ? tl('حرارة المعالج') : tl('الحرارة'),
                 value: s.temperatureC!.toStringAsFixed(0),
                 unit: '°',
                 icon: LucideIcons.thermometer300,
-                tone: Grade.temperature(s.temperatureC),
+                tone: Grade.temperature(s.temperatureC, cpuSensor: s.tempIsCpu),
               ),
       ],
       detail: DeviceDetail(

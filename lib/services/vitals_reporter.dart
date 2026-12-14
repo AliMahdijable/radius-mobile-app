@@ -45,7 +45,11 @@ class VitalsReporter {
   static Map<String, dynamic>? readingOf(int id, DeviceGlance g, {List<PeerLink> peers = const []}) {
     final m = <String, dynamic>{'id': id};
     if (g.cpu != null) m['cpu'] = g.cpu;
-    if (g.temp != null) m['temp'] = g.temp;
+    if (g.temp != null) {
+      m['temp'] = g.temp;
+      // حسّاس المعالج (Mimosa C5): الخادم يحكم بحدّه (+20°) — والخادم القديم يتجاهل المفتاح
+      if (g.tempIsCpu) m['temp_cpu'] = 1;
+    }
     final v = g.voltage;
     if (v != null && v > 0) m['volt'] = double.parse(v.toStringAsFixed(1));
     if (g.isAp != true) {

@@ -181,16 +181,19 @@ class DeskPercentTile extends StatelessWidget {
 
 /// حرارة الجهاز بحكمها. null = لا يقرؤها هذا الجهاز.
 class DeskTempTile extends StatelessWidget {
-  const DeskTempTile({super.key, required this.celsius, this.label = 'الحرارة'});
+  const DeskTempTile({super.key, required this.celsius, this.label = 'الحرارة', this.cpuSensor = false});
 
   final num? celsius;
   final String label;
+
+  /// حسّاس المعالج ([Grade.temperature]).
+  final bool cpuSensor;
 
   @override
   Widget build(BuildContext context) {
     final t = celsius;
     final text = t == null || t <= 0 ? null : (t is int ? '$t' : t.toStringAsFixed(0));
-    final tone = Grade.temperature(t);
+    final tone = Grade.temperature(t, cpuSensor: cpuSensor);
     final known = text != null;
     return DeskMetricTile(
       icon: LucideIcons.thermometer300,

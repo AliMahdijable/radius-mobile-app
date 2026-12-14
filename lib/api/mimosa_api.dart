@@ -22,6 +22,13 @@ import 'snmp_client.dart';
 /// - MIB BFIVE (B5 PtP): https://github.com/librenms/librenms/blob/master/mibs/mimosa/MIMOSA-NETWORKS-BFIVE-MIB
 /// - MIB PTMP (A5/C5):   https://github.com/librenms/librenms/blob/master/mibs/mimosa/MIMOSA-NETWORKS-PTMP-MIB
 class MimosaApi {
+  /// طرازٌ حرارته من حسّاس **المعالج** لا اللوحة (١٤ ديسمبر — مدوّنة Mimosa «Mimosa Radios and Internal Temperature»: «In the Mimosa
+  /// B5-Lite/C5, the temperature displayed is the CPU temperature… that upper temperature is 100°C»، واللوحة — B5/B5c/B11 — 80°م).
+  /// قيس من بيانات الخادم: 15 جهاز C5c من 200 ميموزا بـ86–107° وبعضها بتنبيه «حرارة» منذ نوفمبر بحدّ اللوحة. يُطابَق `sysDescr`
+  /// («MIMOSA C5c») أو طراز السجلّ (c5c · c5c-ptmp-hero · airspan-c5c) — ولا B5c ولا B5 ولا B11 ولا A5.
+  static bool cpuTempModel(String? model) =>
+      model != null && RegExp(r'(^|[^a-z0-9])(c5[cx]?|b5[-\s_]?lite)([^a-z0-9]|$)', caseSensitive: false).hasMatch(model);
+
   /// الاختبارات واللقطات: إحصاءاتٌ وعملاء جاهزون بدل SNMP حقيقيّ (لا جهاز في بيئة الاختبار).
   @visibleForTesting
   static Future<MimosaStats> Function()? debugFetch;
@@ -786,6 +793,9 @@ class MimosaApi {
 // ═══════════════════════════════════════════════════════════
 
 class MimosaStats {
+  /// حرارته من حسّاس المعالج ([MimosaApi.cpuTempModel]) — حدود «حرارة المعالج» لا «الحرارة».
+  bool get tempIsCpu => MimosaApi.cpuTempModel(sysDescr);
+
   final String? sysDescr;
   final String? sysName;
   final int sysUptimeSec;

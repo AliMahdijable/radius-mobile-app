@@ -83,6 +83,10 @@ class MikrotikApi {
   @visibleForTesting
   static void resetRoutesForTest() => _routeMemo.clear();
 
+  /// هدوء قراءة المعالج على طريقٍ مصافحته ثقيلة ([QuietCpuChannel]) — ثانيةٌ ونصف: تُغطّي ثانية `cpu-load` كاملةً بعد آخر أمر.
+  @visibleForTesting
+  static Duration quietCpuDelay = const Duration(milliseconds: 1500);
+
   /// فاتح القنوات وفاحص المنافذ — يُستبدلان في الاختبار.
   @visibleForTesting
   static RouterOsChannel Function(String route, String ip, int port, String user, String pass, Duration timeout)
@@ -661,9 +665,27 @@ class MikrotikApi {
     healthTemp ??= _asInt(resource['cpu-temperature']);
     if (healthTemp == 0) healthTemp = null;
 
+    // المعالج (١٤ ديسمبر): `cpu-load` يروي آخر ثانية، و`/system/resource` أوّل أوامرنا بعد الدخول — فعلى طريقٍ مصافحته ثقيلة
+    // (SSH، الويب بـHTTPS) يروي مصافحتنا. آخر أوامر الطبقة الأولى إذن: قراءته بعد ثانيةٍ هادئة؛ وإن تعذّرت ⇒ «—» لا رقم المصافحة.
+    // الـAPI الثنائيّ دخوله رخيص فيبقى كما كان (والموديلات نفسها بالـAPI 12٪ وبـSSH 25٪ من بيانات الخادم).
+    var cpuLoad = _asInt(resource['cpu-load']);
+    var cpuKnown = true;
+    if (ch is QuietCpuChannel && ch.heavyHandshake) {
+      int? quiet;
+      try {
+        quiet = await ch.quietCpuLoad(quietCpuDelay);
+      } catch (_) {}
+      if (quiet != null) {
+        cpuLoad = quiet;
+      } else {
+        cpuKnown = false;
+      }
+    }
+
     // ═══ بناء Tier 1 partial (بدون wireless بعد) ═══
     final tier1 = MikrotikStats(
-      cpuLoad: _asInt(resource['cpu-load']),
+      cpuLoad: cpuLoad,
+      cpuKnown: cpuKnown,
       memUsedPercent: _calcMemUsed(resource),
       memTotalBytes: _asInt(resource['total-memory']),
       memFreeBytes: _asInt(resource['free-memory']),

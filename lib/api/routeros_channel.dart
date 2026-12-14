@@ -29,6 +29,25 @@ abstract class RouterOsChannel {
   Future<void> close();
 }
 
+/// طريقٌ مصافحته ثقيلةٌ على معالج الجهاز — SSH، والويب بـHTTPS (١٤ ديسمبر). RouterOS يروي في `cpu-load` انشغال آخر ثانية،
+/// فأوّل أمرٍ بعد الدخول يروي مصافحتنا نحن: قيس حيّاً من بيانات الخادم أنّ الضعيفة (BaseBox 5 · RB912) بـSSH تُقرأ ضعف ما تُقرأ
+/// به الموديلات نفسها بالـAPI (25٪ مقابل 12٪) — وهو ما فعله airOS بيوبيكويتي («بالتطبيق 80/90 وداخل السكتر 40/30»).
+/// [quietCpuLoad] يقرأ `cpu-load` بعد ثانيةٍ لا نحمّل الجهاز فيها شيئاً، و`MikrotikApi` يأخذه بدل الأوّل.
+abstract class QuietCpuChannel implements RouterOsChannel {
+  /// هل مصافحة هذا الطريق ثقيلة (فرقم أوّل قراءة مشكوك)؟ الويب بـHTTP لا.
+  bool get heavyHandshake;
+
+  /// `cpu-load` بعد [quiet] من الهدوء، أو null إن تعذّر (لا رقم ثانية المصافحة بديلاً).
+  Future<int?> quietCpuLoad(Duration quiet);
+
+  /// `cpu-load` من صفوفٍ ← نسبةٌ 0–100 أو null.
+  static int? cpuLoadOf(List<Map<String, String>> rows) {
+    if (rows.isEmpty) return null;
+    final v = int.tryParse((rows.first['cpu-load'] ?? '').replaceAll('%', '').trim());
+    return v != null && v >= 0 && v <= 100 ? v : null;
+  }
+}
+
 /// الـAPI الثنائيّ (8728/8729) — الطريق الأصليّ والأسرع.
 class BinaryRouterOsChannel implements RouterOsChannel {
   BinaryRouterOsChannel(this.client);
@@ -68,7 +87,7 @@ Map<String, String> routerOsParams(List<String> words) {
 ///
 /// `print` ← GET على المسار، وأيّ أمرٍ آخر ← POST بجسم JSON من كلماته (`monitor` مع `"once":""` — لا أوامر مستمرّة
 /// عبر REST). القيم كلّها نصوصٌ في الردّ كالـAPI الثنائيّ تماماً (التوثيق الرسميّ).
-class RestRouterOsChannel implements RouterOsChannel {
+class RestRouterOsChannel implements QuietCpuChannel {
   RestRouterOsChannel({
     required this.host,
     required this.port,
@@ -88,6 +107,17 @@ class RestRouterOsChannel implements RouterOsChannel {
 
   @override
   String get via => 'الويب';
+
+  /// HTTPS وحده: مصافحة TLS ثقيلة؛ وHTTP رخيص.
+  @override
+  bool get heavyHandshake => https;
+
+  /// الانتظار عندنا ثمّ طلبٌ على الاتّصال نفسه (يبقى مفتوحاً [HttpClient.idleTimeout] ٥ث) — فلا مصافحة جديدة قبل القراءة.
+  @override
+  Future<int?> quietCpuLoad(Duration quiet) async {
+    await Future<void>.delayed(quiet);
+    return QuietCpuChannel.cpuLoadOf(await query(['/system/resource/print', '=.proplist=cpu-load']));
+  }
 
   @override
   Future<void> open() async {
@@ -187,7 +217,7 @@ class RestRouterOsChannel implements RouterOsChannel {
 /// يعمل على RouterOS 6 و7 (الصيغة نفسها أثبتت نفسها في `_fetchClientsViaSsh` على 6.49). `print` ← مسحٌ عامّ لكلّ
 /// خصائص القائمة (`:foreach k,v`)، والقوائم المفردة (`system resource`) بـ`get` بلا رقم. أوامر `monitor` لا تُرجع
 /// مصفوفةً في السكربت، فتُقرأ مخرجاتها «مفتاح: قيمة» كما تطبعها الطرفيّة.
-class SshRouterOsChannel implements RouterOsChannel {
+class SshRouterOsChannel implements QuietCpuChannel {
   SshRouterOsChannel({
     required this.host,
     this.port = 22,
@@ -215,6 +245,23 @@ class SshRouterOsChannel implements RouterOsChannel {
 
   @override
   String get via => 'SSH';
+
+  @override
+  bool get heavyHandshake => true;
+
+  /// الانتظار **داخل الجهاز** بعد أن تقوم طرفيّة هذا الأمر — فالثانية التي يرويها `cpu-load` بعدها هادئة (لا مصافحتنا ولا
+  /// قيام الطرفيّة). مكشوفة للاختبار.
+  @visibleForTesting
+  static String quietCpuScript(Duration quiet) =>
+      ':delay ${quiet.inMilliseconds}ms; :put ("START|cpu-load=" . [/system resource get cpu-load])';
+
+  @override
+  Future<int?> quietCpuLoad(Duration quiet) async {
+    final c = _client;
+    if (c == null) return null;
+    final out = utf8.decode(await c.run(quietCpuScript(quiet)).timeout(timeout * 2 + quiet), allowMalformed: true);
+    return QuietCpuChannel.cpuLoadOf(parseRows(out));
+  }
 
   @override
   Future<void> open() async {

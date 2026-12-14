@@ -556,7 +556,10 @@ class _Body extends StatelessWidget {
     if (g.poeWatts != null) {
       return _TileData(tl('استهلاك PoE'), LucideIcons.plug300, g.poeWatts!.toStringAsFixed(1), 'W', AppTone.info);
     }
-    if (g.temp != null) return _TileData(tl('الحرارة'), LucideIcons.thermometer300, '${g.temp}', '°', Grade.temperature(g.temp));
+    if (g.temp != null) {
+      return _TileData(g.tempIsCpu ? tl('حرارة المعالج') : tl('الحرارة'), LucideIcons.thermometer300, '${g.temp}', '°',
+          Grade.temperature(g.temp, cpuSensor: g.tempIsCpu));
+    }
     if (g.cpu != null) return _TileData(tl('المعالج'), LucideIcons.cpu300, '${g.cpu}', '%', Grade.percentLowerBetter(g.cpu));
     return vitals.isNotEmpty ? _TileData.fromVital(vitals.first) : _TileData.empty(tl('المعالج'), LucideIcons.cpu300);
   }

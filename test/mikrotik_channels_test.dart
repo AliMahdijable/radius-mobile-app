@@ -706,4 +706,110 @@ void main() {
       expect([rest.method, rest.path, rest.query], ['GET', '/rest/ppp/active', {'.proplist': '.id'}]);
     });
   });
+
+  // ١٤ ديسمبر — `cpu-load` يروي آخر ثانية، وأوّل أمرٍ بعد مصافحة SSH/HTTPS يروي مصافحتنا (الموديلات الضعيفة بـSSH ضعف ما هي بالـAPI
+  // في بيانات الخادم: 25٪ مقابل 12٪). على هذه الطرق يُقرأ بعد ثانيةٍ هادئة؛ والـAPI والويب بـHTTP كما كانا.
+  group('المعالج بعد ثانيةٍ هادئة (SSH والويب بـHTTPS)', () {
+    final saved = MikrotikApi.quietCpuDelay;
+    setUp(() => MikrotikApi.quietCpuDelay = const Duration(milliseconds: 1500));
+    tearDown(() => MikrotikApi.quietCpuDelay = saved);
+
+    Map<String, List<Map<String, String>>> rows({String cpu = '88'}) => {
+          '/system/resource/print': [
+            {'cpu-load': cpu, 'total-memory': '67108864', 'free-memory': '33554432', 'uptime': '3w2d', 'version': '6.49.19',
+             'board-name': 'BaseBox 5'}
+          ],
+          '/interface/print': const <Map<String, String>>[],
+        };
+
+    Future<MikrotikStats> read(_QuietCh ch, {bool vitalsOnly = true, void Function(MikrotikStats)? partial}) {
+      MikrotikApi.channelFactory = (route, ip, port, user, pass, timeout) => ch;
+      return MikrotikApi.fetchStatsFor(
+          ip: '127.0.0.1', protocol: 'ssh', creds: {'user': 'admin', 'pass': 'pw'}, vitalsOnly: vitalsOnly, onPartialReady: partial);
+    }
+
+    test('SSH: الجهاز روى ثانية مصافحتنا 88 ⇒ نعرض ثانيته الهادئة 21، آخر أوامر الطبقة الأولى وبالمهلة المضبوطة', () async {
+      final ch = _QuietCh(rows(), quiet: 21);
+      final s = await read(ch);
+      expect([s.cpuLoad, s.cpuKnown], [21, true]);
+      expect(ch.asked.last, 'quiet', reason: 'الهدوء بعد آخر أمرٍ لنا');
+      expect(ch.quietAsked, [const Duration(milliseconds: 1500)]);
+    });
+
+    test('القراءة الكاملة: القراءة الأولى السريعة والنهائيّة كلتاهما 21 — رقم المصافحة لا يظهر ولو لحظة', () async {
+      final ch = _QuietCh(rows(), quiet: 21);
+      final seen = <int>[];
+      final s = await read(ch, vitalsOnly: false, partial: (p) => seen.add(p.cpuLoad));
+      expect(s.cpuLoad, 21);
+      expect(seen, isNotEmpty);
+      expect(seen, everyElement(21));
+    });
+
+    test('تعذّرت الثانية الهادئة (مهلة أو لا رقم) ⇒ «—» (cpuKnown=false)، لا 88', () async {
+      for (final ch in [_QuietCh(rows(), quiet: null), _QuietCh(rows(), fail: true)]) {
+        final s = await read(ch);
+        expect(s.cpuKnown, isFalse);
+      }
+    });
+
+    test('الويب بـHTTP (مصافحةٌ رخيصة) والـAPI ⇒ كما كانا، بلا انتظار', () async {
+      final http = _QuietCh(rows(cpu: '14'), quiet: 99, heavy: false, name: 'الويب');
+      final s = await read(http);
+      expect([s.cpuLoad, s.cpuKnown], [14, true]);
+      expect(http.quietAsked, isEmpty);
+      MikrotikApi.channelFactory = (route, ip, port, user, pass, timeout) => _Canned(rows(cpu: '14'));
+      final api = await MikrotikApi.fetchStatsFor(ip: '127.0.0.1', protocol: 'api', creds: {'user': 'a', 'pass': 'p'}, vitalsOnly: true);
+      expect([api.cpuLoad, api.cpuKnown], [14, true]);
+    });
+
+    test('السكربت والقراءة: انتظارٌ داخل الجهاز ثمّ cpu-load صفّاً واحداً؛ وما لا يصلح نسبةً ⇒ null', () {
+      expect(SshRouterOsChannel.quietCpuScript(const Duration(milliseconds: 1500)),
+          ':delay 1500ms; :put ("START|cpu-load=" . [/system resource get cpu-load])');
+      expect(QuietCpuChannel.cpuLoadOf(SshRouterOsChannel.parseRows('START|cpu-load=23\r\n')), 23);
+      expect(QuietCpuChannel.cpuLoadOf(const [{'cpu-load': '7%'}]), 7);
+      for (final bad in ['', 'x', '-1', '140']) {
+        expect(QuietCpuChannel.cpuLoadOf([{'cpu-load': bad}]), isNull, reason: bad);
+      }
+      expect(QuietCpuChannel.cpuLoadOf(const []), isNull);
+      expect(RestRouterOsChannel(host: 'h', port: 443, https: true, user: 'u', pass: 'p').heavyHandshake, isTrue);
+      expect(RestRouterOsChannel(host: 'h', port: 80, https: false, user: 'u', pass: 'p').heavyHandshake, isFalse);
+      expect(SshRouterOsChannel(host: 'h', user: 'u', pass: 'p').heavyHandshake, isTrue);
+    });
+  });
+}
+
+/// قناةٌ بمصافحةٍ ثقيلة (SSH مثلاً) بصفوفٍ ثابتة — تسجّل أوامرها وطلب «الثانية الهادئة».
+class _QuietCh implements QuietCpuChannel {
+  _QuietCh(this.rows, {this.quiet, this.heavy = true, this.fail = false, this.name = 'SSH'});
+  final Map<String, List<Map<String, String>>> rows;
+  final int? quiet;
+  final bool heavy;
+  final bool fail;
+  final String name;
+  final asked = <String>[];
+  final quietAsked = <Duration>[];
+  @override
+  String get via => name;
+  @override
+  bool get heavyHandshake => heavy;
+  @override
+  Future<int?> quietCpuLoad(Duration q) async {
+    asked.add('quiet');
+    quietAsked.add(q);
+    if (fail) throw TimeoutException('quiet');
+    return quiet;
+  }
+
+  @override
+  Future<void> open() async {}
+  @override
+  Future<List<Map<String, String>>> query(List<String> words, {bool debugLog = false}) async {
+    asked.add(words.first);
+    final r = rows[words.first];
+    if (r == null) throw MikrotikBinaryException('no such command');
+    return r;
+  }
+
+  @override
+  Future<void> close() async {}
 }
