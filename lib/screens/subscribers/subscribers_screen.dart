@@ -193,6 +193,9 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   /// تبقى مفتوحة ساعات، والهاتف يُعيد القائمة (فالموجة) كلّما رجع إليها.
   int _probeTick = 0;
 
+  /// نبضات الاستطلاع الصامت منذ آخر طلبٍ للمتصلين — الفرديّة تعيد آخر قائمة (١٤ ديسمبر، [_fetchAndMerge]).
+  int _onlineTick = 0;
+
   /// مطلب 2026-06-11: زر تكويل عام — true يخفي قسم الاتصال على
   /// كل البطاقات المعروضة. الـSubscriberCardV3 يلتقط الـprop عبر
   /// didUpdateWidget فيتزامن الكل لحظياً.
@@ -1347,16 +1350,21 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   ///
   /// [quiet] = الاستطلاع الصامت كلّ ٥ ثوانٍ: «آخر الدفعات» و«روابط تلغرام» لا تتغيّران إلّا بعمليّة — وكلّ عمليّة تمرّ
   /// بالتحديث الكامل (`_dataStale` ⇒ `_refresh`) — فيأخذهما كلّ ١٢ نبضة (دقيقة) لا كلّ مرّة، كعدّادَي الكبير و«كل الشركات»
-  /// (٢٦ أكتوبر: كانتا ~٤٥ ألف طلبٍ يوميّاً من هذه الحلقة وحدها). المتصلون والقائمة كما كانا.
+  /// (٢٦ أكتوبر: كانتا ~٤٥ ألف طلبٍ يوميّاً من هذه الحلقة وحدها). القائمة كما كانت (مخبأ ٤٥ث)، والمتصلون كلّ نبضتين منذ
+  /// ١٤ ديسمبر (الخادم يجدّدهم كلّ ١٠ث — النبضة بينهما تعيد آخر قائمة بلا طلب).
   Future<void> _fetchAndMerge({bool quiet = false}) async {
     final adminId = await AuthStorage.readAdminId();
     final extras = !quiet || ++_extrasTick % 12 == 0;
     if (extras) _extrasTick = 0;
+    // المتصلون كلّ نبضتين (١٠ ثوانٍ) لا كلّ نبضة (١٤ ديسمبر): الخادم لا يجدّدهم من ساس الشركة أسرع من ١٠ ثوانٍ، فنبضةٌ بينهما
+    // تعيد آخر قائمةٍ (≤ ٩ث — SubscribersApi.onlineReuseMax) بلا طلب. التحديث الكامل (عمليّة، سحب، رجوع) يطلبها دائماً.
+    final reuseOnline = quiet && (++_onlineTick).isOdd;
+    if (!quiet) _onlineTick = 0;
     // «الرقم الثاني» مع الإضافات (كلّ دقيقة، وخريطته دقيقتان): ما أُضيف من الموقع أو جهازٍ آخر يظهر بالجدول والبحث بلا سحب
     if (extras) unawaited(SubscriberContactsIndex.ensure());
     final results = await Future.wait([
       SubscribersApi.loadAll(),
-      SubscribersApi.loadOnline(),
+      SubscribersApi.loadOnline(reuseLast: reuseOnline),
       if (extras) SubscribersApi.loadLastPayments() else Future<Object?>.value(),
       SubscribersApi.loadPackages(),
       if (!extras)

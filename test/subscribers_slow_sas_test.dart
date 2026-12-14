@@ -53,11 +53,14 @@ void main() {
     });
 
     test('«المتّصلون»: الطلب الجاري لنفس رمز البوت يُعاد ولا يُكرَّر، ويُنظَّف بعد انتهائه', () {
-      final start = api.indexOf('static Future<Map<String, OnlineSessionInfo>?> loadOnline() async {');
+      final start = api.indexOf('static Future<Map<String, OnlineSessionInfo>?> loadOnline({bool reuseLast = false}) async {');
       expect(start, greaterThan(0));
       final body = api.substring(start, api.indexOf('static Future<Map<String, OnlineSessionInfo>?> _loadOnline(', start));
       expect(body, contains('if (running != null && _onlineInFlightToken == token) return running;'));
       expect(body, contains('if (identical(_onlineInFlight, f)) {'));
+      // ١٤ ديسمبر: إعادة آخر قائمة (الاستطلاع الصامت) لنفس التوكن وبعمرٍ أقلّ من onlineReuseMax وحده — لا قائمة شركةٍ أخرى ولا قديمة
+      expect(body, contains('_onlineLastToken == token &&'));
+      expect(body, contains('DateTime.now().difference(lastAt) < onlineReuseMax'));
     });
 
     test('القائمة الفارغة لسبب فشلٍ تعرض السبب وزرّ الإعادة (ليس للكبير ولا «كل الشركات»)', () {

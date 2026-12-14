@@ -22,6 +22,7 @@ import 'screens/splash_screen.dart';
 import 'api/device_probe_api.dart';
 import 'api/renew_requests_api.dart';
 import 'api/tickets_api.dart';
+import 'api/network_devices_api.dart';
 import 'api/subscribers_api.dart';
 import 'services/app_resumed_signal.dart';
 import 'services/device_alerts_service.dart';
@@ -377,6 +378,8 @@ class _MyServicesAppState extends State<MyServicesApp>
     if (state == AppLifecycleState.resumed) {
       BadgeService.sync();
       SubscribersApi.invalidateListCache();
+      // اعتمادات الأجهزة مخبّأة ١٠ دقائق: ما عُدّل منها من مكانٍ آخر أثناء الغياب يُجلب بأوّل قراءة (١٤ ديسمبر)
+      NetworkDevicesApi.expireCredentials();
       AppResumedSignal.bump();
     }
   }

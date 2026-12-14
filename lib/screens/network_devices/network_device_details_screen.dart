@@ -137,6 +137,8 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
   void initState() {
     super.initState();
     _d = widget.device;
+    // اعتمادات الجهاز مخبّأة ١٠ دقائق (١٤ ديسمبر): فتح صفحته يجلبها من الخادم أوّل مرّة — تعديلٌ من الموقع أو هاتفٍ آخر يُرى هنا.
+    NetworkDevicesApi.expireCredentials(_d.id);
     _flowSeen = _seededApClients() >= 2;
     _maybeProbeEdgeSwitch();
     _pulseCtrl = AnimationController(

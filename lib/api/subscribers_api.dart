@@ -407,9 +407,20 @@ class SubscribersApi {
   /// the live session row (IP, MAC, session_time, download_bytes,
   /// upload_bytes). The screen merges this into each subscriber so
   /// the detail page can show actual DL/UL numbers instead of zeros.
-  static Future<Map<String, OnlineSessionInfo>?> loadOnline() async {
+  ///
+  /// [reuseLast] (الاستطلاع الصامت، نبضةٌ ونبضةٌ لا — ١٤ ديسمبر، المالك: «اي سويه بنسخة 213» بعد «بس مو رح تقل دقه القراءه؟»):
+  /// آخر قائمةٍ ناجحة لهذا التوكن إن كان عمرها أقلّ من [onlineReuseMax] — الخادم نفسه لا يجدّدها من ساس الشركة أسرع من ١٠ ثوانٍ
+  /// (`_onlineShare` في server.js: ١٠ث، والبطيئة ٣٠ث)، فالسؤال كلّ ٥ ثوانٍ كان نصفه يعود بالجواب نفسه. الدقّة كما هي؛
+  /// والتحديث بعد عمليّة وبالسحب لا يمرّ بها (طلبٌ جديد دائماً).
+  static Future<Map<String, OnlineSessionInfo>?> loadOnline({bool reuseLast = false}) async {
     final token = await AuthStorage.readToken();
     if (token == null) return null;
+    final last = _onlineLast;
+    final lastAt = _onlineLastAt;
+    if (reuseLast && last != null && lastAt != null && _onlineLastToken == token &&
+        DateTime.now().difference(lastAt) < onlineReuseMax) {
+      return last;
+    }
     // طلبٌ جارٍ يُنتظَر ولا يُكرَّر (١٣ نوفمبر — بلاغ «فايبر لنك كربلاء»): نبضة
     // الشاشة كلّ ٥ثوانٍ كانت تبدأ طلباً جديداً والسابق ما زال ينتظر ساساً
     // بطيئاً، فتتراكم الطلبات عليه ويزداد بطئاً.
@@ -419,7 +430,14 @@ class SubscribersApi {
     _onlineInFlight = f;
     _onlineInFlightToken = token;
     try {
-      return await f;
+      final v = await f;
+      // آخر نتيجة لهذا التوكن (فشلٌ يمحوها: لا يُعاد ما لم يُقرأ حديثاً)
+      if (identical(_onlineInFlight, f)) {
+        _onlineLast = v;
+        _onlineLastToken = v == null ? null : token;
+        _onlineLastAt = v == null ? null : DateTime.now();
+      }
+      return v;
     } finally {
       if (identical(_onlineInFlight, f)) {
         _onlineInFlight = null;
@@ -430,6 +448,18 @@ class SubscribersApi {
 
   static Future<Map<String, OnlineSessionInfo>?>? _onlineInFlight;
   static String? _onlineInFlightToken;
+
+  /// أقصى عمرٍ لقائمة المتصلين المعادة بالاستطلاع الصامت — دون تجديد الخادم (١٠ث) فلا تُعاد أقدم مما يعطيه.
+  static const onlineReuseMax = Duration(seconds: 9);
+  static Map<String, OnlineSessionInfo>? _onlineLast;
+  static String? _onlineLastToken;
+  static DateTime? _onlineLastAt;
+
+  /// للاختبار: عمر آخر قائمة متصلين (رجوعٌ من الخلفيّة بعد دقائق ⇒ لا تُعاد).
+  @visibleForTesting
+  static void debugAgeOnline(Duration age) {
+    if (_onlineLastAt != null) _onlineLastAt = DateTime.now().subtract(age);
+  }
 
   static Future<Map<String, OnlineSessionInfo>?> _loadOnline(String token) async {
     // الحساب الكبير: لا قائمة متصلين كاملة (عشرات الآلاف ⇒ دقائق) — حالة الاتّصال من صفّ المشترك نفسه.
@@ -610,6 +640,9 @@ class SubscribersApi {
     _SubsListCache.reset();
     _lastWithOnline = null;
     _lastWithOnlineAt = null;
+    _onlineLast = null;
+    _onlineLastToken = null;
+    _onlineLastAt = null;
     // ⚠️ ومسحُ القرص **ليس هنا** بل في `SessionManager` ضمن كتلته
     // المنتظَرة: هذه الدالّة متزامنة، و`unawaited` فيها يترك نافذةً
     // يموت فيها التطبيق بعد الخروج والملفّ لم يُحذف بعد.

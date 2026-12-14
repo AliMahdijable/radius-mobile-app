@@ -596,7 +596,8 @@ void main() {
     });
   });
 
-  group('٩ نوفمبر — جلب بيانات الدخول يتعثّر عابراً (٥٠٣): إعادة ApiClient مرّةً، ثمّ آخر بياناتٍ ≤ ١٠ د', () {
+  // ١٤ ديسمبر: المخبأ ١٠ د (كان ٦٠ث) والاحتياطيّ ٣٠ د (كان ١٠ د) — الأعمار هنا فوق المخبأ لتُطلب فعلاً.
+  group('٩ نوفمبر — جلب بيانات الدخول يتعثّر عابراً (٥٠٣): إعادة ApiClient مرّةً، ثمّ آخر بياناتٍ ≤ ٣٠ د', () {
     late _CredsReplies srv;
     setUp(() {
       srv = _CredsReplies();
@@ -611,17 +612,17 @@ void main() {
       expect(srv.calls, 2);
     });
 
-    test('٥٠٣ مرّتين ⇒ آخر بياناتٍ عمرها ٤ د؛ وعمرها ١١ د ⇒ يُرمى (ولا تُختلق)', () async {
+    test('٥٠٣ مرّتين ⇒ آخر بياناتٍ عمرها ١٢ د؛ وعمرها ٣١ د ⇒ يُرمى (ولا تُختلق)', () async {
       srv.codes.addAll([503, 503, 503, 503]);
-      NetworkDevicesApi.debugSeedCredentials(7, {'user': 'old'}, DateTime.now().subtract(const Duration(minutes: 4)));
+      NetworkDevicesApi.debugSeedCredentials(7, {'user': 'old'}, DateTime.now().subtract(const Duration(minutes: 12)));
       expect((await NetworkDevicesApi.getCredentials(7))['user'], 'old');
-      NetworkDevicesApi.debugSeedCredentials(7, {'user': 'old'}, DateTime.now().subtract(const Duration(minutes: 11)));
+      NetworkDevicesApi.debugSeedCredentials(7, {'user': 'old'}, DateTime.now().subtract(const Duration(minutes: 31)));
       await expectLater(NetworkDevicesApi.getCredentials(7), throwsA(isA<DioException>()));
       expect(srv.calls, 4, reason: 'طلبان لكلّ قراءة — لا إعادةٌ فوق إعادة ApiClient');
     });
 
     test('المراجعة: ٥٠٠ (عطلٌ حقيقيّ) لا يأخذ القديم؛ والانقطاع يأخذه — كتعريف ApiClient للعابر', () async {
-      NetworkDevicesApi.debugSeedCredentials(7, {'user': 'old'}, DateTime.now().subtract(const Duration(minutes: 2)));
+      NetworkDevicesApi.debugSeedCredentials(7, {'user': 'old'}, DateTime.now().subtract(const Duration(minutes: 12)));
       srv.codes.addAll([500]);
       await expectLater(NetworkDevicesApi.getCredentials(7), throwsA(isA<DioException>()));
       expect(srv.calls, 1, reason: 'ApiClient لا يعيد ٥٠٠');
@@ -639,14 +640,14 @@ void main() {
       expect((await NetworkDevicesApi.getCredentials(7))['user'], 'admin');
       expect(srv.credCalls, 1);
       await NetworkDevicesApi.getCredentials(7);
-      expect(srv.credCalls, 1, reason: 'من المخبأ (٦٠ث)');
+      expect(srv.credCalls, 1, reason: 'من المخبأ (١٠ د)');
       srv.updatedAt[7] = '2026-11-09 10:05:00';
       await NetworkDevicesApi.list();
       srv.codes.addAll([503, 503]);
       await expectLater(NetworkDevicesApi.getCredentials(7), throwsA(isA<DioException>()),
           reason: 'عُدّل ⇒ لا رمزٌ قديم احتياطاً');
       // الخروج (SessionManager) ينسى المخبّأ كلّه
-      NetworkDevicesApi.debugSeedCredentials(8, {'user': 'x'}, DateTime.now().subtract(const Duration(minutes: 2)));
+      NetworkDevicesApi.debugSeedCredentials(8, {'user': 'x'}, DateTime.now().subtract(const Duration(minutes: 12)));
       NetworkDevicesApi.invalidateCredentialsCache();
       srv.codes.addAll([503, 503]);
       await expectLater(NetworkDevicesApi.getCredentials(8), throwsA(isA<DioException>()));
@@ -657,7 +658,7 @@ void main() {
 
     test('المراجعة: رُفض الدخول ببياناتٍ احتياطيّة ⇒ «ببيانات دخولٍ محفوظة… أعد الفحص» لا «تأكّد من الرمز»', () async {
       SharedPreferences.setMockInitialValues({});
-      NetworkDevicesApi.debugSeedCredentials(9, {'user': 'old'}, DateTime.now().subtract(const Duration(minutes: 2)));
+      NetworkDevicesApi.debugSeedCredentials(9, {'user': 'old'}, DateTime.now().subtract(const Duration(minutes: 12)));
       srv.codes.addAll([503, 503]);
       await NetworkDevicesApi.getCredentials(9);
       DevicesCheckRunner.debugLimits = () async => const CheckLimits();
@@ -678,7 +679,7 @@ void main() {
 
     test('الرفض الصريح (٤٠٤ بجسم success:false) لا يأخذ القديم؛ والتحديث القسريّ لا يأخذ القديم', () async {
       srv.codes.addAll([404]);
-      NetworkDevicesApi.debugSeedCredentials(7, {'user': 'old'}, DateTime.now().subtract(const Duration(minutes: 2)));
+      NetworkDevicesApi.debugSeedCredentials(7, {'user': 'old'}, DateTime.now().subtract(const Duration(minutes: 12)));
       await expectLater(NetworkDevicesApi.getCredentials(7), throwsA(isA<Exception>()));
       expect(srv.calls, 1);
       srv.codes.addAll([503, 503]);

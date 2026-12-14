@@ -46,7 +46,7 @@ Future<void> _tick(WidgetTester t, int ticks) async {
 void main() {
   setUpAll(visualSetUpAll);
 
-  testWidgets('المتصلون كلّ ٥ ثوانٍ كما كانوا، و«آخر الدفعات» و«روابط تلغرام» كلّ دقيقة لا كلّ ٥ ثوانٍ', (t) async {
+  testWidgets('المتصلون كلّ نبضتين (١٠ث)، و«آخر الدفعات» و«روابط تلغرام» كلّ دقيقة لا كلّ ٥ ثوانٍ', (t) async {
     final srv = _Counting(await visualSetUp(s1bSasOwner));
     ApiClient.dio.httpClientAdapter = srv;
     SubscribersApi.clearAllCaches();
@@ -61,7 +61,8 @@ void main() {
     expect(tg0, greaterThanOrEqualTo(1));
 
     await _tick(t, 6); // ٣٠ ثانية
-    expect(srv.count(_online) - online0, greaterThanOrEqualTo(5), reason: 'المتصلون كلّ ٥ ثوانٍ');
+    // ١٤ ديسمبر: الخادم يجدّد المتصلين من الساس كلّ ١٠ث ⇒ نبضةٌ تطلب ونبضةٌ تعيد آخر قائمة (كانت ٥–٦ طلبات هنا)
+    expect(srv.count(_online) - online0, inInclusiveRange(2, 3), reason: 'المتصلون كلّ نبضتين (١٠ث) لا كلّ نبضة');
     expect(srv.count(_payments) - pay0, 0, reason: 'لا «آخر دفعات» داخل الدقيقة');
     expect(srv.count(_telegram) - tg0, 0, reason: 'ولا «روابط تلغرام»');
 
@@ -83,10 +84,35 @@ void main() {
     final pay0 = srv.count(_payments);
     final tg0 = srv.count(_telegram);
 
+    final online0 = srv.count(_online);
+
     SubscriberEvents.notifyChange(); // تفعيل/تسديد/… من أيّ شاشة
-    await _tick(t, 2);
+    await _tick(t, 1); // النبضة الأولى بعد التحميل نبضةُ «إعادة» — لكنّ العمليّة تحديثٌ كامل يطلب المتصلين
+    expect(srv.count(_online) - online0, greaterThanOrEqualTo(1), reason: 'المتصلون بعد العمليّة فوراً — لا قائمة معادة');
+    await _tick(t, 1);
     expect(srv.count(_payments) - pay0, greaterThanOrEqualTo(1), reason: 'آخر دفعةٍ بعد العمليّة مباشرةً');
     expect(srv.count(_telegram) - tg0, greaterThanOrEqualTo(1));
+
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('قائمةٌ أقدم من ٩ ثوانٍ (رجوعٌ من الخلفيّة) لا تُعاد — نبضة «الإعادة» تطلبها', (t) async {
+    final srv = _Counting(await visualSetUp(s1bSasOwner));
+    ApiClient.dio.httpClientAdapter = srv;
+    SubscribersApi.clearAllCaches();
+    final cmd = ValueNotifier<SubscriberFilter?>(SubscriberFilter.all);
+    await pumpVisual(t, phone, home: (_) => SubscribersScreen(filterCmd: cmd));
+    await settle(t, seconds: 2);
+    final online0 = srv.count(_online);
+
+    SubscribersApi.debugAgeOnline(const Duration(seconds: 30));
+    await _tick(t, 1); // نبضةٌ فرديّة (إعادة) — لكنّ القائمة شاخت
+    expect(srv.count(_online) - online0, 1, reason: 'عمرها ٣٠ث > ٩ث ⇒ طلبٌ جديد');
+
+    await _tick(t, 1); // زوجيّة ⇒ طلب
+    await _tick(t, 1); // فرديّة وحديثة ⇒ إعادة
+    expect(srv.count(_online) - online0, 2, reason: 'ثمّ كلّ نبضتين كالمعتاد');
 
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 1));

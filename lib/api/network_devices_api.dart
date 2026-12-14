@@ -183,9 +183,13 @@ class NetworkDevicesApi {
   /// - الـcreds لا تتغيّر إلا عند edit → cache 60s آمن جداً
   ///
   /// [forceRefresh] يتخطّى الـcache — يُستعمل بعد edit form save.
+  ///
+  /// ١٤ ديسمبر (المالك: «اي سويه بنسخة 213» — تخفيف الطلبات بلا نقص بالدقّة): ١٠ دقائق بدل ٦٠ث. الاعتمادات لا تتغيّر إلّا
+  /// بتعديل، وكلّ تعديلٍ يُرى: من هذا التطبيق يمسحها فوراً (نموذج الجهاز)، ومن مكانٍ آخر (الموقع، هاتفٌ ثانٍ) يُرى بتغيّر
+  /// `updated_at` عند تحميل قائمة الأجهزة، وبفتح صفحة الجهاز، وبالرجوع للتطبيق ([expireCredentials]).
   static final Map<int, ({Map<String, dynamic> creds, DateTime at})>
       _credsCache = {};
-  static const _credsCacheTtl = Duration(seconds: 60);
+  static const _credsCacheTtl = Duration(minutes: 10);
 
   static Future<Map<String, dynamic>> getCredentials(int id,
       {bool forceRefresh = false}) async {
@@ -233,8 +237,18 @@ class NetworkDevicesApi {
     }
   }
 
-  /// آخر بيانات صالحة تُستعمل حين يتعثّر الطلب عابراً.
-  static const _credsStaleOk = Duration(minutes: 10);
+  /// آخر بيانات صالحة تُستعمل حين يتعثّر الطلب عابراً — أطول من عمر المخبأ (١٠ د) وإلّا لم يبقَ احتياطٌ بعده.
+  static const _credsStaleOk = Duration(minutes: 30);
+
+  /// تعديلٌ ربّما جرى من مكانٍ آخر (الموقع، هاتفٌ ثانٍ): أوّل قراءةٍ بعدها تُجلب من الخادم، والمحفوظ يبقى احتياطاً لتعثّرٍ عابر
+  /// وحده ([_credsStaleOk]). [id] جهازٌ واحد (فتح صفحته)، وبلاه الكلّ (الرجوع للتطبيق).
+  static void expireCredentials([int? id]) {
+    final old = DateTime.now().subtract(_credsCacheTtl + const Duration(seconds: 1));
+    for (final k in id == null ? _credsCache.keys.toList() : [id]) {
+      final c = _credsCache[k];
+      if (c != null && c.at.isAfter(old)) _credsCache[k] = (creds: c.creds, at: old);
+    }
+  }
 
   /// يبذر المخبأ بعمرٍ معيّن — للاختبار.
   @visibleForTesting
