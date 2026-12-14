@@ -489,12 +489,6 @@ class _ExtendSheetState extends State<_ExtendSheet> {
             ),
           ),
         ),
-      // «التمديد التلقائي» (١٤ ديسمبر — المالك على الصور: «تمام ابدي باقتراحك»): حين تمدّد شركته بالنقاط (باقةٌ بنقاط)، للصفحة المفتوحة
-      // وحدها (مساراته لا تُوجَّه في «كل الشركات»). القسم يقرأ حاله ويختفي حين الميزة غير مفتوحة لصفحتك.
-      if (_autoExtendPkg case final ax? when widget.sub.companyKey == null && widget.sub.idx != null && !_freeMode) ...[
-        const SizedBox(height: 14),
-        AutoExtendSection(idx: widget.sub.idx!, points: ax.points, profileId: ax.id),
-      ],
       if (_selectedPkg != null) ...[
         const SizedBox(height: 14),
         SheetPlanCard(
@@ -566,6 +560,13 @@ class _ExtendSheetState extends State<_ExtendSheet> {
             tone: w.negative ? AppTone.danger : AppTone.neutral,
           ),
         ],
+      ],
+      // «التمديد التلقائي» (١٤ ديسمبر — المالك على الصور: «تمام ابدي باقتراحك»): حين تمدّد شركته بالنقاط (باقةٌ بنقاط)، للصفحة المفتوحة
+      // وحدها (مساراته لا تُوجَّه في «كل الشركات»). القسم يقرأ حاله ويختفي حين الميزة غير مفتوحة لصفحتك.
+      // آخر النافذة (١٤ ديسمبر مساءً — المالك: «التمديد التلقائي الكارت مال باقه لازم يكون بلاعلى»): بطاقة الباقة والدفع فوقه.
+      if (_autoExtendPkg case final ax? when widget.sub.companyKey == null && widget.sub.idx != null && !_freeMode) ...[
+        const SizedBox(height: 14),
+        AutoExtendSection(idx: widget.sub.idx!, points: ax.points, profileId: ax.id),
       ],
     ];
   }
