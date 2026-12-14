@@ -1,3 +1,6 @@
+import '../../../services/merged_mode.dart';
+import '../../company_account/company_account_screen.dart';
+import '../../../api/company_account_api.dart';
 import 'dart:ui' as ui show TextDirection;
 
 import 'package:easy_localization/easy_localization.dart';
@@ -188,10 +191,54 @@ class _BalancePointsCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                // «حسابي مع الشركة» (١٤ ديسمبر): «عليك للشركة N» بنبرة سطر النقاط — حين تعطي الشركة الدين وعليه دين
+                const _CompanyDebtLine(),
                 // §١٢: لمن يعمل بالكارتات وحده — من الشارة العامّة لا من
                 // `wallet`، فيتبع السحب من شيت التفعيل وشاشة «الكارتات» فوراً.
                 const _CardsBadgeLine(),
               ],
+            ),
+    );
+  }
+}
+
+/// «عليك للشركة N» تحت النقاط (١٤ ديسمبر — «حسابي مع الشركة»): من ملخّص الخادم ([CompanyAccountState]) حين تعطي الشركة رقم
+/// «ديون مستحقة عليك» وهو فوق الصفر؛ ولا شيء غير ذلك (لا «0» ولا «تعذّر» بالرئيسيّة). النقر يفتح سجلّ الديون. لا في «كل الشركات».
+class _CompanyDebtLine extends StatelessWidget {
+  const _CompanyDebtLine();
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return ValueListenableBuilder<bool>(
+      valueListenable: MergedMode.active,
+      builder: (context, merged, _) => merged
+          ? const SizedBox.shrink()
+          : ValueListenableBuilder<CompanyAccountSummary?>(
+              valueListenable: CompanyAccountState.summary,
+              builder: (context, s, _) {
+                if (s == null || !s.owesNow) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: Sp.xs),
+                  child: InkWell(
+                    key: const ValueKey('home-company-debt'),
+                    borderRadius: BorderRadius.circular(R.sm),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CompanyAccountScreen(startOnDebts: true))),
+                    child: Row(children: [
+                      Icon(LucideIcons.landmark300, color: AppTone.warning.fill, size: 12),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          tl('عليك للشركة {0}', [formatIQD(s.owed!)]),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.muted(color: AppTone.warning.onSoft).copyWith(fontSize: 11, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ]),
+                  ),
+                );
+              },
             ),
     );
   }

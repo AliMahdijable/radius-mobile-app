@@ -132,7 +132,7 @@ class _MoreModulesScreenState extends State<MoreModulesScreen> {
 
 /// المجموعات بالوظيفة (٣ ديسمبر) — كلّ قسمٍ بمعرّفه؛ ما لا يُعرف ⇒ «أخرى» (قسمٌ جديد لم يُصنَّف لا يضيع).
 const _moreGroups = <(String, String, List<String>)>[
-  ('money', 'more.group_money', ['reports', 'expenses', 'settlements', 'receipts', 'sales', 'topup', 'jtpay', 'balance_request']),
+  ('money', 'more.group_money', ['reports', 'expenses', 'settlements', 'receipts', 'sales', 'topup', 'company_account', 'jtpay', 'balance_request']),
   ('subs', 'more.group_subs', ['renew_requests', 'cards', 'free_users', 'field_team', 'debts_import']),
   ('prices', 'more.group_prices', ['packages', 'discounts', 'subscriber_prices']),
   ('team', 'more.group_team', ['managers', 'employees']),

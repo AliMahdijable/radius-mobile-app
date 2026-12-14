@@ -1,3 +1,5 @@
+import '../api/company_account_api.dart';
+import 'company_account/company_account_screen.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -119,6 +121,8 @@ class AppModule {
 
 /// ما تتغيّر به القائمة: الصلاحيّات، شارة الكارتات، المزوّد، حالة الشحن والمبيعات، العودة للتطبيق.
 Listenable appModulesListenable() => Listenable.merge([
+      // «حسابي مع الشركة» — يظهر حين يقول الخادم إنّ الشركة تعطي شيئاً
+      CompanyAccountState.summary,
       PermissionsService.changes,
       CardsState.badge,
       ProviderService.changes,
@@ -413,6 +417,19 @@ List<AppModule> buildAppModules() {
         status: BalanceReqState.me.value.parent?.title == null ? null : tl('مديرك {0}', [BalanceReqState.me.value.parent!.title]),
         page: () => MergedSection.openOnly(
             title: tl('طلب رصيد من مديرك'), reason: tl('طلب الرصيد للصفحة المفتوحة وحدها — افتحها من «شركاتي»'), child: SubBalanceRequestScreen()),
+      ),
+    // «حسابي مع الشركة» (١٤ ديسمبر): يظهر حين تعطي شركة الصفحة شيئاً من حوالاتها أو ديونها (حارس الخادم)؛ الموظّف بلا
+    // reports.financial يراه مقفلاً بمكانه كالرصيد.
+    if (CompanyAccountState.summary.value?.visible ?? false)
+      AppModule(
+        id: 'company_account',
+        group: AppModuleGroup.finance,
+        locked: !Perms.has('reports.financial'),
+        icon: LucideIcons.arrowLeftRight300,
+        tone: AppTone.brand,
+        title: tl('حسابي مع الشركة'),
+        subtitle: tl('حوالات الشركة لك وديونك عندها'),
+        page: () => const CompanyAccountScreen(),
       ),
     if (SelfDepositState.visible)
       AppModule(
