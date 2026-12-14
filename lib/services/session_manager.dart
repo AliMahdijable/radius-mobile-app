@@ -1,3 +1,4 @@
+import '../api/company_account_api.dart';
 import '../api/etag_cache.dart';
 import 'dart:async';
 import 'notification_router.dart';
@@ -141,6 +142,8 @@ class SessionManager {
     _guardSync('SalesState.reset', () => SalesState.reset());
     // «حركات الموظف» — حال المفتاح وصلاحيّة الرواتب لحساب المدير السابق.
     _guardSync('EmployeeLedgerState.reset', () => EmployeeLedgerState.reset());
+    // «حسابي مع الشركة» — ما أعطته شركة الصفحة السابقة لا ينتقل لغيرها.
+    _guardSync('CompanyAccountState.reset', () => CompanyAccountState.reset());
     // «كاش المدراء يدخل الصندوق»: حال الصفحة لا تنتقل لصفحةٍ أخرى
     _guardSync('ManagerMoneyState.reset', () => ManagerMoneyState.reset());
     // «تقارير الأرصدة» — هل فُتحت لصفحة المدير السابق (كرتها في «التقارير»).

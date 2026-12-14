@@ -1,3 +1,4 @@
+import '../../api/company_account_api.dart';
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
@@ -843,6 +844,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           DashboardCache.saveWallet(r); // persist for next cold start
         }
       });
+      // «حسابي مع الشركة»: سطر «عليك للشركة» ببطاقة الرصيد — مع الرصيد نفسه (الخادم يحفظ الملخّص دقيقة)، لا في «كل الشركات»
+      if (!MergedMode.active.value) unawaited(CompanyAccountState.refresh());
     } else if (!Perms.isEmployee || Perms.canViewCards) {
       // §١٢: شارة الكارتات تركب admin-widgets، وهو لا يُطلب والمحفظة مخفيّة —
       // فتغيب «الكارتات» عن «قوائم أخرى» لمن يعمل بها. نداءٌ واحد للملخّص حين
