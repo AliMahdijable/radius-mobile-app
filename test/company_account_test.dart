@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
@@ -261,6 +262,22 @@ void main() {
     MergedMode.active.value = false;
     await settle(t);
     expect(find.byKey(const ValueKey('home-company-debt')), findsOneWidget);
+  });
+
+  testWidgets('سطر «عليك للشركة» حين يضيق: يلتفّ لسطرٍ ثانٍ والرقم كاملٌ لا يُقصّ بنقاط', (t) async {
+    // خطّ الاختبار مربّعاتٌ عريضة: بعرض 360 لا يتّسع النصّ والرقم بسطرٍ واحد (كأضيق هاتفٍ بخطٍّ مكبّر بالخطّ الحقيقيّ)
+    await phone(t, width: 360, height: 900);
+    CompanyAccountState.summary.value = CompanyAccountSummary.fromJson(const {'enabled': true, 'caps': {'debt': true}, 'owed': 3000000});
+    await t.pumpWidget(app(const MediaQuery(
+      data: MediaQueryData(size: Size(360, 900)),
+      child: Scaffold(body: StatsGrid(wallet: WalletResult(balance: 2450000, points: 120), debtors: null)),
+    )));
+    await settle(t);
+    expect(t.takeException(), isNull);
+    final p = t.renderObject<RenderParagraph>(
+        find.descendant(of: find.byKey(const ValueKey('home-company-debt-text')), matching: find.byType(RichText)));
+    expect(p.didExceedMaxLines, isFalse, reason: 'لا نقاط فوق الرقم');
+    expect(p.text.toPlainText(), contains('3,000,000'));
   });
 
   test('الحالة: موظّفٌ بلا reports.financial لا يُسأل الخادم عنه', () async {

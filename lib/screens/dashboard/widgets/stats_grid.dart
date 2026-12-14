@@ -227,10 +227,12 @@ class _CompanyDebtLine extends StatelessWidget {
                     child: Row(children: [
                       Icon(LucideIcons.landmark300, color: AppTone.warning.fill, size: 12),
                       const SizedBox(width: 4),
+                      // الرقم لا يُقصّ (٣٢٠ × ١٫٢): المبلغ قطعةٌ واحدة (مسافةٌ لا تنكسر) والسطر ينزل لسطرٍ ثانٍ حين يضيق — لا نقاط فوق الرقم
                       Flexible(
                         child: Text(
-                          tl('عليك للشركة {0}', [formatIQD(s.owed!)]),
-                          maxLines: 1,
+                          tl('عليك للشركة {0}', [formatIQD(s.owed!).replaceAll(' ', '\u00A0')]),
+                          key: const ValueKey('home-company-debt-text'),
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: AppType.muted(color: AppTone.warning.onSoft).copyWith(fontSize: 11, fontWeight: FontWeight.w600),
                         ),
