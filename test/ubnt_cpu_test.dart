@@ -16,7 +16,8 @@ import 'visual_perm/visual_perm_harness.dart';
 /// «الـcpu الوهمي» (المالك ٢٢ نوفمبر، صورة «مراقبة حيّة (UBNT via SSH)»: Rocket M5 «المعالج 85٪» أحمر): التطبيق كان يضرب
 /// **متوسّط الحِمل** في 100 — `loadavg=0.85` من mca-status أو أوّل رقمٍ في /proc/loadavg — ويعرضه نسبة معالج. متوسّط الحِمل عدد
 /// المهامّ الجاهزة والعالقة في الانتظار، وairOS يبقيه قرب 1 ومعالجه شبه خامل؛ وجهازٌ حقيقيّ يفضحه (airFiber 60 GP:
-/// `cpuUsage=12.5` بجانب `loadavg=54`). الآن: نسبة الجهاز الصريحة، أو انشغاله في ثانيةٍ هادئة من /proc/stat، وإلّا «—».
+/// `cpuUsage=12.5` بجانب `loadavg=54`). الآن: انشغاله في ثانيةٍ هادئة من /proc/stat، وإلّا نسبة الجهاز الصريحة، وإلّا «—».
+/// (١٤ ديسمبر: القياس قبل `cpuUsage` — airOS يروي فيه الثانية التي سبقت السؤال، وهي ثانية مصافحة SSH حين نسأله فور الدخول.)
 ///
 /// المسار يُختبر **كاملاً** على طرفيّة airOS مزيّفة ([UbntApi.debugCollect]): كلّ أمرٍ يرسله التطبيق يمرّ بها بنصّه الذي يذهب
 /// في SSH، والمزيّفة تنفّذه كما ينفّذه ash على الجهاز (الأوامر المتسلسلة بـ`;`، `sleep 1` يقدّم العدّادات ثانيةً).
@@ -92,10 +93,12 @@ void main() {
       expect(s.host.uptime, 776835, reason: 'بقيّة الخرج تُقرأ كما كانت');
     });
 
-    test('ما قسناه يتقدّم على cpuload، وcpuload حين تعذّر القياس', () {
+    test('ما قسناه يتقدّم على cpuUsage وcpuload، وهما حين تعذّر القياس', () {
       expect(from({UbntStats.cpuMeasuredKey: '22', 'cpuload': '15.384615'}).host.cpuload, 22);
       expect(from({'cpuload': '15.384615'}).host.cpuload, 15);
-      expect(from({'cpuUsage': '12.5', UbntStats.cpuMeasuredKey: '22'}).host.cpuload, 13);
+      // ١٤ ديسمبر: نسبة الجهاز ثانيةٌ مضت قبل أن يُسأل — ثانية مصافحتنا — فقياسنا الهادئ أوّلاً
+      expect(from({'cpuUsage': '87.5', UbntStats.cpuMeasuredKey: '35'}).host.cpuload, 35);
+      expect(from({'cpuUsage': '87.5', 'cpuload': '15.4'}).host.cpuload, 88);
     });
 
     test('قيمٌ لا تصلح نسبة ⇒ null لا صفر', () {
@@ -137,14 +140,46 @@ void main() {
       expect(s.host.cpuload, 92);
     });
 
-    test('airFiber 60 GP يذكر نسبته (cpuUsage) ⇒ تُعرض من القراءة الأولى، بلا ثانية قياسٍ إضافيّة', () async {
+    test('جهازٌ يذكر نسبته (cpuUsage) ⇒ نقيس ثانيتنا الهادئة رغم ذلك، ونسبته لا تظهر في القراءة الأولى', () async {
       final dev = _AirOs(mcaStatus: '$_rocketM5McaStatus\ncpuUsage=12.5\nloadavg=54\n');
       UbntStats? partial;
       final s = await UbntApi.debugCollect(dev.run, onPartialReady: (p) => partial = p);
-      expect(s.host.cpuload, 13);
-      expect(partial!.host.cpuload, 13);
-      expect(dev.windowsMeasured, 0);
-      expect(dev.commands.any((c) => c.contains('sleep')), isFalse);
+      expect(s.host.cpuload, 7);
+      expect(partial!.host.cpuload, isNull, reason: 'رقم ثانية المصافحة لا يظهر ولو لحظة');
+      expect(dev.windowsMeasured, 1);
+      final batched = dev.commands.singleWhere((c) => c.contains('===MYSVCS_SECTION==='));
+      expect(batched, contains(UbntApi.cpuWindowCmd));
+    });
+
+    // ١٤ ديسمبر — وكيلٌ على PowerBeam M5: «بالتطبيق يقره 80/90 وداخل السكتر 40/30». خرج mca-status بصيغة airOS 6.3.2 نفسها
+    // (من الـfirmware الرسميّ XW.v6.3.2: `…\r\nuptime=%ld\r\ncpuUsage=%.1f\r\nloadavg=%u\r\nmemTotal=%lu…`): الجهاز يروي ثانية
+    // مصافحتنا (87.5)، وثانيتنا الهادئة بعدها 35 كما تعرضه صفحته.
+    test('PowerBeam M5 بـairOS 6.3.2: الجهاز يروي ثانية المصافحة 87.5 ⇒ نعرض ثانيتنا الهادئة 35', () async {
+      final dev = _AirOs(mcaStatus: _pbeM5McaStatus632, busyPerSecond: 35);
+      UbntStats? partial;
+      final s = await UbntApi.debugCollect(dev.run, onPartialReady: (p) => partial = p);
+      expect(s.host.cpuload, 35);
+      expect(partial!.host.cpuload, isNull);
+      expect(dev.windowsMeasured, 1);
+      expect(s.host.devmodel, 'PowerBeam M5 400', reason: 'بقيّة الخرج (\\r\\n) تُقرأ كما كانت');
+      expect(s.host.uptime, 1123456);
+      expect(s.memTotalKb, 62004);
+    });
+
+    test('PowerBeam M5 بـairOS 6.3.2 وتعذّرت نافذتنا ⇒ نسبة الجهاز 88، لا «—» ولا 0', () async {
+      final viaBatch = await UbntApi.debugCollect(_AirOs(mcaStatus: _pbeM5McaStatus632, headMissing: true).run);
+      expect(viaBatch.host.cpuload, 88);
+      final dev = _AirOs(mcaStatus: _pbeM5McaStatus632, headMissing: true, batchFails: true);
+      final viaSingle = await UbntApi.debugCollect(dev.run);
+      expect(dev.commands, contains(UbntApi.cpuWindowCmd));
+      expect(viaSingle.host.cpuload, 88);
+    });
+
+    test('نسبة الجهاز لا تصلح وتعذّرت النافذة ⇒ cpuload الجهاز، وإلّا «—»', () async {
+      const bad = '$_rocketM5McaStatus\ncpuUsage=abc\n';
+      expect((await UbntApi.debugCollect(_AirOs(mcaStatus: bad, headMissing: true).run)).host.cpuload, isNull);
+      const withLoad = '$_rocketM5McaStatus\ncpuUsage=abc\ncpuload=21.3\n';
+      expect((await UbntApi.debugCollect(_AirOs(mcaStatus: withLoad, headMissing: true).run)).host.cpuload, 21);
     });
 
     test('طرفيّةٌ بلا head ⇒ «—» لا 85 ولا 0', () async {
@@ -366,6 +401,13 @@ memTotal=29616
 memFree=10316
 memBuffers=2400
 ''';
+
+/// خرج `mca-status` بصيغة airOS 6.3.2 الحرفيّة (سلسلة التنسيق في /bin/ubntbox من XW.v6.3.2.33267: أسطرٌ بـ`\r\n`،
+/// `cpuUsage=%.1f` بعد `uptime`، و`loadavg=%u` عدداً صحيحاً). القيم من جهازٍ مختلَق؛ الصيغة من الـfirmware.
+const _pbeM5McaStatus632 = 'deviceName=Sector-PBE,deviceId=FC:EC:DA:11:22:33,'
+    'firmwareVersion=XW.ar934x.v6.3.2.33267.200715.1627,platform=PowerBeam M5 400,deviceIp=10.20.30.2\r\n'
+    'wlanOpmode=ap\r\nwlanConnections=2\r\nessid=Sector-PBE\r\nfreq=5745\r\nccq=0\r\n'
+    'uptime=1123456\r\ncpuUsage=87.5\r\nloadavg=1\r\nmemTotal=62004\r\nmemFree=30112\r\nmemBuffers=4096\r\n';
 
 const _wstalist = '[{"mac":"AA:BB:CC:00:00:01","name":"home-1","lastip":"10.0.0.21","signal":-62,"ccq":91,"tx":130,'
     '"rx":117,"uptime":3600,"noisefloor":-95,"distance":1200},{"mac":"AA:BB:CC:00:00:02","name":"home-2",'

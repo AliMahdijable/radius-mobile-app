@@ -401,11 +401,15 @@ class UbntApi {
       }
     } catch (_) {}
 
-    // المعالج (٢٢ نوفمبر — المالك: «الـcpu الوهمي»): نسبةٌ يسمّيها الجهاز نسبة معالج صراحةً (`cpuUsage` — airFiber 60 GP،
-    // من خرجٍ حقيقيّ) تكفي؛ وإلّا نقيسها نحن من `/proc/stat` في الأمر المجمَّع. ما جاء باسم `cpuload` يُنحّى حتى يفشل
-    // قياسنا: معناه لم يُتحقَّق منه على كلّ إصدار، فلا يظهر في القراءة الأولى رقمٌ قد لا يكون نسبة معالج.
+    // المعالج: نقيسه نحن دائماً في ثانيةٍ هادئة من `/proc/stat` (الأمر المجمَّع)، ونسبة الجهاز نفسه تُنحّى حتى يفشل قياسنا.
+    // ١٤ ديسمبر (وكيلٌ على PowerBeam M5: «بالتطبيق 80/90 وداخل السكتر 40/30»): `cpuUsage` في mca-status هو ما يعرضه الجهاز
+    // نفسه — airOS 6.3.2 (فُكّ من الـfirmware الرسميّ): `infctld` يكتب كلّ ثانية في /var/run/cpu_load انشغال الثانية الماضية
+    // (الكلّ − الخمول − انتظار القرص، كـ[cpuPercentFromProcStat] حرفاً)، ومنه تقرأ صفحة الجهاز وmca-status. لكنّ mca-status
+    // يجري فور فتح جلسة SSH، فالثانية التي يرويها هي ثانية مصافحتنا (ثقيلةٌ على معالج MIPS 400–560MHz) ⇒ 80–90 والجهاز
+    // يعرض 30–40. نافذتنا تأتي بعد ذلك والجلسة خاملة، بمعادلة الجهاز نفسها. وما جاء باسم `cpuload` كذلك (لم يُتحقَّق منه
+    // على كلّ إصدار) — كلاهما لا يظهر في القراءة الأولى.
+    final reportedCpuUsage = parsed.remove('cpuUsage');
     final reportedCpuload = parsed.remove('cpuload');
-    final measureCpu = UbntStats.cpuPercentOf(parsed['cpuUsage']) == null;
 
     // ⚡ Tier 1 partial: mca-status + af-status جاهز.
     // UI يعرض device name/CPU/RAM/temp/signal فوراً بدل انتظار wstalist +
@@ -425,7 +429,7 @@ class UbntApi {
     // المعالج + iwconfig + ifconfig) الي كانت تستهلك ~15s على أجهزة بطيئة،
     // نجمعهم في shell command واحد مع فاصل مُميّز. RouterOS SSH يدعم `;`
     // لتسلسل الأوامر. الفاصل ==SECTION== يساعد الـparser يفصل الأقسام.
-    // القسم الثالث كان `cat /proc/loadavg` — صار نافذة المعالج ([cpuWindowCmd]) أو `true` حين يذكر الجهاز نسبته.
+    // القسم الثالث كان `cat /proc/loadavg` — صار نافذة المعالج ([cpuWindowCmd]) لكلّ جهاز (١٤ ديسمبر: حتى من يذكر نسبته).
     //
     // fallback: لو الأمر المُجمَّع فشل (بعض airOS القديم يقفل shell)،
     // نرجع لسلوك القديم بأوامر منفصلة.
@@ -437,14 +441,14 @@ class UbntApi {
         'echo $marker',
         'cat /proc/uptime',
         'echo $marker',
-        measureCpu ? cpuWindowCmd : 'true',
+        cpuWindowCmd,
         'echo $marker',
         'iwconfig 2>/dev/null',
         'echo $marker',
         'ifconfig',
       ].join(';');
       // ثانية النافذة فوق السقف القديم (8ث) — لا تُسقط جهازاً بطيئاً كان يلحق.
-      batchedOut = await run(cmd, Duration(seconds: measureCpu ? 9 : 8));
+      batchedOut = await run(cmd, const Duration(seconds: 9));
     } catch (_) {
       batchedOut = '';
     }
@@ -481,11 +485,9 @@ class UbntApi {
       try {
         uptimeOut = (await run('cat /proc/uptime', const Duration(seconds: 3))).trim();
       } catch (_) {}
-      if (measureCpu) {
-        try {
-          cpuOut = (await run(cpuWindowCmd, const Duration(seconds: 4))).trim();
-        } catch (_) {}
-      }
+      try {
+        cpuOut = (await run(cpuWindowCmd, const Duration(seconds: 4))).trim();
+      } catch (_) {}
       try {
         iwOut = await run('iwconfig 2>/dev/null', const Duration(seconds: 4));
       } catch (_) {}
@@ -517,13 +519,15 @@ class UbntApi {
       parsed['uptime'] = uptimeOut.split(' ').first;
     }
 
-    // المعالج: انشغاله في الثانية الهادئة كما عدّه الجهاز نفسه — وإن تعذّر القياس فما سمّاه الجهاز `cpuload`، وإلّا «—».
+    // المعالج: انشغاله في الثانية الهادئة كما عدّه الجهاز نفسه — وإن تعذّر القياس فنسبة الجهاز (`cpuUsage` ثمّ `cpuload`)،
+    // وإلّا «—». واحدةٌ فقط تعود إلى الخريطة: لا يسبق رقمُ ثانيةِ مصافحتنا قياسَنا.
     // ⛔ لا `/proc/loadavg` بعد اليوم: متوسّط الحِمل ليس نسبة معالج ([UbntStats.fromMcaStatus]).
-    if (measureCpu) {
-      final pct = cpuPercentFromProcStat(cpuOut);
-      if (pct != null) parsed[UbntStats.cpuMeasuredKey] = '$pct';
-    }
-    if (parsed[UbntStats.cpuMeasuredKey] == null && reportedCpuload != null) {
+    final pct = cpuPercentFromProcStat(cpuOut);
+    if (pct != null) {
+      parsed[UbntStats.cpuMeasuredKey] = '$pct';
+    } else if (UbntStats.cpuPercentOf(reportedCpuUsage) != null) {
+      parsed['cpuUsage'] = reportedCpuUsage!;
+    } else if (reportedCpuload != null) {
       parsed['cpuload'] = reportedCpuload;
     }
 
@@ -1211,13 +1215,14 @@ class UbntStats {
     // + إذا AP: station1_mac, station1_signal, station1_ccq, station1_ip, ...
 
     // المعالج (٢٢ نوفمبر — المالك: «الـcpu الوهمي»، Rocket M5 «85٪» أحمر): نسبةٌ حقيقيّة وحدها، وإلّا null («—») لا صفر.
-    // الترتيب: ما يسمّيه الجهاز نسبة معالج (`cpuUsage` — airFiber 60 GP) ⇒ ما قسناه من /proc/stat ([cpuMeasuredKey]) ⇒
-    // `cpuload` (mca-dump/الواجهة، حين تعذّر قياسنا).
+    // الترتيب (١٤ ديسمبر): ما قسناه من /proc/stat في ثانيةٍ هادئة ([cpuMeasuredKey]) ⇒ ما يسمّيه الجهاز نسبة معالج
+    // (`cpuUsage` — mca-status: ثانيةٌ مضت قبل أن يُسأل، وهي ثانية مصافحة SSH حين نسأله فور الدخول) ⇒ `cpuload`
+    // (mca-dump/الواجهة). القياس أوّلاً لأنّه بمعادلة الجهاز نفسها في ثانيةٍ لا نحمّله فيها شيئاً.
     // ⛔ متوسّط الحِمل (`loadavg` · `cpuLoadAvg` · /proc/loadavg) **ليس** نسبة معالج: عدد المهامّ الجاهزة والعالقة في
     // الانتظار، وairOS يبقيه قرب 1 ومعالجه شبه خامل — فكان «0.85 × 100» يظهر «85٪» ويطلق تنبيه «المعالج» كاذباً. والجهاز
     // نفسه يفضحه: خرج airFiber 60 GP الحقيقيّ يحمل `cpuUsage=12.5` بجانب `loadavg=54`.
     final cpuValue =
-        cpuPercentOf(m['cpuUsage']) ?? cpuPercentOf(m[cpuMeasuredKey]) ?? cpuPercentOf(m['cpuload']);
+        cpuPercentOf(m[cpuMeasuredKey]) ?? cpuPercentOf(m['cpuUsage']) ?? cpuPercentOf(m['cpuload']);
 
     final host = UbntHost(
       hostname: m['deviceName'] ?? m['hostname'] ?? m['essid'] ?? '',
