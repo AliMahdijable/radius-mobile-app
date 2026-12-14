@@ -544,7 +544,7 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
       rows.add((tl('الباقة'), isoJoin([_r.packageName ?? tl('باقته'), renewMonthsLabel(n)], ' · ')));
       rows.add((tl('الدفع'), _payWord(c)));
       final due = _dueApplies(c) ? _dueCtl : null;
-      if (due != null && due.usable) {
+      if (due != null && due.usable && due.hasDue) {
         rows.add((tl('موعد التسديد'), '${dueDayLabel(due.dueDate)} · ${due.mode == DcmMode.remind ? tl('تذكير فقط') : tl('يُوقَف')}'));
       }
       if (c.price != null) rows.add((tl('المبلغ'), n > 1 ? tl('{0} ({1} للشهر)', [_iqd(c.price! * n), _iqd(c.price!)]) : _iqd(c.price!)));

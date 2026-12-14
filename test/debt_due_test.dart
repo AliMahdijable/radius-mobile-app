@@ -93,7 +93,7 @@ void main() {
   group('٣) المتحكّم', () {
     DueInfo info({bool canDisable = true, bool exempt = false, DcmMode mode = DcmMode.disable, int days = 7}) => DueInfo(
           supported: true, canSet: true, canDisable: canDisable, exempt: exempt, mode: mode, days: days, today: '2026-12-14');
-    test('قراءةٌ واحدة ولو تكرّر الطلب، والاقتراح من الخادم', () async {
+    test('قراءةٌ واحدة ولو تكرّر الطلب — «بلا موعد» افتراضيّاً (اختياريّ)، والنوع من الخادم', () async {
       var n = 0;
       final c = DebtDueController(idx: '7', username: 'u7', fetch: () async {
         n++;
@@ -103,7 +103,22 @@ void main() {
       c.ensureLoaded();
       await Future<void>.delayed(Duration.zero);
       expect(n, 1);
-      expect((c.usable, c.preset, c.mode, c.dueDate, c.daysAhead), (true, 3, DcmMode.remind, '2026-12-17', 3));
+      // المالك (١٤ ديسمبر مساءً): «مفترض ان تكون اختياري مو اجبار يحدد موعد التسديد» ⇒ لا يُختار موعدٌ عن الوكيل
+      expect((c.usable, c.hasDue, c.preset, c.custom, c.mode, c.ruleDaysOrNull), (true, false, null, null, DcmMode.remind, null));
+      c.pickPreset(3);
+      expect((c.hasDue, c.dueDate, c.daysAhead, c.ruleDaysOrNull), (true, '2026-12-17', 3, 3));
+      c.pickDate('2026-12-20');
+      expect((c.hasDue, c.preset, c.dueDate), (true, null, '2026-12-20'));
+      c.pickNone();
+      expect((c.hasDue, c.preset, c.custom, c.ruleDaysOrNull), (false, null, null, null));
+    });
+    test('قاعدةٌ قائمة بموعدها (التفعيل التلقائي) ⇒ مختارة؛ و«بلا موعد» يمسحها', () async {
+      final c = DebtDueController(idx: '7', username: 'u7', initialDays: 14, fetch: () async => DcResult(data: info()));
+      c.ensureLoaded();
+      await Future<void>.delayed(Duration.zero);
+      expect((c.hasDue, c.preset, c.ruleDaysOrNull), (true, 14, 14));
+      c.pickNone();
+      expect((c.hasDue, c.ruleDaysOrNull), (false, null));
     });
     test('صفّ شركةٍ أخرى ⇒ لا طلب ولا قسم', () async {
       var n = 0;
@@ -139,6 +154,9 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect((await c.commit(hasDebt: false)).saved, isFalse);
       expect(sent, isEmpty);
+      final none = await c.commit(hasDebt: true, name: 'علي');
+      expect((none.saved, none.date, none.follow), (false, null, null));
+      expect(sent, isEmpty, reason: '«بلا موعد» (الافتراضيّ) ⇒ لا ضبط ولو بقي دين');
       c.pickPreset(14);
       c.pickMode(DcmMode.remind);
       final r = await c.commit(hasDebt: true, name: 'علي');
@@ -156,12 +174,14 @@ void main() {
       final a = make('DUE_EXEMPT', 'هذا المشترك في قائمة «لا يُوقَف»');
       a.ensureLoaded();
       await Future<void>.delayed(Duration.zero);
+      a.pickPreset(7);
       final ra = await a.commit(hasDebt: true);
       expect(ra.saved, isFalse);
       expect(ra.follow!.text, 'تجدّد الاشتراك، ولم يُحفظ موعد التسديد: هذا المشترك في قائمة «لا يُوقَف» — حدّده من «إيقاف بتاريخ» بصفحته');
       final b = make('DUE_NO_DEBT', 'لا دين عليه');
       b.ensureLoaded();
       await Future<void>.delayed(Duration.zero);
+      b.pickPreset(7);
       final rb = await b.commit(hasDebt: true);
       expect((rb.saved, rb.follow), (false, null));
     });
@@ -254,9 +274,13 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    testWidgets('بالدين: القسم بالاقتراح، والاختيار يصل الخادم بعد التفعيل', (t) async {
+    testWidgets('بالدين: القسم «بلا موعد» افتراضيّاً، والاختيار يصل الخادم بعد التفعيل', (t) async {
       final closed = await open(t);
       expect(find.byKey(const ValueKey('debt-due')), findsOneWidget);
+      expect(find.byKey(const ValueKey('debt-due-none')), findsOneWidget);
+      expect(find.byKey(const ValueKey('debt-due-day')), findsNothing, reason: 'بلا موعد ⇒ لا تاريخ');
+      expect(find.byKey(const ValueKey('debt-due-mode')), findsNothing, reason: 'بلا موعد ⇒ لا «إن لم يسدّد بالموعد»');
+      await tapIn(t, find.byKey(const ValueKey('debt-due-preset-7')));
       expect(find.text('الاثنين 2026/12/21'), findsOneWidget);
       expect(find.text('بعد أسبوع'), findsOneWidget);
       expect(find.textContaining('يُوقَف يوم 2026/12/21 إن لم يسدّد'), findsOneWidget);
@@ -274,6 +298,20 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
+    testWidgets('«بلا موعد» (الافتراضيّ): التجديد بالدين لا يضبط موعداً، والعودة إليه تخفي القسم', (t) async {
+      final closed = await open(t);
+      await tapIn(t, find.byKey(const ValueKey('debt-due-preset-14')));
+      expect(find.byKey(const ValueKey('debt-due-mode')), findsOneWidget);
+      await tapIn(t, find.byKey(const ValueKey('debt-due-none')));
+      expect(find.byKey(const ValueKey('debt-due-mode')), findsNothing);
+      expect(find.byKey(const ValueKey('debt-due-day')), findsNothing);
+      await renew(t, closed);
+      expect(closed.value, isTrue);
+      expect(server.dueBodies, isEmpty, reason: 'اختياريّ: بلا موعد ⇒ لا ضبط');
+      expect(find.textContaining('ولم يُحفظ موعد التسديد'), findsNothing);
+      expect(t.takeException(), isNull);
+    });
+
     testWidgets('نقديّ: لا قسم ولا قراءة ولا ضبط', (t) async {
       final closed = await open(t);
       await tapIn(t, find.text('نقدي'));
@@ -287,6 +325,7 @@ void main() {
     testWidgets('«يُوقَف» مقفل (بقائمة «لا يُوقَف»): قفلٌ بمكانه، وسببه، والضبط «تذكير فقط»', (t) async {
       server.exempt = true;
       final closed = await open(t);
+      await tapIn(t, find.byKey(const ValueKey('debt-due-preset-7')));
       expect(find.byKey(const ValueKey('debt-due-lock')), findsOneWidget);
       final tile = find.byKey(const ValueKey('debt-due-mode'));
       expect(find.descendant(of: tile, matching: find.byIcon(LucideIcons.lock300)), findsOneWidget);
@@ -315,6 +354,7 @@ void main() {
     testWidgets('تعذّر الضبط ⇒ التجديد تمّ والنافذة تُغلق، وسطر المتابعة يقول السبب', (t) async {
       server.dueFail = true;
       final closed = await open(t);
+      await tapIn(t, find.byKey(const ValueKey('debt-due-preset-7')));
       await renew(t, closed);
       expect(closed.value, isTrue);
       expect(find.textContaining('ولم يُحفظ موعد التسديد'), findsOneWidget);
@@ -325,6 +365,7 @@ void main() {
 
     testWidgets('320 × 1.2: لا نصّ يُقصّ في القسم', (t) async {
       await open(t, width: 320, scale: 1.2);
+      await tapIn(t, find.byKey(const ValueKey('debt-due-preset-7')));
       await tapIn(t, find.text('تذكير فقط'));
       expect(t.takeException(), isNull);
       for (final e in find.descendant(of: find.byKey(const ValueKey('debt-due')), matching: find.byType(RichText)).evaluate()) {

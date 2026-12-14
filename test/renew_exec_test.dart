@@ -436,7 +436,8 @@ void main() {
       await open(t, RenewRequest.fromJson(_req(41, 'pending', pay: 'credit'))!);
       expect(server.calls('GET', '/api/v2/debt-cutoff/due/sub').single.queryParameters, {'idx': '41', 'username': 'g4@popq3'});
       expect(find.byKey(const ValueKey('renew-exec-due')), findsOneWidget);
-      expect(find.text('الاثنين 2026/12/21'), findsOneWidget, reason: 'اقتراح الخادم: أسبوع');
+      expect(find.text('الاثنين 2026/12/21'), findsNothing, reason: '«بلا موعد» افتراضيّاً — اختياريّ');
+      expect(find.byKey(const ValueKey('debt-due-mode')), findsNothing);
       await tapKey(t, 'debt-due-preset-3');
       expect(find.text('الخميس 2026/12/17'), findsOneWidget);
       await tapKey(t, 'renew-exec');
@@ -447,6 +448,29 @@ void main() {
       expect(server.bodies('POST', '/api/v2/debt-cutoff/due'), [
         {'idx': '41', 'username': 'g4@popq3', 'due_date': '2026-12-17', 'mode': 'disable', 'name': 'حسين فرحان'},
       ]);
+      expect(find.byKey(const ValueKey('renew-exec-done')), findsOneWidget);
+      expect(find.byKey(const ValueKey('renew-exec-due-follow')), findsNothing);
+      await simDrain(t);
+    });
+
+    testWidgets('«بالآجل» بلا موعد (الافتراضيّ — اختياريّ): لا سطر «موعد التسديد» بالتأكيد ولا ضبط بعد «تمّ»', (t) async {
+      server.reply('GET', '/api/v2/debt-cutoff/due/sub', 200, dueInfo());
+      server.reply('POST', '/api/v2/debt-cutoff/due', 200, {'success': true, 'marked': true, 'item': dueItem()});
+      server.reply('GET', pre, 200, {'success': true, 'check': _chk(payType: 'non-cash', via: 'cash', lines: _okLines)});
+      server.reply('POST', exe, 200, {
+        'success': true,
+        'message': 'فُعّل وأُبلغ المشترك',
+        'result': {'status': 'applied', 'done': 1, 'months': 1, 'message': 'فُعّل وأُبلغ المشترك'},
+        'request': _req(41, 'done', doneSource: 'executed', pay: 'credit'),
+      });
+      await open(t, RenewRequest.fromJson(_req(41, 'pending', pay: 'credit'))!);
+      expect(find.byKey(const ValueKey('renew-exec-due')), findsOneWidget);
+      expect(find.byKey(const ValueKey('debt-due-none')), findsOneWidget);
+      await tapKey(t, 'renew-exec');
+      expect(find.descendant(of: find.byKey(const ValueKey('renew-exec-confirm')), matching: find.text('موعد التسديد')), findsNothing);
+      await tapKey(t, 'renew-exec-yes');
+      expect(server.calls('POST', exe), hasLength(1));
+      expect(server.calls('POST', '/api/v2/debt-cutoff/due'), isEmpty, reason: 'بلا موعد ⇒ لا ضبط');
       expect(find.byKey(const ValueKey('renew-exec-done')), findsOneWidget);
       expect(find.byKey(const ValueKey('renew-exec-due-follow')), findsNothing);
       await simDrain(t);

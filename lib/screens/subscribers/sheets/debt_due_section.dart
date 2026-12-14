@@ -28,6 +28,8 @@ typedef DueSend = Future<DcResult<DcManual>> Function({
 /// «موعد التسديد» بنافذة التجديد (١٤ ديسمبر ٢٠٢٦ — المالك على الصور: «تمام ابدي باقتراحك»): حين يبقى عليه دين بعد التجديد («دين» أو
 /// «جزئي») — موعدٌ (٣ أيّام · أسبوع · أسبوعين · تاريخ…) و«إن لم يسدّد بالموعد»: «يُوقَف» | «تذكير فقط». يُقرأ مرّةً حين يُختار دفعٌ
 /// يبقي ديناً ([ensureLoaded])، ويُضبط بعد نجاح التجديد ([commit]) — فشله لا يمسّ التجديد: سطر متابعةٍ يقول ذلك.
+/// **اختياريّ** (١٤ ديسمبر مساءً — المالك: «مفترض ان تكون اختياري مو اجبار يحدد موعد التسديد»): الافتراضيّ «بلا موعد» ⇒ لا يُضبط
+/// شيء؛ الموعد ونوعه حين يختار الوكيل زرّاً أو تاريخاً بنفسه (أو قاعدة «التفعيل التلقائي» القائمة بموعدها).
 /// صفّ شركةٍ أخرى في «كل الشركات» ([enabled] false): لا قسم (مسارات «إيقاف المدينين» للصفحة المفتوحة وحدها).
 class DebtDueController extends ChangeNotifier {
   DebtDueController({
@@ -56,10 +58,13 @@ class DebtDueController extends ChangeNotifier {
   bool _disposed = false;
   bool loaded = false;
 
-  /// المدّة المختارة من الأزرار السريعة، أو null حين اختير تاريخٌ بعينه ([custom]).
+  /// المدّة المختارة من الأزرار السريعة، أو null حين اختير تاريخٌ بعينه ([custom]) أو «بلا موعد» (الافتراضيّ).
   int? preset;
   String? custom;
   DcmMode mode = DcmMode.disable;
+
+  /// اختار الوكيل موعداً (زرّاً سريعاً أو تاريخاً) — لا ⇒ «بلا موعد»: لا يُضبط شيء ولا يظهر قسم «إن لم يسدّد بالموعد».
+  bool get hasDue => custom != null || preset != null;
 
   /// القسم يظهر: الميزة متاحةٌ لصفحته وهو يقدر يضبطها.
   bool get usable => enabled && info.supported && info.canSet;
@@ -69,6 +74,9 @@ class DebtDueController extends ChangeNotifier {
 
   /// موعدٌ نسبيّ (قاعدة «التفعيل التلقائي»): بعد كم يوم من التفعيل — لا تاريخ بعينه هناك.
   int get ruleDays => preset ?? info.days;
+
+  /// ما يُحفظ بقاعدة «التفعيل التلقائي»: أيّامه حين اختار موعداً، وإلّا null (بلا موعد).
+  int? get ruleDaysOrNull => usable && hasDue ? ruleDays : null;
 
   /// الأزرار السريعة، ومعها أيّام قاعدةٍ قائمة خارجها (لا تختفي قيمتها المحفوظة).
   List<int> get chipDays => [...info.presets, if (preset != null && !info.presets.contains(preset)) preset!]..sort();
@@ -91,7 +99,8 @@ class DebtDueController extends ChangeNotifier {
     if (r.ok) {
       info = r.data!;
       final d0 = initialDays;
-      preset = d0 != null && d0 >= 1 && d0 <= info.maxDays ? d0 : info.days;
+      // «بلا موعد» افتراضيّاً — اقتراح الخادم (info.days) لا يُختار عن الوكيل
+      preset = d0 != null && d0 >= 1 && d0 <= info.maxDays ? d0 : null;
       custom = null;
       final m0 = initialMode ?? info.mode;
       mode = info.canDisable ? m0 : DcmMode.remind;
@@ -102,6 +111,13 @@ class DebtDueController extends ChangeNotifier {
 
   void pickPreset(int days) {
     preset = days;
+    custom = null;
+    notifyListeners();
+  }
+
+  /// «بلا موعد».
+  void pickNone() {
+    preset = null;
     custom = null;
     notifyListeners();
   }
@@ -123,7 +139,7 @@ class DebtDueController extends ChangeNotifier {
   Future<DueCommit> commit({required bool hasDebt, String? name}) async {
     final m = mode;
     final date = dueDate;
-    if (!usable || !hasDebt) return (saved: false, date: null, mode: m, follow: null);
+    if (!usable || !hasDebt || !hasDue) return (saved: false, date: null, mode: m, follow: null);
     final send = _send ?? DebtDueApi.set;
     final r = await send(idx: idx, username: username, dueDate: date, mode: m, name: name)
         .timeout(const Duration(seconds: 12), onTimeout: () => DcResult<DcManual>(message: tl('لم يصل ردّ الخادم')));
@@ -204,6 +220,14 @@ class DebtDueSection extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
+                    // اختياريّ: «بلا موعد» أوّلاً ومختارٌ افتراضيّاً
+                    SheetQuickChip(
+                      key: const ValueKey('debt-due-none'),
+                      label: tl('بلا موعد'),
+                      selected: !c.hasDue,
+                      enabled: enabled,
+                      onTap: c.pickNone,
+                    ),
                     for (final d in relative ? c.chipDays : c.info.presets)
                       SheetQuickChip(
                         key: ValueKey('debt-due-preset-$d'),
@@ -222,7 +246,7 @@ class DebtDueSection extends StatelessWidget {
                         onTap: () => _pickDate(context),
                       ),
                   ]),
-                  if (!relative) ...[
+                  if (!relative && c.hasDue) ...[
                   const SizedBox(height: Sp.sm),
                   SheetBox(
                     icon: LucideIcons.calendarClock300,
@@ -245,6 +269,7 @@ class DebtDueSection extends StatelessWidget {
                 ],
               ),
             ),
+            if (c.hasDue) ...[
             const SizedBox(height: Sp.lg),
             SheetSection(
               label: tl('إن لم يسدّد بالموعد'),
@@ -298,6 +323,7 @@ class DebtDueSection extends StatelessWidget {
                 ],
               ),
             ),
+            ],
           ],
         );
       },

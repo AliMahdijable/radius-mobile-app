@@ -194,8 +194,9 @@ class _AutoActivateSheetState extends State<AutoActivateSheet> {
       payment: _payment,
       partialAmount: _payment == AaPayment.partial ? _partial : null,
       notifyDays: _notify ?? 1,
-      dueDays: _payment != AaPayment.cash && _due.usable ? _due.ruleDays : null,
-      dueMode: _payment != AaPayment.cash && _due.usable ? _due.mode : null,
+      // «موعد التسديد» اختياريّ: بلا موعد ⇒ null (لا يُضبط بعد التفعيل)
+      dueDays: _payment != AaPayment.cash ? _due.ruleDaysOrNull : null,
+      dueMode: _payment != AaPayment.cash && _due.ruleDaysOrNull != null ? _due.mode : null,
     );
     if (!mounted) return;
     if (r.ok && r.data != null) {

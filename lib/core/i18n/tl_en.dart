@@ -3602,6 +3602,7 @@ const Map<String, String> kTlEn = <String, String>{
   'بلا منفذ': 'No port',
   'بلا منفذ (أحدّده لاحقاً)': 'No port (I\'ll set it later)',
   'بلا منفذ يُحفظ الربط ويُرسم، وما يعبر الكيبل يظهر حين تحدّد منفذه (من تفاصيله).': 'Without a port the link is saved and drawn, and what crosses the cable shows when you set its port (from its details).',
+  'بلا موعد': 'No due date',
   'بلا موقعٍ على الخريطة': 'No location on the map',
   'بلا نوع': 'No type',
   'بلا نوع — أضف الأنواع من «الأنواع»': 'No type — add types from “Types”',
