@@ -380,6 +380,7 @@ class RenewAccess {
     this.creditBlockDebtors = false,
     this.creditMaxMonths,
     this.creditDueMax,
+    this.creditDueAvailable = false,
     this.creditFeeAvailable = false,
     this.creditFee,
     this.creditOwn = false,
@@ -428,6 +429,9 @@ class RenewAccess {
   /// «أقصى مدّة للتسديد» (١٤ ديسمبر): المشترك يختار متى يسدّد طلبه بالآجل حتى هذه الأيّام — null = «بلا موعد» (الافتراضيّ: لا يُسأل).
   final int? creditDueMax;
 
+  /// الخادم يعرف «أقصى مدّة للتسديد» (الحقل credit_due_max بالردّ ولو null) — خادمٌ أقدم بلاه ⇒ لا قسم (لا اختيارٌ يُرفض حفظه).
+  final bool creditDueAvailable;
+
   /// «زيادة الآجل» (٩ ديسمبر — server/creditFee.js): مفتاح credit_fee مفتوحٌ للحساب ⇒ الإعداد بالبطاقة؛ والمبلغ لكلّ شهر (null = بلا
   /// زيادة). يسري على كلّ تفعيلٍ يبقى فيه دين (آجل أو جزئي) — مستقلٌّ عن «طلب التجديد من التطبيق». غيابهما = كما كان.
   final bool creditFeeAvailable;
@@ -465,6 +469,7 @@ class RenewAccess {
         creditBlockDebtors: j['credit_block_debtors'] == true,
         creditMaxMonths: const {1, 2, 3, 6}.contains(_int(j['credit_max_months'])) ? _int(j['credit_max_months']) : null,
         creditDueMax: kRenewDueMaxChoices.contains(_int(j['credit_due_max'])) ? _int(j['credit_due_max']) : null,
+        creditDueAvailable: j.containsKey('credit_due_max'),
         creditFeeAvailable: j['credit_fee_available'] == true,
         creditFee: (_int(j['credit_fee']) ?? 0) > 0 ? _int(j['credit_fee']) : null,
         creditOwn: j['credit_own'] == true,

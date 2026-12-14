@@ -16,14 +16,14 @@ import 'sim_el/sim_harness.dart';
 ///   يغيّره أو يشيله؛ مدّةٌ خارج الثلاثة (يومين) تظهر زرّاً مختاراً؛ والتأكيد ثمّ الضبط باختياره.
 /// - طلبٌ بلا اختيار (نسخةٌ قديمة) أو بالتحويل ⇒ كما كان.
 const _v = SimVariant(390, dark: false);
-String _clean(String s) => s.replaceAll(RegExp('[⁦-⁩]'), '');
+String _clean(String s) => s.replaceAll(RegExp('[\u2066-\u2069]'), '');
 
-Map<String, dynamic> _settings({int? dueMax, bool credit = true}) => {
+Map<String, dynamic> _settings({int? dueMax, bool credit = true, bool dueKnown = true}) => {
       'success': true, 'available': true, 'can_use': true, 'can_edit': true, 'enabled': true, 'exec': true,
       'zaincash': '07701234567', 'master': null, 'note': null,
       'credit_available': true, 'credit_enabled': credit, 'credit_block_debtors': false, 'credit_max_months': 1, 'credit_own': true,
       'credit_fee_available': true,
-      if (dueMax != null) 'credit_due_max': dueMax,
+      if (dueKnown) 'credit_due_max': dueMax,
     };
 
 String _iso(Duration ago) => DateTime.now().toUtc().subtract(ago).toIso8601String();
@@ -140,6 +140,16 @@ void main() {
     await tapKey(t, 'renew-credit-due-none');
     expect(saved.last, {'credit_due_max': null});
     expect(selected(t, 'renew-credit-due-none'), isTrue);
+    await simDrain(t);
+  });
+
+  testWidgets('الإعداد: خادمٌ أقدم بلا الحقل ⇒ لا قسم «أقصى مدّة للتسديد» (لا اختيارٌ يُرفض حفظه)', (t) async {
+    server.reply('GET', '/api/v2/portal/renew-settings', 200, _settings(dueKnown: false));
+    await openCard(t);
+    expect(find.byKey(const ValueKey('renew-credit-options')), findsOneWidget);
+    expect(find.byKey(const ValueKey('renew-credit-due-title')), findsNothing);
+    expect(RenewAccess.fromJson(_settings(dueKnown: false)).creditDueAvailable, isFalse);
+    expect(RenewAccess.fromJson(_settings()).creditDueAvailable, isTrue);
     await simDrain(t);
   });
 

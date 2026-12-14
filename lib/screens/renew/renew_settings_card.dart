@@ -142,6 +142,7 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
           creditBlockDebtors: s.creditBlockDebtors,
           creditMaxMonths: s.creditMaxMonths,
           creditDueMax: s.creditDueMax,
+          creditDueAvailable: s.creditDueAvailable || (_a?.creditDueAvailable ?? false),
           // «زيادة الآجل»: الحفظ يردّ credit_fee_available حين يملكه — وإلّا يبقى كما قُرئ
           creditFeeAvailable: s.creditFeeAvailable || (_a?.creditFeeAvailable ?? false),
           creditFee: s.creditFee,
@@ -515,29 +516,31 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                       ),
                   ]),
                   // «أقصى مدّة للتسديد» (١٤ ديسمبر — المالك: «تمام ابدي بالاقتراح، بلا موعد افتراضي»): المشترك يختار متى يسدّد طلبه
-                  // بالآجل حتى هذه المدّة، وإن لم يسدّد بالموعد يتوقّف اشتراكه — «بلا موعد» (الافتراضيّ) = لا يُسأل كما كان
-                  const SizedBox(height: Sp.md),
-                  Text(tl('أقصى مدّة للتسديد'), key: const ValueKey('renew-credit-due-title'),
-                      style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 2),
-                  Text(
-                    a.creditDueMax == null
-                        ? tl('بلا موعد — لا يُسأل المشترك، وتحدّد الموعد أنت عند التفعيل إن شئت')
-                        : tl('يختار المشترك متى يسدّد خلال {0} من التفعيل، وإن لم يسدّد بالموعد يتوقّف اشتراكه ويرجع وحده حين يسدّد',
-                            [renewDueLabel(a.creditDueMax!)]),
-                    key: const ValueKey('renew-credit-due-desc'),
-                    style: AppType.micro(color: AppColors.textMid),
-                  ),
-                  const SizedBox(height: Sp.xs),
-                  Wrap(spacing: Sp.xs, runSpacing: Sp.xs, children: [
-                    for (final d in const <int?>[null, ...kRenewDueMaxChoices])
-                      ChoiceChip(
-                        key: ValueKey('renew-credit-due-${d ?? 'none'}'),
-                        label: Text(d == null ? tl('بلا موعد') : renewDueLabel(d)),
-                        selected: a.creditDueMax == d,
-                        onSelected: edit && a.creditDueMax != d ? (_) => _save(setCreditDueMax: true, creditDueMax: d) : null,
-                      ),
-                  ]),
+                  // بالآجل حتى هذه المدّة، وإن لم يسدّد بالموعد يتوقّف اشتراكه — «بلا موعد» (الافتراضيّ) = لا يُسأل كما كان؛ خادمٌ أقدم ⇒ لا قسم
+                  if (a.creditDueAvailable) ...[
+                    const SizedBox(height: Sp.md),
+                    Text(tl('أقصى مدّة للتسديد'), key: const ValueKey('renew-credit-due-title'),
+                        style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text(
+                      a.creditDueMax == null
+                          ? tl('بلا موعد — لا يُسأل المشترك، وتحدّد الموعد أنت عند التفعيل إن شئت')
+                          : tl('يختار المشترك متى يسدّد خلال {0} من التفعيل، وإن لم يسدّد بالموعد يتوقّف اشتراكه ويرجع وحده حين يسدّد',
+                              [renewDueLabel(a.creditDueMax!)]),
+                      key: const ValueKey('renew-credit-due-desc'),
+                      style: AppType.micro(color: AppColors.textMid),
+                    ),
+                    const SizedBox(height: Sp.xs),
+                    Wrap(spacing: Sp.xs, runSpacing: Sp.xs, children: [
+                      for (final d in const <int?>[null, ...kRenewDueMaxChoices])
+                        ChoiceChip(
+                          key: ValueKey('renew-credit-due-${d ?? 'none'}'),
+                          label: Text(d == null ? tl('بلا موعد') : renewDueLabel(d)),
+                          selected: a.creditDueMax == d,
+                          onSelected: edit && a.creditDueMax != d ? (_) => _save(setCreditDueMax: true, creditDueMax: d) : null,
+                        ),
+                    ]),
+                  ],
                 ]),
               ),
           ],
