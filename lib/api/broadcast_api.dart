@@ -177,6 +177,9 @@ class BroadcastApi {
     Uint8List? imageBytes,
     String? imageMime,
     String? imageFilename,
+    // «أرفق QR المشترك» (١٤ ديسمبر): صورة QR خاصّة بكلّ مشترك (يدخل بها حسابه بتطبيق MyServices) يولّدها الخادم لحظة إرسال رسالته —
+    // تُرسل بدل الصورة (لا تُرفق الصورة معها).
+    bool attachQr = false,
     // 2026-08-26 (tg parity): 'auto' | 'whatsapp' | 'telegram'.
     // 'auto' = يحترم ربط المشترك، 'telegram' = يفلتر المربوطين فقط، 'whatsapp' = يجبر واتساب.
     String? forceChannel,
@@ -205,7 +208,9 @@ class BroadcastApi {
         body['forceChannel'] = forceChannel;
       }
       if (channels != null) body['channels'] = channels.toJson();
-      if (imageBytes != null && imageBytes.isNotEmpty) {
+      if (attachQr) {
+        body['attachQr'] = true;
+      } else if (imageBytes != null && imageBytes.isNotEmpty) {
         if (imageBytes.length > maxImageBytes) {
           return (
             ok: false,
@@ -1205,6 +1210,8 @@ class BroadcastVariables {
     (token: '{agent_code}', label: 'رمز الوكيل'),
     // كلمة سرّ المشترك: تُقرأ من الشركة عند إرسال رسالته هو وتصل رقمه وحده؛ تعذّرت ⇒ يُحذف سطرها (الخادم)
     (token: '{password}', label: 'كلمة المرور'),
+    // «رابط دخول التطبيق» (١٤ ديسمبر): رابطٌ خاصّ بكلّ مشترك يدخل به حسابه بتطبيق MyServices بنقرة — يُولَّد لحظة إرسال رسالته (الخادم)
+    (token: '{app_login}', label: 'رابط دخول التطبيق'),
     (token: '{package_name}', label: 'الباقة'),
     // اسم الساس كما هو — {package_name} يأخذ اسمها في «بوابة المشترك» إن كُتب
     (token: '{sas_package_name}', label: 'الباقة (الساس)'),

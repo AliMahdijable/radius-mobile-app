@@ -141,6 +141,10 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   String? _imageName;
   final ImagePicker _picker = ImagePicker();
 
+  /// «أرفق QR المشترك» (١٤ ديسمبر): صورة QR خاصّة بكلّ مشترك يدخل بها حسابه بتطبيق MyServices — يولّدها الخادم لحظة إرسال رسالته،
+  /// وتُرسل بدل الصورة المرفقة.
+  bool _attachQr = false;
+
   /// 2026-08-26 (tg parity): قناة الإرسال المفروضة على البث الجماعي.
   /// 'auto' = يحترم binding المشترك، 'whatsapp' = يجبر واتساب،
   /// 'telegram' = يفلتر المربوطين بتلغرام فقط (الباقي يُتخطى).
@@ -703,6 +707,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
       imageBytes: _imageBytes,
       imageMime: 'image/jpeg',
       imageFilename: _imageName ?? 'broadcast.jpg',
+      attachQr: _attachQr,
       forceChannel: _forceChannel == 'auto' ? null : _forceChannel,
       channels: _sendChannels,
       includeHighRisk: _includeHighRisk,
@@ -726,6 +731,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
         _selected.clear();
         _imageBytes = null;
         _imageName = null;
+        _attachQr = false;
       });
     } else {
       _snack(r.message ?? tl('فشل الإرسال'), isError: true);
@@ -798,6 +804,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
       imageBytes: _imageBytes,
       imageMime: 'image/jpeg',
       imageFilename: _imageName ?? 'broadcast.jpg',
+      attachQr: _attachQr,
       forceChannel: _forceChannel == 'auto' ? null : _forceChannel,
       channels: _sendChannels,
       includeHighRisk: include,
@@ -818,6 +825,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
         _selected.clear();
         _imageBytes = null;
         _imageName = null;
+        _attachQr = false;
       });
       _schedulePreview();
     } else {
@@ -850,6 +858,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
       imageBytes: _imageBytes,
       imageMime: 'image/jpeg',
       imageFilename: _imageName ?? 'broadcast.jpg',
+      attachQr: _attachQr,
       forceChannel: _forceChannel == 'auto' ? null : _forceChannel,
       channels: _sendChannels,
       includeHighRisk: false,
@@ -862,6 +871,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
         _msg.clear();
         _imageBytes = null;
         _imageName = null;
+        _attachQr = false;
       });
     } else {
       _snack(r.message ?? tl('فشل الإرسال'), isError: true);
@@ -2079,7 +2089,52 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
             ],
           ),
           const SizedBox(height: 10),
-          _buildImageAttachment(),
+          _buildQrToggle(),
+          if (!_attachQr) ...[
+            const SizedBox(height: 8),
+            _buildImageAttachment(),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// «أرفق QR المشترك»: مفتاحٌ بشرحه — مفعّل ⇒ صورة QR كلّ مشترك بدل الصورة المرفقة (تختفي خانتها).
+  Widget _buildQrToggle() {
+    final on = _attachQr;
+    return Container(
+      decoration: BoxDecoration(
+        color: on ? AppColors.brandSoftBg : AppColors.surfaceInput,
+        borderRadius: BorderRadius.circular(R.sm),
+        border: Border.all(color: on ? AppColors.brandSoftBorder : AppColors.border),
+      ),
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 6, 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(LucideIcons.qrCode300, size: 18, color: AppColors.brand),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tl('أرفق QR المشترك'),
+                    style: AppType.button(color: AppColors.textHi).copyWith(fontSize: 12.5)),
+                const SizedBox(height: 2),
+                Text(
+                  tl('صورة رمزٍ خاصّة بكلّ مشترك يدخل بها حسابه بتطبيق MyServices — تُرسل بدل الصورة. تلغرام: «رابط دخول التطبيق» بالنصّ.'),
+                  style: AppType.muted().copyWith(fontSize: 10.5, height: 1.5),
+                ),
+              ],
+            ),
+          ),
+          Switch.adaptive(
+            value: on,
+            onChanged: _sending ? null : (v) => setState(() => _attachQr = v),
+          ),
         ],
       ),
     );
