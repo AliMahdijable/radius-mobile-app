@@ -304,7 +304,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         // أصغر لـPtMP (فيه clients متعدّدين — القسم مو الأهم)
         if (s.wireless != null) ...[
           const SizedBox(height: Sp.md),
-          _cardWrapper(child: _signalHero(s.wireless!, ap: s.isAp ? _stickyStations : null)),
+          _cardWrapper(child: _signalHero(s.wireless!, ap: s.isAp ? _stickyStations : null, sectorCcq: s.sectorCcq)),
         ],
         // Traffic graph — widget مستقلّ مع KeepAlive → state ينجو من
         // parent rebuilds (كان يختفي/يعود على كل refresh قبل الإصلاح).
@@ -478,7 +478,10 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
       if (w.channel > 0) DeskFact(tl('القناة'), '${w.channel}', ltr: true),
       if (!ap && w.signal != 0) DeskFact(tl('الإشارة'), '${w.signal} dBm', ltr: true, color: Grade.signal(w.signal).fill),
       if (!ap && w.snr != null) DeskFact('SNR', '${w.snr} dB', ltr: true, color: Grade.snr(w.snr).fill),
-      if (w.hasCcq) DeskFact(tl('جودة الوصلة (CCQ)'), '${w.ccq}%', ltr: true, color: Grade.percentHigherBetter(w.ccq).fill),
+      if (!ap && w.hasCcq) DeskFact(tl('جودة الوصلة (CCQ)'), '${w.ccq}%', ltr: true, color: Grade.percentHigherBetter(w.ccq).fill),
+      // البثّ: «معدّل CCQ» كما يحسبه الجهاز (١٥ ديسمبر) — AC لا CCQ له فلا سطر (كان «جودة الوصلة» تقديراً من السعة).
+      if (ap && w.apCcq > 0)
+        DeskFact(tl('معدّل CCQ'), '${w.apCcq}%', ltr: true, color: Grade.percentHigherBetter(w.apCcq).fill),
       if (w.hasNoise) DeskFact(tl('الضوضاء'), '${w.noise} dBm', ltr: true),
       if (w.distance > 0)
         DeskFact(tl('المسافة'), w.distance >= 1000 ? '${(w.distance / 1000).toStringAsFixed(1)} km' : '${w.distance} m',
@@ -1043,7 +1046,8 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
   /// [ap]: محطّات جهاز البثّ — إشارته عند مشتركيه لا wireless.signal (rx محطّته الوحيدة أو أرضيّة الضجيج −96): متوسّط كيف
   /// يستقبلوننا (tx أوّلاً، [UbntStation.agentSignal]) وتحته أضعفهم — أو الـrx لمحطّةٍ واحدة؛ بلا محطّاتٍ ⇒ «—» (٢٦ نوفمبر، المالك:
   /// «اكو اجهزه بث ubntu هم لازم تصلح هلشي»). المحطّة/الوصلة: إشارتها هي كما كانت.
-  Widget _signalHero(UbntWireless w, {List<UbntStation>? ap}) {
+  /// [sectorCcq]: «معدّل CCQ» لجهاز البثّ ([UbntStats.sectorCcq]) — سطرٌ بدل «CCQ» (كان CCQ أوّل محطّةٍ أو تقديراً من السعة على AC).
+  Widget _signalHero(UbntWireless w, {List<UbntStation>? ap, int? sectorCcq}) {
     final apSig = ap == null ? null : [for (final c in ap) if (c.agentSignal < 0) c.agentSignal];
     final int? value =
         apSig == null ? w.signal : (apSig.isEmpty ? null : (apSig.reduce((a, b) => a + b) / apSig.length).round());
@@ -1126,24 +1130,36 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
             _metric('Noise', w.hasNoise ? '${w.noise}' : '—',
                 w.hasNoise ? 'dBm' : '',
                 color: w.hasNoise ? AppColors.textMid : AppColors.textLow),
-            const SizedBox(height: 4),
-            _metric('CCQ', w.hasCcq ? '${w.ccq}' : '—', w.hasCcq ? '%' : '',
-                color: w.hasCcq
-                    ? _percentColor(w.ccq.toDouble())
-                    : AppColors.textLow),
+            // جهاز البثّ: «معدّل CCQ» كما يحسبه الجهاز (١٥ ديسمبر) — AC لا CCQ له فلا سطر؛ لا CCQ أوّل محطّةٍ ولا تقدير السعة.
+            if (ap != null && sectorCcq != null) ...[
+              const SizedBox(height: 4),
+              // اسمه بعرضه (أطول من عمود الأسماء) — والصفّ كلّه يصغر قليلاً حين يضيق (320 بخطٍّ مكبَّر): سطرٌ واحد لا يُقصّ.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: _metric(tl('معدّل CCQ'), '$sectorCcq', '%',
+                    color: _percentColor(sectorCcq.toDouble()), labelWidth: null),
+              ),
+            ],
+            if (ap == null) ...[
+              const SizedBox(height: 4),
+              _metric('CCQ', w.hasCcq ? '${w.ccq}' : '—', w.hasCcq ? '%' : '',
+                  color: w.hasCcq
+                      ? _percentColor(w.ccq.toDouble())
+                      : AppColors.textLow),
+            ],
           ]),
         ),
       ]),
     );
   }
 
+  /// [labelWidth]: عمود الأسماء (42)؛ null ⇒ الاسم بعرضه ثمّ فراغٌ صغير («معدّل CCQ»).
   Widget _metric(String label, String value, String unit,
-      {required Color color}) {
-    return Row(children: [
-      SizedBox(
-          width: 42,
-          child: Text(label,
-              style: TextStyle(fontSize: 10.5, height: 1.3, color: AppColors.textLow))),
+      {required Color color, double? labelWidth = 42}) {
+    final name = Text(label, style: TextStyle(fontSize: 10.5, height: 1.3, color: AppColors.textLow));
+    return Row(mainAxisSize: labelWidth == null ? MainAxisSize.min : MainAxisSize.max, children: [
+      if (labelWidth == null) ...[name, const SizedBox(width: 6)] else SizedBox(width: labelWidth, child: name),
       // LTR: الرقم السالب في سطرٍ عربيّ كان يُرسم «66-» (والضجيج «95-») — الإشارة يسار الرقم كما يقرؤها الفنّي
       Text(value,
           textDirection: TextDirection.ltr,

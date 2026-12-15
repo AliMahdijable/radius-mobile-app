@@ -1149,6 +1149,13 @@ class UbntStats {
     return m.contains('ap') || m.contains('master');
   }
 
+  /// «معدّل CCQ» للسكتر (١٥ ديسمبر): ما يحسبه جهاز البثّ نفسه (متوسّط CCQ مشتركيه موزوناً بترافيكهم) — للبثّ وحده؛
+  /// AC وairFiber لا CCQ لهما ⇒ null (لا تقدير من السعة ولا من أوّل محطّة).
+  int? get sectorCcq {
+    final v = wireless?.apCcq ?? 0;
+    return isAp && v > 0 ? v : null;
+  }
+
   bool get isStation {
     final m = wireless?.mode.toLowerCase();
     if (m == null) return false;
@@ -1260,6 +1267,19 @@ class UbntStats {
       }
       if (rxRate == 0) rxRate = _n(m['station1_rx_capacity']) ~/ 1000;
 
+      // «معدّل CCQ» للبثّ (١٥ ديسمبر): مفاتيح الجهاز نفسه وحدها — لا station1_ccq ولا تقدير السعة (AC لا CCQ له أصلاً).
+      // قيس حيّاً: NanoStation M5 ‏XM 6.1.7 بثلاثة مشتركين ccq=989 (98.9) ومشتركوه [98,98,99] — موزونٌ بالترافيك 98.7.
+      var apCcq = 0;
+      for (final k in const ['wlanCcq', 'ccq', 'wlanTxCcq', 'tx_ccq']) {
+        final v = _n(m[k]);
+        if (v > 0) {
+          apCcq = v;
+          break;
+        }
+      }
+      if (apCcq > 100 && apCcq <= 1000) apCcq = (apCcq / 10).round();
+      if (apCcq > 100) apCcq = 0;
+
       // CCQ: أسماء متعدّدة في mca-status حسب الإصدار
       int ccq = _n(m['wlanCcq']);
       if (ccq == 0) ccq = _n(m['ccq']);
@@ -1293,6 +1313,7 @@ class UbntStats {
         // explicit SNR من station لو موجود (airFiber 60 يعطي prs_sta.snr)
         explicitSnr: _n(m['station1_snr']),
         ccq: ccq,
+        apCcq: apCcq,
         txRate: txRate,
         rxRate: rxRate,
         channel: _n(m['wlanChan']),
@@ -1712,6 +1733,9 @@ class UbntWireless {
   final int noise; // 0 = غير متوفّر (airFiber 60GHz)
   final int explicitSnr; // من station.prs_sta.snr (0 = غير متوفّر)
   final int ccq; // 0 = غير متوفّر
+
+  /// «معدّل CCQ» لجهاز البثّ كما يحسبه هو (mca-status ‏ccq/wlanCcq) — 0 = لا يعطيه (AC، airFiber).
+  final int apCcq;
   final int txRate;
   final int rxRate;
   final int channel;
@@ -1726,6 +1750,7 @@ class UbntWireless {
     required this.noise,
     this.explicitSnr = 0,
     required this.ccq,
+    this.apCcq = 0,
     required this.txRate,
     required this.rxRate,
     required this.channel,

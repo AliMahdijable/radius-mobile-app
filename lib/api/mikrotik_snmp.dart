@@ -62,7 +62,7 @@ class MikrotikSnmp {
   /// · .12 SNR · .19 إشارة الإرسال · .20 اسم الراديو.
   static const wlRtabEntry = '1.3.6.1.4.1.14988.1.1.1.2.1';
 
-  /// وضع نقطة الوصول: .4 SSID · .6 العملاء · .7 التردّد · .8 النطاق · .10 CCQ.
+  /// وضع نقطة الوصول: .4 SSID · .6 العملاء · .7 التردّد · .8 النطاق · .10 Overall Tx CCQ (معدّل CCQ مشتركيه).
   static const wlApEntry = '1.3.6.1.4.1.14988.1.1.1.3.1';
 
   /// 60 GHz: .2 الوضع (0 ap-bridge · 1 station-bridge · 2 sniff · 3 bridge) · .3 SSID · .4 متّصل · .5 الطرف الآخر
@@ -395,6 +395,8 @@ class MikrotikSnmp {
         txPower: 0,
         disabled: admin[idx]?.asInt == 2,
         running: oper[idx]?.asInt == 1,
+        // ١٥ ديسمبر («العلوه» بفرات نت): جدول التسجيل بالـSNMP بلا CCQ لكلّ مشترك — معدّل الجهاز وحده هنا.
+        overallTxCcq: MikrotikWireless.ccqOrNull(ap[10]?[idx]?.asInt),
       ));
     }
     final st = _table(all, wlStatEntry);

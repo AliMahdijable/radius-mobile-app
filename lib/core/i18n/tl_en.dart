@@ -8076,6 +8076,7 @@ const Map<String, String> kTlEn = <String, String>{
   'مع مدّة الانقطاع': 'With the outage duration',
   'معاينة': 'Preview',
   'معاينة الصفوف': 'Preview rows',
+  'معدّل CCQ': 'Average CCQ',
   'معدّل RX': 'RX rate',
   'معدّل TX': 'TX rate',
   'معدّل الإشارة': 'Signal average',

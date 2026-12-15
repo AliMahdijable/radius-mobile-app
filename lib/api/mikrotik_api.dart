@@ -744,9 +744,12 @@ class MikrotikApi {
       return m.contains('no such command') || m.contains('no such item');
     }
 
+    // صفوف `/interface/wireless/print` أوّل القائمة — monitor ‏«overall-tx-ccq» لها وحدها (لا w60g ولا wifi).
+    var legacyCount = 0;
     try {
       final rows = await ch.query(['/interface/wireless/print']);
       wirelessRows.addAll(rows);
+      legacyCount = rows.length;
     } catch (e) {
       // عادي على CCR + LHG 60G (لا حزمة) — وغيره (مهلة، انقطاع) يجعل الراديو نفسه مجهولاً
       if (!absent(e)) clientsRead = false;
@@ -955,6 +958,27 @@ class MikrotikApi {
         debugPrint(
             'ℹ️ [mikrotik] reg-table رجع فارغ عبر $pickedPath — الـAP بلا عملاء متصلين حالياً.');
       }
+    }
+
+    // «معدّل CCQ» للسكتر (١٥ ديسمبر، المالك: «تضيف بالسكتر… فد شي اسمه معدل CCQ… وتشوفه شلون ينحسب»): «Overall Tx CCQ»
+    // كما يحسبه الجهاز = متوسّط CCQ مشتركيه موزوناً بما يُرسَل لكلّ واحد. قيس حيّاً: BaseBox 5 ‏6.49.22 بثلاثة مشتركين
+    // [55,96,97] ⇒ 74 (والموزون بالبايتات 69، والعاديّ 82.7)، وقبله بخمس ثوانٍ 97 — يتبع من ينزّل الآن.
+    // واجهة بثٍّ قديمة عليها مشتركٌ وحدها؛ `.proplist` ردٌّ صغير (الطباعة الكاملة علقت عبر النفق)؛ الرفض أو المهلة ⇒ لا رقم
+    // ([MikrotikStats.sectorCcq] يحسبه حينها من مشتركيها).
+    for (final w in wirelessRows.take(legacyCount)) {
+      final name = w['name'] ?? '';
+      if (name.isEmpty ||
+          !MikrotikWireless.apMode(w['mode'] ?? '') ||
+          (w['disabled'] ?? '').toLowerCase() == 'true' ||
+          !wirelessClients.any((c) => c['interface'] == name)) {
+        continue;
+      }
+      try {
+        final r = await ch.query(['/interface/wireless/monitor', '=numbers=$name', '=once=', '=.proplist=overall-tx-ccq'])
+            .timeout(const Duration(seconds: 4));
+        final v = r.isEmpty ? null : MikrotikWireless.ccqOrNull(r.first['overall-tx-ccq']);
+        if (v != null) w['overall-tx-ccq'] = '$v';
+      } catch (_) {/* monitor مرفوض أو بطيء — المعدّل من المشتركين */}
     }
 
     // hostname enrichment: DHCP lease + access-list + ARP — لأسماء العملاء اللاسلكيّين وعناوينهم وحدهم.
@@ -1376,6 +1400,24 @@ class MikrotikStats {
   /// «العملاء المتّصلون (0)» بنصّ «registration-table فارغ» والوصلة تعمل.
   bool get isAccessPoint => wirelessInterfaces.any((w) => w.isAp && !w.is60g);
 
+  /// «معدّل CCQ» لواجهة بثّ (١٥ ديسمبر) — [sectorCcq] بمشتركي هذه القراءة.
+  int? sectorCcqOf(MikrotikWireless w) => sectorCcq(w, wirelessClients);
+
+  /// «معدّل CCQ» لواجهة بثّ: ما يحسبه الجهاز ([MikrotikWireless.overallTxCcq] — موزونٌ بالترافيك كـWinbox)، وإلّا متوسّط
+  /// CCQ مشتركيها على هذه الواجهة (طريق SSH، أو monitor رُفض). بلا CCQ أصلاً (wifi بـRouterOS 7، 60 GHz، SNMP بلا معدّل)
+  /// أو بلا مشتركين ⇒ null — لا صفر.
+  static int? sectorCcq(MikrotikWireless w, Iterable<MikrotikWirelessClient> clients) {
+    if (!w.isAp || w.is60g) return null;
+    final own = w.overallTxCcq;
+    if (own != null) return own;
+    final qs = [
+      for (final c in clients)
+        if (c.iface == w.name)
+          if (MikrotikWireless.ccqOrNull(c.txCcq > 0 ? c.txCcq : c.rxCcq) case final q?) q,
+    ];
+    return qs.isEmpty ? null : (qs.reduce((a, b) => a + b) / qs.length).round();
+  }
+
   int get upInterfacesCount =>
       interfaces.where((i) => i.running && !i.disabled).length;
 
@@ -1440,6 +1482,10 @@ class MikrotikWireless {
   final bool disabled;
   final bool running;
 
+  /// «Overall Tx CCQ» ٪ كما يحسبه جهاز البثّ (`/interface/wireless/monitor` أو SNMP ‏mtxrWlApOverallTxCCQ) — متوسّط CCQ
+  /// مشتركيه موزوناً بترافيكهم. null = لم يُقرأ (طريق SSH بلا monitor، wifi بـRouterOS 7 بلا CCQ، أو بلا مشتركين).
+  final int? overallTxCcq;
+
   const MikrotikWireless({
     required this.name,
     required this.ssid,
@@ -1450,9 +1496,19 @@ class MikrotikWireless {
     required this.txPower,
     required this.disabled,
     required this.running,
+    this.overallTxCcq,
   });
 
-  bool get isAp => mode.startsWith('ap') || mode == 'bridge';
+  /// وضع بثّ (ap-bridge · bridge · ap…) — مشتركوه في جدول التسجيل.
+  static bool apMode(String mode) => mode.startsWith('ap') || mode == 'bridge';
+
+  /// نسبة CCQ صالحة (1–100) من «74» أو «74%» — والصفر (لا مشتركين/لا ترافيك) وما فوق المئة ⇒ null، لا رقمٌ كاذب.
+  static int? ccqOrNull(Object? raw) {
+    final v = raw is int ? raw : int.tryParse('${raw ?? ''}'.replaceAll(RegExp(r'[^0-9]'), ''));
+    return v == null || v <= 0 || v > 100 ? null : v;
+  }
+
+  bool get isAp => apMode(mode);
   bool get isStation => mode.startsWith('station');
   bool get is60g => band == '60ghz';
 
@@ -1469,6 +1525,7 @@ class MikrotikWireless {
       txPower: _iOrZero(j['tx-power']),
       disabled: asBool(j['disabled']),
       running: asBool(j['running']),
+      overallTxCcq: ccqOrNull(j['overall-tx-ccq']),
     );
   }
 }

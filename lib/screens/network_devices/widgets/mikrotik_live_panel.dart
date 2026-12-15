@@ -430,7 +430,8 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
                 style: AppType.bodyBold()),
           ]),
           content: DeskRows(children: [
-            for (final w in s.wirelessInterfaces) _wirelessCard(w, s.w60gLinkOf(w.name)),
+            for (final w in s.wirelessInterfaces)
+              _wirelessCard(w, s.w60gLinkOf(w.name), avgCcq: MikrotikStats.sectorCcq(w, _stickyClients)),
           ]),
         ),
       ],
@@ -1530,6 +1531,8 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
       if (w.channelWidth > 0) DeskFact(tl('عرض القناة'), '${w.channelWidth} MHz', ltr: true),
       if (w.txPower > 0) DeskFact(tl('قدرة الإرسال'), '${w.txPower} dBm', ltr: true),
       if (w.isAp && !w.is60g) DeskFact(tl('العملاء'), '$clients'),
+      if (MikrotikStats.sectorCcq(w, _stickyClients) case final v?)
+        DeskFact(tl('معدّل CCQ'), '$v%', ltr: true, color: Grade.percentHigherBetter(v).fill),
       if (link != null) ...[
         DeskFact(tl('الوصلة'), link.connected ? tl('متّصلة') : tl('غير متّصلة'),
             color: (link.connected ? AppTone.success : AppTone.danger).fill),
@@ -1788,7 +1791,8 @@ Widget _interfaceRow(
   // ══════════════════════════════════════════════════════════════
   // Wireless section — للـMikrotik links/sectors/APs
   // ══════════════════════════════════════════════════════════════
-Widget _wirelessCard(MikrotikWireless w, MikrotikW60gLink? link) {
+/// [avgCcq]: «معدّل CCQ» للسكتر ([MikrotikStats.sectorCcq]) — null ⇒ لا سطر.
+Widget _wirelessCard(MikrotikWireless w, MikrotikW60gLink? link, {int? avgCcq}) {
     final active = w.running && !w.disabled;
     final color = active ? AppColors.success : AppColors.error;
     return Container(
@@ -1825,6 +1829,8 @@ Widget _wirelessCard(MikrotikWireless w, MikrotikW60gLink? link) {
               isoJoin(['${w.frequency} MHz', if (w.channelWidth > 0) '${w.channelWidth} MHz'], ' • ')),
         if (w.txPower > 0)
           _wlRow(LucideIcons.zap300, 'TX Power', iso('${w.txPower} dBm')),
+        if (avgCcq != null)
+          _wlRow(LucideIcons.gauge300, tl('معدّل CCQ'), iso('$avgCcq%'), color: Grade.percentHigherBetter(avgCcq).fill),
         if (link != null) ...[
           _wlRow(LucideIcons.link300, tl('الوصلة'), link.connected ? tl('متّصلة') : tl('غير متّصلة'),
               color: (link.connected ? AppTone.success : AppTone.danger).fill),
