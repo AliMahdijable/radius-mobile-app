@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../models/network_device.dart';
+import 'device_groups.dart';
 
 /// مرشّحات قائمة الأجهزة الثلاثة — الحالة والنوع والمنطقة. `null` في أيٍّ منها = الكلّ.
 ///
@@ -104,10 +105,15 @@ class DevicesFacets {
         if (!haystack.contains(q)) continue;
       }
       total++;
-      final okStatus = f.status == null || d.lastStatus == f.status;
+      // «متقطّع» (١٥ ديسمبر): حالةٌ من انقطاعات اليوم لا من آخر فحص — مرشّحٌ كالمفصول
+      final flapping = attentionOf(d) == DeviceAttention.flapping;
+      final okStatus = f.status == null || (f.status == 'flapping' ? flapping : d.lastStatus == f.status);
       final okType = f.type == null || d.type == f.type;
       final okRegion = _inRegion(d, f.region);
-      if (okType && okRegion) byStatus[d.lastStatus] = (byStatus[d.lastStatus] ?? 0) + 1;
+      if (okType && okRegion) {
+        byStatus[d.lastStatus] = (byStatus[d.lastStatus] ?? 0) + 1;
+        if (flapping) byStatus['flapping'] = (byStatus['flapping'] ?? 0) + 1;
+      }
       if (okStatus && okRegion) byType[d.type] = (byType[d.type] ?? 0) + 1;
       if (okStatus && okType) byRegion[d.regionId] = (byRegion[d.regionId] ?? 0) + 1;
       if (okStatus && okType && okRegion) shown.add(d);

@@ -29,6 +29,10 @@ import 'device_names_screen.dart';
 import 'device_alerts_screen.dart';
 import 'device_sort.dart';
 import 'devices_filters.dart';
+import 'device_groups.dart';
+import 'widgets/device_groups_view.dart';
+import 'widgets/device_big_card.dart' show DeviceRole;
+import '../../services/device_stats_cache.dart';
 import 'probe_backoff.dart';
 import 'device_live_card.dart';
 import 'device_vitals.dart';
@@ -327,6 +331,12 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     return base;
   }
   final Set<int> _selectedIds = <int>{};
+
+  /// مجموعات القائمة المطويّة (التصميم الثالث) — تبقى ما دام التطبيق مفتوحاً.
+  static final Set<DeviceRole> _collapsedGroups = <DeviceRole>{};
+
+  /// قائمة الهاتف بالتصميم الثالث: كارت «الشبكة الآن» ومجموعاتٌ بوظيفة الجهاز (البطاقات الكبيرة والحاسبة كما كانت).
+  bool get _grouped => _view == DevicesView.list && !DesktopScope.of(context);
   bool _bulkDeleting = false;
 
   // خريطة id → منطقة لعرض اسم المنطقة على الكارت وفي التفاصيل.
@@ -1237,6 +1247,13 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
   }
 
   /// عنصر قائمةٍ منسدلة بأيقونةٍ ونصّ — شكلٌ واحد لكلّ العناصر.
+  /// عنوان مجموعةٍ في «المزيد» — رماديٌّ صغير غير قابلٍ للنقر.
+  PopupMenuItem<String> _menuHeader(String label) => PopupMenuItem<String>(
+        enabled: false,
+        height: 28,
+        child: Text(label, style: AppType.label(color: AppColors.textLow)),
+      );
+
   PopupMenuItem<String> _menuItem(String value, IconData icon, String label) {
     return PopupMenuItem<String>(
       value: value,
@@ -1412,7 +1429,9 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                     // «فلاتر» + التوزيع في شريطٍ رفيعٍ واحد — كانت بلاطات الإجمالي/المتّصل/المفصول وصفّا الأنواع
                     // والمناطق، نحو ثلث شاشة الهاتف قبل أوّل جهاز (المالك ١ نوفمبر). وحسابٌ بلا أجهزة لا شريط له:
                     // «الكلّ ٠ · متّصل ٠ · مفصول ٠» فوق «لا توجد أجهزة» ضجيجٌ لا معلومة.
-                    if (_all.isNotEmpty) SliverToBoxAdapter(child: _filterStrip(facets)),
+                    // ١٥ ديسمبر (التصميم الثالث — المالك: «الثالث حلو، ابدي بيه»): قائمة الهاتف يتقدّمها كارت «الشبكة الآن» (فيه مرشّحا
+                    // الحالة و«تصفية»)؛ البطاقات الكبيرة والحاسبة بشريطها كما كانت.
+                    if (_all.isNotEmpty) SliverToBoxAdapter(child: _grouped ? _healthCard() : _filterStrip(facets)),
                     if (_offNet && !VpnNow.devicesMode && _view == DevicesView.big)
                       const SliverPadding(
                         padding: EdgeInsets.symmetric(horizontal: Sp.md),
@@ -1862,38 +1881,37 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                       _openNames();
                   }
                 },
+                // ١٥ ديسمبر (التصميم الثالث): البنود نفسها بأربع مجموعاتٍ بعناوين — العرض · شبكتي · أدوات · الاتّصال.
                 itemBuilder: (_) => [
+                  _menuHeader(tl('العرض')),
+                  if (slim)
+                    for (final v in DevicesView.values)
+                      if (v != DevicesView.table) _viewMenuItem(v),
+                  // الترتيب الحاليّ في التسمية — القائمة المطويّة تُخفي الأيقونة التي كانت تدلّ عليه.
+                  _menuItem('sort', _sortField.icon, tl('الترتيب · {0}', [_sortField.label])),
+                  const PopupMenuDivider(),
+                  _menuHeader(tl('شبكتي')),
+                  if (_mine.isNotEmpty) _menuItem('tower', LucideIcons.radioTower300, tl('عرض البرج')),
+                  _menuItem('fiber', Perms.has('devices.monitor') ? LucideIcons.cable300 : LucideIcons.lock300, tl('شبكة الألياف')),
+                  const PopupMenuDivider(),
+                  _menuHeader(tl('أدوات')),
                   if (slim && _all.isNotEmpty) _menuItem('deep', LucideIcons.radar300, tl('فحص شامل')),
                   if (slim || _all.isNotEmpty)
                     _menuItem('refresh', LucideIcons.refreshCw300,
                       _probing ? tl('يُحدّث الآن…') : (VpnNow.devicesMode ? tl('تحديث (عبر VPN)') : tl('تحديث فوري'))),
-                  // «نوع العرض» مجموعةً بعلامةٍ على المختار (لا «جدول» على الهاتف).
-                  if (slim) ...[
-                    const PopupMenuDivider(),
-                    for (final v in DevicesView.values)
-                      if (v != DevicesView.table) _viewMenuItem(v),
-                    const PopupMenuDivider(),
-                  ],
-                  if (_mine.isNotEmpty) _menuItem('tower', LucideIcons.radioTower300, tl('عرض البرج')),
-                  _menuItem('fiber', Perms.has('devices.monitor') ? LucideIcons.cable300 : LucideIcons.lock300, tl('شبكة الألياف')),
-                  // «ربط VPN» لصاحب الحساب وحده (أسرار شبكته — الخادم يرفض الموظّف) ولمن فُتح له؛ الدرع بعلامةٍ حين يكون مربوطاً
-                  if (_vpnAvailable && !PermissionsService.isEmployee)
-                    _menuItem('vpn', _vpnLinked ? LucideIcons.shieldCheck300 : LucideIcons.shieldPlus300, tl('ربط VPN')),
-                  // الترتيب الحاليّ في التسمية — القائمة المطويّة تُخفي
-                  // الأيقونة التي كانت تدلّ عليه.
-                  _menuItem(
-                      'sort', _sortField.icon, tl('الترتيب · {0}', [_sortField.label])),
-                  // (إدارة المناطق واكتشاف أجهزة الشبكة انتقلا إلى «+» مع الإضافة — ١ نوفمبر.)
-                  // كشف الطُرُز — لا يظهر إلّا حين يوجد جهاز يحتاجه، ولا
-                  // يُشغَّل تلقائيّاً لأنّه يفتح جلسة مصادَقة على كلّ
-                  // جهاز، وذلك قرار المستخدم لا سلوك خفيّ.
+                  // كشف الطُرُز — لا يظهر إلّا حين يوجد جهاز يحتاجه، ولا يُشغَّل تلقائيّاً (جلسة مصادقة على كلّ جهاز — قرار المستخدم).
                   if (_mine.any(DetectedModel.needsDetection))
-                    _menuItem('detect', LucideIcons.scanSearch300,
-                        tl('كشف طُرُز الأجهزة')),
+                    _menuItem('detect', LucideIcons.scanSearch300, tl('كشف طُرُز الأجهزة')),
                   // ١٣ ديسمبر (المالك: «اي سوي زر يحدّث أسماء الأجهزة القديمة»): مقفلٌ لا مخفيّ لمن لا يدير الأجهزة.
                   if (_mine.isNotEmpty)
                     _menuItem('names', Perms.has('devices.manage') ? LucideIcons.tag300 : LucideIcons.lock300,
                         _merged ? tl('تحديث الأسماء من الأجهزة · {0}', [_openName()]) : tl('تحديث الأسماء من الأجهزة')),
+                  // «ربط VPN» لصاحب الحساب وحده (أسرار شبكته — الخادم يرفض الموظّف) ولمن فُتح له؛ الدرع بعلامةٍ حين يكون مربوطاً
+                  if (_vpnAvailable && !PermissionsService.isEmployee) ...[
+                    const PopupMenuDivider(),
+                    _menuHeader(tl('الاتّصال')),
+                    _menuItem('vpn', _vpnLinked ? LucideIcons.shieldCheck300 : LucideIcons.shieldPlus300, tl('ربط VPN')),
+                  ],
                 ],
                 child: content,
               ),
@@ -1924,7 +1942,6 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                   itemBuilder: (_) => [
                     _menuItem('device', LucideIcons.circlePlus300, _merged ? tl('إضافة جهاز · {0}', [_openName()]) : tl('إضافة جهاز')),
                     _menuItem('scan', LucideIcons.radar300, tl('اكتشاف أجهزة الشبكة')),
-                    _menuItem('regions', LucideIcons.mapPinPlus300, tl('إدارة المناطق')),
                   ],
                   child: content,
                 ),
@@ -2121,10 +2138,103 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
 
   /// القائمة: على الحاسبة شبكة بطاقاتٍ بأعمدة (بعرضٍ أقصى وارتفاعٍ ثابت) بدل بطاقاتٍ ممدودة بعرض
   /// الشاشة — والبطاقة نفسها في الحالتين، تُبنى عند ظهورها وحدها.
+  /// «الشبكة الآن»: الأعداد من أجهزة النطاق كلّها (لا تتأثّر بالبحث ولا بالمرشّحات) — الكارت يصف الشبكة، والحبّات تصفّي.
+  Widget _healthCard() {
+    final scope = _allShown;
+    var up = 0, down = 0, flapping = 0;
+    for (final d in scope) {
+      if (d.lastStatus == 'online') up++;
+      switch (attentionOf(d)) {
+        case DeviceAttention.down:
+          down++;
+        case DeviceAttention.flapping:
+          flapping++;
+        case DeviceAttention.ok:
+          break;
+      }
+    }
+    final others = (_typeFilter != null ? 1 : 0) + (_regionFilter != null ? 1 : 0);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Sp.md, Sp.xs, Sp.md, Sp.md),
+      child: DevicesHealthCard(
+        total: scope.length,
+        up: up,
+        down: down,
+        flapping: flapping,
+        mass: massOutageOf(scope),
+        probedAgo: probedAgoOf(scope),
+        offlineSelected: _statusFilter == 'offline',
+        flappingSelected: _statusFilter == 'flapping',
+        filterCount: others,
+        refreshing: _probing || _refreshing,
+        onOffline: () => setState(() => _statusFilter = _statusFilter == 'offline' ? null : 'offline'),
+        onFlapping: () => setState(() => _statusFilter = _statusFilter == 'flapping' ? null : 'flapping'),
+        onFilter: _openFilters,
+        onRefresh: _refresh,
+      ),
+    );
+  }
+
+  /// المجموعات بترتيب الشبكة (ما فيه مفصولٌ يتقدّم) — صفوفها كسولة (SliverList) فلا تُبنى الشبكة الكبيرة دفعةً واحدة.
+  Widget _groupedList(List<NetworkDevice> devices) {
+    final groups = groupDevices(devices);
+    return SliverMainAxisGroup(slivers: [
+      for (final g in groups)
+        SliverPadding(
+          key: ValueKey(('devices-group', g.role.key)),
+          padding: const EdgeInsets.only(bottom: Sp.md),
+          sliver: DecoratedSliver(
+            decoration: deviceGroupDecoration(),
+            sliver: SliverMainAxisGroup(slivers: [
+              SliverToBoxAdapter(
+                child: ValueListenableBuilder<({int id, int seq})>(
+                  valueListenable: DeviceStatsCache.instance.updated,
+                  builder: (_, __, ___) => DeviceGroupHeader(
+                    key: ValueKey('devices-group-head-${g.role.key}'),
+                    group: g,
+                    summary: deviceGroupSummary(g),
+                    collapsed: _collapsedGroups.contains(g.role),
+                    onToggle: () => setState(() {
+                      if (!_collapsedGroups.remove(g.role)) _collapsedGroups.add(g.role);
+                    }),
+                  ),
+                ),
+              ),
+              if (!_collapsedGroups.contains(g.role)) ...[
+                SliverToBoxAdapter(child: Divider(height: 1, thickness: 1, color: AppColors.divider)),
+                SliverList.separated(
+                  itemCount: g.devices.length,
+                  itemBuilder: (_, i) => _deviceRow(g.devices[i]),
+                  separatorBuilder: (_, __) => Divider(height: 1, thickness: 1, indent: 44 + Sp.md * 2, color: AppColors.divider),
+                ),
+              ],
+            ]),
+          ),
+        ),
+    ]);
+  }
+
+  Widget _deviceRow(NetworkDevice d) {
+    final region = d.regionId == null ? null : _regionsById[d.regionId!];
+    final canManage = Perms.has('devices.manage') && _isMine(d);
+    return DeviceRowTile(
+      key: ValueKey(('devices-row', d.id)),
+      device: d,
+      regionName: region?.name,
+      regionColor: region == null ? null : (_parseRegionColor(region.color) ?? AppColors.brand),
+      companyKey: _merged ? _companyOf[d.id] : null,
+      selectionMode: _selectionMode,
+      selected: _selectionMode && _selectedIds.contains(d.id),
+      onTap: _selectionMode ? () => _toggleSelected(d) : () => _openDetails(d),
+      onLongPress: canManage && !_selectionMode ? () => _enterSelection(d) : null,
+    );
+  }
+
   Widget _deviceList(List<NetworkDevice> devices) {
     final view = _view;
     // التحديد (حذفٌ جماعيّ) على بطاقات القائمة — للكبيرة صفحتها بالنقر.
     if (view == DevicesView.big && !_selectionMode) return _bigCards(devices);
+    if (_grouped) return _groupedList(devices);
     if (DesktopScope.of(context)) {
       if (view == DevicesView.table) return _deskTable(devices);
       return SliverGrid.builder(

@@ -132,13 +132,17 @@ void main() {
     await finish(t);
   });
 
-  testWidgets('«المزيد» للمالك: الترتيب والألياف — والإضافات (المناطق والاكتشاف) انتقلت إلى «+»', (t) async {
+  testWidgets('«المزيد» للمالك بمجموعاتٍ بعناوين (العرض · شبكتي · أدوات) — والإضافة والاكتشاف في «+»، والمناطق في ورقة «تصفية»', (t) async {
     await open(t, s1bSasOwner);
     await t.tap(more);
     await t.pumpAndSettle();
     expect(find.text('نظرة عامّة'), findsNothing, reason: 'أُلغيت (٣١ أكتوبر) — مكانها نوع العرض');
     expect(find.textContaining('الترتيب · '), findsOneWidget);
     expect(find.text('شبكة الألياف'), findsOneWidget);
+    // ١٥ ديسمبر (التصميم الثالث): عناوين المجموعات
+    for (final h in ['العرض', 'شبكتي', 'أدوات']) {
+      expect(find.text(h), findsOneWidget, reason: h);
+    }
     // ١ نوفمبر: «+» قائمة الإضافات كلّها — لا تكرار في «المزيد».
     expect(find.text('إدارة المناطق'), findsNothing);
     expect(find.text('اكتشاف أجهزة الشبكة'), findsNothing);
@@ -148,7 +152,8 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('إضافة جهاز'), findsOneWidget);
     expect(find.text('اكتشاف أجهزة الشبكة'), findsOneWidget);
-    expect(find.text('إدارة المناطق'), findsOneWidget);
+    // ١٥ ديسمبر: «إدارة المناطق» في ورقة «تصفية» وحدها (زرّ الإضافة للإضافة)
+    expect(find.text('إدارة المناطق'), findsNothing);
     await t.tapAt(const Offset(10, 700));
     await t.pumpAndSettle();
     await finish(t);

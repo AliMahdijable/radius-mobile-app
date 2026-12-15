@@ -185,6 +185,8 @@ class DeviceWarmup {
           DeviceStatsCache.instance.putRaw(d.id, r.raw!, detailed: false);
         }
         DeviceStatsCache.instance.putSample(d.id, r.counters);
+        // صفوف القائمة («الرقم الأهمّ»): الخفيفة بمكانها المنفصل — لا تُسكت قراءة البطاقة الكبيرة المفصّلة ([putLight]).
+        DeviceStatsCache.instance.putLight(d.id, r.detail);
       } catch (_) {
         // فشلُ تسخينٍ لا يُبلَّغ: المستخدم لم يطلبه، وسيرى الخطأ
         // الحقيقيّ حين يفتح الجهاز فعلاً.
