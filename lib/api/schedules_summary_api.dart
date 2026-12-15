@@ -13,6 +13,8 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 ///   GET  /api/whatsapp/schedules-summary/:adminId                  الحالة والمواعيد القادمة وآخر تنفيذٍ بنتيجته (القاعدة وحدها)
 ///   GET  /api/whatsapp/schedules-summary/:adminId/expiry-calendar  «قرب الانتهاء»: كم مشتركاً يطابق كلّ موعدٍ من السبعة (ساسٌ مخبّأ)
 ///   POST /api/whatsapp/schedule-control                            pause {days|forever} · resume · skip {date?} · unskip
+///                                                                   «الجدولة الموقوفة» (١٥ ديسمبر): resume_rows {when: next|now} · cancel_rows
+///                                                                   ⇒ { item, rows: {released, expired, duplicate, cancelled, at} }؛ والبند held
 /// و«تذكير الدين» يُعدّ بمعاينة الجدولة نفسها (GET schedule-debt-preview بتحديدها المحفوظ). خادمٌ أقدم بلا المسار ⇒ null (لا رمز).
 class SchedulesSummaryApi {
   /// معرّف المدير: داخل نطاق شركةٍ في «كل الشركات» (١٣ ديسمبر — [SchedStore.zone]) ⇒ مدير تلك الشركة (الخادم يطابقه: adminParam/
@@ -117,6 +119,36 @@ class SchedulesSummaryApi {
     }
   }
 
+  /// «الجدولة الموقوفة»: resume_rows {when: next|now} · cancel_rows ⇒ البند الجديد ونتيجة الطابور، أو رسالة الخادم
+  /// (NO_HELD_ROWS · NO_NEXT_RUN · WHEN_INVALID · HOLD_FAILED — عربيّةٌ كما هي).
+  static Future<({SchedSummary? item, SchedRows? rows, String? message})> heldAction(String type, String action, {String? when}) async {
+    final adminId = await _admin();
+    if (adminId == null || adminId.isEmpty) return (item: null, rows: null, message: tl('لا توجد جلسة دخول'));
+    try {
+      final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/whatsapp/schedule-control', data: {
+        'adminId': adminId,
+        'scheduleType': type,
+        'action': action,
+        if (when != null) 'when': when,
+      });
+      final d = r.data ?? const {};
+      if (d['success'] == true && d['item'] is Map) {
+        final rows = d['rows'] is Map ? Map<String, dynamic>.from(d['rows'] as Map) : null;
+        return (
+          item: schedFromJson(Map<String, dynamic>.from(d['item'] as Map)),
+          rows: rows == null
+              ? null
+              : (released: _int(rows['released']), expired: _int(rows['expired']), duplicate: _int(rows['duplicate']), cancelled: _int(rows['cancelled'])),
+          message: null,
+        );
+      }
+      return (item: null, rows: null, message: d['message']?.toString() ?? tl('تعذّر الحفظ — أعد المحاولة'));
+    } catch (e) {
+      debugPrint('schedule-control held: $e');
+      return (item: null, rows: null, message: tl('تعذّر الحفظ — أعد المحاولة'));
+    }
+  }
+
   /// «إيقاف»/«تشغيل» الجدولة — مسار التبديل القائم.
   static Future<({bool ok, String? message})> setEnabled(SchedKind kind, bool on) =>
       WhatsAppApi.toggleSchedule(scheduleType: kind == SchedKind.debt ? 'debt_reminder' : 'expiry_warning', isEnabled: on);
@@ -161,6 +193,8 @@ SchedSummary? schedFromJson(Map<String, dynamic> j) {
   final last = j['last'] is Map ? Map<String, dynamic>.from(j['last'] as Map) : null;
   final week = j['week'] is Map ? Map<String, dynamic>.from(j['week'] as Map) : null;
   final lastAt = last == null ? null : _wall(last['at']);
+  final held = j['held'] is Map ? Map<String, dynamic>.from(j['held'] as Map) : null;
+  final heldN = held == null ? 0 : _int(held['count']);
   return SchedSummary(
     kind: kind,
     state: state,
@@ -181,5 +215,14 @@ SchedSummary? schedFromJson(Map<String, dynamic> j) {
     pausedUntil: _wall(j['paused_until']),
     pausedForever: j['paused_forever'] == true,
     skipDate: _wall(j['skip_date']),
+    held: heldN > 0
+        ? SchedHeld(
+            count: heldN,
+            reason: '${held!['reason'] ?? 'edit'}',
+            since: _wall(held['since']),
+            until: _wall(held['until']),
+            resumeAt: _wall(held['resume_at']),
+          )
+        : null,
   );
 }

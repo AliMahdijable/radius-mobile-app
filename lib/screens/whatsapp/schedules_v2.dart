@@ -53,6 +53,23 @@ class SchedLast {
   final int failed;
 }
 
+/// «الجدولة الموقوفة» (١٥ ديسمبر ٢٠٢٦ — الخادم server/scheduleHolds.js): رسائل الجدولة التي أوقفها تعديلها أو تعطيلها أو إيقافها
+/// المؤقّت ولم تُستأنف بعد — المدير يعيدها بالموعد الجديد أو الآن، أو يلغيها. خادمٌ أقدم بلا الحقل ⇒ null فلا صندوق.
+class SchedHeld {
+  const SchedHeld({required this.count, required this.reason, this.since, this.until, this.resumeAt});
+  final int count;
+
+  /// edit · stop · pause
+  final String reason;
+  final DateTime? since;
+
+  /// تُلغى وحدها بعده إن لم تُستأنف.
+  final DateTime? until;
+
+  /// «استئناف بالموعد الجديد» يعيدها لهذا الموعد — null: لا موعد قادم (الجدولة مطفأة).
+  final DateTime? resumeAt;
+}
+
 class SchedSummary {
   const SchedSummary({
     required this.kind,
@@ -73,6 +90,7 @@ class SchedSummary {
     this.pausedForever = false,
     this.skipDate,
     this.message,
+    this.held,
   });
 
   final SchedKind kind;
@@ -101,6 +119,9 @@ class SchedSummary {
 
   /// نصّ الرسالة كما تصل (مثال).
   final String? message;
+
+  /// الموقوفة من هذه الجدولة، أو null.
+  final SchedHeld? held;
 
   bool get monthly => monthDays.isNotEmpty;
   bool get counted => upcoming.any((d) => d.count != null);
@@ -141,6 +162,7 @@ class SchedSummary {
         pausedForever: pausedForever,
         skipDate: skipDate,
         message: message ?? this.message,
+        held: held,
       );
 
   /// بندٌ جديدٌ من الخادم بعد إجراء — يحمل أعداد هذا البند وصيغته (الأعداد بتاريخ الموعد).
@@ -390,6 +412,27 @@ IconData schedIcon(SchedKind k) => k == SchedKind.debt ? LucideIcons.bellRing300
 
 /// لون الجدولة — كهرمانيّ كتذكيرات «حالة الرسائل» و«المدينون»/«قاربوا الانتهاء» بالرئيسيّة.
 Color schedColor(SchedKind k) => AppColors.warning;
+
+/// نتيجة «استئناف»/«إلغاء» الموقوفة من الخادم: ما عاد، وما سقط (فات موعده / للمشترك أحدث منه)، وما أُلغي.
+typedef SchedRows = ({int released, int expired, int duplicate, int cancelled});
+
+/// لماذا أُوقفت الرسائل.
+String schedHeldWhy(String reason) => switch (reason) {
+      'stop' => tl('أُوقفت حين عطّلت الجدولة'),
+      'pause' => tl('أُوقفت مع الإيقاف المؤقّت'),
+      _ => tl('أُوقفت حين عدّلت الجدولة'),
+    };
+
+/// سطر التنبيه بعد الاستئناف أو الإلغاء (الفعل قبل العدد: «عادت رسالتان»).
+String schedHeldDone(SchedRows? r, {required bool cancel}) {
+  if (r == null) return cancel ? tl('أُلغيت الرسائل الموقوفة') : tl('عادت الرسائل إلى الطابور');
+  if (cancel) return tl('أُلغيت {0}', [schedMessages(r.cancelled)]);
+  final dropped = r.expired + r.duplicate;
+  final back = r.released > 0 ? tl('عادت {0} إلى الطابور', [schedMessages(r.released)]) : null;
+  final gone = dropped > 0 ? tl('سقطت {0}: فات موعدها أو للمشترك أحدث منها', [schedMessages(dropped)]) : null;
+  if (back != null && gone != null) return '$back، و$gone';
+  return back ?? gone ?? tl('لا رسائل موقوفة');
+}
 
 String _listAr(List<String> names) {
   if (names.length <= 1) return names.join();
@@ -878,6 +921,95 @@ class _SchedManageSheetState extends State<SchedManageSheet> {
     await _st.refresh(fresh: true);
   }
 
+  /// «الجدولة الموقوفة»: resume_rows {when: next|now} أو cancel_rows (بتأكيد) ⇒ البند الجديد والنتيجة بالتنبيه.
+  Future<void> _held(SchedSummary s, String action, {String? when}) async {
+    if (_busy || s.held == null) return;
+    final cancel = action == 'cancel_rows';
+    if (cancel && !await _confirm(tl('إلغاء الرسائل الموقوفة؟'), tl('لن يصل المشتركين شيءٌ منها، ولا يمكن إرجاعها.'), tl('ألغِها'))) return;
+    setState(() => _busy = true);
+    final r = await _st.zone(() => SchedulesSummaryApi.heldAction(s.type, action, when: when));
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (r.item != null) {
+      _st.put(r.item!);
+      _snack(context, schedHeldDone(r.rows, cancel: cancel));
+    } else {
+      _snack(context, r.message ?? tl('تعذّر الحفظ — أعد المحاولة'), error: true);
+    }
+  }
+
+  Widget _heldBox(SchedSummary s, SchedHeld h, DateTime now) {
+    final ctl = _can && !_busy && _st.controls;
+    final since = h.since;
+    final until = h.until;
+    final at = h.resumeAt;
+    final rows = <Widget>[];
+    void add(Widget w) {
+      if (rows.isNotEmpty) rows.add(Divider(height: 1, thickness: 1, indent: Sp.lg, endIndent: Sp.lg, color: AppColors.divider));
+      rows.add(w);
+    }
+
+    add(_ActionRow(
+      keyName: 'sched-held-next',
+      icon: LucideIcons.calendarClock300,
+      title: tl('استئناف بالموعد الجديد'),
+      note: at == null ? tl('لا موعد قادم — شغّل الجدولة أو أرسلها الآن') : tl('تخرج {0}', [schedWhen(at, now)]),
+      enabled: ctl && at != null,
+      onTap: () => _held(s, 'resume_rows', when: 'next'),
+    ));
+    add(_ActionRow(
+      keyName: 'sched-held-now',
+      icon: LucideIcons.send300,
+      title: tl('أرسلها الآن'),
+      note: tl('تخرج بالدور مع حماية رقمك'),
+      enabled: ctl,
+      onTap: () => _held(s, 'resume_rows', when: 'now'),
+    ));
+    add(_ActionRow(
+      keyName: 'sched-held-cancel',
+      icon: LucideIcons.trash2300,
+      title: tl('إلغاء الموقوفة'),
+      danger: true,
+      enabled: ctl,
+      onTap: () => _held(s, 'cancel_rows'),
+    ));
+    return Column(
+      key: const ValueKey('sched-held'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Block(
+          title: tl('رسائل موقوفة'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${schedMessages(h.count)} · ${schedHeldWhy(h.reason)}${since == null ? '' : ' ${schedWhen(since, now)}'}',
+                  key: const ValueKey('sched-held-line'), style: AppType.bodyBold(color: AppColors.textHi).copyWith(height: 1.45)),
+              if (until != null) ...[
+                const SizedBox(height: Sp.x6),
+                Text(tl('إن لم تستأنفها تُلغى وحدها {0}', [schedWhen(until, now)]),
+                    style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.45)),
+              ],
+              if (s.kind == SchedKind.expiry) ...[
+                const SizedBox(height: Sp.x6),
+                Text(tl('وما فات موعد انتهاء اشتراكه منها يسقط قبل ذلك'), style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.45)),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: Sp.sm),
+        Container(
+          key: const ValueKey('sched-held-actions'),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(R.lg),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(children: rows),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
@@ -905,6 +1037,10 @@ class _SchedManageSheetState extends State<SchedManageSheet> {
             children: [
               Align(alignment: AlignmentDirectional.centerStart, child: SchedStatePill(label: label, color: tone)),
               const SizedBox(height: Sp.md),
+              if (s.held != null) ...[
+                _heldBox(s, s.held!, now),
+                const SizedBox(height: Sp.md),
+              ],
               if (s.state != SchedState.off) ...[
                 _Block(
                   title: tl('القادم'),
@@ -1647,6 +1783,14 @@ class SchedCard extends StatelessWidget {
               Divider(height: 1, thickness: 1, color: AppColors.divider),
               const SizedBox(height: Sp.md),
               _Fact(label: tl('القادم'), value: schedHintLine(s, now)),
+              if (s.held != null) ...[
+                const SizedBox(height: Sp.sm),
+                _Fact(
+                  key: const ValueKey('sched-card-held'),
+                  label: tl('موقوفة'),
+                  value: tl('{0} بانتظار قرارك', [schedMessages(s.held!.count)]),
+                ),
+              ],
               if (l != null) ...[
                 const SizedBox(height: Sp.sm),
                 _Fact(
@@ -1710,7 +1854,7 @@ class _NotSetCard extends StatelessWidget {
 }
 
 class _Fact extends StatelessWidget {
-  const _Fact({required this.label, required this.value});
+  const _Fact({super.key, required this.label, required this.value});
   final String label;
   final String value;
 

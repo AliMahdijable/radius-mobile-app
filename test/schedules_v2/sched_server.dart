@@ -30,6 +30,14 @@ class SchedServer implements HttpClientAdapter {
   bool calendarDown = false;
 
   final controls = <Map<String, dynamic>>[];
+
+  /// «الجدولة الموقوفة» (١٥ ديسمبر): بند held لكلّ نوع كما يكتبه server/scheduleControls (count · reason · since · until · resume_at).
+  final held = <String, Map<String, dynamic>>{};
+
+  /// نتيجة resume_rows (افتراضاً: كلّها عادت).
+  Map<String, dynamic>? resumeRows;
+
+  Map<String, dynamic> _withHeld(String type) => {...items[type]!, if (held[type] != null) 'held': held[type]};
   final toggles = <Map<String, dynamic>>[];
   final log = <String>[];
 
@@ -66,12 +74,25 @@ class SchedServer implements HttpClientAdapter {
           ],
         });
       }
-      return _json(200, {'success': true, 'now': _wall(now), 'controls': true, 'items': [items['expiry_warning'], items['debt_reminder']]});
+      return _json(200, {'success': true, 'now': _wall(now), 'controls': true, 'items': [_withHeld('expiry_warning'), _withHeld('debt_reminder')]});
     }
     if (m == 'POST' && p == '/api/whatsapp/schedule-control') {
       final b = Map<String, dynamic>.from(o.data as Map);
       controls.add(b);
       final type = b['scheduleType'] as String;
+      if (b['action'] == 'resume_rows' || b['action'] == 'cancel_rows') {
+        final h = held[type];
+        if (h == null) return _json(409, {'success': false, 'code': 'NO_HELD_ROWS', 'message': 'لا رسائل موقوفة لهذه الجدولة'});
+        if (b['action'] == 'resume_rows' && b['when'] == 'next' && h['resume_at'] == null) {
+          return _json(409, {'success': false, 'code': 'NO_NEXT_RUN', 'message': 'لا موعد قادم لهذه الجدولة — شغّلها أو اختر «أرسلها الآن»'});
+        }
+        held.remove(type);
+        final n = h['count'] as int;
+        final rows = b['action'] == 'cancel_rows'
+            ? {'cancelled': n}
+            : (resumeRows ?? {'released': n, 'expired': 0, 'duplicate': 0, 'at': b['when'] == 'next' ? h['resume_at'] : _wall(now)});
+        return _json(200, {'success': true, 'item': _withHeld(type), 'rows': rows});
+      }
       final it = Map<String, dynamic>.from(items[type]!);
       final up = [for (final u in it['upcoming'] as List) Map<String, dynamic>.from(u as Map)];
       switch (b['action']) {
@@ -107,7 +128,7 @@ class SchedServer implements HttpClientAdapter {
       }
       it['upcoming'] = up;
       items[type] = it;
-      return _json(200, {'success': true, 'item': it});
+      return _json(200, {'success': true, 'item': _withHeld(type)});
     }
     if (m == 'PATCH' && p == '/api/whatsapp/schedule-toggle') {
       final b = Map<String, dynamic>.from(o.data as Map);
