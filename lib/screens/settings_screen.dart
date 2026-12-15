@@ -50,6 +50,7 @@ import 'desktop/desk_widgets.dart';
 import '../core/platform/desktop_layout.dart';
 import '../core/platform/desk_ui_scale.dart';
 import '../core/platform/display_size.dart';
+import 'subscribers/widgets/subscriber_card_mode.dart';
 import '../core/platform/app_platform.dart';
 import 'print_templates/direct_printer_sheet.dart';
 import 'print_templates/receipt_printer_sheet.dart';
@@ -465,6 +466,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       AppLookPref.font,
                       DisplaySizePref.choice,
                       DeskUiScale.choice,
+                      SubscriberCardModePref.mode,
                     ]),
                     builder: (context, _) {
                       final mode = ThemeService.notifier.value;
@@ -529,6 +531,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               label: 'settings.display_size'.tr(),
                               trailing: _displaySizeLabel(DisplaySizePref.choice.value),
                               onTap: () => _openDisplaySizePicker(context),
+                            ),
+                          ),
+                        // «عرض المشتركين» (مقترح ١٥ ديسمبر): الكارت · متوسط · مختصر — لكلّ جهاز كـ«نمط التصميم».
+                        if (!AppPlatform.isDesktop)
+                          (
+                            tl('عرض المشتركين'),
+                            _Row(
+                              key: const ValueKey('settings-card-mode'),
+                              icon: LucideIcons.layoutList300,
+                              tone: AppTone.brand,
+                              label: tl('عرض المشتركين'),
+                              trailing: _cardModeLabel(SubscriberCardModePref.mode.value),
+                              onTap: () => _openCardModePicker(context),
                             ),
                           ),
                         (
@@ -748,6 +763,172 @@ String _displaySizeLabel(DisplaySize s) => switch (s) {
       DisplaySize.large => 'settings.display_size_large'.tr(),
       DisplaySize.xlarge => 'settings.display_size_xlarge'.tr(),
     };
+
+String _cardModeLabel(SubscriberCardMode m) => switch (m) {
+      SubscriberCardMode.card => tl('الكارت'),
+      SubscriberCardMode.medium => tl('متوسط'),
+      SubscriberCardMode.compact => tl('مختصر'),
+    };
+
+String _cardModeDesc(SubscriberCardMode m) => switch (m) {
+      SubscriberCardMode.card => tl('كلّ التفاصيل وأزرار الدين — كما هو اليوم'),
+      SubscriberCardMode.medium => tl('الاسم واليوزر والأيّام، والدين إن وُجد — ضعف العدد بالشاشة'),
+      SubscriberCardMode.compact => tl('سطرٌ لكلّ مشترك: الاسم والدين والأيّام — أربعة أضعاف'),
+    };
+
+void _openCardModePicker(BuildContext ctx) {
+  showAppSheet<void>(
+    barrierColor: AppColors.scrim,
+    context: ctx,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (_) => const _CardModePickerSheet(),
+  );
+}
+
+/// «عرض المشتركين» (مقترح ١٥ ديسمبر): الكارت · متوسط · مختصر — كورقة «نمط التصميم» حرفاً، ومصغّر كلٍّ بألوان النمط الحاليّ.
+class _CardModePickerSheet extends StatelessWidget {
+  const _CardModePickerSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return Material(
+      color: AppColors.surfaceSheet,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(R.sheet)),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _PickerHead(
+                title: tl('عرض المشتركين'),
+                desc: tl('شكل المشترك في قائمة المشتركين — يُحفظ لهذا الجهاز ولا يغيّر أيّ عمليّة'),
+              ),
+              ValueListenableBuilder<SubscriberCardMode>(
+                valueListenable: SubscriberCardModePref.mode,
+                builder: (_, current, __) => Column(
+                  children: [
+                    for (final m in SubscriberCardMode.values) ...[
+                      if (m != SubscriberCardMode.card) const SizedBox(height: Sp.xs),
+                      _ThemeOptionTile(
+                        key: ValueKey('card-mode-${m.name}'),
+                        icon: LucideIcons.layoutList300,
+                        label: m == SubscriberCardMode.card
+                            ? '${_cardModeLabel(m)} (${tl('الافتراضي')})'
+                            : _cardModeLabel(m),
+                        subtitle: _cardModeDesc(m),
+                        selected: current == m,
+                        leading: _CardModeThumb(m),
+                        onTap: () async {
+                          await SubscriberCardModePref.set(m);
+                          if (context.mounted) Navigator.of(context).pop();
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// مصغّر «عرض المشتركين»: صفحةٌ صغيرة فيها القائمة بشكل الخيار — كرتان كبيران، أو ثلاثةٌ أقصر، أو لوحةٌ بخمسة أسطر.
+class _CardModeThumb extends StatelessWidget {
+  const _CardModeThumb(this.mode);
+
+  final SubscriberCardMode mode;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final line = AppColors.borderStrong;
+    // زوايا المصغّر بمقاسه (كمصغّر «نمط التصميم»): مربّعٌ ٤–٥ نقاط وكرتٌ ١١–١٧ نقطة
+    const dot = 1.5, small = 3.5, big = 4.0;
+    Widget bar(double w, [Color? c]) => Container(
+          width: w,
+          height: 2.5,
+          decoration: BoxDecoration(color: c ?? line, borderRadius: BorderRadius.circular(R.pill)),
+        );
+    Widget sq(double s, Color c) => Container(
+          width: s,
+          height: s,
+          decoration: BoxDecoration(color: c.withValues(alpha: 0.30), borderRadius: BorderRadius.circular(dot)),
+        );
+    BoxDecoration box(double r) => BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(r),
+          border: Border.all(color: AppColors.border, width: 0.8),
+        );
+    Widget head(Color c, [double s = 5]) => Row(children: [sq(s, c), const SizedBox(width: 3), bar(15, AppColors.brand), const Spacer(), sq(s, c)]);
+    final body = switch (mode) {
+      SubscriberCardMode.card => Column(
+          children: [
+            for (final c in [AppColors.success, AppColors.error]) ...[
+              if (c == AppColors.error) const SizedBox(height: 3),
+              Container(
+                height: 17,
+                padding: const EdgeInsets.symmetric(horizontal: 3.5, vertical: 2),
+                decoration: box(big),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [head(c), bar(30), bar(22, c.withValues(alpha: 0.45))],
+                ),
+              ),
+            ],
+          ],
+        ),
+      SubscriberCardMode.medium => Column(
+          children: [
+            for (final c in [AppColors.success, AppColors.warning, AppColors.error]) ...[
+              if (c != AppColors.success) const SizedBox(height: 2.5),
+              Container(
+                height: 11,
+                padding: const EdgeInsets.symmetric(horizontal: 3.5, vertical: 1),
+                decoration: box(small),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [head(c, 4), bar(24)],
+                ),
+              ),
+            ],
+          ],
+        ),
+      SubscriberCardMode.compact => Container(
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 3.5),
+          decoration: box(big),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (final c in [AppColors.success, AppColors.info, AppColors.warning, AppColors.error, AppColors.success])
+                Row(children: [sq(3.5, c), const SizedBox(width: 3), bar(17), const Spacer(), bar(6, c.withValues(alpha: 0.7))]),
+            ],
+          ),
+        ),
+    };
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(R.sm),
+      child: Container(
+        width: 64,
+        height: 46,
+        color: AppColors.bgSolid,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: body,
+      ),
+    );
+  }
+}
 
 String _styleLabel(AppStyle s) => switch (s) {
       AppStyle.classic => 'settings.style_classic'.tr(),

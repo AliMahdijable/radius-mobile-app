@@ -69,6 +69,7 @@ import 'widgets/sort_sheet.dart';
 import 'widgets/debt_age.dart';
 import 'sheets/location_sheets.dart';
 import 'widgets/subscriber_card_v3.dart';
+import 'widgets/subscriber_card_mode.dart';
 import 'widgets/message_exclusion_card.dart';
 import 'widgets/phone_filter_head.dart';
 import 'widgets/subscriber_table_row.dart';
@@ -490,6 +491,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     widget.isActive?.addListener(_onActiveChanged);
     // «عرض الاستهلاك» (شيت الترتيب) — يُعاد رسم الكارتات بسطرها أو بدونه.
     UsagePrefs.enabled.addListener(_onUsagePref);
+    // «عرض المشتركين» (١٥ ديسمبر): الكارت · متوسط · مختصر — يتبدّل فوراً (ولو من ورقة الترتيب فوق القائمة).
+    SubscriberCardModePref.mode.addListener(_onUsagePref);
     // «الرقم الثاني» لمشتركي الصفحة: البحث به وخانة الهاتف بالجدول تُعاد حين يصل أو يتغيّر
     SubscriberContactsIndex.version.addListener(_onContactsIndex);
     _startAutoRefresh();
@@ -869,6 +872,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     _hscroll.dispose();
     widget.isActive?.removeListener(_onActiveChanged);
     UsagePrefs.enabled.removeListener(_onUsagePref);
+    SubscriberCardModePref.mode.removeListener(_onUsagePref);
     SubscriberContactsIndex.version.removeListener(_onContactsIndex);
     SubscriberUsageStore.cancelSortFetch();
     _debounce?.cancel();
@@ -2618,17 +2622,22 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                 Sp.huge * 3 +
                                     MediaQuery.paddingOf(context).bottom,
                               ),
-                              sliver: SliverList.separated(
+                              sliver: _cardModePanel(SliverList.separated(
                                 // صفّ إضافي في الذيل لزرّ «تحميل المزيد»:
                                 // داخل القائمة لا تحتها، فلا يحجز ارتفاعاً
                                 // ثابتاً ولا يظهر إلّا حين يبقى ما يُحمَّل.
                                 itemCount:
-                                    page.length + (remaining > 0 ? 1 : 0),
+                                    page.length + (remaining > 0 && !_compactMode ? 1 : 0),
                                 // 2026-08-26: 8dp → 6dp بين الكارت والكارت.
                                 // مع padding داخلي مخفَّض + borders أخف = تركيز
                                 // بصري أعلى، صفوف أكثر مرئيّة.
-                                separatorBuilder: (_, __) =>
-                                    SizedBox(height: _paneMode ? 0 : 6),
+                                // «مختصر» (مقترح ١٥ ديسمبر): صفوفٌ في لوحةٍ واحدة بخطٍّ شعريّ بعد مربّع الحالة.
+                                separatorBuilder: (_, __) => _compactMode
+                                    ? Padding(
+                                        padding: const EdgeInsetsDirectional.only(start: 14 + 32 + 11),
+                                        child: Container(height: 1, color: AppColors.divider),
+                                      )
+                                    : SizedBox(height: _paneMode ? 0 : 6),
                                 itemBuilder: (_, i) {
                                   if (i == page.length) {
                                     return _LoadMoreButton(
@@ -2735,9 +2744,18 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                         ? () => showConnectionAlertFlow(
                                             context, s)
                                         : null,
+                                    mode: SubscriberCardModePref.mode.value,
                                   );
                                 },
-                              ),
+                              ), loadMore: remaining > 0
+                                  ? _LoadMoreButton(
+                                      remaining: remaining,
+                                      onTap: _big
+                                          ? _loadBigMore
+                                          : () => setState(
+                                              () => _visibleCount += _kPageStep),
+                                    )
+                                  : null),
                             ),
                           ],
                         ],
@@ -2797,6 +2815,32 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   /// الحاسبة (داخل الغلاف): جدولٌ كالموقع، وتفاصيل المشترك في لوحةٍ بجانبه بدل صفحةٍ تغطّيه —
   /// والتنقّل بين المشتركين نقرةٌ واحدة.
   bool get _paneMode => DesktopScope.of(context) && MediaQuery.sizeOf(context).width >= 700;
+
+  /// «عرض المشتركين» = «مختصر» على الهاتف (الحاسبة لها جدولها).
+  bool get _compactMode => !_paneMode && SubscriberCardModePref.mode.value == SubscriberCardMode.compact;
+
+  /// «مختصر»: القائمة كلّها لوحةٌ واحدة بزخرفة الكرت (تتبع «نمط التصميم») — الصفوف بلا صناديق داخلها.
+  /// زرّ «تحميل المزيد» تحت اللوحة لا داخلها (في الكارت والمتوسط هو آخر صفٍّ بالقائمة كما كان).
+  Widget _cardModePanel(Widget list, {Widget? loadMore}) {
+    if (!_compactMode) return list;
+    return SliverMainAxisGroup(
+      slivers: [
+        DecoratedSliver(
+          decoration: Look.decor(BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(R.card),
+            border: Border.all(color: AppColors.controlBorder, width: BW.normal),
+          )),
+          sliver: list,
+        ),
+        if (loadMore != null)
+          SliverPadding(
+            padding: const EdgeInsets.only(top: 6),
+            sliver: SliverToBoxAdapter(child: loadMore),
+          ),
+      ],
+    );
+  }
   final GlobalKey<NavigatorState> _paneNav = GlobalKey<NavigatorState>();
   static const double _paneWidth = 440;
 

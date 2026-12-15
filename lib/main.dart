@@ -33,6 +33,7 @@ import 'services/locale_service.dart';
 import 'services/manual_wa_prefs.dart';
 import 'services/subscriber_usage_store.dart';
 import 'screens/subscribers/subscriber_sort_prefs.dart';
+import 'screens/subscribers/widgets/subscriber_card_mode.dart';
 import 'services/notification_service.dart';
 import 'services/active_company.dart';
 import 'services/app_version.dart';
@@ -102,6 +103,8 @@ void main() async {
     if (!AppPlatform.isDesktop) DisplaySizePref.load(),
     // «الخطّ» و«نمط التصميم» (V4، ٣٠ نوفمبر) — قبل أوّل إطار فلا يتبدّل الخطّ أمام العين. الهاتف والحاسبة معاً.
     AppLookPref.load(),
+    // «عرض المشتركين» (١٥ ديسمبر): الكارت · متوسط · مختصر — قبل أوّل إطار فلا تقفز قائمة المشتركين.
+    SubscriberCardModePref.load(),
     // «زجاجي» بمكتبة الزجاج السائل (تجربة ٣ ديسمبر): مظلّلاتها تُحمَّل قبل أوّل إطار فلا يومض الزجاج — عدا أندرويد (٩ ديسمبر):
     // ترجمتها هناك تعلق على هواتف PowerVR فيبقى التطبيق على الشعار ثمّ «لا يستجيب» ([GlassShaders]).
     if (GlassShaders.allowed) LiquidGlassWidgets.initialize(enablePerformanceMonitor: false),

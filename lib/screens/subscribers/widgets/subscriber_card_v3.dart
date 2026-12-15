@@ -24,6 +24,7 @@ import 'dc_timer_pill.dart';
 import '../../../api/debt_cutoff_manual_api.dart';
 import 'device_chip_micro.dart' show DeviceProbeBus;
 import 'split_fit_row.dart';
+import 'subscriber_card_mode.dart';
 import 'usage_on_demand.dart';
 import '../../../services/vpn_now.dart';
 import '../../../services/employee_visibility.dart';
@@ -99,7 +100,11 @@ class SubscriberCardV3 extends StatelessWidget {
     this.hasTelegram = false,
     this.messagesMuted = false,
     this.showUsage = false,
+    this.mode = SubscriberCardMode.card,
   });
+
+  /// «عرض المشتركين» (مقترح ١٥ ديسمبر): الكارت (اليوم) · متوسط · مختصر.
+  final SubscriberCardMode mode;
 
   final Subscriber sub;
   final bool selected;
@@ -141,6 +146,8 @@ class SubscriberCardV3 extends StatelessWidget {
     final st = _status();
     // «ما يراه الموظّف»: الخادم يخفي الدين أصلاً — وهنا حارسٌ ثانٍ فلا يُرسم شريط «دين» من بقايا كاش
     final debt = sub.hasDebt && Sees.debts ? sub.debtAbs : 0.0;
+    if (mode == SubscriberCardMode.compact) return _compact(context, st, debt);
+    if (mode == SubscriberCardMode.medium) return _medium(context, st, debt);
 
     return LookPress(child: Material(
       color: Colors.transparent,
@@ -1015,6 +1022,192 @@ class SubscriberCardV3 extends StatelessWidget {
     return d.abs();
   }
 
+  // ─────────────── «عرض المشتركين»: متوسط ومختصر (١٥ ديسمبر) ───────────────
+
+  /// متوسط: صفّ الهويّة كما بالكارت حرفاً (الحالة · الاسم · الحالة واليوزر · بلاطة الأيّام) + سطر الدين للمدين وحده (المبلغ وعمره
+  /// وموعد الإيقاف). الباقة والانتهاء والجلسة وزرّا الدين في صفحة المشترك — نقرةٌ عليه. شريط «تنبيه المشترك» و«عرض الاستهلاك» كما
+  /// بالكارت (لا يظهران إلّا حين يلزمان).
+  Widget _medium(BuildContext context, SubscriberStatusVisual st, double debt) {
+    return LookPress(child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        borderRadius: BorderRadius.circular(R.card),
+        child: Opacity(
+          opacity: sub.isDisabled ? 0.62 : 1,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(15, 12, 15, 12),
+            decoration: Look.decor(BoxDecoration(
+              color: selected ? AppColors.brandSoftBg : AppColors.card,
+              borderRadius: BorderRadius.circular(R.card),
+              border: Border.all(
+                color: selected ? AppColors.brand : AppColors.controlBorder,
+                width: selected ? BW.selected : BW.normal,
+              ),
+            )),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _identityRow(st),
+                if (debt > 0) ...[
+                  const SizedBox(height: 10),
+                  Padding(
+                    // تحت عمود الاسم: مربّع الحالة (٤٠) وفاصله (١١)
+                    padding: const EdgeInsetsDirectional.only(start: 51),
+                    child: ValueListenableBuilder<Map<String, DcManual>>(
+                      valueListenable: DcManualMarks.current,
+                      builder: (context, marks, child) => Wrap(
+                        spacing: 6,
+                        runSpacing: 5,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: _debtPills(debt, dense: false),
+                      ),
+                    ),
+                  ),
+                ],
+                if (showUsage && sub.idx != null) ...[
+                  const SizedBox(height: 8),
+                  _UsageRow(idx: sub.idx.toString(), company: sub.companyKey),
+                ],
+                if (onAlertConnection != null) _ConnectionIssueBar(sub: sub, onAlert: onAlertConnection!),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ));
+  }
+
+  /// شارة الدين وأخواتها بالمتوسط والمختصر: المبلغ (أحمر، لا يُقصّ أبداً) ثمّ عمر الدين وموعد الإيقاف كشريط الكارت.
+  List<Widget> _debtPills(double debt, {required bool dense}) {
+    final age = DebtAge.of(sub);
+    final timer = sub.companyKey == null ? DcManualMarks.of(idx: sub.idx?.toString(), username: sub.username) : null;
+    return [
+      _DebtPill(amount: debt, dense: dense),
+      if (age != null) DebtAgePill(age: age, dense: true),
+      if (timer != null) DcmTimerPill(item: timer, dense: true),
+    ];
+  }
+
+  /// مختصر: سطرٌ واحد بلا صندوق — [الحالة] الاسم … الدين · الأيّام، داخل لوحةٍ واحدة ترسمها القائمة بخطوطٍ شعريّة.
+  /// الاسم الطويل يلتفّ لسطرٍ ثانٍ (لا يُقصّ)، والدين ينزل تحت الاسم حين لا يتّسع بجانبه (شاشةٌ ضيّقة أو خطٌّ كبير)، والأيّام
+  /// عمودٌ واحد بنهاية كلّ سطر (حافّةٌ واحدة تُقرأ نزولاً).
+  Widget _compact(BuildContext context, SubscriberStatusVisual st, double debt) {
+    final days = _compactDays();
+    final name = Sees.nameOf(normalizeDigits(sub.fullName), sub.username);
+    Widget tile = Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(color: st.bg, borderRadius: BorderRadius.circular(R.sm)),
+      child: Icon(st.icon, size: 17, color: st.color),
+    );
+    // «حالة تطبيق المشترك» على زاوية المربّع كالكارت
+    if (sub.companyKey == null) tile = AppStatusTileBadge(idx: sub.idx, child: tile);
+    return LookPress(child: Material(
+      color: selected ? AppColors.brandSoftBg : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Opacity(
+          opacity: sub.isDisabled ? 0.62 : 1,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    tile,
+                    const SizedBox(width: 11),
+                    Expanded(
+                      // «رقم الإرسال» الثاني يُعرف بعد تحميل الفهرس ⇒ يُعاد الرسم معه كالكارت
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: SubscriberContactsIndex.version,
+                        builder: (context, _, __) => LayoutBuilder(
+                          builder: (context, c) => _compactBody(context, c.maxWidth, name, debt),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    _DaysPill(text: days.text, visual: days.visual),
+                  ],
+                ),
+                if (showUsage && sub.idx != null)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 43, top: 6),
+                    child: _UsageRow(idx: sub.idx.toString(), company: sub.companyKey),
+                  ),
+                if (onAlertConnection != null) _ConnectionIssueBar(sub: sub, onAlert: onAlertConnection!),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ));
+  }
+
+  /// الاسم وشاراته الصغيرة، والدين بجانبه أو تحته، وشركة الصفّ تحته في «كل الشركات». المختصر يكتفي بالمبلغ — عمر الدين وموعد
+  /// الإيقاف في الكارت والمتوسط وصفحة المشترك.
+  Widget _compactBody(BuildContext context, double maxWidth, String name, double debt) {
+    final nameStyle = AppType.listName();
+    final marks = <Widget>[
+      if (hasTelegram) Icon(Icons.send_rounded, size: 13, color: AppColors.brandAccent),
+      if (messagesMuted)
+        Icon(LucideIcons.bellOff300,
+            key: const ValueKey('mx-muted'), size: 13, color: AppColors.textLabel, semanticLabel: tl('مستثنى من الرسائل')),
+      if (SubscriberContactsIndex.primaryOf(sub))
+        Icon(LucideIcons.phoneForwarded300,
+            key: const ValueKey('sub-send-second'),
+            size: 13,
+            color: AppColors.textLabel,
+            semanticLabel: tl('الرسائل للرقم الثاني')),
+    ];
+    final nameRow = Row(
+      children: [
+        Flexible(child: Text(name, style: nameStyle, maxLines: 2, overflow: TextOverflow.ellipsis)),
+        for (final m in marks) ...[const SizedBox(width: 5), m],
+      ],
+    );
+    final company = sub.companyKey == null ? null : CompanyTag(companyKey: sub.companyKey!);
+    Widget withCompany(Widget w) => company == null
+        ? w
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [w, const SizedBox(height: 3), company],
+          );
+    if (debt <= 0) return withCompany(nameRow);
+    final pill = _DebtPill(amount: debt, dense: true);
+    // بجانب الاسم ما اتّسع الاسم كاملاً سطراً واحداً والشارة كاملةً؛ وإلّا تحته
+    final need = _textWidth(context, name, nameStyle) + marks.length * 18 + 8 + _DebtPill.widthOf(context, debt, dense: true);
+    if (need <= maxWidth - 1) {
+      return withCompany(Row(children: [Expanded(child: nameRow), const SizedBox(width: 8), pill]));
+    }
+    return withCompany(Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [nameRow, const SizedBox(height: 4), pill],
+    ));
+  }
+
+  /// الأيّام للمختصر بسطرٍ واحد وبألوان بلاطة الكارت: «40 يوماً»، «يومين»، «5 ساعات»، «منتهي»، أو «معطّل».
+  ({String text, SubscriberDaysVisual visual}) _compactDays() {
+    final v = daysOf(sub);
+    if (sub.isDisabled) return (text: disabledWord(sub), visual: v);
+    final exp = sub.parsedExpiration;
+    if (exp == null) return (text: '—', visual: v);
+    final diff = exp.difference(DateTime.now());
+    if (diff.isNegative) return (text: tl('منتهي'), visual: v);
+    if (diff.inDays == 0) {
+      final h = diff.inHours;
+      return (text: h > 0 ? arHours(h) : arMinutes(diff.inMinutes), visual: v);
+    }
+    final d = diff.inDays;
+    return (text: d == 1 ? tl('يوم واحد') : arDays(d), visual: v);
+  }
+
   /// `2026/09/03 · 15:35` — نفس تنسيق المخطّط حرفيّاً.
   static String _formatExpiry(DateTime? t) {
     if (t == null) return '—';
@@ -1034,6 +1227,85 @@ class SubscriberCardV3 extends StatelessWidget {
     if (d > 0) return tl('{0} {1}س {2}د', [arDays(d), h, m]);
     if (h > 0) return tl('{0}س {1}د', [h, m]);
     return tl('{0}د', [m]);
+  }
+}
+
+/// شارة الدين بالمتوسط والمختصر — بألوان شريط الدين: «دين» ثمّ المبلغ أحمر غامقاً، كاملاً لا يُقصّ أبداً (يُقرأ رقماً آخر).
+class _DebtPill extends StatelessWidget {
+  const _DebtPill({required this.amount, required this.dense});
+
+  final double amount;
+
+  /// المختصر: بلا رمز العملة (الكلمة «دين» تكفي، والسطر ضيّق).
+  final bool dense;
+
+  static TextStyle _label() => AppType.body(color: AppColors.dangerOnSoft).copyWith(fontSize: 11.5);
+  static TextStyle _value(bool dense) =>
+      AppType.bodyStrong(color: AppColors.error).copyWith(fontSize: dense ? 12.5 : 13, fontWeight: FontWeight.w700);
+  static String _amount(double v, bool dense) => dense ? formatIQD(v) : '$kCurrencyCode ${formatIQD(v)}';
+
+  /// عرض الشارة كما تُرسم (للقرار: بجانب الاسم أم تحته).
+  static double widthOf(BuildContext context, double amount, {required bool dense}) =>
+      (dense ? 16 : 20) +
+      (dense ? 0 : 13 + 5) +
+      _textWidth(context, tl('دين'), _label()) +
+      5 +
+      _textWidth(context, _amount(amount, dense), _value(dense)) +
+      2;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return Container(
+      key: const ValueKey('sub-debt-pill'),
+      padding: EdgeInsets.symmetric(horizontal: dense ? 8 : 10, vertical: dense ? 3 : 4),
+      decoration: BoxDecoration(
+        color: AppColors.dangerSoftBg,
+        borderRadius: BorderRadius.circular(R.pill),
+        border: Border.all(color: AppColors.dangerSoftBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!dense) ...[
+            Icon(Icons.credit_card_rounded, size: 13, color: AppColors.dangerOnSoft),
+            const SizedBox(width: 5),
+          ],
+          Text(tl('دين'), style: _label(), maxLines: 1),
+          const SizedBox(width: 5),
+          Text(_amount(amount, dense), style: _value(dense), maxLines: 1),
+        ],
+      ),
+    );
+  }
+}
+
+/// الأيّام بالمختصر: شارةٌ بلون بلاطة الكارت (أخضر · كهرمانيّ · أحمر · رماديّ) وعرضٍ أدنى واحد — عمودٌ يُقرأ نزولاً.
+class _DaysPill extends StatelessWidget {
+  const _DaysPill({required this.text, required this.visual});
+
+  final String text;
+  final SubscriberDaysVisual visual;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return Container(
+      key: const ValueKey('sub-days-pill'),
+      constraints: const BoxConstraints(minWidth: 64),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: visual.bg,
+        borderRadius: BorderRadius.circular(R.sm),
+        border: Border.all(color: visual.border),
+      ),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        maxLines: 1,
+        style: AppType.body(color: visual.color).copyWith(fontSize: 12.5, fontWeight: FontWeight.w700),
+      ),
+    );
   }
 }
 

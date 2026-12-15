@@ -10,6 +10,7 @@ import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../services/employee_visibility.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'subscriber_card_mode.dart';
 
 enum SortField {
   username,
@@ -182,6 +183,38 @@ class _SortSheetState extends State<_SortSheet> {
             ],
           ),
           const SizedBox(height: Sp.lg),
+          // «عرض المشتركين» (مقترح ١٥ ديسمبر): شكل القائمة — يسري فوراً كـ«عرض الاستهلاك» ويُحفظ للجهاز (وبالإعدادات أيضاً).
+          Text(tl('شكل القائمة'),
+              style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: Sp.sm),
+          ValueListenableBuilder<SubscriberCardMode>(
+            valueListenable: SubscriberCardModePref.mode,
+            builder: (_, m, __) => Row(
+              children: [
+                for (final x in SubscriberCardMode.values) ...[
+                  if (x != SubscriberCardMode.card) const SizedBox(width: Sp.sm),
+                  Expanded(
+                    child: _DirBtn(
+                      key: ValueKey('sort-card-mode-${x.name}'),
+                      label: switch (x) {
+                        SubscriberCardMode.card => tl('الكارت'),
+                        SubscriberCardMode.medium => tl('متوسط'),
+                        SubscriberCardMode.compact => tl('مختصر'),
+                      },
+                      icon: switch (x) {
+                        SubscriberCardMode.card => LucideIcons.stretchHorizontal300,
+                        SubscriberCardMode.medium => LucideIcons.rows3300,
+                        SubscriberCardMode.compact => LucideIcons.layoutList300,
+                      },
+                      selected: m == x,
+                      onTap: () => SubscriberCardModePref.set(x),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: Sp.md),
           // «عرض الاستهلاك» — يسري فوراً (لا ينتظر «تطبيق»)، ويُحفظ للجهاز.
           ValueListenableBuilder<bool>(
             valueListenable: UsagePrefs.enabled,
@@ -198,6 +231,7 @@ class _SortSheetState extends State<_SortSheet> {
 
 class _DirBtn extends StatelessWidget {
   const _DirBtn({
+    super.key,
     required this.label,
     required this.icon,
     required this.selected,
