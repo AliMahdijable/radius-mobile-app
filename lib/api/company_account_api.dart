@@ -10,8 +10,12 @@ import 'company_route.dart';
 /// «يا شركة توفر هاي المتغيرات ينظهر بيها … لازم تخلي حارس يفحص هاي المسارات»).
 ///
 /// الخادم (server/companyAccount.js) يقرأ من ساس الصفحة ويقول ما تعطيه شركتها ([CompanyAccountCaps]): ما لا تعطيه لا يُعرض ولا
-/// يُطلب. ساس فور وحده (الرئيسيّ والبعيد)؛ ايرث لنك والوطنيّ وفايبر اكس والشركات المضافة ⇒ لا شيء. الموظّف بـreports.financial.
-/// كلّ نداءٍ للشركة **المفتوحة** صراحةً ([CompanyRoute.explicit]) — لا يُوجَّه في «كل الشركات».
+/// يُطلب. الموظّف بـreports.financial. كلّ نداءٍ للشركة **المفتوحة** صراحةً ([CompanyRoute.explicit]) — لا يُوجَّه في «كل الشركات».
+///
+/// غير الساس (١٥ ديسمبر — المالك: «حسابي مع الشركه عممها للكل الي تخص الطلب مال رصيد وحركات الشحن»): ايرث لنك وفايبر اكس والوطنيّ
+/// بالعقد نفسه + `provider` — الرصيد (السالب منه دينٌ عليك ⇒ caps.debt)، و«حركات الشحن» مكان الحوالات (لكلّ صفٍّ `title` اسم الحركة
+/// عند الشركة)، ولا سجلّ ديون. «الصفحة» عندها نافذةٌ من سجلّ الشركة قد تخلو من الشحن ⇒ [CaPage.more] يقول هل قبلها شيء. ما لا قارئ له
+/// (الشركات المضافة الأخرى) يردّ الخادم enabled:false؛ والوطنيّ القديم (ftth) لا يُسأل.
 
 num? _n(Object? v) {
   if (v is num) return v.isFinite ? v : null;
@@ -38,8 +42,8 @@ class CompanyAccountCaps {
   final bool transfers, debt, journal;
   bool get any => transfers || debt || journal;
 
-  /// الصفحة تعرض تبويبين حين تعطي الشركة الحوالات ومعها شيءٌ من الديون.
-  bool get bothTabs => transfers && (debt || journal);
+  /// الصفحة تعرض تبويبين حين تعطي الشركة الحوالات وسجلّ الديون معاً (الدين وحده رقمٌ فوق — لا تبويب فارغ له).
+  bool get bothTabs => transfers && journal;
 
   static const none = CompanyAccountCaps();
 
@@ -75,11 +79,14 @@ enum CaKind {
 
 @immutable
 class CaRow {
-  const CaRow({required this.id, required this.kind, required this.amount, this.at, this.atText, this.note, this.by, this.balance, this.op});
+  const CaRow({required this.id, required this.kind, required this.amount, this.at, this.atText, this.note, this.by, this.balance, this.op, this.title});
   final String? id;
   final CaKind kind;
   final num amount;
   final DateTime? at;
+
+  /// اسم الحركة عند الشركة (غير الساس: «شحن المحفظة»، «بيع كارت رصيد»…) — يغلب العنوان العامّ للنوع.
+  final String? title;
 
   /// النصّ كما أعطاه الساس — للملفّ حين لا يُقرأ تاريخاً.
   final String? atText;
@@ -110,6 +117,7 @@ class CaRow {
       by: _s(raw['by']),
       balance: _n(raw['balance']),
       op: _s(raw['op']),
+      title: _s(raw['title']),
     );
   }
 }
@@ -151,9 +159,14 @@ class CompanyAccountSummary {
     this.lastInUnavailable = false,
     this.balance,
     this.balanceUnavailable = false,
+    this.provider,
   });
   final bool enabled;
   final CompanyAccountCaps caps;
+
+  /// غير الساس: `earthlink` · `fiberx` · `watani` — «حركات الشحن» مكان «الحوالات». null = ساس.
+  final String? provider;
+  bool get isProvider => provider != null;
 
   /// «ديون مستحقة عليك» موجباً (0 = لا دين). null مع [debtUnavailable] = تعذّرت قراءته الآن (لا صفر).
   final num? owed;
@@ -179,6 +192,7 @@ class CompanyAccountSummary {
         lastInUnavailable: body['last_in_unavailable'] == true,
         balance: _n(body['balance']),
         balanceUnavailable: body['balance_unavailable'] == true,
+        provider: _s(body['provider']),
       );
 }
 
@@ -191,9 +205,8 @@ class CompanyAccountApi {
   static const _base = '/api/v2/company-account';
   static Options get _open => CompanyRoute.explicit(null);
 
-  /// ساس فور وحده.
-  static bool get providerSupported =>
-      !ProviderService.isEarthlink && !ProviderService.isFtth && !ProviderService.isFiberx && !ProviderService.isKit;
+  /// كلّ الشركات عدا الوطنيّ القديم (ftth) — الخادم يقول لكلٍّ ما يعطيه (ما لا قارئ له enabled:false).
+  static bool get providerSupported => !ProviderService.isFtth;
 
   static void _log(String what, Object e) {
     if (!kReleaseMode) debugPrint('🔴 company-account $what: $e');

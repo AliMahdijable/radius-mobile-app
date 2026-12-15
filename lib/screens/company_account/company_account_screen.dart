@@ -39,6 +39,21 @@ String caTitle(CaKind k) => switch (k) {
       CaKind.paid => tl('سدّدت للشركة'),
     };
 
+/// عنوان الصفّ: اسم الحركة عند الشركة إن قاله الخادم (غير الساس — companyAccountProviders.js)، وإلّا عنوان النوع. عناوين فايبر اكس
+/// وايرث لنك مكتوبةٌ هنا حرفاً لتدخل جدول الترجمة؛ وعناوين الوطنيّ أسماء أنواعه نفسها (national_labels.dart).
+String caRowTitle(CaRow r) {
+  final t = r.title;
+  if (t == null) return caTitle(r.kind);
+  return switch (t) {
+    'إيداع في رصيدك' => tl('إيداع في رصيدك'),
+    'خصمٌ من رصيدك' => tl('خصمٌ من رصيدك'),
+    'عكس شحن المحفظة' => tl('عكس شحن المحفظة'),
+    'تحويل رصيد إليك' => tl('تحويل رصيد إليك'),
+    'سحب من المحفظة' => tl('سحب من المحفظة'),
+    _ => tl(t),
+  };
+}
+
 String caCountTransfers(int n) => arCount(n, one: tl('حوالة واحدة'), two: tl('حوالتان'), few: tl('حوالات'), many: tl('حوالة'));
 String caCountMoves(int n) => arCount(n, one: tl('حركة واحدة'), two: tl('حركتان'), few: tl('حركات'), many: tl('حركة'));
 
@@ -75,6 +90,9 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
   bool _exporting = false;
 
   _ListState get _cur => _debts ? _journal : _transfers;
+
+  /// غير الساس (ايرث لنك/فايبر اكس/الوطنيّ): «حركات الشحن» مكان «الحوالات»، والصفحة نافذةٌ من سجلّ الشركة.
+  bool get _prov => _sum?.isProvider ?? false;
 
   @override
   void initState() {
@@ -119,24 +137,32 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
       l.loading = true;
       l.error = null;
     });
-    final next = l.page + 1;
-    final r = wantJournal
-        ? await CompanyAccountApi.journal(page: next, count: _pageSize)
-        : await CompanyAccountApi.transfers(page: next, count: _pageSize);
-    if (!mounted) return;
-    setState(() {
-      l.loading = false;
+    // غير الساس: نافذةٌ بلا شحن وقبلها سجلّ ⇒ التالية بالنقرة نفسها (٤ نوافذ للنقرة)، فلا تبقى القائمة فارغةً وزرّها لا يُرى
+    for (var hop = 0; hop < (_prov ? 4 : 1); hop++) {
+      final next = l.page + 1;
+      final r = wantJournal
+          ? await CompanyAccountApi.journal(page: next, count: _pageSize)
+          : await CompanyAccountApi.transfers(page: next, count: _pageSize);
+      if (!mounted) return;
       final p = r.page;
       if (p == null) {
-        l.error = r.message;
+        setState(() {
+          l.loading = false;
+          l.error = r.message;
+        });
         return;
       }
       final seen = {for (final x in l.rows) x.id};
-      l.rows.addAll(p.rows.where((x) => x.id == null || !seen.contains(x.id)));
-      l.page = next;
-      l.more = p.more;
-      l.unreadable += p.unreadable;
-    });
+      final fresh = p.rows.where((x) => x.id == null || !seen.contains(x.id)).toList();
+      setState(() {
+        l.rows.addAll(fresh);
+        l.page = next;
+        l.more = p.more;
+        l.unreadable += p.unreadable;
+      });
+      if (fresh.isNotEmpty || !p.more) break;
+    }
+    if (mounted) setState(() => l.loading = false);
   }
 
   void _switch(bool debts) {
@@ -159,15 +185,16 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
         return;
       }
       final company = ActiveCompany.current?.label.trim();
-      final title = journal ? tl('سجلّ ديونك للشركة') : tl('حوالات الشركة لك');
+      final prov = _prov;
+      final title = journal ? tl('سجلّ ديونك للشركة') : (prov ? tl('حركات شحن رصيدك') : tl('حوالات الشركة لك'));
       final columns = journal
           ? [tl('العمليّة'), tl('المبلغ'), tl('الباقي عليك بعدها'), tl('التاريخ'), tl('الملاحظة')]
           : [tl('العمليّة'), tl('المبلغ'), tl('التاريخ'), tl('بواسطة'), tl('الملاحظة')];
       final rows = [
         for (final x in p.rows)
           journal
-              ? [caTitle(x.kind), caSigned(x), x.owedAfter == null ? '—' : formatIQD(x.owedAfter!), _when(x), x.note ?? '']
-              : [caTitle(x.kind), caSigned(x), _when(x), x.by ?? '', x.note ?? ''],
+              ? [caRowTitle(x), caSigned(x), x.owedAfter == null ? '—' : formatIQD(x.owedAfter!), _when(x), x.note ?? '']
+              : [caRowTitle(x), caSigned(x), _when(x), x.by ?? '', x.note ?? ''],
       ];
       final s = _sum;
       final ins = p.rows.where((x) => x.kind == CaKind.received).fold<num>(0, (a, x) => a + x.amount);
@@ -175,19 +202,19 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
       final details = [
         if (company != null && company.isNotEmpty) tl('الشركة: {0}', [company]),
         tl('الفترة: كلّ الحركات'),
-        journal ? tl('عدد الحركات: {0}', [p.rows.length]) : tl('عدد الحوالات: {0}', [p.rows.length]),
+        journal || prov ? tl('عدد الحركات: {0}', [p.rows.length]) : tl('عدد الحوالات: {0}', [p.rows.length]),
         if (p.unreadable > 0) tl('ناقص: {0} لم تُقرأ مبالغها من الشركة', [p.unreadable]),
-        if (p.truncated) tl('ناقص: الملفّ وقف عند أوّل 5000 حركة'),
+        if (p.truncated) prov ? tl('ناقص: الملفّ لم يشمل الحركات الأقدم') : tl('ناقص: الملفّ وقف عند أوّل 5000 حركة'),
       ];
       final summary = <PdfStat>[
         if (s != null && s.caps.debt && s.owed != null) PdfStat(tl('ديون مستحقة عليك'), formatIQD(s.owed!), tone: s.owed! > 0 ? PdfTone.warn : PdfTone.plain),
         if (!journal) ...[
-          PdfStat(tl('إيداعات الشركة'), formatIQD(ins), tone: PdfTone.good),
-          if (outs > 0) PdfStat(tl('سحب الشركة'), formatIQD(outs)),
+          PdfStat(prov ? tl('الداخل لرصيدك') : tl('إيداعات الشركة'), formatIQD(ins), tone: PdfTone.good),
+          if (outs > 0) PdfStat(prov ? tl('الخارج من رصيدك') : tl('سحب الشركة'), formatIQD(outs)),
         ],
       ];
       final weights = journal ? const [1.6, 1.3, 1.5, 1.4, 2.2] : const [1.7, 1.3, 1.4, 1.2, 2.2];
-      final base = journal ? 'company_debts' : 'company_transfers';
+      final base = journal ? 'company_debts' : (prov ? 'company_topups' : 'company_transfers');
       switch (how) {
         case 'pdf':
           await ReportExportActions.pdf(context,
@@ -268,7 +295,13 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
     }
     if (!l.loaded && l.error != null) return [_ErrorBox(message: l.error!, onRetry: _more)];
     if (l.loaded && l.rows.isEmpty) {
-      return [_Note(text: _debts ? tl('لا حركات دين بينك وبين الشركة') : tl('لا حوالات من الشركة لحسابك بعد'))];
+      final note = _Note(
+          text: _debts
+              ? tl('لا حركات دين بينك وبين الشركة')
+              : (_prov ? tl('لا حركات شحن في الفترة المقروءة') : tl('لا حوالات من الشركة لحسابك بعد')));
+      // غير الساس: ما قُرئ بلا شحن وقبله سجلّ ⇒ «عرض المزيد» يقرأ الأقدم (والتعذّر بزرّه)
+      if (l.error == null && !l.more) return [note];
+      return [note, const SizedBox(height: Sp.sm), if (l.error != null) _ErrorBox(message: l.error!, onRetry: _more) else _moreButton(l)];
     }
     final byMonth = <String, List<CaRow>>{};
     for (final r in l.rows) {
@@ -281,7 +314,7 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
       out.add(_MonthHead(
         title: month,
         trailing: [
-          _debts ? caCountMoves(rows.length) : caCountTransfers(rows.length),
+          _debts || _prov ? caCountMoves(rows.length) : caCountTransfers(rows.length),
           if (plus > 0) iso('+${formatIQD(plus)}'),
           if (minus > 0) iso('−${formatIQD(minus)}'),
         ].join(' · '),
@@ -296,7 +329,12 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
     if (l.error != null) {
       out.add(_ErrorBox(message: l.error!, onRetry: _more));
     } else if (l.more) {
-      out.add(Center(
+      out.add(_moreButton(l));
+    }
+    return out;
+  }
+
+  Widget _moreButton(_ListState l) => Center(
         child: TextButton.icon(
           key: const ValueKey('company-account-more'),
           onPressed: l.loading ? null : _more,
@@ -305,10 +343,7 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
               : const Icon(LucideIcons.chevronDown300, size: 18),
           label: Text(tl('عرض المزيد')),
         ),
-      ));
-    }
-    return out;
-  }
+      );
 }
 
 class _Summary extends StatelessWidget {
@@ -336,10 +371,11 @@ class _Summary extends StatelessWidget {
             ],
           ],
         );
-    Widget amount(num? v, TextStyle style, {String? missing}) => FittedBox(
+    // signed: الرصيد قد يكون سالباً (حدٌّ ائتمانيّ عند الشركة) — formatIQD وحده يُسقط الإشارة
+    Widget amount(num? v, TextStyle style, {String? missing, bool signed = false}) => FittedBox(
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
-          child: Text(v == null ? (missing ?? tl('تعذّر')) : formatIQD(v),
+          child: Text(v == null ? (missing ?? tl('تعذّر')) : (signed && v < 0 ? iso(formatIQDSigned(v)) : formatIQD(v)),
               style: v == null ? AppType.statValue(color: AppColors.textLow) : style.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
         );
     return RpCard(
@@ -365,7 +401,7 @@ class _Summary extends StatelessWidget {
                 ],
                 Expanded(
                   flex: 2,
-                  child: figure(tl('رصيدك الآن'), amount(s.balance, AppType.statValue(color: AppColors.brand))),
+                  child: figure(tl('رصيدك الآن'), amount(s.balance, AppType.statValue(color: AppColors.brand), signed: true)),
                 ),
               ],
             ),
@@ -381,7 +417,7 @@ class _Summary extends StatelessWidget {
                 Expanded(
                   // قطعتان لا تنكسران من وسطهما: الكلام ثمّ «المبلغ · التاريخ»
                   child: Wrap(spacing: Sp.x6, runSpacing: 2, children: [
-                    Text(tl('آخر حوالة من الشركة:'), softWrap: false, style: AppType.body(color: AppColors.textMid)),
+                    Text(s.isProvider ? tl('آخر شحن لرصيدك:') : tl('آخر حوالة من الشركة:'), softWrap: false, style: AppType.body(color: AppColors.textMid)),
                     Text(
                       last == null ? tl('تعذّرت قراءتها الآن') : '${caSigned(last)} · ${iso(last.at == null ? (last.atText ?? '—') : caDate(last.at!))}',
                       softWrap: false,
@@ -531,7 +567,7 @@ class CaMoveRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: Text(caTitle(m.kind),
+                        child: Text(caRowTitle(m),
                             maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.rowValue(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
                       ),
                       const SizedBox(width: Sp.sm),

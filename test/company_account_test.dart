@@ -81,6 +81,34 @@ class _Server implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// غير الساس: «الصفحة» نافذةٌ من سجلّ الشركة (قد تخلو) — الملخّص من [_Server] والقائمة من [windows] حتى [last].
+class _Windows implements HttpClientAdapter {
+  _Windows(this.base, this.windows, {required this.last, this.needsPw = false});
+  final _Server base;
+  final Map<int, List<Map<String, dynamic>>> windows;
+  final int last;
+  final bool needsPw;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (o.path != '/api/v2/company-account/transfers') return base.fetch(o, requestStream, cancelFuture);
+    base.requests.add(o);
+    final (int, Map<String, dynamic>) reply;
+    if (needsPw) {
+      reply = (409, {'success': false, 'code': 'COMPANY_ACCOUNT_NEEDS_DEPOSIT_PASSWORD', 'message': 'حركات الشحن تحتاج كلمة مرور الإيداع محفوظةً — احفظها من الإعدادات'});
+    } else {
+      final p = int.parse('${o.queryParameters['page']}');
+      reply = (200, {'success': true, 'rows': windows[p] ?? const [], 'page': p, 'more': p < last, 'unreadable': 0});
+    }
+    return ResponseBody.fromString(jsonEncode(reply.$2), reply.$1, headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 void main() {
   late _Server server;
 
@@ -289,6 +317,119 @@ void main() {
     await CompanyAccountState.refresh();
     expect(server.hits('/api/v2/company-account').length, 1);
     expect(CompanyAccountState.summary.value?.owesNow, isTrue);
+  });
+
+  // ═══════════════ غير الساس (١٥ ديسمبر): ايرث لنك وفايبر اكس والوطنيّ ═══════════════
+  void providerShape(_Server s, {num balance = -400000}) {
+    s.summary = {
+      'success': true,
+      'enabled': true,
+      'provider': 'fiberx',
+      'caps': {'transfers': true, 'debt': balance < 0, 'journal': false},
+      if (balance < 0) 'owed': -balance,
+      'balance': balance,
+      'last_in': {..._row('a', 'in', 1000000, '2026-12-10 09:00:00', by: 'agent'), 'title': 'شحن المحفظة'},
+    };
+  }
+
+  test('غير الساس: provider والعنوان من الخادم؛ الدين وحده لا يفتح تبويباً فارغاً؛ والوطنيّ القديم وحده خارجاً', () {
+    final s = CompanyAccountSummary.fromJson(const {
+      'enabled': true,
+      'provider': 'earthlink',
+      'caps': {'transfers': true, 'debt': true, 'journal': false},
+      'owed': 5,
+    });
+    expect(s.isProvider, isTrue);
+    expect(s.caps.bothTabs, isFalse, reason: 'لا سجلّ ديون ⇒ لا تبويبات');
+    expect(CompanyAccountSummary.fromJson(const {'enabled': true, 'caps': {'transfers': true}}).isProvider, isFalse);
+    final r = CaRow.fromJson(const {'id': '1', 'kind': 'in', 'amount': 5, 'title': 'بيع كارت رصيد'})!;
+    expect(caRowTitle(r), 'بيع كارت رصيد');
+    expect(caRowTitle(const CaRow(id: '2', kind: CaKind.received, amount: 1)), 'إيداع من الشركة', reason: 'الساس كما كان');
+  });
+
+  testWidgets('غير الساس: الرصيد السالب بإشارته والدين فوقه، «آخر شحن لرصيدك»، الصفوف بأسمائها، ولا تبويبات', (t) async {
+    await phone(t);
+    providerShape(server);
+    server.page1
+      ..clear()
+      ..addAll([
+        {..._row('a', 'in', 1000000, '2026-12-10 09:00:00', by: 'agent', note: 'عبر زين كاش'), 'title': 'شحن المحفظة'},
+        {..._row('b', 'out', 150000, '2026-12-02 11:00:00'), 'title': 'سحبٌ نقديّ'},
+      ]);
+    await t.pumpWidget(app(const CompanyAccountScreen()));
+    await settle(t);
+    expect(find.text('ديون مستحقة عليك'), findsOneWidget);
+    expect(find.text('400,000'), findsOneWidget, reason: 'الدين موجباً');
+    expect(find.textContaining('−400,000'), findsOneWidget, reason: 'الرصيد السالب بإشارته لا موجباً');
+    expect(find.textContaining('آخر شحن لرصيدك'), findsOneWidget);
+    expect(find.textContaining('آخر حوالة من الشركة'), findsNothing);
+    expect(find.byKey(const ValueKey('company-account-tab-debts')), findsNothing);
+    expect(find.text('شحن المحفظة'), findsOneWidget);
+    expect(find.text('سحبٌ نقديّ'), findsOneWidget);
+    expect(find.text('إيداع من الشركة'), findsNothing);
+    expect(server.hits('/api/v2/company-account/journal'), isEmpty);
+  });
+
+  testWidgets('غير الساس: نافذةٌ بلا شحن ⇒ التالية بالنقرة نفسها حتى تظهر حركة؛ وكلّها فارغة ⇒ الملاحظة مع «عرض المزيد»', (t) async {
+    await phone(t);
+    providerShape(server, balance: 900000);
+    final windows = <int, List<Map<String, dynamic>>>{
+      1: [],
+      2: [],
+      3: [{..._row('w', 'in', 2000000, '2026-10-01 10:00:00'), 'title': 'شحن المحفظة'}],
+    };
+    server.page1.clear();
+    server.page2.clear();
+    final real = server;
+    ApiClient.dio.httpClientAdapter = _Windows(real, windows, last: 12);
+    await t.pumpWidget(app(const CompanyAccountScreen()));
+    await settle(t);
+    expect(find.text('شحن المحفظة'), findsOneWidget, reason: 'النافذتان الفارغتان قُرئتا ثمّ الثالثة بالفتح نفسه');
+    expect(real.hits('/api/v2/company-account/transfers').map((r) => r.queryParameters['page']), ['1', '2', '3']);
+    expect(find.byKey(const ValueKey('company-account-more')), findsOneWidget, reason: 'قبلها سجلّ');
+    // كلّ النوافذ التالية فارغة: نقرةٌ تقرأ أربعاً ثمّ تقف، والملاحظة لا تظهر لأنّ عنده صفّاً
+    await t.ensureVisible(find.byKey(const ValueKey('company-account-more')));
+    await t.tap(find.byKey(const ValueKey('company-account-more')));
+    await settle(t);
+    expect(real.hits('/api/v2/company-account/transfers').map((r) => r.queryParameters['page']), ['1', '2', '3', '4', '5', '6', '7']);
+    expect(find.byKey(const ValueKey('company-account-more')), findsOneWidget);
+  });
+
+  testWidgets('غير الساس: «حركات الشحن» فارغة في كلّ ما قُرئ ⇒ الملاحظة و«عرض المزيد» معاً؛ وباسورد الإيداع برسالته', (t) async {
+    await phone(t);
+    providerShape(server, balance: 900000);
+    final real = server;
+    ApiClient.dio.httpClientAdapter = _Windows(real, const {}, last: 12);
+    await t.pumpWidget(app(const CompanyAccountScreen()));
+    await settle(t);
+    expect(find.text('لا حركات شحن في الفترة المقروءة'), findsOneWidget);
+    expect(find.byKey(const ValueKey('company-account-more')), findsOneWidget);
+    // ايرث لنك بلا باسورد إيداع ⇒ رسالة الخادم كما هي مع «إعادة المحاولة»
+    ApiClient.dio.httpClientAdapter = _Windows(real, const {}, last: 12, needsPw: true);
+    await t.ensureVisible(find.byKey(const ValueKey('company-account-more')));
+    await t.tap(find.byKey(const ValueKey('company-account-more')));
+    await settle(t);
+    expect(find.textContaining('كلمة مرور الإيداع'), findsOneWidget);
+  });
+
+  testWidgets('غير الساس: الملفّ بعنوان «حركات شحن رصيدك» وأسماء الحركات و«الداخل لرصيدك»', (t) async {
+    await phone(t);
+    providerShape(server, balance: 900000);
+    server.page1
+      ..clear()
+      ..add({..._row('a', 'in', 1000000, '2026-12-10 09:00:00'), 'title': 'شحن المحفظة'});
+    server.page2.clear();
+    final got = <ReportExportRequest>[];
+    ReportExportActions.debugSink = (r) async => got.add(r);
+    await t.pumpWidget(app(const CompanyAccountScreen()));
+    await settle(t);
+    await t.ensureVisible(find.text('PDF'));
+    await t.tap(find.text('PDF'));
+    await settle(t);
+    expect(got.single.title, 'حركات شحن رصيدك');
+    expect(got.single.rows.first.first, 'شحن المحفظة');
+    expect(got.single.details, contains('عدد الحركات: 1'));
+    expect(got.single.summary.map((x) => x.label), contains('الداخل لرصيدك'));
   });
 
   testWidgets('أضيق شاشة (320) بخطٍّ مكبّر ×1.2: لا فيضان ولا استثناء', (t) async {
