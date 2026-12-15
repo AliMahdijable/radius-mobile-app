@@ -16,6 +16,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'whatsapp_templates_screen.dart';
 import 'widgets/send_scope_panel.dart';
+import 'widgets/wa_send_settings_card.dart';
 import '../desktop/desk_widgets.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -577,6 +578,8 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
                 // لو ما فيه sub-managers، فلا يزعج المدراء الفرديين.
                 const SizedBox(height: Sp.md),
                 const SendScopePanel(),
+                // «إعدادات الإرسال» (١٥ ديسمبر): حدّ اليوم للأرقام الجديدة وإعدادات الوكيل — تظهر حين «الإرسال الذكي» مفعّلٌ لحسابه
+                const WaSendSettingsCard(),
                 // Features + Templates تظهر فقط عند الاتصال — طلب المستخدم
                 // 2026-07-12: لا معنى لعرض toggles إشعارات وقوالب واتساب
                 // إذا الجلسة أصلاً غير مربوطة.
