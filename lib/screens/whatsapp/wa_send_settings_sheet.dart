@@ -320,7 +320,7 @@ class _WaSendSettingsSheetState extends State<WaSendSettingsSheet> {
         Row(children: [
           Icon(icon, size: 16, color: fg),
           const SizedBox(width: Sp.x6),
-          Expanded(child: Text(title, style: AppType.label(color: fg))),
+          Expanded(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.label(color: fg))),
         ]),
         for (final r in _s.riskReasons) ...[
           const SizedBox(height: Sp.xs),
