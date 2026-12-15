@@ -9,6 +9,7 @@ import '../services/permissions_service.dart';
 import 'api_client.dart';
 import 'company_route.dart';
 import 'package:rad_mysvcs/core/util/format.dart' show arCount;
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «اليوزرات الفري» (٢٦ نوفمبر — المالك: «وكلاء الشركة تعطيهم يوزرات فري… الوكلاء يبيعونه لمستخدمين عاديين… جدولة شهري ويفصله
 /// ويدز له اشعار انه انتهت الخدمة»، ثمّ «تمام كلشي يعني تطبيق وويب»). الخادم server/freeUsers.js — والموقع /v2/free-users بالعقد نفسه:
@@ -543,12 +544,24 @@ class FreeUsersState {
     if (s.companyKey != null || s.idx == null) return null;
     final l = gate.value;
     if (l == null || !l.enabled) return null;
-    final idx = s.idx.toString();
-    for (final it in l.items) {
-      if (it.idx == idx && it.untilMin != null) return it;
+    // فهرسٌ لكلّ قائمة (١٦ ديسمبر): عدّادات الفلاتر وفرزها تسأل عن كلّ مشترك مراراً بكلّ بناء — لا مرورٌ على اليوزرات كلّ مرّة. أوّل يوزرٍ
+    // بالرقم كما كان المرور.
+    if (!identical(l, _indexOf)) {
+      final m = <String, FreeItem>{};
+      for (final it in l.items) {
+        if (it.untilMin != null) m.putIfAbsent(it.idx, () => it);
+      }
+      _index = m;
+      _indexOf = l;
     }
-    return null;
+    return _index[s.idx.toString()];
   }
+
+  static FreeList? _indexOf;
+  static Map<String, FreeItem> _index = const {};
+
+  /// «وقفل التمديد» (١٦ ديسمبر): سبب قفل «تمديد» ليوزر الفري — بلاطة صفحته وكلّ مدخل تمديد ([showExtendSheet]).
+  static String get noExtendText => tl('هذا يوزرٌ فري — لا يُمدَّد من الشركة؛ جدّده أو عدّل تاريخ انتهائه من «اليوزرات الفري»');
 
   /// للعرض وحده (الكارت والهيرو): نسخةٌ بـ«مدفوع حتى» انتهاءً (بانتظار البيع ⇒ بلا انتهاء، لا تاريخ الشركة البعيد) ومعها اليوزر، أو
   /// المشترك كما هو. ⚠️ لا تُمرَّر النسخة لعمليّة (تغيير الباقة يرسل الانتهاء للساس) — العمليّات بالمشترك الأصليّ.

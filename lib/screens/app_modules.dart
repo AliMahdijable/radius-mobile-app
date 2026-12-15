@@ -12,6 +12,7 @@ import '../api/receipts_archive_api.dart';
 import '../api/auto_activate_api.dart';
 import '../api/auto_extend_api.dart';
 import '../api/disable_schedule_api.dart';
+import '../api/debt_cutoff_api.dart' show DebtCutoffState;
 import '../api/free_users_api.dart';
 import '../api/renew_requests_api.dart';
 import '../api/balance_requests_api.dart';
@@ -36,6 +37,7 @@ import 'el/transfer_screen.dart';
 import 'employees/employees_screen.dart';
 import 'expenses/expenses_screen.dart';
 import 'field_team/field_team_screen.dart';
+import 'debt_cutoff/dc_schedule_screen.dart';
 import 'managers/el_managers_screen.dart';
 import 'managers/managers_screen.dart';
 import 'national/national_money_screen.dart';
@@ -150,6 +152,8 @@ Listenable appModulesListenable() => Listenable.merge([
       AutoExtendState.gate,
       // «التعطيل المجدول» — المفتاح disable_schedule للصفحة وشركتها (الاستماع يطلب حاله؛ الموظّف بلا عرض المشتركين ولا تعطيلهم لا يسأل).
       DisableScheduleState.gate,
+      // «مواعيد الإيقاف» (١٦ ديسمبر) — «إيقاف المدينين» للصفحة ومفاتيح القسم (الاستماع يطلبها).
+      DebtCutoffState.gate,
       // «التذاكر» — المفتاح العامّ portal_tickets وما يملكه المستخدم وأعدادها (الاستماع يطلبها)، وقائمة الجرس (رقم البطاقة منها أيضاً).
       TicketsState.gate,
       TicketsState.bell,
@@ -601,6 +605,19 @@ List<AppModule> buildAppModules() {
         title: DisableSchedulesScreen.title,
         subtitle: tl('مشتركون يُعطَّلون في أوقاتٍ تحدّدها ويعودون تلقائيّاً'),
         page: DisableSchedulesScreen.mergedPage,
+      ),
+    // «مواعيد الإيقاف» (١٦ ديسمبر — المالك: «بالقوائم الأخرى نضيف قسم اللي ذولا اللي إحنا مسوي لهم جدولة إطفاء… ونقدر نأجل الإطفاء مالته… أو
+    // نلغيه»): كلّ مواعيد الإيقاف بقائمةٍ واحدة — حين تكون «إيقاف المدينين» مفتوحةً للصفحة، ومقفلٌ بمكانه لموظّفٍ بلا «مواعيد الإيقاف — عرض».
+    if ((DebtCutoffState.gate.value?.featureEnabled ?? false) && permShown(const ['debt_cutoff.view']))
+      AppModule(
+        id: 'debt_cutoff_schedule',
+        group: AppModuleGroup.manage,
+        locked: !(DebtCutoffState.gate.value?.canView ?? false),
+        icon: LucideIcons.alarmClock300,
+        tone: AppTone.warning,
+        title: DcScheduleScreen.title,
+        subtitle: tl('من سيُوقَف بسبب الدين ومتى — أجّل أو ألغِ بسببٍ يُسجَّل'),
+        page: DcScheduleScreen.mergedPage,
       ),
     // «طلبات التفعيل» (٤ نوفمبر): طلبات تجديد المشتركين من تطبيقهم بصورة التحويل — حين يُفتح المفتاح العامّ للحساب، ومقفلٌ بمكانه
     // لموظّفٍ بلا «طلبات التفعيل»، والمقيَّد بمديرٍ فرعيّ بسببه (القسم يشمل كلّ مشتركي الحساب). الرقم: بانتظارك.

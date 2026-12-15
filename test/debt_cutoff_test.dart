@@ -242,7 +242,7 @@ void main() {
       await end(t);
     });
 
-    testWidgets('الأزرار ونداؤها: إيقاف (بتأكيدٍ باسمه) · أجّل 3 أيّام · لا يُوقَف…', (t) async {
+    testWidgets('الأزرار ونداؤها: إيقاف (بتأكيدٍ باسمه) · أجّل… (المدّة والسبب) · لا يُوقَف…', (t) async {
       await open(t);
       await tap(t, k('dc-disable-u1'));
       expect(find.text('إيقاف علي حسين الآن؟ يعود للعمل حين يسدّد.'), findsOneWidget);
@@ -252,8 +252,13 @@ void main() {
       ]);
       expect(find.textContaining('أُوقف 1 مشترك'), findsOneWidget);
       await tap(t, k('dc-postpone-u4'));
+      // ١٦ ديسمبر («مواعيد الإيقاف»): «أجّل…» يفتح ورقة المدّة والسبب — فيُسجَّل التأجيل بسببه باسم من فعله
+      expect(k('dc-decision-sheet'), findsOneWidget);
+      await tap(t, k('dc-decision-day-3'));
+      await tap(t, k('dc-decision-reason-promise'));
+      await tap(t, k('dc-decision-save'));
       expect(server.acts.last.$1, 'postpone');
-      expect(server.acts.last.$2, {'subs': ['u4'], 'days': 3});
+      expect(server.acts.last.$2, {'subs': ['u4'], 'days': 3, 'reason': 'promise'});
       // ٩ ديسمبر: «لا يُوقَف…» يفتح ورقة المدّة والسبب — «أبداً» افتراضاً ⇒ الجسم القديم نفسه {sub, on}
       await tap(t, k('dc-exempt-u7'));
       expect(k('dc-exempt-sheet'), findsOneWidget);

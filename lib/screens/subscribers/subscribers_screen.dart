@@ -1529,6 +1529,11 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   PhoneFilter? get _phoneOn => _phoneFilterShown && PhoneFilters.ready ? _phoneFilter : null;
 
   // ───────── filtering / sorting (matches v1 predicates exactly) ─────────
+  /// «الفري بكل النظام» (١٦ ديسمبر — المالك: «سوّي عدّادات الفلاتر بتاريخ الفري»): يوزر الفري يُعدّ ويُرشَّح ويُرتَّب بانتهائه كما تعرضه
+  /// كارته («مدفوع حتى» — [FreeUsersState.displayOf]) لا بتاريخ الشركة البعيد؛ وغيره هو نفسه بلا نسخ. للانتهاء وحده: الاتّصال والدين
+  /// والتعطيل لا تتغيّر بالنسخة، والعمليّات تبقى بالمشترك الأصليّ (القائمة تُرجع الأصل).
+  static Subscriber _shown(Subscriber s) => FreeUsersState.displayOf(s).sub;
+
   List<Subscriber> get _filteredAll {
     // 2026-10-12: القائمة الافتراضيّة وكلّ الفلاتر تستثني «المهمَل»
     // (حساباتٌ لم تُفعَّل قطّ) — عدا فلتر «مهمَل» نفسه الذي يعرضها وحدها.
@@ -1537,18 +1542,18 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       case SubscriberFilter.all:
         break;
       case SubscriberFilter.active:
-        it = it.where((s) => s.isActive); // not-expired (disabled included)
+        it = it.where((s) => _shown(s).isActive); // not-expired (disabled included)
       case SubscriberFilter.online:
         // 2026-07-16: "متصل" الآن يستثني المنتهي اشتراكه — عنده فلتر
         // "بدون نت" مخصّص. المستخدم يريد الفصل الدقيق: هنا المتصلون
         // النشطون فقط، والمنتهون المتصلون في onlineNoPlan.
-        it = it.where((s) => s.isOnline && !s.isExpired);
+        it = it.where((s) => s.isOnline && !_shown(s).isExpired);
       case SubscriberFilter.offline:
-        it = it.where((s) => s.isOffline); // not-online AND not-expired
+        it = it.where((s) => _shown(s).isOffline); // not-online AND not-expired
       case SubscriberFilter.disabled:
         it = it.where((s) => s.isDisabled);
       case SubscriberFilter.expired:
-        it = it.where((s) => s.isExpired);
+        it = it.where((s) => _shown(s).isExpired);
       case SubscriberFilter.debtors:
         it = it.where((s) => s.hasDebt);
         if (_debtAgedOver > 0 && !_big) {
@@ -1556,10 +1561,10 @@ class _SubscribersScreenState extends State<SubscribersScreen>
           it = it.where((s) => (DebtAge.of(s)?.days(now) ?? -1) > _debtAgedOver);
         }
       case SubscriberFilter.nearExpiry:
-        it = it.where((s) => s.isNearExpiry);
+        it = it.where((s) => _shown(s).isNearExpiry);
       case SubscriberFilter.onlineNoPlan:
         // "بدون نت" — متصل بالشبكة لكن اشتراكه منتهي.
-        it = it.where((s) => s.isOnline && s.isExpired);
+        it = it.where((s) => s.isOnline && _shown(s).isExpired);
       case SubscriberFilter.neglected:
         // «مهمَل» وحده يعرض غير المفعّلين — فيبدأ من المصدر الكامل
         // (القاعدة أعلاه استثنتهم) ويُبقي المهمَل فقط.
@@ -1648,6 +1653,18 @@ class _SubscribersScreenState extends State<SubscribersScreen>
         if (kb == null) return -1;
         return asc ? ka.compareTo(kb) : kb.compareTo(ka);
       });
+      return;
+    }
+    // «الفري بكل النظام» (١٦ ديسمبر): الانتهاء والأيّام الباقية بتاريخ الفري كما يُعرض ([_shown]) — يُرتَّب العرض ويُعاد الأصل بمكانه.
+    if (FreeUsersState.on && (_sortField == SortField.expiration || _sortField == SortField.remainingDays)) {
+      final orig = Map<Subscriber, Subscriber>.identity();
+      for (final s in list) {
+        orig[_shown(s)] = s;
+      }
+      final ordered = orderSubscribers(orig.keys.toList(), _sortField, _sortDir);
+      list
+        ..clear()
+        ..addAll([for (final d in ordered) orig[d]!]);
       return;
     }
     // «الترتيب بالنقر» — المرحلة ٥: بقيّة الحقول بقواعد كلّ القوائم ([orderSubscribers]) — مستقرٌّ، النصّ مطبَّعاً وأرقامه بقيمتها،
@@ -1768,7 +1785,11 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     // 2026-10-12: العدّادات العاديّة على القائمة المرئيّة (بلا المهمَل)
     // حتى تطابق ما تعرضه الشاشة؛ و«مهمَل» وحده يعدّ المستثنَين. نُثبِّتها
     // قائمةً حتى لا يُعاد ترشيح `isAbandoned` مع كلّ عدّاد.
-    final visible = src.where((s) => !s.isAbandoned).toList();
+    // «الفري بكل النظام» (١٦ ديسمبر): يوزر الفري بانتهائه كما يُعرض ([_shown]) — نسخةٌ مرّةً لكلّ صفّ، ولا نسخ بلا قسم الفري.
+    final visible = [
+      for (final s in src)
+        if (!s.isAbandoned) FreeUsersState.on ? _shown(s) : s,
+    ];
     return {
       SubscriberFilter.all: visible.length,
       SubscriberFilter.active: visible.where((s) => s.isActive).length,

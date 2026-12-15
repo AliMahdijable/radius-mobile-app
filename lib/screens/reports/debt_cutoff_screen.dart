@@ -21,6 +21,8 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/delivery_channels.dart';
 import 'debt_cutoff_exempt_sheet.dart';
+import '../../api/debt_cutoff_schedule_api.dart' show DebtCutoffScheduleApi;
+import '../debt_cutoff/dc_postpone_sheet.dart';
 import 'debt_cutoff_rules_screen.dart';
 import 'debt_cutoff_manual_screen.dart';
 import '../../api/debt_cutoff_manual_api.dart';
@@ -295,10 +297,19 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
         await _load();
       });
 
+  /// «أجّل» (١٦ ديسمبر — «مواعيد الإيقاف»): المدّة والسبب بورقة التأجيل، فيُسجَّل باسم من فعله (كان «أجّل 3 أيّام» بلا سبب).
   Future<void> _postpone(DcItem it) => _guard(() async {
-        final r = await DebtCutoffApi.postpone([it.sub], 3);
+        final d = await showDcDecisionSheet(context, title: dcWho(it).title, baseMs: it.postponedUntilMs);
+        if (d == null || !mounted) return;
+        final r = await DebtCutoffScheduleApi.postpone([it.sub], d.days!, reason: d.reason, note: d.note);
         if (!mounted) return;
-        _say(r.ok ? tl('تأجّل {0}', [dcDaysLabel(3)]) : r.message ?? tl('تعذّر التأجيل'), error: !r.ok);
+        if (!r.ok) {
+          _say(r.message ?? tl('تعذّر التأجيل'), error: true);
+        } else if (r.data!.postponed == 0) {
+          _say(tl('لم يُؤجَّل — لا موعد إيقافٍ له الآن (ربّما سدّد)'), error: true);
+        } else {
+          _say(tl('تأجّل إيقافه حتى {0}', [dcDay(r.data!.untilMs)]));
+        }
         await _load();
       });
 
@@ -1339,7 +1350,7 @@ class _DcItemCard extends StatelessWidget {
               Expanded(
                 child: _ActButton(
                   key: ValueKey('dc-postpone-${it.sub}'),
-                  label: tl('أجّل {0}', [dcDaysLabel(3)]),
+                  label: tl('أجّل…'),
                   icon: LucideIcons.pauseCircle300,
                   kind: _ActKind.outline,
                   locked: !canToggle,

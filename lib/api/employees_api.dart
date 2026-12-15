@@ -259,6 +259,53 @@ class PermCategory {
   }
 }
 
+/// «ترتيب الصلاحيّات» (١٦ ديسمبر — المالك: «الصلاحيات صارت جدا كبيره قائمة حاول ترتبها اكثر»): مجموعةٌ فوق الفئات — تُطوى وتُفتح بعدّادها.
+/// الخادم يرسلها (`groups` بالكتالوج)، و[kDefaultPermGroups] نسختها حين لا يرسلها (خادمٌ أقدم). فئةٌ لا تذكرها مجموعة ⇒ الأخيرة.
+class PermGroup {
+  const PermGroup({required this.key, required this.label, required this.icon, required this.categories});
+  final String key;
+  final String label;
+
+  /// اسم أيقونة الخادم (Lucide بأسماء الموقع: Users · BarChart3 · MessageCircle · Router · Settings).
+  final String icon;
+  final List<String> categories;
+
+  static List<PermGroup> listFrom(Object? v) {
+    final out = <PermGroup>[
+      if (v is List)
+        for (final x in v)
+          if (x is Map && x['key'] != null && x['categories'] is List)
+            PermGroup(
+              key: x['key'].toString(),
+              label: x['label']?.toString() ?? x['key'].toString(),
+              icon: x['icon']?.toString() ?? '',
+              categories: [for (final c in x['categories'] as List) c.toString()],
+            ),
+    ];
+    return out.isEmpty ? kDefaultPermGroups : out;
+  }
+}
+
+const List<PermGroup> kDefaultPermGroups = [
+  PermGroup(key: 'ops', label: 'المشتركون والعمليّات', icon: 'Users', categories: ['subscribers', 'debt_cutoff', 'see', 'field']),
+  PermGroup(key: 'money', label: 'المال والتقارير', icon: 'BarChart3', categories: ['reports', 'packages', 'discounts', 'subscriber_prices', 'sales']),
+  PermGroup(key: 'messages', label: 'الرسائل والتنبيهات', icon: 'MessageCircle', categories: ['whatsapp', 'notifications', 'alerts']),
+  PermGroup(key: 'network', label: 'الشبكة والأجهزة', icon: 'Router', categories: ['devices']),
+  PermGroup(key: 'admin', label: 'الإدارة', icon: 'Settings', categories: ['managers', 'employees', 'settings', 'tools']),
+];
+
+/// «حسّاسة»: ما يحرّك المال أو يحذف أو يكشف كلمات المرور أو يدير الحساب — علامةٌ بجانبها (لا تغيّر الصلاحيّة). نسخة الخادم حين لا يرسلها.
+const Set<String> kDefaultSensitivePerms = {
+  'subscribers.delete', 'subscribers.add_debt', 'subscribers.add_credit', 'subscribers.void_payment', 'subscribers.void_add_debt',
+  'subscribers.void_add_credit', 'subscribers.fix_payment', 'subscribers.backdate', 'subscribers.pay_debt_discount', 'subscribers.credit_fee_waive',
+  'subscribers.view_credentials',
+  'managers.delete', 'managers.deposit', 'managers.withdraw', 'managers.add_points', 'el_managers.topup',
+  'employees.manage', 'employees.payroll',
+  'packages.edit_prices', 'discounts.manage', 'subscriber_prices.manage',
+  'reports.expenses_delete', 'settlements.create', 'balance_reports.manage', 'deleted_debts.write_off', 'sales.void',
+  'whatsapp.connect', 'whatsapp.broadcast', 'settings.edit', 'devices.manage',
+};
+
 class PermPreset {
   const PermPreset({
     required this.key,
@@ -314,12 +361,18 @@ class PermissionsCatalog {
     required this.permsByCategory,
     required this.defaults,
     required this.presets,
+    this.groups = kDefaultPermGroups,
+    this.sensitive = kDefaultSensitivePerms,
   });
   final Map<String, PermissionDef> permissions;
   final Map<String, PermCategory> categories;
   final Map<String, List<PermissionDef>> permsByCategory;
   final Map<String, bool> defaults;
   final Map<String, PermPreset> presets;
+
+  /// مجموعات المحرّر (١٦ ديسمبر) ومفاتيح «حسّاسة».
+  final List<PermGroup> groups;
+  final Set<String> sensitive;
 
   static PermissionsCatalog fromJson(Map<String, dynamic> j) {
     final permsRaw = j['permissions'];
@@ -355,12 +408,15 @@ class PermissionsCatalog {
         if (p != null) presets[p.key] = p;
       });
     }
+    final sens = j['sensitive'];
     return PermissionsCatalog(
       permissions: perms,
       categories: cats,
       permsByCategory: byCat,
       defaults: defaults,
       presets: presets,
+      groups: PermGroup.listFrom(j['groups']),
+      sensitive: sens is List ? {for (final k in sens) k.toString()} : kDefaultSensitivePerms,
     );
   }
 
@@ -395,6 +451,8 @@ class PermissionsCatalog {
             },
           ),
       },
+      groups: groups,
+      sensitive: sensitive,
     );
   }
 
@@ -520,6 +578,11 @@ class ElEmployeePerms {
   /// فافتراضهما للجديد مطفأ. خارج الأدوار الجاهزة ([roleFreeKeys]): الدور لا يقيّد موظّفاً موجوداً ولا يرفع قيده. مطابقٌ للويب.
   static const movesScopeKeys = <String>{'reports.moves_staff', 'reports.moves_manager'};
 
+  /// «مواعيد الإيقاف» (١٦ ديسمبر — الخادم server/debtCutoffPostpones.js، الهجرة 200): العرض والتأجيل (بسببٍ وبحدود المدير) وإلغاء الموعد
+  /// و«لا يُوقَف». كتبها الخادم لكلّ موظّفٍ بمعناها القديم (العرض = عرض المشتركين، والتأجيل والإلغاء = تشغيل/تعطيل حساب) — فهي خارج
+  /// الأدوار الجاهزة ([roleFreeKeys]): الدور لا يمنحها ولا يسحبها. ايرث لنك والشركات المُضافة (فايبر اكس لا إيقاف لها). مطابقٌ للويب.
+  static const debtCutoffKeys = <String>{'debt_cutoff.view', 'debt_cutoff.postpone', 'debt_cutoff.cancel'};
+
   /// خارج الأدوار الجاهزة: الدور لا يلمسها ([presets] · `_applyElPreset`) ولا تُحسب في مطابقته ([matching]) — تُمنح فرادى.
   static const roleFreeKeys = <String>{
     ...checkKeys,
@@ -528,6 +591,7 @@ class ElEmployeePerms {
     ...messageExclusionKeys,
     ...waScheduleKeys,
     ...movesScopeKeys,
+    ...debtCutoffKeys,
   };
 
   /// ما يُجري عمليّةً من [roleFreeKeys] (لا فحصاً ولا عرضاً ولا إشعاراً) بالاسم الذي يُقال للمالك: «ربط VPN»، وقسم «تنبيهات المشتركين»
@@ -632,6 +696,8 @@ class ElEmployeePerms {
     ...balanceReportKeys,
     // «حركات منو يشوف بالتقارير» (١٥ ديسمبر) — تُمنح وحدها (خارج الأدوار الجاهزة)
     ...movesScopeKeys,
+    // «مواعيد الإيقاف» (١٦ ديسمبر) — حيث «إيقاف المشترك» مسموحٌ للصفحة (الخادم يُخفي القسم غير ذلك)
+    ...debtCutoffKeys,
     // «اليوزرات الفري» (٢٦ نوفمبر) — تُمنح وحدها؛ الوطنيّ يُسقطها ([_kitKeysForSession])
     ...freeKeys,
     // «الصيانة والمبيعات» (٢٦ نوفمبر) — تُمنح وحدها
@@ -771,6 +837,8 @@ class ElEmployeePerms {
     ...balanceReportKeys,
     // «حركات منو يشوف بالتقارير» (١٥ ديسمبر) — تُمنح وحدها (خارج الأدوار الجاهزة)
     ...movesScopeKeys,
+    // «مواعيد الإيقاف» (١٦ ديسمبر) — تُمنح وحدها (خارج الأدوار الجاهزة)
+    ...debtCutoffKeys,
     // «المدراء» (٢٠ نوفمبر) — تُمنح وحدها (خارج الأدوار الجاهزة)
     ...elManagerKeys,
     // «اليوزرات الفري» (٢٦ نوفمبر) — تُمنح وحدها (خارج الأدوار الجاهزة)

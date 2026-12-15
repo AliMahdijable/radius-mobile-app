@@ -672,6 +672,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                         ConnectionAlertSettings.current,
                         // «كل الشركات»: حدود شركة الصفّ وصلت
                         ConnectionAlertSettings.companyTick,
+                        // «وقفل التمديد» (١٦ ديسمبر): قائمة الفري وصلت ⇒ بلاطة «تمديد» بقفلها
+                        FreeUsersState.gate,
                       ]),
                       builder: (context, _) =>
                           SubscriberActionTiles(actions: _quickActions()),
@@ -1770,7 +1772,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           icon: LucideIcons.calendarPlus300,
           label: 'subscribers.op_extend'.tr(),
           locked: _locked('subscribers.extend'),
-          unavailable: _pageLock,
+          // «وقفل التمديد» (١٦ ديسمبر): يوزر الفري ⇒ مقفلٌ بسببه («جدّده أو عدّل تاريخ انتهائه من «اليوزرات الفري»») لا مخفيّ
+          unavailable: _pageLock ?? (FreeUsersState.itemFor(sub) != null ? FreeUsersState.noExtendText : null),
           onTap: (_isBusy || _locked('subscribers.extend'))
               ? null
               : () => showExtendSheet(context, sub),

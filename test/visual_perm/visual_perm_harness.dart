@@ -25,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../sim_el/sim_harness.dart' show simTheme, SimDiskLoader;
 import '../support/app_fonts.dart';
+import 'package:rad_mysvcs/screens/employees/sheets/employee_editor_sheet.dart' show debugPermGroupsStartOpen;
 
 // ═══════════════════════════════════════════════════════════════════════
 // لقطات الصلاحيّات — عدّةٌ ترسم شاشات التطبيق الحقيقيّة (MainShell ·
@@ -244,6 +245,8 @@ Future<void> _loadIconFonts() async {
 
 /// يضبط الجلسة والصلاحيّات والمزوّد والخادم الوهميّ لسيناريو.
 Future<VisualServer> visualSetUp(Scenario s) async {
+  // «ترتيب الصلاحيّات» (١٦ ديسمبر): مجموعات محرّر الصلاحيّات مفتوحةٌ هنا — الاختبارات تنقر صفوفها مباشرةً (والطيّ له اختباره)
+  debugPermGroupsStartOpen = true;
   final emp = s.actor == Actor.elEmployee;
   final adminId = s.isEl ? 'earthlink:5' : 'supernet:12';
   FlutterSecureStorage.setMockInitialValues({
