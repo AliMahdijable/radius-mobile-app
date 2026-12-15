@@ -28,7 +28,11 @@ class DeviceIpLink extends StatelessWidget {
     this.title,
     this.inApp = true,
     this.logins,
+    this.quiet = false,
   });
+
+  /// رابطٌ هادئ (١٥ ديسمبر — صفوف قائمة الأجهزة بالتصميم الثالث): رماديٌّ بخطٍّ خفيف لا أخضر — يُعرف أنّه يُضغط ولا يلوّن كلّ صفّ.
+  final bool quiet;
 
   final String ip;
 
@@ -113,9 +117,9 @@ class DeviceIpLink extends StatelessWidget {
       style: url == null
           ? base
           : base.copyWith(
-              color: AppColors.brandAccent,
+              color: quiet ? AppColors.textMid : AppColors.brandAccent,
               decoration: TextDecoration.underline,
-              decorationColor: AppColors.brandAccent.withValues(alpha: 0.45),
+              decorationColor: quiet ? AppColors.textLow.withValues(alpha: 0.5) : AppColors.brandAccent.withValues(alpha: 0.45),
             ),
     );
     if (url == null) return label;

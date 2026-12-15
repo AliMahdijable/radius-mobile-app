@@ -324,7 +324,7 @@ class DeviceRowTile extends StatelessWidget {
                     children: [
                       Text(DeviceRole.live(d, detail).label, style: AppType.body(color: AppColors.textMid)),
                       Text(' · ', style: AppType.body(color: AppColors.textLow)),
-                      DeviceIpLink(d.ip, title: d.name, logins: DeviceWebSavedLogins.ofDevice(d), style: AppType.body(color: AppColors.textMid)),
+                      DeviceIpLink(d.ip, title: d.name, logins: DeviceWebSavedLogins.ofDevice(d), quiet: true, style: AppType.body(color: AppColors.textMid)),
                       if (regionName != null) ...[
                         Text(' · ', style: AppType.body(color: AppColors.textLow)),
                         Container(
