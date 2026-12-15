@@ -10,14 +10,16 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../reports/v2/report_kit.dart';
+import '../reports/v2/report_period.dart';
 import '../reports/widgets/report_export.dart';
+import 'ca_period_sheet.dart';
 
 /// «حسابي مع الشركة» (١٤ ديسمبر — بتصميم الصور التي وافق عليها المالك: «تمام ابدي بالحارس والتطبيق والموقع ولاتنسى تسوي تصدير هم
 /// pdf واوتساب والخ مثل بقية التقارير»).
 ///
 /// فوق: «ديون مستحقة عليك» (الأبرز، كهرمانيّ) و«رصيدك الآن» و«آخر حوالة من الشركة». تحتها تبويبا «الحوالات» و«سجلّ الديون» بتبويبات
 /// الرئيسيّة نفسها — يظهر منهما ما تعطيه الشركة وحده (الخادم يقول [CompanyAccountCaps]). الصفوف بتصميم «حركات الموظّف»، مجموعةً
-/// بالشهر، و«عرض المزيد» صفحةً صفحة. الملفّ (PDF · Excel · واتساب) بكلّ صفوف التبويب المفتوح لا بما حُمّل منها.
+/// بالشهر، و«عرض المزيد» صفحةً صفحة. الملفّ (PDF · Excel · واتساب) بصفوف التبويب المفتوح لفترةٍ يختارها (١٥ ديسمبر) لا بما حُمّل منها.
 /// ما لا يُقرأ لا يصير صفراً: «تعذّر» مكان الرقم، وصفوفٌ أسقطها الخادم لمبلغٍ غير مقروء تُذكر بسطر.
 
 const _months = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
@@ -72,6 +74,10 @@ class CompanyAccountScreen extends StatefulWidget {
 
   /// من سطر «عليك للشركة» بالرئيسيّة: يفتح على سجلّ الديون.
   final bool startOnDebts;
+
+  /// ساعة ورقة الفترة — للاختبار وحده.
+  @visibleForTesting
+  static DateTime Function() debugNow = DateTime.now;
 
   @override
   State<CompanyAccountScreen> createState() => _CompanyAccountScreenState();
@@ -145,9 +151,7 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
     var got = 0;
     for (var hop = 0; hop < (_prov ? 4 : 1); hop++) {
       final next = l.page + 1;
-      final r = wantJournal
-          ? await CompanyAccountApi.journal(page: next, count: _pageSize)
-          : await CompanyAccountApi.transfers(page: next, count: _pageSize);
+      final r = wantJournal ? await CompanyAccountApi.journal(page: next, count: _pageSize) : await CompanyAccountApi.transfers(page: next, count: _pageSize);
       if (!mounted) return;
       final p = r.page;
       if (p == null) {
@@ -177,22 +181,46 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
     if (!_cur.loaded) _more();
   }
 
-  // ═══════════════ الملفّ: كلّ صفوف التبويب المفتوح ═══════════════
+  // ═══════════════ الملفّ: صفوف التبويب المفتوح بفترةٍ يختارها ═══════════════
+  // ١٥ ديسمبر — المالك: «هذا رفع الحد مايحتاج حركات قديمه هو بس يتصفح بيهم ومن يصدر نخلي يصدر ع فتره يريدها مو يجلبهن كلهن».
+  // الزرّ يفتح ورقة الفترة أوّلاً (الأولى «هذا الشهر»، ثمّ آخر ما اختاره بهذه الفتحة) ثمّ يطلب الخادم حركات الفترة وحدها.
+
+  /// آخر فترةٍ اختارها للملفّ في هذه الفتحة.
+  RpRange? _fileRange;
+
   Future<void> _export(String how) async {
     if (_exporting) return;
+    final journal = _debts;
+    final prov = _prov;
+    final title = journal ? tl('سجلّ ديونك للشركة') : (prov ? tl('حركات شحن رصيدك') : tl('حوالات الشركة لك'));
+    final now = CompanyAccountScreen.debugNow();
+    final range = await showCaPeriodSheet(
+      context,
+      initial: _fileRange ?? RpRange.of(RpPreset.thisMonth, now: now),
+      now: now,
+      subtitle: '$title · ${switch (how) { 'pdf' => 'PDF', 'excel' => 'Excel', _ => tl('واتساب') }}',
+      action: switch (how) { 'pdf' => tl('تصدير PDF'), 'excel' => tl('تصدير Excel'), _ => tl('مشاركة الملفّ') },
+    );
+    if (range == null || !mounted) return;
+    _fileRange = range;
     setState(() => _exporting = true);
     try {
-      final journal = _debts;
-      final r = journal ? await CompanyAccountApi.journal(all: true) : await CompanyAccountApi.transfers(all: true);
+      final r = journal
+          ? await CompanyAccountApi.journal(all: true, from: range.from, to: range.to)
+          : await CompanyAccountApi.transfers(all: true, from: range.from, to: range.to);
       if (!mounted) return;
       final p = r.page;
       if (p == null) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? tl('تعذّر تجهيز الملفّ — حاول بعد قليل'))));
         return;
       }
+      if (p.rows.isEmpty) {
+        final none = tl('لا حركات في الفترة المختارة ({0})', [range.rangeText]);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(p.unreadable > 0 ? '$none — ${tl('{0} لم تُقرأ مبالغها من الشركة', [caCountMoves(p.unreadable)])}' : none)));
+        return;
+      }
       final company = ActiveCompany.current?.label.trim();
-      final prov = _prov;
-      final title = journal ? tl('سجلّ ديونك للشركة') : (prov ? tl('حركات شحن رصيدك') : tl('حوالات الشركة لك'));
       final columns = journal
           ? [tl('العمليّة'), tl('المبلغ'), tl('الباقي عليك بعدها'), tl('التاريخ'), tl('الملاحظة')]
           : [tl('العمليّة'), tl('المبلغ'), tl('التاريخ'), tl('بواسطة'), tl('الملاحظة')];
@@ -207,10 +235,10 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
       final outs = p.rows.where((x) => x.kind == CaKind.taken).fold<num>(0, (a, x) => a + x.amount);
       final details = [
         if (company != null && company.isNotEmpty) tl('الشركة: {0}', [company]),
-        tl('الفترة: كلّ الحركات'),
+        tl('الفترة: {0} ({1})', [range.name, range.rangeText]),
         journal || prov ? tl('عدد الحركات: {0}', [p.rows.length]) : tl('عدد الحوالات: {0}', [p.rows.length]),
         if (p.unreadable > 0) tl('ناقص: {0} لم تُقرأ مبالغها من الشركة', [p.unreadable]),
-        if (p.truncated) prov ? tl('ناقص: الملفّ لم يشمل الحركات الأقدم') : tl('ناقص: الملفّ وقف عند أوّل 5000 حركة'),
+        if (p.truncated) prov ? tl('ناقص: الملفّ لم يشمل كلّ الفترة — اختر فترةً أقصر') : tl('ناقص: الملفّ وقف عند أوّل 5000 حركة — اختر فترةً أقصر'),
       ];
       final summary = <PdfStat>[
         if (s != null && s.caps.debt && s.owed != null) PdfStat(tl('ديون مستحقة عليك'), formatIQD(s.owed!), tone: s.owed! > 0 ? PdfTone.warn : PdfTone.plain),
@@ -220,7 +248,7 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
         ],
       ];
       final weights = journal ? const [1.6, 1.3, 1.5, 1.4, 2.2] : const [1.7, 1.3, 1.4, 1.2, 2.2];
-      final base = journal ? 'company_debts' : (prov ? 'company_topups' : 'company_transfers');
+      final base = '${journal ? 'company_debts' : (prov ? 'company_topups' : 'company_transfers')}_${caDayParam(range.from)}_${caDayParam(range.to)}';
       switch (how) {
         case 'pdf':
           await ReportExportActions.pdf(context,
@@ -251,7 +279,8 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(tl('حسابي مع الشركة'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
-            if (company.isNotEmpty) Text(company, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5)),
+            if (company.isNotEmpty)
+              Text(company, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5)),
           ],
         ),
       ),
@@ -275,10 +304,11 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
               ],
               const SizedBox(height: Sp.md),
               if (_debts ? s.caps.journal : s.caps.transfers) ...[
+                // الملفّ بفترةٍ يختارها — لا يتوقّف على ما حُمّل هنا (النافذة الأولى قد تخلو والفترة فيها حركات)
                 RpExportBar(
-                  onPdf: _cur.rows.isEmpty || _exporting ? null : () => _export('pdf'),
-                  onExcel: _cur.rows.isEmpty || _exporting ? null : () => _export('excel'),
-                  onShare: _cur.rows.isEmpty || _exporting ? null : () => _export('share'),
+                  onPdf: _exporting ? null : () => _export('pdf'),
+                  onExcel: _exporting ? null : () => _export('excel'),
+                  onShare: _exporting ? null : () => _export('share'),
                 ),
                 const SizedBox(height: Sp.md),
                 ..._rows(),
@@ -301,10 +331,8 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
     }
     if (!l.loaded && l.error != null) return [_ErrorBox(message: l.error!, onRetry: _more)];
     if (l.loaded && l.rows.isEmpty) {
-      final note = _Note(
-          text: _debts
-              ? tl('لا حركات دين بينك وبين الشركة')
-              : (_prov ? tl('لا حركات شحن في الفترة المقروءة') : tl('لا حوالات من الشركة لحسابك بعد')));
+      final note =
+          _Note(text: _debts ? tl('لا حركات دين بينك وبين الشركة') : (_prov ? tl('لا حركات شحن في الفترة المقروءة') : tl('لا حوالات من الشركة لحسابك بعد')));
       // غير الساس: ما قُرئ بلا شحن وقبله سجلّ ⇒ «عرض المزيد» يقرأ الأقدم (والتعذّر بزرّه)
       if (l.error == null && !l.more) return [note];
       return [note, const SizedBox(height: Sp.sm), if (l.error != null) _ErrorBox(message: l.error!, onRetry: _more) else _moreButton(l)];
@@ -468,7 +496,8 @@ class _Tabs extends StatelessWidget {
               child: Text(label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppType.label(color: on ? AppColors.onBrand : AppColors.textMid).copyWith(fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w600)),
+                  style: AppType.label(color: on ? AppColors.onBrand : AppColors.textMid)
+                      .copyWith(fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w600)),
             ),
           ),
         ),
@@ -574,7 +603,9 @@ class CaMoveRow extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(caRowTitle(m),
-                            maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.rowValue(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppType.rowValue(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
                       ),
                       const SizedBox(width: Sp.sm),
                       ConstrainedBox(
@@ -583,7 +614,8 @@ class CaMoveRow extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           alignment: AlignmentDirectional.centerEnd,
                           child: Text(caSigned(m),
-                              maxLines: 1, style: AppType.rowValue(color: color).copyWith(fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
+                              maxLines: 1,
+                              style: AppType.rowValue(color: color).copyWith(fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
                         ),
                       ),
                     ],
