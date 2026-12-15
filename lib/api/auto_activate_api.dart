@@ -16,9 +16,19 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// معينين مع اضافة شعار للوكيل بقرب تفعيلهم» + «ولازم تضيف الدفع والاشعار قبل كم يوم … وتخلي بيها صلاحيه للموظفين»).
 /// قاعدةٌ لكلّ مشترك: متى (عند انتهاء اشتراكه — كلّ مرّة أو مرّة — أو بتاريخٍ وساعة)، الدفع (دين · نقداً · جزئي بمبلغ)، وقبل كم يوم يصل
 /// الإشعار. الخادم يفعّل بمساري التفعيل نفسيهما بجلسة الصفحة — السعر والدين والتقارير ورسالة المشترك كتفعيلك بيدك. الساس وحده الآن.
+///
+/// «اليوزرات الفري» (١٥ ديسمبر — الخادم 1215freeauto2؛ المالك: «لازم نخلي مثل جدول التفعيل تلقائي بالدين او نقدي او اجل حال اليوزر
+/// العادي» ثمّ «ينطفي بوقته وسقف الدين اختياري»): قاعدةٌ على يوزرٍ مخصَّصٍ بقسم الفري = [AaRule.kind] «free» — الخادم يبيعه شهراً بسعره
+/// قبل انتهاء «مدفوع حتى» بدقائق (لا تفعيل الشركة)، و«سقف الدين» ([AaRule.maxDebt]) اختياريّ: بلغه دين الحامل ⇒ لا تجديد ويُطفأ بموعده.
 
 const String kAaPerm = 'subscribers.auto_activate';
 const List<int> kAaNotifyChoices = [0, 1, 2, 3, 5, 7];
+
+/// نوع القاعدة لليوزر الفري (يقرّره الخادم من قسم الفري، لا العميل).
+const String kAaKindFree = 'free';
+
+/// أعلى «سقف دين» يقبله الخادم (AUTO_ACT_BAD_MAX_DEBT فوقه).
+const int kAaMaxDebtMax = 100000000;
 
 enum AaMode { expiry, date }
 
@@ -42,6 +52,8 @@ class AaRule {
     required this.notifyDays,
     this.dueDays,
     this.dueMode,
+    this.kind,
+    this.maxDebt,
     required this.enabled,
     this.nextAt,
     required this.skipped,
@@ -63,6 +75,12 @@ class AaRule {
   /// «موعد التسديد» بعد التفعيل (١٤ ديسمبر): بعد كم يوم و«إن لم يسدّد بالموعد» — null = بلا موعد (القواعد الأقدم والنقديّة).
   final int? dueDays;
   final DcmMode? dueMode;
+
+  /// «free» = يوزرٌ فري يُجدَّد ببيع شهر (١٥ ديسمبر)؛ null = تفعيلٌ عاديّ (والخادم الأقدم).
+  final String? kind;
+
+  /// سقف الدين للفري (IQD) — null = بلا سقف.
+  final int? maxDebt;
   final bool enabled;
   final DateTime? nextAt;
   final bool skipped;
@@ -72,6 +90,8 @@ class AaRule {
 
   /// الاسم كما يُعرض: العربيّ ثمّ اليوزر ثمّ الرقم.
   String get display => (name ?? '').trim().isNotEmpty ? name!.trim() : ((username ?? '').trim().isNotEmpty ? username!.trim() : idx);
+
+  bool get isFree => kind == kAaKindFree;
 
   static DateTime? _date(Object? v) => v is String && v.isNotEmpty ? DateTime.tryParse(v)?.toUtc() : null;
   static String? _s(Object? v) => v == null ? null : ('$v'.trim().isEmpty ? null : '$v'.trim());
@@ -88,6 +108,8 @@ class AaRule {
         notifyDays: j['notifyDays'] is num ? (j['notifyDays'] as num).round() : 1,
         dueDays: j['dueDays'] is num && (j['dueDays'] as num) > 0 ? (j['dueDays'] as num).round() : null,
         dueMode: j['dueDays'] is num && (j['dueDays'] as num) > 0 ? (j['dueMode'] == 'remind' ? DcmMode.remind : DcmMode.disable) : null,
+        kind: j['kind'] == kAaKindFree ? kAaKindFree : null,
+        maxDebt: j['kind'] == kAaKindFree && j['maxDebt'] is num && (j['maxDebt'] as num) > 0 ? (j['maxDebt'] as num).round() : null,
         enabled: j['enabled'] == true,
         nextAt: _date(j['nextAt']),
         skipped: j['skipped'] == true,
@@ -163,6 +185,7 @@ class AutoActivateApi {
     required int notifyDays,
     int? dueDays,
     DcmMode? dueMode,
+    int? maxDebt,
   }) async {
     try {
       final r = await ApiClient.dio.put<Map<String, dynamic>>('$_base/${Uri.encodeComponent(idx)}', data: {
@@ -174,6 +197,8 @@ class AutoActivateApi {
         'notifyDays': notifyDays,
         // «موعد التسديد» (١٤ ديسمبر): لدفعٍ يبقى فيه دين وحده — غائبٌ = بلا موعد (الخادم الأقدم يتجاهله)
         if (payment != AaPayment.cash && dueDays != null) ...{'dueDays': dueDays, 'dueMode': dueMode == DcmMode.remind ? 'remind' : 'disable'},
+        // «سقف الدين» للفري (١٥ ديسمبر): غائبٌ = بلا سقف (الخادم يحفظه للفري وحده) — كالموقع
+        if (maxDebt != null) 'maxDebt': maxDebt,
       });
       final rule = r.data?['rule'];
       if (rule is! Map) return AaResult(ok: false, message: tl('تعذّر الحفظ — أعد المحاولة'));
@@ -245,8 +270,8 @@ String aaWhenShort(DateTime? t) {
   return b.hour < 12 ? tl('{0} {1}ص', [d, hm]) : tl('{0} {1}م', [d, hm]);
 }
 
-String aaNotifyLabel(int days) => switch (days) {
-      <= 0 => tl('قبل التفعيل بـ٣ ساعات'),
+String aaNotifyLabel(int days, {bool free = false}) => switch (days) {
+      <= 0 => free ? tl('قبل التجديد بـ٣ ساعات') : tl('قبل التفعيل بـ٣ ساعات'),
       1 => tl('قبله بيوم'),
       2 => tl('قبله بيومين'),
       _ => tl('قبله بـ{0} أيّام', [days]),
@@ -256,6 +281,13 @@ String aaNotifyLabel(int days) => switch (days) {
 ({String text, bool ok}) aaHeadline(AaRule r) {
   if (!r.enabled) return (text: tl('متوقّف — انتهت مرّته'), ok: false);
   if (r.nextAt != null && r.skipped) return (text: tl('ألغيته لهالمرّة ({0})', [aaWhen(r.nextAt)]), ok: false);
+  if (r.nextAt != null && r.isFree) {
+    // «اليوزرات الفري» (١٥ ديسمبر): تجديدٌ ببيع شهرٍ قبل «مدفوع حتى» بدقائق، وسقف الدين إن ضُبط — كسطر الموقع
+    final pay = aaPaymentLabel(r.payment, r.partialAmount);
+    final head = tl('يُجدَّد تلقائياً شهراً {0} — {1}', [aaWhen(r.nextAt), pay]);
+    final cap = r.maxDebt != null ? tl('سقف الدين {0}', ['$kCurrencyCode ${formatIQD(r.maxDebt!)}']) : null;
+    return (text: cap == null ? head : '$head · $cap', ok: true);
+  }
   if (r.nextAt != null) {
     final pay = aaPaymentLabel(r.payment, r.partialAmount);
     // «موعد التسديد» بالقاعدة (١٤ ديسمبر): « · موعد التسديد بعد أسبوع» — بلا موعدٍ السطر كما كان

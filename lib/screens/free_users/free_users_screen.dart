@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../api/auto_activate_api.dart';
 import '../../api/free_users_api.dart';
 import '../../core/util/bidi.dart';
 import '../../core/util/format.dart';
@@ -18,6 +19,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/merged_section.dart';
+import '../auto_activate/auto_activate_sheet.dart';
 import '../desktop/desk_widgets.dart';
 import '../subscribers/sheets/add_debt_sheet.dart';
 import '../subscribers/sheets/movements_sheet.dart';
@@ -34,6 +36,9 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// الأزرار (٢٦ نوفمبر — المالك: «مو منطقي … وماخذات مساحه … وزر التسديد مفترض مايظهر الا من يكون بالدين حاكي العمليات»):
 /// بنمط «العمليات» بصفحة المشترك — أربع بلاطات (بيع/تجديد · السجلّ · كشف حساب · المزيد) وشيت «إجراءات أخرى» للباقي، وبلوك الدين
 /// بزرّ «تسديد» حين يكون عليه دينٌ معروف وحده.
+/// «التجديد التلقائي» (١٥ ديسمبر — المالك: «لازم نخلي مثل جدول التفعيل تلقائي بالدين او نقدي او اجل حال اليوزر العادي» ثمّ «ينطفي
+/// بوقته وسقف الدين اختياري»): بـ«المزيد» ← «التجديد التلقائي» (البلاطات الأربع كما قرّرها المالك)، وسطر حاله على البطاقة حين تكون له
+/// قاعدة — قاعدة «التفعيل التلقائي» نفسها والخادم يعرفها فريّاً فيبيعه شهراً قبل «مدفوع حتى» بدقائق. الموظّف بلا صلاحيّتها ⇒ مقفل.
 class FreeUsersScreen extends StatefulWidget {
   const FreeUsersScreen({super.key});
 
@@ -53,6 +58,12 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
   FreeState? _view; // null = الكلّ
   int? _busy;
 
+  /// «التجديد التلقائي»: قواعد الصفحة (لمن عنده الصلاحيّة) — null = لم تُقرأ أو تعذّرت (لا زرّ ولا سطر، لا رقمٌ كاذب).
+  AaList? _aa;
+
+  /// الموظّف بلا الصلاحيّة: الميزة مفتوحة للصفحة (علامات القائمة) ⇒ الزرّ مقفلٌ بمكانه.
+  bool _aaLockedOn = false;
+
   @override
   void initState() {
     super.initState();
@@ -60,6 +71,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
   }
 
   Future<void> _load() async {
+    final aa = _loadAa();
     final l = await FreeUsersApi.list();
     if (!mounted) return;
     setState(() {
@@ -67,7 +79,33 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       _loading = false;
     });
     if (l != null) FreeUsersState.seen(l);
+    await aa;
   }
+
+  Future<void> _loadAa() async {
+    if (!Perms.has(kAaPerm)) {
+      final on = await AutoActivateApi.featureOn();
+      if (!mounted) return;
+      setState(() => _aaLockedOn = on == true);
+      return;
+    }
+    final r = await AutoActivateApi.list();
+    if (!mounted || !r.ok || r.data == null) return;
+    AutoActivateState.seen(r.data!);
+    setState(() => _aa = r.data);
+  }
+
+  /// يظهر «التجديد التلقائي»: الميزة مفتوحة للصفحة، أو شركتها لا تدعمه (مقفلٌ بسببه)، أو موظّفٌ بلا صلاحيّته (مقفل).
+  bool get _aaVisible {
+    final a = _aa;
+    if (a != null) return a.enabled || !a.supported;
+    return _aaLockedOn;
+  }
+
+  AaRule? _aaRuleOf(FreeItem it) => [for (final r in _aa?.rules ?? const <AaRule>[]) if (r.idx == it.idx) r].firstOrNull;
+
+  /// تعمل القاعدة بموعدها (لا موقوفة ولا ملغاة لهالمرّة).
+  static bool _aaRunning(AaRule? r) => r != null && r.enabled && r.nextAt != null && !r.skipped;
 
   void _snack(String msg, {bool error = false}) {
     if (!mounted) return;
@@ -225,6 +263,10 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
           const SizedBox(height: Sp.sm),
           _debtBlock(it, canPay: canPay, busy: busy),
         ],
+        if (_aaRuleOf(it) case final rule?) ...[
+          const SizedBox(height: Sp.sm),
+          _aaStatus(it, rule),
+        ],
         const SizedBox(height: Sp.md),
         // «العمليات» كصفحة المشترك: أربع بلاطات بصفٍّ واحد، والباقي في «المزيد»
         SubscriberActionTiles(actions: [
@@ -298,11 +340,43 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         ]),
       );
 
+  /// سطر «التجديد التلقائي» على البطاقة حين تكون لليوزر قاعدة: حالها بكلمات الخادم (متى وبأيّ دفع وسقف الدين)، ونقرته الورقة.
+  Widget _aaStatus(FreeItem it, AaRule r) {
+    final head = aaHeadline(r);
+    final on = _aaRunning(r);
+    final fg = on ? AppColors.success : AppColors.textMid;
+    return Material(
+      key: ValueKey('free-auto-status-${it.id}'),
+      color: on ? AppColors.successSoftBg : AppColors.surfaceSunken,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(R.md),
+        side: BorderSide(color: on ? AppColors.successSoftBorder : AppColors.border),
+      ),
+      child: InkWell(
+        customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+        onTap: _busy == it.id ? null : () => _auto(it),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(Sp.md, Sp.sm, Sp.sm, Sp.sm),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.calendarClock300, size: 16, color: fg)),
+            const SizedBox(width: Sp.sm),
+            // النصّ كاملاً يلتفّ (لا قصّ بأضيق شاشة)
+            Expanded(child: Text(head.text, style: AppType.label(color: on ? AppColors.textHi : AppColors.textMid).copyWith(height: 1.45))),
+            const SizedBox(width: Sp.xs),
+            Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textMid),
+          ]),
+        ),
+      ),
+    );
+  }
+
   /// «المزيد» = شيت «إجراءات أخرى» نفسه بصفحة المشترك: الدين، ثمّ اليوزر (تعديل، مدّة فحص لصفحات الفحص، ترك بالأحمر).
   Future<void> _more(FreeList l, FreeItem it) {
     final canManage = Perms.has('free.manage');
     final canPay = Perms.has('subscribers.pay_debt');
     final canAddDebt = Perms.has('subscribers.add_debt');
+    final aa = _aa;
+    final aaRule = _aaRuleOf(it);
     return showMoreActionsSheet(context, subtitle: it.username, groups: [
       SubActionGroup(tl('الدين'), [
         if (!it.debtKnown)
@@ -322,6 +396,18 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         ),
       ]),
       SubActionGroup(tl('اليوزر'), [
+        // «التجديد التلقائي» (١٥ ديسمبر): يُباع شهراً بموعده بالدفع المختار — مقفلٌ بلا صلاحيّته، ومقفلٌ بسببه إن لم تدعمه شركته
+        if (_aaVisible)
+          SubAction(
+            key: ValueKey('free-btn-auto-${it.id}'),
+            icon: LucideIcons.calendarClock300,
+            label: tl('التجديد التلقائي'),
+            color: _aaRunning(aaRule) ? AppColors.successFill : null,
+            meta: _aaMeta(aaRule),
+            locked: !Perms.has(kAaPerm),
+            unavailable: aa != null && !aa.supported ? (aa.reason ?? tl('غير متاحٍ لشركتك بعد')) : null,
+            onTap: () => _auto(it),
+          ),
         SubAction(
           key: ValueKey('free-btn-edit-${it.id}'),
           icon: LucideIcons.pencil300,
@@ -393,6 +479,33 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       ),
     );
     if (done == true) await _load();
+  }
+
+  /// سطر الزرّ: الموعد القصير، أو «ملغى لهالمرّة»، أو «ينتظر بيعك» — كزرّ صفحة المشترك.
+  static String? _aaMeta(AaRule? r) {
+    if (r == null || !r.enabled) return null;
+    if (r.nextAt == null) return tl('ينتظر بيعك');
+    if (r.skipped) return tl('ملغى لهالمرّة');
+    return aaWhenShort(r.nextAt);
+  }
+
+  /// ورقة «التجديد التلقائي — فري» لليوزر: قاعدته إن كانت، والحفظ/الإيقاف يعيد قراءة القواعد.
+  Future<void> _auto(FreeItem it) async {
+    final l = _aa;
+    if (l == null) return;
+    final out = await showAutoActivateSheet(
+      context,
+      idx: it.idx,
+      title: it.subName ?? it.username,
+      username: it.username,
+      current: _aaRuleOf(it),
+      notifyDaysMax: l.notifyDaysMax,
+      frozen: l.frozen,
+      free: true,
+    );
+    if (out == null || !mounted) return;
+    _snack(out.removed ? tl('توقّف التجديد التلقائي') : tl('حُفظ التجديد التلقائي'));
+    await _loadAa();
   }
 
   Future<void> _sell(FreeItem it) async {

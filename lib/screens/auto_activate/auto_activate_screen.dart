@@ -56,7 +56,9 @@ class _AutoActivateScreenState extends State<AutoActivateScreen> {
     final l = _res?.data;
     final out = await showAutoActivateSheet(context, idx: r.idx, title: r.display, username: r.username, current: r, notifyDaysMax: l?.notifyDaysMax ?? 30, frozen: l?.frozen ?? false);
     if (out == null || !mounted) return;
-    unawaited(showSheetSnack(context, out.removed ? tl('توقّف التفعيل التلقائي') : tl('حُفظ التفعيل التلقائي')));
+    final saved = r.isFree ? tl('حُفظ التجديد التلقائي') : tl('حُفظ التفعيل التلقائي');
+    final stopped = r.isFree ? tl('توقّف التجديد التلقائي') : tl('توقّف التفعيل التلقائي');
+    unawaited(showSheetSnack(context, out.removed ? stopped : saved));
     unawaited(_load());
   }
 
@@ -135,8 +137,24 @@ class _AutoActivateScreenState extends State<AutoActivateScreen> {
                   Icon(LucideIcons.calendarClock300, size: 16, color: head.ok ? AppColors.brand : AppColors.textMid),
                   const SizedBox(width: Sp.x6),
                   Expanded(
-                    child: Text(r.display, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: AppType.bodyBold().copyWith(color: AppColors.textHi)),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(r.display, maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: AppType.bodyBold().copyWith(color: AppColors.textHi)),
+                        ),
+                        // «فري» (١٥ ديسمبر): يوزرٌ من قسم الفري يُجدَّد ببيع شهر — كوسم الموقع
+                        if (r.isFree) ...[
+                          const SizedBox(width: Sp.x6),
+                          Container(
+                            key: ValueKey('aa-row-free-${r.idx}'),
+                            padding: const EdgeInsets.symmetric(horizontal: Sp.x6, vertical: 1),
+                            decoration: BoxDecoration(color: AppColors.surfaceSunken, borderRadius: BorderRadius.circular(R.pill)),
+                            child: Text(tl('فري'), style: AppType.microBold(color: AppColors.textMid)),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                   Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textMid),
                 ],
