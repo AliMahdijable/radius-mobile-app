@@ -12,6 +12,7 @@ import 'package:rad_mysvcs/api/company_account_api.dart';
 import 'package:rad_mysvcs/api/dashboard_api.dart';
 import 'package:rad_mysvcs/screens/company_account/company_account_screen.dart';
 import 'package:rad_mysvcs/screens/dashboard/widgets/stats_grid.dart';
+import 'package:rad_mysvcs/screens/reports/v2/report_period.dart';
 import 'package:rad_mysvcs/screens/reports/widgets/report_export.dart';
 import 'package:rad_mysvcs/services/merged_mode.dart';
 import 'package:rad_mysvcs/services/permissions_service.dart';
@@ -47,7 +48,26 @@ class _Server implements HttpClientAdapter {
     _row('10', 'debt', 2000000, '2026-11-05 09:10:00', balance: -2500000),
   ];
   bool failLists = false;
+
+  /// خادمٌ أقدم لا يعرف الفترة ⇒ false (يعيد الكلّ بلا `period`).
+  bool echoPeriod = true;
   final requests = <RequestOptions>[];
+
+  /// all=1&from&to: حركات الفترة وحدها والفترة تعود بالردّ — كالخادم (server/companyAccountPeriod.js).
+  Map<String, dynamic> _all(Map<String, dynamic> q, List<Map<String, dynamic>> rows, Map<String, dynamic> rest) {
+    final from = q['from'] as String?, to = q['to'] as String?;
+    if (from == null || to == null || !echoPeriod) return {'success': true, 'rows': rows, ...rest};
+    final kept = rows.where((r) {
+      final d = (r['at'] as String).substring(0, 10);
+      return d.compareTo(from) >= 0 && d.compareTo(to) <= 0;
+    }).toList();
+    return {
+      'success': true,
+      'rows': kept,
+      ...rest,
+      'period': {'from': from, 'to': to}
+    };
+  }
 
   List<RequestOptions> hits(String path) => requests.where((r) => r.path == path).toList();
 
@@ -62,13 +82,18 @@ class _Server implements HttpClientAdapter {
       reply = (409, {'success': false, 'code': 'COMPANY_ACCOUNT_UNAVAILABLE', 'message': 'تعذّرت قراءة حسابك من الشركة الآن — حاول بعد قليل'});
     } else if (o.path == '/api/v2/company-account/transfers') {
       if (q['all'] == '1') {
-        reply = (200, {'success': true, 'rows': [...page1, ...page2], 'page': 1, 'more': false, 'truncated': false, 'unreadable': 0});
+        reply = (200, _all(q, [...page1, ...page2], {'page': 1, 'more': false, 'truncated': false, 'unreadable': 0}));
       } else {
         final p = int.parse('${q['page']}');
         reply = (200, {'success': true, 'rows': p == 1 ? page1 : page2, 'page': p, 'more': p == 1, 'unreadable': 0});
       }
     } else if (o.path == '/api/v2/company-account/journal') {
-      reply = (200, {'success': true, 'rows': journal, 'page': 1, 'more': false, 'unreadable': 1});
+      reply = (
+        200,
+        q['all'] == '1'
+            ? _all(q, journal, {'page': 1, 'more': false, 'unreadable': 0})
+            : {'success': true, 'rows': journal, 'page': 1, 'more': false, 'unreadable': 1}
+      );
     } else {
       reply = (404, {'success': false});
     }
@@ -91,11 +116,14 @@ class _Windows implements HttpClientAdapter {
 
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
-    if (o.path != '/api/v2/company-account/transfers') return base.fetch(o, requestStream, cancelFuture);
+    if (o.path != '/api/v2/company-account/transfers' || o.queryParameters['all'] == '1') return base.fetch(o, requestStream, cancelFuture);
     base.requests.add(o);
     final (int, Map<String, dynamic>) reply;
     if (needsPw) {
-      reply = (409, {'success': false, 'code': 'COMPANY_ACCOUNT_NEEDS_DEPOSIT_PASSWORD', 'message': 'حركات الشحن تحتاج كلمة مرور الإيداع محفوظةً — احفظها من الإعدادات'});
+      reply = (
+        409,
+        {'success': false, 'code': 'COMPANY_ACCOUNT_NEEDS_DEPOSIT_PASSWORD', 'message': 'حركات الشحن تحتاج كلمة مرور الإيداع محفوظةً — احفظها من الإعدادات'}
+      );
     } else {
       final p = int.parse('${o.queryParameters['page']}');
       reply = (200, {'success': true, 'rows': windows[p] ?? const [], 'page': p, 'more': p < last, 'unreadable': 0});
@@ -121,12 +149,14 @@ void main() {
     PermissionsService.debugReset();
     CompanyAccountState.reset();
     MergedMode.active.value = false;
+    CompanyAccountScreen.debugNow = () => DateTime(2026, 12, 15, 10);
   });
 
   tearDown(() {
     ReportExportActions.debugSink = null;
     PermissionsService.debugReset();
     CompanyAccountState.reset();
+    CompanyAccountScreen.debugNow = DateTime.now;
   });
 
   Widget app(Widget child) => EasyLocalization(
@@ -173,7 +203,12 @@ void main() {
     final none = CompanyAccountSummary.fromJson(const {'enabled': true, 'caps': {}, 'owed': 5});
     expect(none.visible, isFalse);
     expect(none.owesNow, isFalse, reason: 'بلا caps.debt لا سطر');
-    final unavailable = CompanyAccountSummary.fromJson(const {'enabled': true, 'caps': {'debt': true}, 'owed': null, 'debt_unavailable': true});
+    final unavailable = CompanyAccountSummary.fromJson(const {
+      'enabled': true,
+      'caps': {'debt': true},
+      'owed': null,
+      'debt_unavailable': true
+    });
     expect(unavailable.owesNow, isFalse, reason: 'تعذّر ≠ دين');
     expect(unavailable.debtUnavailable, isTrue);
     final p = CaPage.fromJson(const {
@@ -223,7 +258,11 @@ void main() {
 
   testWidgets('شركةٌ بلا تقرير الحوالات: لا تبويبات، سجلّ الديون وحده، ولا طلب للحوالات', (t) async {
     await phone(t);
-    server.summary = {...server.summary, 'caps': {'transfers': false, 'debt': true, 'journal': true}, 'last_in': null};
+    server.summary = {
+      ...server.summary,
+      'caps': {'transfers': false, 'debt': true, 'journal': true},
+      'last_in': null
+    };
     await t.pumpWidget(app(const CompanyAccountScreen()));
     await settle(t);
     expect(find.byKey(const ValueKey('company-account-tab-transfers')), findsNothing);
@@ -240,8 +279,12 @@ void main() {
     expect(find.byKey(const ValueKey('company-account-retry')), findsOneWidget);
     expect(find.text('0'), findsNothing);
     server.summary = {
-      'success': true, 'enabled': true, 'caps': {'transfers': true, 'debt': true, 'journal': true},
-      'owed': null, 'debt_unavailable': true, 'balance': 2450000,
+      'success': true,
+      'enabled': true,
+      'caps': {'transfers': true, 'debt': true, 'journal': true},
+      'owed': null,
+      'debt_unavailable': true,
+      'balance': 2450000,
     };
     server.failLists = true;
     await t.tap(find.byKey(const ValueKey('company-account-retry')));
@@ -251,45 +294,140 @@ void main() {
     expect(find.textContaining('تعذّرت قراءة حسابك'), findsOneWidget);
   });
 
-  testWidgets('الملفّ (PDF · Excel · واتساب) بكلّ صفوف التبويب المفتوح (all=1) بأعمدته وتفاصيله', (t) async {
+  /// ورقة الفترة: [pick] مفتاح فترةٍ جاهزة (null = كما هي) ثمّ «تصدير».
+  Future<void> fileFor(WidgetTester t, String label, {String? pick}) async {
+    await t.ensureVisible(find.text(label));
+    await t.tap(find.text(label));
+    await settle(t);
+    if (pick != null) {
+      await t.tap(find.byKey(ValueKey('ca-period-$pick')));
+      await settle(t);
+    }
+    await t.tap(find.byKey(const ValueKey('ca-period-go')));
+    await settle(t);
+  }
+
+  Iterable<RequestOptions> exports(String path) => server.hits(path).where((r) => r.queryParameters['all'] == '1');
+
+  testWidgets('الملفّ (PDF · Excel · واتساب): ورقة الفترة أوّلاً ثمّ حركات الفترة وحدها من الخادم بأعمدتها وتفاصيلها', (t) async {
     await phone(t);
     final got = <ReportExportRequest>[];
     ReportExportActions.debugSink = (r) async => got.add(r);
     await t.pumpWidget(app(const CompanyAccountScreen()));
     await settle(t);
-    for (final label in ['PDF', 'Excel', 'واتساب']) {
-      await t.ensureVisible(find.text(label));
-      await t.tap(find.text(label));
-      await settle(t);
-    }
-    expect(got.map((r) => r.how), ['pdf', 'csv', 'share']);
-    final pdf = got.first;
-    expect(pdf.rows.length, 4, reason: 'الكلّ لا ما حُمّل (٣ على الشاشة)');
-    expect(pdf.columns.first, 'العمليّة', reason: 'البند أوّل عمودٍ من اليمين');
-    expect(pdf.title, 'حوالات الشركة لك');
-    expect(pdf.details, contains('عدد الحوالات: 4'));
-    expect(pdf.rows.first[1], contains('+500,000'));
-    expect(server.hits('/api/v2/company-account/transfers').where((r) => r.queryParameters['all'] == '1').length, 3);
-    // الملفّ بطلبٍ واحد قد يأخذ دقيقةً عند ايرث لنك (قيس: ٤٤–٦٦ث) — مهلته ١٠٠ث، والعاديّ كما كان
-    final exp = server.hits('/api/v2/company-account/transfers').firstWhere((r) => r.queryParameters['all'] == '1');
+    await t.ensureVisible(find.text('PDF'));
+    await t.tap(find.text('PDF'));
+    await settle(t);
+    expect(find.byKey(const ValueKey('ca-period-go')), findsOneWidget, reason: 'الفترة قبل الملفّ');
+    expect(find.text('تصدير PDF'), findsOneWidget);
+    final now = DateTime(2026, 12, 15, 10);
+    expect(find.text(RpRange.of(RpPreset.thisMonth, now: now).rangeText), findsOneWidget, reason: '«هذا الشهر» افتراضاً');
+    expect(exports('/api/v2/company-account/transfers'), isEmpty, reason: 'لا طلب قبل الاختيار');
+    await t.tap(find.byKey(const ValueKey('ca-period-lastMonth')));
+    await settle(t);
+    final nov = RpRange.of(RpPreset.lastMonth, now: now);
+    expect(find.text(nov.rangeText), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('ca-period-go')));
+    await settle(t);
+    expect(got.single.how, 'pdf');
+    final exp = exports('/api/v2/company-account/transfers').single;
+    expect([exp.queryParameters['from'], exp.queryParameters['to']], ['2026-11-01', '2026-11-30']);
+    // الملفّ بطلبٍ واحد — مهلته ١٠٠ث، والتصفّح كما كان وبلا فترة
     expect(exp.receiveTimeout, CompanyAccountApi.exportTimeout);
     expect(CompanyAccountApi.exportTimeout, const Duration(seconds: 100));
     final page = server.hits('/api/v2/company-account/transfers').firstWhere((r) => r.queryParameters['page'] == '1');
     expect(page.receiveTimeout, isNot(CompanyAccountApi.exportTimeout));
+    expect(page.queryParameters.containsKey('from'), isFalse);
+    final pdf = got.single;
+    expect(pdf.rows.length, 2, reason: 'نوفمبر وحده — لا كلّ الحركات');
+    expect(pdf.columns.first, 'العمليّة', reason: 'البند أوّل عمودٍ من اليمين');
+    expect(pdf.title, 'حوالات الشركة لك');
+    expect(pdf.details, contains('الفترة: الشهر الماضي (${nov.rangeText})'));
+    expect(pdf.details, contains('عدد الحوالات: 2'));
+    expect(pdf.details.where((d) => d.contains('كلّ الحركات')), isEmpty);
+    expect(pdf.rows.first[1], contains('−200,000'));
+    // Excel ثمّ واتساب: آخر فترةٍ اختارها تبقى مختارة
+    await fileFor(t, 'Excel');
+    await fileFor(t, 'واتساب');
+    expect(got.map((r) => r.how), ['pdf', 'csv', 'share']);
+    expect(exports('/api/v2/company-account/transfers').map((r) => r.queryParameters['from']), ['2026-11-01', '2026-11-01', '2026-11-01']);
+    // سجلّ الديون بفترته
+    await t.ensureVisible(find.byKey(const ValueKey('company-account-tab-debts')));
+    await t.tap(find.byKey(const ValueKey('company-account-tab-debts')));
+    await settle(t);
+    await fileFor(t, 'PDF', pick: 'thisMonth');
+    expect(exports('/api/v2/company-account/journal').single.queryParameters['from'], '2026-12-01');
+    expect(got.last.title, 'سجلّ ديونك للشركة');
+    expect(got.last.rows.length, 1, reason: 'دين ٣ ديسمبر وحده');
+  });
+
+  testWidgets('خادمٌ أقدم لا يعيد الفترة ⇒ تُفصل هنا بتاريخ الحركة (لا يُصدَّر الكلّ باسم الفترة)', (t) async {
+    await phone(t);
+    server.echoPeriod = false;
+    final got = <ReportExportRequest>[];
+    ReportExportActions.debugSink = (r) async => got.add(r);
+    await t.pumpWidget(app(const CompanyAccountScreen()));
+    await settle(t);
+    await fileFor(t, 'PDF');
+    expect(got.single.rows.length, 2, reason: 'ديسمبر وحده من أربع');
+    expect(got.single.details, contains('عدد الحوالات: 2'));
+    final p = CaPage.fromJson(const {
+      'rows': [
+        {'id': '1', 'kind': 'in', 'amount': 5, 'at': '2026-11-30 23:59:59'},
+        {'id': '2', 'kind': 'in', 'amount': 5, 'at': '2026-12-01 00:00:00'},
+        {'id': '3', 'kind': 'in', 'amount': 5, 'at': null},
+      ],
+    }).within(DateTime(2026, 12, 1), DateTime(2026, 12, 15, 23, 59, 59));
+    expect(p.rows.map((x) => x.id), ['2'], reason: 'اليومان شاملان');
+    expect(p.unreadable, 1, reason: 'بلا تاريخٍ يُعدّ ولا يُخمَّن');
+    expect(caDayParam(DateTime(2026, 3, 7)), '2026-03-07');
+  });
+
+  testWidgets('فترةٌ بلا حركات ⇒ رسالة «لا حركات في الفترة المختارة» ولا ملفّ؛ وإغلاق الورقة لا يطلب شيئاً', (t) async {
+    await phone(t);
+    server.page1.removeWhere((r) => (r['at'] as String).startsWith('2026-11'));
+    server.page2.clear();
+    final got = <ReportExportRequest>[];
+    ReportExportActions.debugSink = (r) async => got.add(r);
+    await t.pumpWidget(app(const CompanyAccountScreen()));
+    await settle(t);
+    await t.ensureVisible(find.text('PDF'));
+    await t.tap(find.text('PDF'));
+    await settle(t);
+    await t.tapAt(const Offset(20, 20)); // خارج الورقة
+    await settle(t);
+    expect(find.byKey(const ValueKey('ca-period-go')), findsNothing);
+    expect(exports('/api/v2/company-account/transfers'), isEmpty, reason: 'أُغلقت ⇒ لا طلب');
+    await fileFor(t, 'PDF', pick: 'lastMonth');
+    expect(got, isEmpty);
+    final nov = RpRange.of(RpPreset.lastMonth, now: DateTime(2026, 12, 15, 10));
+    expect(find.text('لا حركات في الفترة المختارة (${nov.rangeText})'), findsOneWidget);
   });
 
   testWidgets('سطر «عليك للشركة» ببطاقة الرصيد: يظهر بدينٍ فوق الصفر وحده، ولا في «كل الشركات»', (t) async {
     await phone(t, width: 430);
     Widget grid() => app(const Scaffold(body: StatsGrid(wallet: WalletResult(balance: 2450000, points: 120), debtors: null)));
-    CompanyAccountState.summary.value = CompanyAccountSummary.fromJson(const {'enabled': true, 'caps': {'debt': true}, 'owed': 3000000});
+    CompanyAccountState.summary.value = CompanyAccountSummary.fromJson(const {
+      'enabled': true,
+      'caps': {'debt': true},
+      'owed': 3000000
+    });
     await t.pumpWidget(grid());
     await settle(t);
     expect(find.byKey(const ValueKey('home-company-debt')), findsOneWidget);
     expect(find.text('عليك للشركة 3,000,000'), findsOneWidget);
-    CompanyAccountState.summary.value = CompanyAccountSummary.fromJson(const {'enabled': true, 'caps': {'debt': true}, 'owed': 0});
+    CompanyAccountState.summary.value = CompanyAccountSummary.fromJson(const {
+      'enabled': true,
+      'caps': {'debt': true},
+      'owed': 0
+    });
     await settle(t);
     expect(find.byKey(const ValueKey('home-company-debt')), findsNothing, reason: 'لا «0» بالرئيسيّة');
-    CompanyAccountState.summary.value = CompanyAccountSummary.fromJson(const {'enabled': true, 'caps': {'debt': true}, 'owed': 3000000});
+    CompanyAccountState.summary.value = CompanyAccountSummary.fromJson(const {
+      'enabled': true,
+      'caps': {'debt': true},
+      'owed': 3000000
+    });
     MergedMode.active.value = true;
     await settle(t);
     expect(find.byKey(const ValueKey('home-company-debt')), findsNothing, reason: 'لا في «كل الشركات»');
@@ -301,15 +439,18 @@ void main() {
   testWidgets('سطر «عليك للشركة» حين يضيق: يلتفّ لسطرٍ ثانٍ والرقم كاملٌ لا يُقصّ بنقاط', (t) async {
     // خطّ الاختبار مربّعاتٌ عريضة: بعرض 360 لا يتّسع النصّ والرقم بسطرٍ واحد (كأضيق هاتفٍ بخطٍّ مكبّر بالخطّ الحقيقيّ)
     await phone(t, width: 360, height: 900);
-    CompanyAccountState.summary.value = CompanyAccountSummary.fromJson(const {'enabled': true, 'caps': {'debt': true}, 'owed': 3000000});
+    CompanyAccountState.summary.value = CompanyAccountSummary.fromJson(const {
+      'enabled': true,
+      'caps': {'debt': true},
+      'owed': 3000000
+    });
     await t.pumpWidget(app(const MediaQuery(
       data: MediaQueryData(size: Size(360, 900)),
       child: Scaffold(body: StatsGrid(wallet: WalletResult(balance: 2450000, points: 120), debtors: null)),
     )));
     await settle(t);
     expect(t.takeException(), isNull);
-    final p = t.renderObject<RenderParagraph>(
-        find.descendant(of: find.byKey(const ValueKey('home-company-debt-text')), matching: find.byType(RichText)));
+    final p = t.renderObject<RenderParagraph>(find.descendant(of: find.byKey(const ValueKey('home-company-debt-text')), matching: find.byType(RichText)));
     expect(p.didExceedMaxLines, isFalse, reason: 'لا نقاط فوق الرقم');
     expect(p.text.toPlainText(), contains('3,000,000'));
   });
@@ -347,7 +488,12 @@ void main() {
     });
     expect(s.isProvider, isTrue);
     expect(s.caps.bothTabs, isFalse, reason: 'لا سجلّ ديون ⇒ لا تبويبات');
-    expect(CompanyAccountSummary.fromJson(const {'enabled': true, 'caps': {'transfers': true}}).isProvider, isFalse);
+    expect(
+        CompanyAccountSummary.fromJson(const {
+          'enabled': true,
+          'caps': {'transfers': true}
+        }).isProvider,
+        isFalse);
     final r = CaRow.fromJson(const {'id': '1', 'kind': 'in', 'amount': 5, 'title': 'بيع كارت رصيد'})!;
     expect(caRowTitle(r), 'بيع كارت رصيد');
     expect(caRowTitle(const CaRow(id: '2', kind: CaKind.received, amount: 1)), 'إيداع من الشركة', reason: 'الساس كما كان');
@@ -383,7 +529,9 @@ void main() {
     final windows = <int, List<Map<String, dynamic>>>{
       1: [],
       2: [],
-      3: [{..._row('w', 'in', 2000000, '2026-10-01 10:00:00'), 'title': 'شحن المحفظة'}],
+      3: [
+        {..._row('w', 'in', 2000000, '2026-10-01 10:00:00'), 'title': 'شحن المحفظة'}
+      ],
     };
     server.page1.clear();
     server.page2.clear();
@@ -402,7 +550,9 @@ void main() {
     expect(real.hits('/api/v2/company-account/transfers').map((r) => r.queryParameters['page']), ['1', '2', '3', '4', '5', '6', '7', '8']);
     expect(find.byKey(const ValueKey('company-account-more')), findsOneWidget);
     // نافذةٌ فيها ١٠ حركات فأكثر تكفي النقرة وحدها
-    final many = [for (var i = 0; i < 12; i++) {..._row('m$i', 'in', 1000 + i, '2026-09-${(i + 1).toString().padLeft(2, '0')} 10:00:00'), 'title': 'شحن المحفظة'}];
+    final many = [
+      for (var i = 0; i < 12; i++) {..._row('m$i', 'in', 1000 + i, '2026-09-${(i + 1).toString().padLeft(2, '0')} 10:00:00'), 'title': 'شحن المحفظة'}
+    ];
     ApiClient.dio.httpClientAdapter = _Windows(real, {9: many}, last: 12);
     await t.ensureVisible(find.byKey(const ValueKey('company-account-more')));
     await t.tap(find.byKey(const ValueKey('company-account-more')));
@@ -439,9 +589,7 @@ void main() {
     ReportExportActions.debugSink = (r) async => got.add(r);
     await t.pumpWidget(app(const CompanyAccountScreen()));
     await settle(t);
-    await t.ensureVisible(find.text('PDF'));
-    await t.tap(find.text('PDF'));
-    await settle(t);
+    await fileFor(t, 'PDF');
     expect(got.single.title, 'حركات شحن رصيدك');
     expect(got.single.rows.first.first, 'شحن المحفظة');
     expect(got.single.details, contains('عدد الحركات: 1'));
@@ -460,5 +608,41 @@ void main() {
     await t.tap(find.byKey(const ValueKey('company-account-tab-debts')));
     await settle(t);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('غير الساس: ما حُمّل فارغ والفترة فيها شحن ⇒ الملفّ متاح ويُصدَّر بفترته', (t) async {
+    await phone(t);
+    providerShape(server, balance: 900000);
+    server.page1
+      ..clear()
+      ..add({..._row('a', 'in', 1000000, '2026-11-10 09:00:00'), 'title': 'شحن المحفظة'});
+    server.page2.clear();
+    final real = server;
+    ApiClient.dio.httpClientAdapter = _Windows(real, const {}, last: 12);
+    final got = <ReportExportRequest>[];
+    ReportExportActions.debugSink = (r) async => got.add(r);
+    await t.pumpWidget(app(const CompanyAccountScreen()));
+    await settle(t);
+    expect(find.text('لا حركات شحن في الفترة المقروءة'), findsOneWidget);
+    await fileFor(t, 'PDF', pick: 'lastMonth');
+    expect(got.single.rows.single.first, 'شحن المحفظة');
+    expect(exports('/api/v2/company-account/transfers').single.queryParameters['to'], '2026-11-30');
+  });
+
+  testWidgets('ورقة الفترة بأضيق شاشة (320) وخطٍّ مكبّر ×1.2: لا فيضان، والفترات كلّها ظاهرة', (t) async {
+    await phone(t, width: 320, height: 1400);
+    await t.pumpWidget(app(const MediaQuery(
+      data: MediaQueryData(size: Size(320, 1400), textScaler: TextScaler.linear(1.2)),
+      child: CompanyAccountScreen(),
+    )));
+    await settle(t);
+    await t.ensureVisible(find.text('PDF'));
+    await t.tap(find.text('PDF'));
+    await settle(t);
+    expect(t.takeException(), isNull);
+    for (final k in ['thisMonth', 'lastMonth', 'last30', 'last90', 'thisYear', 'custom']) {
+      expect(find.byKey(ValueKey('ca-period-$k')), findsOneWidget, reason: k);
+    }
+    expect(find.byKey(const ValueKey('ca-period-go')), findsOneWidget);
   });
 }

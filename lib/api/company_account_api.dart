@@ -124,13 +124,16 @@ class CaRow {
 
 @immutable
 class CaPage {
-  const CaPage({required this.rows, this.page = 1, this.more = false, this.truncated = false, this.unreadable = 0});
+  const CaPage({required this.rows, this.page = 1, this.more = false, this.truncated = false, this.unreadable = 0, this.periodEcho = false});
   final List<CaRow> rows;
   final int page;
   final bool more, truncated;
 
   /// صفوفٌ أسقطها الخادم لأنّ مبلغها لا يُقرأ رقماً — تُذكر لا تُصفَّر.
   final int unreadable;
+
+  /// الخادم أعاد الفترة المطلوبة (`period`) ⇒ فصلها بنفسه.
+  final bool periodEcho;
 
   factory CaPage.fromJson(Map body) {
     final rows = <CaRow>[];
@@ -144,9 +147,30 @@ class CaPage {
       more: body['more'] == true,
       truncated: body['truncated'] == true,
       unreadable: (_n(body['unreadable']) ?? 0).toInt(),
+      periodEcho: body['period'] is Map,
     );
   }
+
+  /// خادمٌ أقدم لم يفصل الفترة ⇒ تُفصل هنا بتاريخ الحركة (اليومان شاملان)، وما بلا تاريخٍ يُعدّ ولا يُخمَّن.
+  CaPage within(DateTime from, DateTime to) {
+    final a = DateTime(from.year, from.month, from.day);
+    final b = DateTime(to.year, to.month, to.day).add(const Duration(days: 1));
+    var undated = 0;
+    final kept = <CaRow>[];
+    for (final r in rows) {
+      final t = r.at;
+      if (t == null) {
+        undated++;
+      } else if (!t.isBefore(a) && t.isBefore(b)) {
+        kept.add(r);
+      }
+    }
+    return CaPage(rows: kept, page: page, more: more, truncated: truncated, unreadable: unreadable + undated, periodEcho: true);
+  }
 }
+
+/// «2026-12-01» — يوم الفترة كما يقرؤه الخادم (YYYY-MM-DD).
+String caDayParam(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 @immutable
 class CompanyAccountSummary {
@@ -226,26 +250,32 @@ class CompanyAccountApi {
     }
   }
 
-  /// الملفّ بكلّ الحركات (all=1) طلبٌ واحد قد يأخذ دقيقةً عند ايرث لنك (قيس ١٥ ديسمبر على صفحاتٍ حقيقيّة: ٤٤–٦٦ث لثلاثة آلاف حركة)
+  /// الملفّ (all=1) طلبٌ واحد قد يأخذ دقيقةً لفترةٍ طويلة عند ايرث لنك (قيس ١٥ ديسمبر على صفحاتٍ حقيقيّة: ٤٤–٦٦ث لثلاثة آلاف حركة)
   /// ⇒ مهلةٌ أطول له وحده (العامّة ٣٠ث)؛ والخادم يقف قبلها بسقفه ويقول truncated.
   static const exportTimeout = Duration(seconds: 100);
 
-  static Future<CaResult> _list(String what, {int page = 1, int count = 50, bool all = false}) async {
+  /// [from]/[to] مع [all] وحده (١٥ ديسمبر — المالك: «ومن يصدر نخلي يصدر ع فتره يريدها مو يجلبهن كلهن»): حركات الفترة وحدها
+  /// (يومان شاملان)، والتصفّح (page) بلا فترة كما كان.
+  static Future<CaResult> _list(String what, {int page = 1, int count = 50, bool all = false, DateTime? from, DateTime? to}) async {
+    final period = all && from != null && to != null;
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/$what',
-          queryParameters: all ? const {'all': '1'} : {'page': '$page', 'count': '$count'},
+          queryParameters: all ? {'all': '1', if (period) 'from': caDayParam(from), if (period) 'to': caDayParam(to)} : {'page': '$page', 'count': '$count'},
           options: all ? _open.copyWith(receiveTimeout: exportTimeout) : _open);
       final body = r.data ?? const {};
       if (body['success'] != true) return (page: null, message: _s(body['message']) ?? 'تعذّرت قراءة حسابك من الشركة الآن — حاول بعد قليل');
-      return (page: CaPage.fromJson(body), message: null);
+      final p = CaPage.fromJson(body);
+      return (page: period && !p.periodEcho ? p.within(from, to) : p, message: null);
     } catch (e) {
       _log(what, e);
       return (page: null, message: 'تعذّرت قراءة حسابك من الشركة الآن — حاول بعد قليل');
     }
   }
 
-  static Future<CaResult> transfers({int page = 1, int count = 50, bool all = false}) => _list('transfers', page: page, count: count, all: all);
-  static Future<CaResult> journal({int page = 1, int count = 50, bool all = false}) => _list('journal', page: page, count: count, all: all);
+  static Future<CaResult> transfers({int page = 1, int count = 50, bool all = false, DateTime? from, DateTime? to}) =>
+      _list('transfers', page: page, count: count, all: all, from: from, to: to);
+  static Future<CaResult> journal({int page = 1, int count = 50, bool all = false, DateTime? from, DateTime? to}) =>
+      _list('journal', page: page, count: count, all: all, from: from, to: to);
 }
 
 /// ما تقرؤه الرئيسيّة (سطر «عليك للشركة») و«قوائم أخرى» (ظهور «حسابي مع الشركة») — يُحدَّث مع الرئيسيّة ويُمحى بتبدّل الجلسة.
