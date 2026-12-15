@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/util/arabic_text.dart' show latinDigits;
 import '../core/util/format.dart';
 import '../widgets/delivery_channels.dart';
+import '../services/auth_storage.dart';
 import 'api_client.dart';
 import 'company_route.dart';
 import 'subscribers_api.dart';
@@ -568,18 +571,42 @@ class DcList {
 }
 
 class DcMe {
-  const DcMe({required this.featureEnabled, required this.canManage, required this.canToggle});
+  const DcMe({
+    required this.featureEnabled,
+    required this.canManage,
+    required this.canToggle,
+    bool? canView,
+    bool? canPostpone,
+    bool? canCancel,
+  })  : canView = canView ?? true,
+        canPostpone = canPostpone ?? canToggle,
+        canCancel = canCancel ?? canToggle;
   final bool featureEnabled;
 
   /// الإعدادات: المدير، أو الموظّف بمفتاح «تعديل الإعدادات».
   final bool canManage;
 
-  /// الإيقاف والتشغيل والتأجيل والاستثناء: المدير، أو الموظّف بمفتاح «إيقاف الحساب».
+  /// الإيقاف والتشغيل و«إيقاف بتاريخ»: المدير، أو الموظّف بمفتاح «تشغيل/تعطيل حساب».
   final bool canToggle;
+
+  /// «مواعيد الإيقاف» (١٦ ديسمبر): مفاتيح القسم — العرض، والتأجيل، وإلغاء الموعد و«لا يُوقَف». الخادم الأقدم بلاها ⇒ معناها القديم
+  /// (العرض لمن يرى، والتأجيل والإلغاء بـ«تشغيل/تعطيل حساب»).
+  final bool canView;
+  final bool canPostpone;
+  final bool canCancel;
 
   static DcMe? fromJson(Object? v) {
     if (v is! Map) return null;
-    return DcMe(featureEnabled: v['feature_enabled'] == true, canManage: v['can_manage'] == true, canToggle: v['can_toggle'] == true);
+    final toggle = v['can_toggle'] == true;
+    bool? opt(String k) => v.containsKey(k) ? v[k] == true : null;
+    return DcMe(
+      featureEnabled: v['feature_enabled'] == true,
+      canManage: v['can_manage'] == true,
+      canToggle: toggle,
+      canView: opt('can_view'),
+      canPostpone: opt('can_postpone'),
+      canCancel: opt('can_cancel'),
+    );
   }
 }
 
@@ -848,9 +875,21 @@ class DebtCutoffState {
   static DcMe? last;
   static int _epoch = 0;
 
+  /// «مواعيد الإيقاف» في «قوائم أخرى» (١٦ ديسمبر): الجواب نفسه قابلاً للاستماع — والاستماع يطلبه إن كان قديماً (كبوّابة «التمديد التلقائي»).
+  static final ValueNotifier<DcMe?> gate = _DcGate();
+  static DateTime? _fetchedAt;
+  static DateTime? _failedAt;
+  static Future<void>? _inflight;
+  static const _ttl = Duration(minutes: 5);
+  static const _cooldown = Duration(seconds: 30);
+
   static void reset() {
     _epoch++;
     last = null;
+    _fetchedAt = null;
+    _failedAt = null;
+    _inflight = null;
+    gate.value = null;
   }
 
   /// يسأل الخادم ويحفظ جوابه؛ تعذُّر السؤال يُبقي المعروف (لا يختفي الكرت بعثرة شبكة).
@@ -858,8 +897,56 @@ class DebtCutoffState {
     final epoch = _epoch;
     final me = await DebtCutoffApi.me();
     if (epoch != _epoch) return last;
-    if (me != null) last = me;
+    if (me != null) {
+      last = me;
+      _fetchedAt = DateTime.now();
+      _failedAt = null;
+      gate.value = me;
+    } else {
+      _failedAt = DateTime.now();
+    }
     return last;
+  }
+
+  /// يطلبه إن كان قديماً (٥ دقائق)، ولا يعيد طلباً فشل قبل ٣٠ ثانية — للصفحة المفتوحة وحدها.
+  static Future<void> ensureFresh() {
+    final running = _inflight;
+    if (running != null) return running;
+    final now = DateTime.now();
+    final at = _fetchedAt;
+    if (at != null && now.difference(at) < _ttl) return Future<void>.value();
+    final failed = _failedAt;
+    if (failed != null && now.difference(failed) < _cooldown) return Future<void>.value();
+    final epoch = _epoch;
+    late final Future<void> run;
+    run = CompanyRoute.runOpen(() => _gateFetch(epoch)).whenComplete(() {
+      if (identical(_inflight, run)) _inflight = null;
+    });
+    _inflight = run;
+    return run;
+  }
+
+  /// بلا جلسةٍ (لا توكن ولا شركة مفتوحة) لا سؤال — كبوّابة «التمديد التلقائي».
+  static Future<void> _gateFetch(int epoch) async {
+    String? token;
+    try {
+      token = await AuthStorage.readToken();
+    } catch (_) {
+      token = null;
+    }
+    if (epoch != _epoch) return;
+    if ((token == null || token.isEmpty) && CompanyRoute.currentKey == null) return;
+    await refresh();
+  }
+}
+
+class _DcGate extends ValueNotifier<DcMe?> {
+  _DcGate() : super(null);
+
+  @override
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    scheduleMicrotask(DebtCutoffState.ensureFresh);
   }
 }
 

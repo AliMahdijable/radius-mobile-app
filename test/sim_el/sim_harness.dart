@@ -22,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/app_fonts.dart';
 import 'package:rad_mysvcs/theme/date_picker_theme.dart';
 import 'package:rad_mysvcs/theme/segmented_theme.dart';
+import 'package:rad_mysvcs/screens/employees/sheets/employee_editor_sheet.dart' show debugPermGroupsStartOpen;
 
 // ═══════════════════════════════════════════════════════════════════════
 // محاكاة شاشات ايرث لنك — العدّة المشتركة.
@@ -123,6 +124,8 @@ Future<void> _loadIconFonts() async {
 
 /// حال كلّ اختبار: جلسة ايرث لنك (`earthlink:5`) بتوكنٍ وهميّ، وخادمٌ جديد.
 Future<SimServer> simSetUp({Map<String, String> secure = const {}}) async {
+  // «ترتيب الصلاحيّات» (١٦ ديسمبر): مجموعات محرّر الصلاحيّات مفتوحةٌ هنا — الاختبارات تنقر صفوفها مباشرةً (والطيّ له اختباره)
+  debugPermGroupsStartOpen = true;
   FlutterSecureStorage.setMockInitialValues({
     'auth.token': 'sim-token',
     'auth.admin_id': 'earthlink:5',

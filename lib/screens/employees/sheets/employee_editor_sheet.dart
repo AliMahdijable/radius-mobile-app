@@ -72,6 +72,11 @@ bool sameScopeId(String? a, String? b) {
 /// [elScope] (٢٢ نوفمبر — المالك: «اضافة موظف لايرثلنك ليش مايظهر جوة ليا صفحه… نكدر نخلي تابع اله»): ايرث لنك وحدها (لا فايبر
 /// اكس ولا الشركات المُضافة) — حقل «مقيَّد بمدير فرعي» كالساس، قائمته حسابات الموزّع التابعة («المدراء») والقيمة
 /// `earthlink:<رقمه>`؛ الموظّف يعمل بجلسة ذلك الحساب ورصيده (الخادم 521d86b يتحقّق أنّه تابعٌ له ودخل النظام مرّة).
+/// «ترتيب الصلاحيّات» (١٦ ديسمبر): المجموعات تبدأ مطويّةً بعدّاداتها. الاختبارات التي تنقر صفوف الصلاحيّات مباشرةً تفتحها كلّها
+/// من الإعداد المشترك (pumpSim/visualSetUp) — والطيّ نفسه له اختباره.
+@visibleForTesting
+bool debugPermGroupsStartOpen = false;
+
 Future<bool?> showEmployeeEditorSheet(
   BuildContext context, {
   required PermissionsCatalog catalog,
@@ -173,6 +178,11 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
 
   /// ايرث لنك: حقل اسم المستخدم يُركَّز عليه حين يُرفض الاسم (محجوز/غير صالح).
   final FocusNode _userFocus = FocusNode();
+
+  /// «ترتيب الصلاحيّات» (١٦ ديسمبر): البحث، والمجموعات المفتوحة (مفاتيح [PermGroup.key]؛ '*' = كلّها).
+  final TextEditingController _permSearch = TextEditingController();
+  String _permQuery = '';
+  final Set<String> _openGroups = {if (debugPermGroupsStartOpen) '*'};
 
   /// ايرث لنك: يوزر الجلسة المخزَّن — احتياط سطر «سيعمل الموظف على».
   String _storedOwnerUsername = '';
@@ -340,6 +350,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     _phoneCtrl.dispose();
     _passCtrl.dispose();
     _userFocus.dispose();
+    _permSearch.dispose();
     _debtCapCtrl.dispose();
     _salary.dispose();
     _pdCap.dispose();
@@ -849,8 +860,13 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     final presets = widget.catalog.presets.values.toList();
     final byCat = widget.catalog.permsByCategory;
     final cats = widget.catalog.categories;
-    return ListView(
+    // «ترتيب الصلاحيّات» (١٦ ديسمبر): تُبنى كلّها (بالعشرات، والمجموعات مطويّةٌ غالباً) — كانت ListView كسولة، فالصفّ البعيد لا يُبنى حتى
+    // يُمرَّر إليه (والبحث والعدّادات تحتاجها كلّها)
+    return SingleChildScrollView(
+      key: const ValueKey('emp-perms-list'),
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
+      child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Presets
         Padding(
@@ -888,13 +904,10 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
           ],
         ),
         const SizedBox(height: Sp.lg),
-        // الصلاحيات بحسب الفئة
-        for (final entry in byCat.entries) ...[
-          _categoryHeader(cats[entry.key]?.label ?? tl('أخرى'), entry.value),
-          for (final p in entry.value) _permRow(p, hint: p.hint),
-          const SizedBox(height: Sp.md),
-        ],
+        // الصلاحيات: مجموعاتٌ تُطوى وتُفتح، وبحثٌ فوقها (١٦ ديسمبر)
+        ..._permSections(byCat, cats, hintOf: (p) => p.hint),
       ],
+      ),
     );
   }
 
@@ -908,8 +921,11 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     final current = ElEmployeePerms.matching(_perms,
         catalogKeys: widget.catalog.permissions.keys);
     final none = ElEmployeePerms.activeCount(_perms) == 0;
-    return ListView(
+    return SingleChildScrollView(
+      key: const ValueKey('emp-perms-list'),
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
+      child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
@@ -955,14 +971,10 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
           style: AppType.muted(color: none ? AppColors.error : AppColors.textMid),
         ),
         const SizedBox(height: Sp.lg),
-        for (final entry in byCat.entries) ...[
-          _categoryHeader(cats[entry.key]?.label ?? tl('أخرى'), entry.value),
-          for (final p in entry.value)
-            _permRow(p, hint: ElEmployeePerms.hintFor(p.key) ?? p.hint),
-          const SizedBox(height: Sp.md),
-        ],
+        ..._permSections(byCat, cats, hintOf: (p) => ElEmployeePerms.hintFor(p.key) ?? p.hint),
         _elOwnerOnlyNote(),
       ],
+      ),
     );
   }
 
@@ -991,6 +1003,152 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// نصٌّ للبحث: بلا تشكيلٍ ولا همزاتٍ على الألف، والتاء المربوطة هاءً، والألف المقصورة ياءً.
+  static String _norm(String v) => v
+      .toLowerCase()
+      .replaceAll(RegExp('[\u064B-\u0652\u0640]'), '')
+      .replaceAll(RegExp('[أإآ]'), 'ا')
+      .replaceAll('ة', 'ه')
+      .replaceAll('ى', 'ي');
+
+  static IconData _groupIcon(String name) => switch (name) {
+        'Users' => LucideIcons.users300,
+        'BarChart3' => LucideIcons.chartColumn300,
+        'MessageCircle' => LucideIcons.messageCircle300,
+        'Router' => LucideIcons.router300,
+        'Settings' => LucideIcons.settings300,
+        _ => LucideIcons.folder300,
+      };
+
+  /// الفئات داخل مجموعاتها (ترتيب المجموعات من الخادم، وفئةٌ بلا مجموعة ⇒ الأخيرة)، وبحثٌ يفتح ما يطابق وحده.
+  List<Widget> _permSections(Map<String, List<PermissionDef>> byCat, Map<String, PermCategory> cats,
+      {required String? Function(PermissionDef p) hintOf}) {
+    final groups = widget.catalog.groups;
+    final q = _norm(_permQuery.trim());
+    bool match(PermissionDef p) =>
+        q.isEmpty || _norm(p.label).contains(q) || _norm(hintOf(p) ?? '').contains(q) || _norm(cats[p.category]?.label ?? '').contains(q);
+    final placed = <String>{};
+    final sections = <({PermGroup group, List<MapEntry<String, List<PermissionDef>>> cats})>[];
+    for (var i = 0; i < groups.length; i++) {
+      final g = groups[i];
+      final mine = <MapEntry<String, List<PermissionDef>>>[];
+      for (final c in g.categories) {
+        final defs = byCat[c];
+        if (defs == null || placed.contains(c)) continue;
+        placed.add(c);
+        mine.add(MapEntry(c, defs));
+      }
+      // فئةٌ لا تذكرها مجموعة ⇒ الأخيرة (لا تضيع صلاحيّةٌ من المحرّر)
+      if (i == groups.length - 1) {
+        for (final e in byCat.entries) {
+          if (placed.add(e.key)) mine.add(e);
+        }
+      }
+      if (mine.isNotEmpty) sections.add((group: g, cats: mine));
+    }
+    final out = <Widget>[
+      TextField(
+        key: const ValueKey('emp-perm-search'),
+        controller: _permSearch,
+        onChanged: (v) => setState(() => _permQuery = v),
+        style: AppType.body(color: AppColors.textHi),
+        decoration: InputDecoration(
+          isDense: true,
+          prefixIcon: const Icon(LucideIcons.search300, size: 18),
+          suffixIcon: _permQuery.isEmpty
+              ? null
+              : IconButton(
+                  icon: const Icon(LucideIcons.x300, size: 16),
+                  onPressed: () => setState(() {
+                    _permSearch.clear();
+                    _permQuery = '';
+                  }),
+                ),
+          hintText: tl('ابحث عن صلاحيّة…'),
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      const SizedBox(height: Sp.md),
+    ];
+    var any = false;
+    for (final sec in sections) {
+      final all = [for (final e in sec.cats) ...e.value];
+      final hits = [for (final e in sec.cats) MapEntry(e.key, e.value.where(match).toList())].where((e) => e.value.isNotEmpty).toList();
+      if (q.isNotEmpty && hits.isEmpty) continue;
+      any = true;
+      final open = q.isNotEmpty || _openGroups.contains('*') || _openGroups.contains(sec.group.key);
+      out.add(_groupHeader(sec.group, all, open));
+      if (open) {
+        for (final e in hits) {
+          out.add(_categoryHeader(cats[e.key]?.label ?? tl('أخرى'), e.value));
+          for (final p in e.value) {
+            out.add(_permRow(p, hint: hintOf(p)));
+          }
+          out.add(const SizedBox(height: Sp.sm));
+        }
+      }
+      out.add(const SizedBox(height: Sp.sm));
+    }
+    if (!any) {
+      out.add(Padding(
+        key: const ValueKey('emp-perm-search-none'),
+        padding: const EdgeInsets.symmetric(vertical: Sp.lg),
+        child: Text(tl('لا صلاحيّة بهذا الاسم'), textAlign: TextAlign.center, style: AppType.muted(color: AppColors.textMid)),
+      ));
+    }
+    return out;
+  }
+
+  /// رأس مجموعة: أيقونتها واسمها و«مفعّلة من الكلّ»، وعلامة ما فُعّل من «حسّاسة» — نقرةٌ تطويها أو تفتحها.
+  Widget _groupHeader(PermGroup g, List<PermissionDef> perms, bool open) {
+    final on = perms.where((p) => _perms[p.key] == true).length;
+    final sensOn = perms.where((p) => _perms[p.key] == true && widget.catalog.sensitive.contains(p.key)).length;
+    return Material(
+      key: ValueKey('emp-perm-group-${g.key}'),
+      color: AppColors.surfaceSunken,
+      borderRadius: BorderRadius.circular(R.md),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(R.md),
+        onTap: _permQuery.trim().isNotEmpty
+            ? null
+            : () => setState(() {
+                  if (_openGroups.contains('*')) {
+                    _openGroups
+                      ..remove('*')
+                      ..addAll([for (final x in widget.catalog.groups) x.key])
+                      ..remove(g.key);
+                  } else if (!_openGroups.remove(g.key)) {
+                    _openGroups.add(g.key);
+                  }
+                }),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+          child: Row(
+            children: [
+              Icon(_groupIcon(g.icon), size: 18, color: on > 0 ? AppColors.brand : AppColors.textMid),
+              const SizedBox(width: Sp.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(g.label, maxLines: 2, style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
+                    Text(
+                      sensOn > 0 ? tl('{0} مفعّلة من {1} — منها {2} حسّاسة', [on, perms.length, sensOn]) : tl('{0} مفعّلة من {1}', [on, perms.length]),
+                      key: ValueKey('emp-perm-group-count-${g.key}'),
+                      maxLines: 2,
+                      style: AppType.muted(color: sensOn > 0 ? AppColors.warning : AppColors.textMid),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(open ? LucideIcons.chevronUp300 : LucideIcons.chevronDown300, size: 18, color: AppColors.textMid),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1045,10 +1203,27 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  p.label,
-                  style: AppType.label(color: AppColors.textHi)
-                      .copyWith(fontSize: 12.5),
+                Wrap(
+                  spacing: Sp.x6,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      p.label,
+                      style: AppType.label(color: AppColors.textHi)
+                          .copyWith(fontSize: 12.5),
+                    ),
+                    if (widget.catalog.sensitive.contains(p.key))
+                      Container(
+                        key: ValueKey('emp-perm-sensitive-${p.key}'),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: AppColors.warning.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(R.pill),
+                        ),
+                        child: Text(tl('حسّاسة'), style: AppType.micro(color: AppColors.warning)),
+                      ),
+                  ],
                 ),
                 if (hint != null)
                   Text(hint, style: AppType.micro(color: AppColors.brandAccent)),
