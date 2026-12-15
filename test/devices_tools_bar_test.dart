@@ -110,7 +110,8 @@ void main() {
     // و«+» تحت الترس تماماً (عمودٌ واحد).
     final gear = find.byKey(const ValueKey('top-actions-settings'));
     expect(t.getCenter(add).dx, moreOrLessEquals(t.getCenter(gear).dx));
-    // حسابٌ بلا أجهزة: لا شريط توزيع («الكلّ ٠ · متّصل ٠» فوق «لا توجد أجهزة» ضجيج).
+    // حسابٌ بلا أجهزة: لا كارت «الشبكة الآن» ولا شريط («٠ من ٠ تعمل» فوق «لا توجد أجهزة» ضجيج).
+    expect(find.byKey(const ValueKey('devices-health-card')), findsNothing);
     expect(find.byKey(const ValueKey('devices-strip')), findsNothing);
     expect(find.text('لا توجد أجهزة'), findsOneWidget);
     await finish(t);

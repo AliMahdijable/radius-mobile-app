@@ -14,7 +14,6 @@ import 'package:rad_mysvcs/screens/network_devices/regions_screen.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/devices_filter_bar.dart';
 import 'package:rad_mysvcs/services/ai_assistant_state.dart';
 import 'package:rad_mysvcs/services/device_alerts_service.dart';
-import 'package:rad_mysvcs/theme/spacing.dart';
 
 import 'sim_el/sim_harness.dart';
 import 'support/ai_status_overlay.dart';
@@ -25,11 +24,12 @@ import 'visual_perm/visual_perm_harness.dart';
 class _NoLocalNotifications extends FlutterLocalNotificationsPlatform {}
 
 /// أعلى صفحة الأجهزة بعد ١ نوفمبر (المالك: «٤ حقول فلاتر واضافات وتوزيع اجهزه ومناطق ماخذات هواي من الصفحه»):
-/// سطر البحث وأدواته كما هو و«+» قائمة الإضافات كلّها، ثمّ شريطٌ رفيعٌ واحد — «فلاتر» (ورقة الحالة والنوع والمناطق بعدد
-/// الفعّال) والتوزيع شرائحَ تُرشِّح بنقرة — بدل بلاطات الإجمالي/المتّصل/المفصول وصفّي الأنواع والمناطق.
+/// سطر البحث وأدواته كما هو و«+» قائمة الإضافات كلّها، ثمّ شريطٌ رفيعٌ واحد بدل بلاطات الإجمالي/المتّصل/المفصول وصفّي
+/// الأنواع والمناطق.
 ///
-/// ١٥ ديسمبر (التصميم الثالث): قائمة الهاتف صار يتقدّمها كارت «الشبكة الآن» ومجموعات (devices_health_groups_test) — والشريط باقٍ
-/// في «بطاقات كبيرة» وعلى الحاسبة، فاختباراته هنا تفتح «بطاقات كبيرة» (إلّا التحديد: القائمة، والشريط فوقها كما كان).
+/// ١٥ ديسمبر (التصميم الثالث): مكان الشريط كارت «الشبكة الآن» — أوّلاً في قائمة الهاتف (devices_health_groups_test)، ثمّ
+/// بكلمة المالك «نعم نطبقهم» في «بطاقات كبيرة» وعلى الحاسبة أيضاً (سطران على العريضة). فيه حبّتا «مفصولة/متقطّع» و«تصفية»
+/// (الورقة نفسها)، والمرشّحات الفعّالة شرائحَ بـ✕. والشريط باقٍ لوضع التحديد وحده («تحديد الكلّ» يأخذ المعروض).
 ///
 /// بياناتٌ تجريبيّة ([DevicesDemoData]): ١٤ جهازاً بأربع مناطق. والفحص الحيّ مطفأ (`isActive: false`) — في الاختبار يجعل
 /// كلّ جهازٍ «مفصولاً»، فتبقى الحالات كما ردّها الخادم.
@@ -56,6 +56,7 @@ void main() {
   final sheet = find.byType(DevicesFilterSheet);
   Finder inSheet(String text) => find.descendant(of: sheet, matching: find.text(text));
   Finder inStrip(String text) => find.descendant(of: key('devices-strip'), matching: find.text(text));
+  Finder inCard(String k, String text) => find.descendant(of: key(k), matching: find.text(text));
 
   /// الشريحة التي تحمل [label] في [scope] — لقراءة عددها وحالها.
   DeviceFilterChip chipIn(WidgetTester t, Finder scope, String label) => t.widget<DeviceFilterChip>(find
@@ -90,61 +91,57 @@ void main() {
     AppPlatform.debugIsDesktop = null;
   }
 
-  Future<void> openSheet(WidgetTester t) async {
-    await t.tap(key('devices-filters'));
+  /// «تصفية» من الكارت (أو من الشريط في وضع التحديد: [from] = `devices-filters`).
+  Future<void> openSheet(WidgetTester t, {String from = 'devices-health-filter'}) async {
+    await t.tap(key(from));
     await settle(t, ms: 800);
     expect(sheet.hitTestable(), findsOneWidget);
   }
 
-  testWidgets('سطران لا خمسة: البحث وأدواته ثمّ شريطٌ واحد — والقائمة تبدأ في الربع الأعلى', (t) async {
-    await open(t);
+  /// وضع التحديد من القائمة بضغطٍ مطوّل على [id] — رأسه الشريط.
+  Future<void> select(WidgetTester t, int id) async {
+    await t.longPress(device(id));
+    await settle(t, ms: 500);
     expect(key('devices-strip'), findsOneWidget);
-    expect(t.getSize(key('devices-strip')).height, H.chipSm, reason: 'صفٌّ واحد لا يلتفّ');
+  }
+
+  testWidgets('«بطاقات كبيرة»: كارت «الشبكة الآن» مكان الشريط — كم تعمل من كم، والمفصولة، و«تصفية» بلا عدد', (t) async {
+    await open(t);
+    expect(key('devices-health-card'), findsOneWidget);
+    expect(key('devices-strip'), findsNothing, reason: 'الشريط لوضع التحديد وحده');
     // الكتل القديمة ذهبت: بلاطة «الإجمالي»، وصفّ المناطق («كلّ المناطق» في الورقة وحدها).
     expect(find.text('الإجمالي'), findsNothing);
     expect(find.text('كلّ المناطق'), findsNothing);
-    // (شارة المنطقة على صفوف القائمة — devices_health_groups_test؛ البطاقة الكبيرة بلا شارة منطقة)
-    // التوزيع بأعداده في الشريط
-    expect(chipIn(t, key('devices-strip'), 'الكلّ').count, 14);
-    expect(chipIn(t, key('devices-strip'), 'الكلّ').selected, isTrue);
-    expect(chipIn(t, key('devices-strip'), 'متّصل').count, 11);
-    expect(chipIn(t, key('devices-strip'), 'مفصول').count, 2);
-    expect(chipIn(t, key('devices-strip'), 'سكترات').count, 5);
-    expect(chipIn(t, key('devices-strip'), 'تصفية').badge, 0);
-    // أوّل جهاز (الترتيب بالعنوان) قريبٌ من الأعلى: كان تحت ~٣٠٥ نقطة من أربع كتل.
-    expect(t.getTopLeft(device(9)).dy, lessThan(230));
+    final count = t.widget<Text>(key('devices-health-count')).textSpan!.toPlainText();
+    expect(count, startsWith('11 '));
+    expect(count, contains('من 14 تعمل'));
+    expect(inCard('devices-health-offline', '2 مفصولة'), findsOneWidget);
+    expect(inCard('devices-health-filter', 'تصفية'), findsOneWidget);
+    expect(find.byKey(const ValueKey('devices-health-active-region')), findsNothing);
+    // الهاتف: الكارت بأسطره (العدد فوق الشريط فوق الحبّات)، وأوّل بطاقةٍ كبيرة تبدأ في نصف الشاشة الأعلى.
+    expect(t.getCenter(key('devices-health-bar')).dy, greaterThan(t.getRect(key('devices-health-count')).bottom));
+    expect(t.getRect(key('devices-health-filter')).top, greaterThan(t.getCenter(key('devices-health-bar')).dy));
+    expect(t.getTopLeft(device(9)).dy, lessThan(844 / 2));
     await finish(t);
   });
 
-  testWidgets('شرائح الشريط: نقرةٌ تُرشِّح والثانية تُلغي، والنوع يُسحب إلى النظر', (t) async {
+  testWidgets('«بطاقات كبيرة»: «مفصولة» من الكارت نقرةٌ تُرشِّح والثانية تُلغي', (t) async {
     await open(t);
-    await t.tap(key('devices-status-offline'));
+    await t.tap(key('devices-health-offline'));
     await settle(t, ms: 500);
     expect(device(3), findsOneWidget);
     expect(device(13), findsOneWidget);
     expect(device(9), findsNothing, reason: 'المتّصل خارج المرشّح');
-    expect(chipIn(t, key('devices-strip'), 'تصفية').badge, 1);
-    expect(chipIn(t, key('devices-strip'), 'الكلّ').selected, isFalse);
-    // الأنواع ضمن «مفصول»: سكترٌ وأولت وحدهما
-    expect(inStrip('سكترات'), findsOneWidget);
-    expect(inStrip('لنكات'), findsNothing, reason: 'لا لنك مفصول — الشريط لا يملؤه صفر');
-    await t.tap(key('devices-status-offline'));
+    // الكارت يصف الشبكة كلّها — أعداده لا تتغيّر بالمرشّح
+    expect(inCard('devices-health-offline', '2 مفصولة'), findsOneWidget);
+    expect(t.widget<Text>(key('devices-health-count')).textSpan!.toPlainText(), contains('من 14 تعمل'));
+    await t.tap(key('devices-health-offline'));
     await settle(t, ms: 500);
     expect(device(9), findsOneWidget);
-    expect(chipIn(t, key('devices-strip'), 'تصفية').badge, 0);
-    // نوعٌ من آخر الشريط
-    await t.ensureVisible(inStrip('راوترات'));
-    await t.pump(const Duration(milliseconds: 300));
-    await t.tap(inStrip('راوترات'));
-    await settle(t, ms: 500);
-    expect(device(9), findsOneWidget);
-    expect(device(14), findsOneWidget);
-    expect(device(1), findsNothing);
-    expect(chipIn(t, key('devices-strip'), 'راوترات').selected, isTrue);
     await finish(t);
   });
 
-  testWidgets('ورقة «تصفية»: المنطقة والحالة معاً، فوراً، بأعدادٍ ضمن المرشّحات الأخرى — وشريحة المنطقة تُزال', (t) async {
+  testWidgets('ورقة «تصفية» من الكارت: المنطقة والحالة معاً، فوراً — والفعّالة شرائح بـ✕ في الكارت تُزال بنقرة', (t) async {
     await open(t);
     await openSheet(t);
     for (final s in ['الحالة', 'النوع', 'المنطقة', 'كلّ المناطق', 'بلا منطقة']) {
@@ -169,21 +166,24 @@ void main() {
     expect(device(5), findsOneWidget);
     expect(device(10), findsOneWidget);
     expect(device(13), findsNothing, reason: 'أولت الكورنيش مفصول');
-    // الشريط: «فلاتر» بعددها، والمنطقة شريحةٌ بـ✕ في أوّله
-    expect(chipIn(t, key('devices-strip'), 'تصفية').badge, 2);
-    expect(key('devices-region-chip'), findsOneWidget);
-    expect(find.descendant(of: key('devices-region-chip'), matching: find.text('الكورنيش')), findsOneWidget);
-    expect(chipIn(t, key('devices-strip'), 'مفصول').count, 1, reason: 'التوزيع داخل المنطقة');
-    await t.tap(key('devices-region-chip'));
+    // الكارت: «تصفية» بعددها، والمنطقة و«متّصل» شريحتان بـ✕
+    expect(inCard('devices-health-filter', 'تصفية · 2'), findsOneWidget);
+    expect(inCard('devices-health-active-region', 'الكورنيش'), findsOneWidget);
+    expect(inCard('devices-health-active-status', 'متّصل'), findsOneWidget);
+    expect(find.descendant(of: key('devices-health-active-region'), matching: find.byIcon(LucideIcons.x300)), findsOneWidget);
+    await t.tap(key('devices-health-active-region'));
     await settle(t, ms: 500);
-    expect(key('devices-region-chip'), findsNothing);
-    expect(chipIn(t, key('devices-strip'), 'تصفية').badge, 1);
+    expect(key('devices-health-active-region'), findsNothing);
+    expect(inCard('devices-health-filter', 'تصفية · 1'), findsOneWidget);
     expect(device(9), findsOneWidget, reason: 'المتّصل في كلّ المناطق');
-    // «الكلّ» يمسح ما بقي
-    await t.tap(key('devices-clear-filters'));
+    expect(inCard('devices-health-active-status', 'متّصل'), findsOneWidget, reason: '«متّصل» باقٍ');
+    await t.tap(key('devices-health-active-status'));
     await settle(t, ms: 500);
-    expect(chipIn(t, key('devices-strip'), 'تصفية').badge, 0);
-    expect(chipIn(t, key('devices-strip'), 'الكلّ').selected, isTrue);
+    expect(key('devices-health-active-status'), findsNothing);
+    expect(inCard('devices-health-filter', 'تصفية'), findsOneWidget);
+    // لا مرشّح بعد ⇒ الأربعة عشر كلّها (المفصولة بعيدةٌ أسفل البطاقات الكبيرة — الورقة تقول العدد)
+    await openSheet(t);
+    expect(inSheet('عرض 14 جهازاً'), findsOneWidget);
     await finish(t);
   });
 
@@ -204,22 +204,36 @@ void main() {
     await t.tap(find.byIcon(Icons.close_rounded));
     await settle(t, ms: 800);
     expect(sheet, findsNothing);
-    expect(chipIn(t, key('devices-strip'), 'تصفية').badge, 0);
+    expect(inCard('devices-health-filter', 'تصفية'), findsOneWidget);
+    for (final a in ['region', 'type', 'status']) {
+      expect(key('devices-health-active-$a'), findsNothing, reason: a);
+    }
     await finish(t);
   });
 
-  testWidgets('نوعٌ من الورقة شريحته خارج المرئيّ من الشريط ⇒ تُسحب إلى النظر', (t) async {
+  testWidgets('نوعٌ من الورقة ⇒ شريحته بـ✕ في الكارت، و«بلا منطقة» باسمها', (t) async {
     await open(t);
-    expect(inStrip('أخرى').hitTestable(), findsNothing, reason: 'آخر الشريط على ٣٩٠ خارج الشاشة');
     await openSheet(t);
     await t.tap(inSheet('أخرى'));
     await settle(t, ms: 400);
     await t.tap(inSheet('عرض جهازين'));
     await settle(t, ms: 1200);
-    expect(inStrip('أخرى').hitTestable(), findsOneWidget);
-    expect(chipIn(t, key('devices-strip'), 'أخرى').selected, isTrue);
+    expect(inCard('devices-health-active-type', 'أخرى'), findsOneWidget);
     expect(device(8), findsOneWidget);
     expect(device(13), findsOneWidget);
+    expect(device(9), findsNothing);
+    await t.tap(key('devices-health-active-type'));
+    await settle(t, ms: 500);
+    expect(key('devices-health-active-type'), findsNothing);
+    expect(device(9), findsOneWidget);
+    await openSheet(t);
+    await t.tap(inSheet('بلا منطقة'));
+    await settle(t, ms: 400);
+    await t.tap(inSheet('عرض جهاز واحد'));
+    await settle(t, ms: 1200);
+    expect(inCard('devices-health-active-region', 'بلا منطقة'), findsOneWidget);
+    expect(device(14), findsOneWidget);
+    expect(device(9), findsNothing);
     await finish(t);
   });
 
@@ -247,10 +261,10 @@ void main() {
     await finish(t);
   });
 
-  testWidgets('موظّفٌ بالعرض وحده: الشريط والورقة كما هما، بلا «+» ولا «إدارة المناطق»', (t) async {
+  testWidgets('موظّفٌ بالعرض وحده: الكارت والورقة كما هما، بلا «+» ولا «إدارة المناطق»', (t) async {
     await open(t, s: viewer);
     expect(find.byIcon(LucideIcons.plus300), findsNothing);
-    expect(key('devices-strip'), findsOneWidget);
+    expect(key('devices-health-card'), findsOneWidget);
     await openSheet(t);
     expect(inSheet('المنطقة'), findsOneWidget);
     expect(inSheet('إدارة المناطق'), findsNothing);
@@ -261,10 +275,8 @@ void main() {
     await open(t, big: false);
     await t.tap(key('devices-health-offline'));
     await settle(t, ms: 500);
-    await t.longPress(device(13));
-    await settle(t, ms: 500);
+    await select(t, 13);
     expect(find.text('1 مُحدَّد'), findsOneWidget);
-    expect(key('devices-strip'), findsOneWidget);
     expect(chipIn(t, key('devices-strip'), 'مفصول').selected, isTrue);
     await t.tap(find.byTooltip('تحديد الكل'));
     await settle(t, ms: 500);
@@ -272,25 +284,65 @@ void main() {
     await finish(t);
   });
 
-  testWidgets('٣٢٠ وخطّ ١٫٢: الشريط والورقة بلا فيضان', (t) async {
+  testWidgets('وضع التحديد: شرائح الشريط نقرةٌ تُرشِّح والثانية تُلغي، ونوعٌ من الورقة يُسحب إلى النظر', (t) async {
+    await open(t, big: false);
+    await select(t, 3);
+    expect(chipIn(t, key('devices-strip'), 'الكلّ').count, 14);
+    expect(chipIn(t, key('devices-strip'), 'متّصل').count, 11);
+    expect(chipIn(t, key('devices-strip'), 'مفصول').count, 2);
+    expect(chipIn(t, key('devices-strip'), 'سكترات').count, 5);
+    await t.tap(key('devices-status-offline'));
+    await settle(t, ms: 500);
+    expect(device(3), findsOneWidget);
+    expect(device(13), findsOneWidget);
+    expect(device(1), findsNothing, reason: 'المتّصل خارج المرشّح');
+    expect(chipIn(t, key('devices-strip'), 'تصفية').badge, 1);
+    expect(inStrip('لنكات'), findsNothing, reason: 'لا لنك مفصول — الشريط لا يملؤه صفر');
+    await t.tap(key('devices-status-offline'));
+    await settle(t, ms: 500);
+    expect(device(1), findsOneWidget);
+    expect(inStrip('أخرى').hitTestable(), findsNothing, reason: 'آخر الشريط على ٣٩٠ خارج الشاشة');
+    await openSheet(t, from: 'devices-filters');
+    await t.tap(inSheet('أخرى'));
+    await settle(t, ms: 400);
+    await t.tap(inSheet('عرض جهازين'));
+    await settle(t, ms: 1200);
+    expect(inStrip('أخرى').hitTestable(), findsOneWidget);
+    expect(chipIn(t, key('devices-strip'), 'أخرى').selected, isTrue);
+    expect(device(8), findsOneWidget);
+    expect(device(13), findsOneWidget);
+    await finish(t);
+  });
+
+  testWidgets('٣٢٠ وخطّ ١٫٢: الكارت بشرائحه الفعّالة والورقة بلا فيضان', (t) async {
     t.platformDispatcher.textScaleFactorTestValue = 1.2;
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     await open(t, width: 320);
     await openSheet(t);
     expect(t.takeException(), isNull);
     await t.tap(inSheet('الحيدريّة'));
+    await t.tap(inSheet('راوترات'));
     await settle(t, ms: 400);
+    expect(t.takeException(), isNull);
+    await t.tap(find.byIcon(Icons.close_rounded));
+    await settle(t, ms: 800);
+    expect(key('devices-health-active-region'), findsOneWidget);
+    expect(key('devices-health-active-type'), findsOneWidget);
     expect(t.takeException(), isNull);
     await finish(t);
   });
 
-  testWidgets('الحاسبة: السطران نفسهما، والورقة نافذةٌ في الوسط، و«+» قائمة', (t) async {
+  testWidgets('الحاسبة: الكارت سطران (العدد والشريط والحبّات صفٌّ واحد)، والورقة نافذةٌ في الوسط، و«+» قائمة', (t) async {
     AppPlatform.debugIsDesktop = true;
     await open(t, width: 1260, desk: true);
-    expect(key('devices-strip'), findsOneWidget);
-    // على عرض الحاسبة يتّسع الشريط كلّه — آخر نوعٍ ظاهرٌ بلا تمرير.
-    expect(inStrip('أخرى').hitTestable(), findsOneWidget);
-    await t.tap(key('devices-filters'));
+    expect(key('devices-health-card'), findsOneWidget);
+    expect(key('devices-strip'), findsNothing);
+    // صفٌّ واحد: العدد والشريط و«تصفية» على خطٍّ أفقيٍّ واحد — والكارت أقصر من كارت الهاتف.
+    final row = t.getCenter(key('devices-health-count')).dy;
+    expect(t.getCenter(key('devices-health-bar')).dy, moreOrLessEquals(row, epsilon: 4));
+    expect(t.getCenter(key('devices-health-filter')).dy, moreOrLessEquals(row, epsilon: 4));
+    expect(t.getSize(key('devices-health-card')).height, lessThan(130));
+    await t.tap(key('devices-health-filter'));
     await settle(t, ms: 800);
     expect(find.byType(DeskSheetDialog), findsOneWidget);
     expect(sheet, findsOneWidget);
@@ -300,7 +352,9 @@ void main() {
     await t.tap(inSheet('عرض 3 أجهزة'));
     await settle(t, ms: 800);
     expect(find.byType(DeskSheetDialog), findsNothing);
-    expect(chipIn(t, key('devices-strip'), 'تصفية').badge, 1);
+    expect(inCard('devices-health-filter', 'تصفية · 1'), findsOneWidget);
+    expect(inCard('devices-health-active-region', 'المركز'), findsOneWidget);
+    expect(t.getCenter(key('devices-health-active-region')).dy, moreOrLessEquals(row, epsilon: 4));
     await t.tap(find.byIcon(LucideIcons.plus300));
     await settle(t, ms: 600);
     expect(find.text('اكتشاف أجهزة الشبكة'), findsOneWidget);

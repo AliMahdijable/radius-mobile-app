@@ -207,7 +207,7 @@ void main() {
     testWidgets('كارت «الشبكة الآن» مكان الشريط: كم تعمل من كم، والمفصولة، والمجموعات بترتيبها — والسكترات (فيها مفصول) أوّلاً', (t) async {
       await open(t);
       expect(key('devices-health-card'), findsOneWidget);
-      expect(key('devices-strip'), findsNothing, reason: 'الشريط في «بطاقات كبيرة» والحاسبة');
+      expect(key('devices-strip'), findsNothing, reason: 'الشريط لوضع التحديد وحده');
       final count = t.widget<Text>(key('devices-health-count')).textSpan!.toPlainText();
       expect(count, startsWith('11 '), reason: 'المتّصلة فعلاً — راوتر الطوارئ لم يُفحص فليس «يعمل»');
       expect(count, contains('من 14 تعمل'));

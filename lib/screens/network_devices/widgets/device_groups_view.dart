@@ -52,6 +52,24 @@ Color _dotColor(NetworkDevice d) => switch (attentionOf(d)) {
 
 // ═══════════════════════════════ «الشبكة الآن» ═══════════════════════════════
 
+/// من هذا العرض الفعليّ (العرض ÷ تكبير الخطّ) يصير الكارت سطرين: العنوان، ثمّ العدد والشريط والحبّات في صفٍّ واحد —
+/// الحاسبة والشاشات العريضة (١٥ ديسمبر، المالك: «نعم نطبقهم» — الكارت نفسه على «بطاقات كبيرة» والحاسبة).
+const kDevicesHealthWide = 720.0;
+
+/// مرشّحٌ فعّال غير حبّتَي الحالة (المنطقة، النوع، «متّصل» من الورقة) — شريحةٌ بـ✕ في سطر الحبّات تُزال بنقرة، فيُرى
+/// ما يُصفّي القائمة دون فتح الورقة (كانت شريحة المنطقة في الشريط القديم).
+@immutable
+class DevicesActiveFilter {
+  const DevicesActiveFilter({required this.id, required this.label, this.dot, this.icon, required this.onRemove});
+
+  /// `region` · `type` · `status` — مفتاح الشريحة `devices-health-active-<id>`.
+  final String id;
+  final String label;
+  final Color? dot;
+  final IconData? icon;
+  final VoidCallback onRemove;
+}
+
 class DevicesHealthCard extends StatelessWidget {
   const DevicesHealthCard({
     super.key,
@@ -64,6 +82,7 @@ class DevicesHealthCard extends StatelessWidget {
     this.offlineSelected = false,
     this.flappingSelected = false,
     this.filterCount = 0,
+    this.active = const [],
     this.refreshing = false,
     required this.onOffline,
     required this.onFlapping,
@@ -77,149 +96,228 @@ class DevicesHealthCard extends StatelessWidget {
   final String? probedAgo;
   final bool offlineSelected, flappingSelected, refreshing;
 
-  /// مرشّحات غير الحالة (النوع، المنطقة) — تُكتب على «تصفية».
+  /// مرشّحات غير الحبّتين (النوع، المنطقة، «متّصل») — تُكتب على «تصفية».
   final int filterCount;
+
+  /// تلك المرشّحات نفسها شرائحَ تُزال — بعد «تصفية».
+  final List<DevicesActiveFilter> active;
   final VoidCallback onOffline, onFlapping, onFilter, onRefresh;
 
   @override
   Widget build(BuildContext context) {
     final unknown = (total - up - down).clamp(0, total);
+    // العنوان في أوّل السطر، ووقت الفحص وزرّ التحديث في آخره — كانا يقعان في منتصف الكارت (‏Expanded وFlexible يتقاسمان
+    // العرض نصفين، فيبدأ الوقت بعد نصف العنوان).
+    final head = Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+      Flexible(child: Text(tl('الشبكة الآن'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textMid))),
+      const SizedBox(width: Sp.sm),
+      Flexible(
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (probedAgo != null) ...[
+            Flexible(child: Text(probedAgo!, maxLines: 2, textAlign: TextAlign.end, style: AppType.muted(color: AppColors.textLow))),
+            const SizedBox(width: 4),
+          ],
+          InkResponse(
+            key: const ValueKey('devices-health-refresh'),
+            onTap: refreshing ? null : onRefresh,
+            radius: 20,
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: refreshing
+                  ? SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 1.6, color: AppColors.textMid))
+                  : Icon(LucideIcons.refreshCw300, size: 16, color: AppColors.textMid, semanticLabel: tl('تحديث فوري')),
+            ),
+          ),
+        ]),
+      ),
+    ]);
+    final count = Text.rich(
+      TextSpan(children: [
+        TextSpan(text: '$up', style: AppType.statValue(color: AppColors.textHi).copyWith(fontSize: 30, fontFeatures: _tabular)),
+        TextSpan(text: '  ${tl('من {0} تعمل', [total])}', style: AppType.cardTitle(color: AppColors.textMid)),
+      ]),
+      key: const ValueKey('devices-health-count'),
+    );
+    // النسبة الحقيقيّة: الأخضر للعاملة والأحمر للمفصولة (لا تدرّج ولا ألوانٌ أخرى)
+    final bar = ClipRRect(
+      key: const ValueKey('devices-health-bar'),
+      borderRadius: BorderRadius.circular(R.pill),
+      child: SizedBox(
+        height: 6,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (up > 0) Expanded(flex: up, child: ColoredBox(color: AppColors.success)),
+          if (up > 0 && down > 0) const SizedBox(width: 2),
+          if (down > 0) Expanded(flex: down, child: ColoredBox(color: AppColors.error)),
+          if (unknown > 0 && up + down > 0) const SizedBox(width: 2),
+          if (unknown > 0) Expanded(flex: unknown, child: ColoredBox(color: AppColors.border)),
+          if (total == 0) Expanded(child: ColoredBox(color: AppColors.border)),
+        ]),
+      ),
+    );
+    final massLine = mass == null
+        ? null
+        : Text(
+            tl('{0} أجهزة انقطعت في الدقيقة نفسها {1}', [mass!.count, NetworkDeviceLabels.since(mass!.since) ?? '']),
+            key: const ValueKey('devices-health-mass'),
+            style: AppType.bodyBold(color: AppColors.error),
+          );
+    final pills = Wrap(spacing: Sp.sm, runSpacing: Sp.sm, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      if (down > 0)
+        _Pill(
+          key: const ValueKey('devices-health-offline'),
+          label: tl('{0} مفصولة', [down]),
+          dot: AppColors.error,
+          selected: offlineSelected,
+          onTap: onOffline,
+        ),
+      if (flapping > 0)
+        _Pill(
+          key: const ValueKey('devices-health-flapping'),
+          label: tl('{0} متقطّع', [flapping]),
+          dot: AppColors.warning,
+          selected: flappingSelected,
+          onTap: onFlapping,
+        ),
+      if (down == 0 && flapping == 0 && total > 0 && up == total)
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(LucideIcons.circleCheck300, size: 16, color: AppColors.success),
+          const SizedBox(width: 6),
+          Text(tl('كلّ الأجهزة تعمل'), style: AppType.body(color: AppColors.textMid)),
+        ]),
+      _Pill(
+        key: const ValueKey('devices-health-filter'),
+        label: filterCount > 0 ? tl('تصفية · {0}', [filterCount]) : tl('تصفية'),
+        icon: LucideIcons.slidersHorizontal300,
+        selected: filterCount > 0,
+        onTap: onFilter,
+      ),
+      for (final a in active)
+        _Pill(
+          key: ValueKey('devices-health-active-${a.id}'),
+          label: a.label,
+          dot: a.dot,
+          icon: a.icon,
+          soft: true,
+          removable: true,
+          onTap: a.onRemove,
+        ),
+    ]);
     return DecoratedBox(
       key: const ValueKey('devices-health-card'),
       decoration: deviceGroupDecoration(),
       child: Padding(
         padding: const EdgeInsets.all(Sp.lg),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Expanded(child: Text(tl('الشبكة الآن'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textMid))),
-            if (probedAgo != null) ...[
-              Flexible(child: Text(probedAgo!, maxLines: 2, textAlign: TextAlign.end, style: AppType.muted(color: AppColors.textLow))),
-              const SizedBox(width: 4),
-            ],
-            InkResponse(
-              key: const ValueKey('devices-health-refresh'),
-              onTap: refreshing ? null : onRefresh,
-              radius: 20,
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: refreshing
-                    ? SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 1.6, color: AppColors.textMid))
-                    : Icon(LucideIcons.refreshCw300, size: 16, color: AppColors.textMid, semanticLabel: tl('تحديث فوري')),
-              ),
-            ),
-          ]),
-          const SizedBox(height: Sp.xs),
-          Text.rich(
-            TextSpan(children: [
-              TextSpan(text: '$up', style: AppType.statValue(color: AppColors.textHi).copyWith(fontSize: 30, fontFeatures: _tabular)),
-              TextSpan(text: '  ${tl('من {0} تعمل', [total])}', style: AppType.cardTitle(color: AppColors.textMid)),
-            ]),
-            key: const ValueKey('devices-health-count'),
-          ),
-          const SizedBox(height: Sp.md),
-          // النسبة الحقيقيّة: الأخضر للعاملة والأحمر للمفصولة (لا تدرّج ولا ألوانٌ أخرى)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(R.pill),
-            child: SizedBox(
-              height: 6,
-              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                if (up > 0) Expanded(flex: up, child: ColoredBox(color: AppColors.success)),
-                if (up > 0 && down > 0) const SizedBox(width: 2),
-                if (down > 0) Expanded(flex: down, child: ColoredBox(color: AppColors.error)),
-                if (unknown > 0 && up + down > 0) const SizedBox(width: 2),
-                if (unknown > 0) Expanded(flex: unknown, child: ColoredBox(color: AppColors.border)),
-                if (total == 0) Expanded(child: ColoredBox(color: AppColors.border)),
+        child: LayoutBuilder(builder: (context, c) {
+          final wide = c.maxWidth / MediaQuery.textScalerOf(context).scale(1) >= kDevicesHealthWide;
+          if (wide) {
+            // الحاسبة: العدد ← الشريط بما بقي ← الحبّات — والحبّات لا تتجاوز نصف الكارت تقريباً (تلتفّ سطراً ثانياً إن كثرت).
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              head,
+              const SizedBox(height: Sp.xs),
+              Row(children: [
+                count,
+                const SizedBox(width: Sp.xl),
+                Expanded(child: bar),
+                const SizedBox(width: Sp.xl),
+                ConstrainedBox(constraints: BoxConstraints(maxWidth: c.maxWidth * 0.55), child: pills),
               ]),
-            ),
-          ),
-          if (mass != null) ...[
+              if (massLine != null) ...[const SizedBox(height: Sp.sm), massLine],
+            ]);
+          }
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            head,
+            const SizedBox(height: Sp.xs),
+            count,
             const SizedBox(height: Sp.md),
-            Text(
-              tl('{0} أجهزة انقطعت في الدقيقة نفسها {1}', [mass!.count, NetworkDeviceLabels.since(mass!.since) ?? '']),
-              key: const ValueKey('devices-health-mass'),
-              style: AppType.bodyBold(color: AppColors.error),
-            ),
-          ],
-          const SizedBox(height: Sp.md),
-          Wrap(spacing: Sp.sm, runSpacing: Sp.sm, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            if (down > 0)
-              _Pill(
-                key: const ValueKey('devices-health-offline'),
-                label: tl('{0} مفصولة', [down]),
-                dot: AppColors.error,
-                selected: offlineSelected,
-                onTap: onOffline,
-              ),
-            if (flapping > 0)
-              _Pill(
-                key: const ValueKey('devices-health-flapping'),
-                label: tl('{0} متقطّع', [flapping]),
-                dot: AppColors.warning,
-                selected: flappingSelected,
-                onTap: onFlapping,
-              ),
-            if (down == 0 && flapping == 0 && total > 0 && up == total)
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(LucideIcons.circleCheck300, size: 16, color: AppColors.success),
-                const SizedBox(width: 6),
-                Text(tl('كلّ الأجهزة تعمل'), style: AppType.body(color: AppColors.textMid)),
-              ]),
-            _Pill(
-              key: const ValueKey('devices-health-filter'),
-              label: filterCount > 0 ? tl('تصفية · {0}', [filterCount]) : tl('تصفية'),
-              icon: LucideIcons.slidersHorizontal300,
-              selected: filterCount > 0,
-              onTap: onFilter,
-            ),
-          ]),
-        ]),
+            bar,
+            if (massLine != null) ...[const SizedBox(height: Sp.md), massLine],
+            const SizedBox(height: Sp.md),
+            pills,
+          ]);
+        }),
       ),
     );
   }
 }
 
 class _Pill extends StatelessWidget {
-  const _Pill({super.key, required this.label, this.dot, this.icon, this.selected = false, required this.onTap});
+  const _Pill({
+    super.key,
+    required this.label,
+    this.dot,
+    this.icon,
+    this.selected = false,
+    this.soft = false,
+    this.removable = false,
+    required this.onTap,
+  });
   final String label;
   final Color? dot;
   final IconData? icon;
-  final bool selected;
+
+  /// مختارة: تعبئة البراند. [soft]: مرشّحٌ فعّال — إبرازٌ خفيف لا يتنافس مع المختارة.
+  final bool selected, soft;
+
+  /// «✕» في الطرف — النقر يزيل المرشّح.
+  final bool removable;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: selected ? AppColors.brand : AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(R.md),
-          side: BorderSide(color: selected ? AppColors.brand : AppColors.controlBorder),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(R.md),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 34),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 6),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (dot != null) ...[
-                  Container(width: 8, height: 8, decoration: BoxDecoration(color: selected ? AppColors.onBrand : dot, shape: BoxShape.circle)),
-                  const SizedBox(width: 6),
-                ],
-                if (icon != null) ...[
-                  Icon(icon, size: 15, color: selected ? AppColors.onBrand : AppColors.textMid),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(
-                  child: Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.bodyBold(color: selected ? AppColors.onBrand : AppColors.textHi).copyWith(fontFeatures: _tabular)),
-                ),
-              ]),
-            ),
+  Widget build(BuildContext context) {
+    final Color bg, border, fg, glyph;
+    if (selected) {
+      bg = AppColors.brand;
+      border = AppColors.brand;
+      fg = AppColors.onBrand;
+      glyph = AppColors.onBrand;
+    } else if (soft) {
+      bg = AppColors.brandSoftBg;
+      border = AppColors.brandSoftBorder;
+      fg = AppColors.brandOnSoft;
+      glyph = AppColors.brandOnSoft;
+    } else {
+      bg = AppColors.surface;
+      border = AppColors.controlBorder;
+      fg = AppColors.textHi;
+      glyph = AppColors.textMid;
+    }
+    Widget pill = Material(
+      color: bg,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md), side: BorderSide(color: border)),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(R.md),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 34),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 6),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (dot != null) ...[
+                Container(width: 8, height: 8, decoration: BoxDecoration(color: selected ? AppColors.onBrand : dot, shape: BoxShape.circle)),
+                const SizedBox(width: 6),
+              ],
+              if (icon != null) ...[
+                Icon(icon, size: 15, color: glyph),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.bodyBold(color: fg).copyWith(fontFeatures: _tabular)),
+              ),
+              if (removable) ...[
+                const SizedBox(width: 6),
+                Icon(LucideIcons.x300, size: 14, color: glyph),
+              ],
+            ]),
           ),
         ),
-      );
+      ),
+    );
+    if (removable) pill = Tooltip(message: tl('إزالة التصفية'), child: pill);
+    return pill;
+  }
 }
 
 // ═══════════════════════════════ رأس المجموعة ═══════════════════════════════

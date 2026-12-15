@@ -1429,9 +1429,10 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                     // «فلاتر» + التوزيع في شريطٍ رفيعٍ واحد — كانت بلاطات الإجمالي/المتّصل/المفصول وصفّا الأنواع
                     // والمناطق، نحو ثلث شاشة الهاتف قبل أوّل جهاز (المالك ١ نوفمبر). وحسابٌ بلا أجهزة لا شريط له:
                     // «الكلّ ٠ · متّصل ٠ · مفصول ٠» فوق «لا توجد أجهزة» ضجيجٌ لا معلومة.
-                    // ١٥ ديسمبر (التصميم الثالث — المالك: «الثالث حلو، ابدي بيه»): قائمة الهاتف يتقدّمها كارت «الشبكة الآن» (فيه مرشّحا
-                    // الحالة و«تصفية»)؛ البطاقات الكبيرة والحاسبة بشريطها كما كانت.
-                    if (_all.isNotEmpty) SliverToBoxAdapter(child: _grouped ? _healthCard() : _filterStrip(facets)),
+                    // ١٥ ديسمبر (التصميم الثالث — المالك: «الثالث حلو، ابدي بيه»): يتقدّم القائمة كارت «الشبكة الآن» (فيه مرشّحا
+                    // الحالة و«تصفية» والمرشّحات الفعّالة بـ✕) — ثمّ «نعم نطبقهم»: الكارت نفسه في «بطاقات كبيرة» وعلى الحاسبة
+                    // (سطران على العريضة). الشريط بقي لوضع التحديد وحده.
+                    if (_all.isNotEmpty) SliverToBoxAdapter(child: _healthCard()),
                     if (_offNet && !VpnNow.devicesMode && _view == DevicesView.big)
                       const SliverPadding(
                         padding: EdgeInsets.symmetric(horizontal: Sp.md),
@@ -1658,8 +1659,8 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     await _refresh();
   }
 
-  /// الشريط الرفيع تحت البحث: «فلاتر» + التوزيع (راجع [DevicesFilterStrip]) — بدل بلاطات الإجمالي/المتّصل/المفصول وصفّي
-  /// الأنواع والمناطق. حشوته على حافّة القائمة تحته (‎Sp.md) كما كانت الصفوف.
+  /// الشريط الرفيع: «فلاتر» + التوزيع (راجع [DevicesFilterStrip]) — منذ ١٥ ديسمبر لوضع التحديد وحده («تحديد الكلّ» يأخذ
+  /// المعروض، فالترشيح بنقرةٍ قبل التحديد)؛ خارجه كارت «الشبكة الآن» ([_healthCard]). حشوته على حافّة القائمة تحته (‎Sp.md).
   Widget _filterStrip(DevicesFacets facets) {
     final region = _regionFilter;
     final r = region == null || region == _kNoRegion ? null : _regionsById[region];
@@ -1709,7 +1710,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
   /// والدوّارات لا تدخل القائمة: الفحص والكشف يُريان وهما يعملان، مكان زرّيهما.
   ///
   /// و«+» (١ نوفمبر) قائمة الإضافات كلّها: جهازٌ يدويّاً، واكتشاف أجهزة الشبكة بمسح نطاق، والمناطق — كانت الأخيرتان في
-  /// «المزيد». والمرشّحات تحت السطر في شريطٍ واحد ([_filterStrip]) لا في أزراره.
+  /// «المزيد». والمرشّحات تحت السطر في كارت «الشبكة الآن» ([_healthCard]) لا في أزراره.
   /// زرّ «وضع VPN»: مطفأ ⇒ درعٌ بإطار؛ شغّال ⇒ ممتلئ بلون العلامة. الضغط يشغّله (ويفحص أجهزتك فوراً) أو يطفئه.
   /// «الفحص الشامل»: عبر الـVPN بوضعه أو وأنت خارج شبكتك ولك طريق؛ وخارجها بلا طريق لا فحص (المحلّيّ سيقول «طافي» كذباً).
   void _openDeepCheck() {
@@ -2153,7 +2154,33 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
           break;
       }
     }
-    final others = (_typeFilter != null ? 1 : 0) + (_regionFilter != null ? 1 : 0);
+    // المرشّحات الفعّالة غير الحبّتين — شرائح بـ✕ في الكارت، وعددها على «تصفية».
+    final type = _typeFilter;
+    final region = _regionFilter;
+    final r = region == null || region == _kNoRegion ? null : _regionsById[region];
+    final active = <DevicesActiveFilter>[
+      if (region != null)
+        DevicesActiveFilter(
+          id: 'region',
+          label: region == _kNoRegion ? tl('بلا منطقة') : (r?.name ?? tl('منطقة')),
+          dot: r == null ? AppColors.textLow : (_parseRegionColor(r.color) ?? AppColors.brand),
+          onRemove: () => _setFilter(_filter.withRegion(null)),
+        ),
+      if (type != null)
+        DevicesActiveFilter(
+          id: 'type',
+          label: NetworkDeviceLabels.types[type] ?? type,
+          icon: TypeIcon.iconFor(type),
+          onRemove: () => _setFilter(_filter.withType(null)),
+        ),
+      if (_statusFilter == 'online')
+        DevicesActiveFilter(
+          id: 'status',
+          label: tl('متّصل'),
+          dot: AppColors.success,
+          onRemove: () => _setFilter(_filter.withStatus(null)),
+        ),
+    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.md, Sp.xs, Sp.md, Sp.md),
       child: DevicesHealthCard(
@@ -2165,7 +2192,8 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
         probedAgo: probedAgoOf(scope),
         offlineSelected: _statusFilter == 'offline',
         flappingSelected: _statusFilter == 'flapping',
-        filterCount: others,
+        filterCount: active.length,
+        active: active,
         refreshing: _probing || _refreshing,
         onOffline: () => setState(() => _statusFilter = _statusFilter == 'offline' ? null : 'offline'),
         onFlapping: () => setState(() => _statusFilter = _statusFilter == 'flapping' ? null : 'flapping'),
