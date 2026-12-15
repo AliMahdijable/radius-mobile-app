@@ -8077,6 +8077,7 @@ const Map<String, String> kTlEn = <String, String>{
   'معاينة': 'Preview',
   'معاينة الصفوف': 'Preview rows',
   'معدّل CCQ': 'Average CCQ',
+  'معدّل CCQ {0}٪': 'Average CCQ {0}%',
   'معدّل RX': 'RX rate',
   'معدّل TX': 'TX rate',
   'معدّل الإشارة': 'Signal average',

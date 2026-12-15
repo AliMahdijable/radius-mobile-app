@@ -481,7 +481,9 @@ class _Body extends StatelessWidget {
         return [
           known
               ? _TileData(tl('المتّصلون'), LucideIcons.users300, '${peers.length}', null,
-                  peers.isEmpty ? AppTone.warning : AppTone.brand)
+                  peers.isEmpty ? AppTone.warning : AppTone.brand,
+                  // «معدّل CCQ» للسكتر (١٥ ديسمبر) — ما يحسبه الجهاز ([DeviceGlance.sectorCcq])؛ مجهولٌ ⇒ لا سطر
+                  foot: g.sectorCcq == null ? null : tl('معدّل CCQ {0}٪', [g.sectorCcq]))
               : _TileData.pending(tl('المتّصلون'), LucideIcons.users300),
           avg == null
               ? _TileData.empty(tl('متوسّط الإشارة'), LucideIcons.signal300, measuring: !known)

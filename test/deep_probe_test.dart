@@ -542,6 +542,13 @@ void main() {
       final i = mtk.indexOf('if (vitalsOnly) return tier1;');
       final j = mtk.indexOf('TIER 2', i);
       expect(j, greaterThan(i), reason: 'الخروج قبل الطبقة الثانية');
+      // ١٥ ديسمبر: «معدّل CCQ» للسكتر بالخفيفة — مخرجٌ قبل الطبقة الثانية أيضاً، بأمرين صغيرين لا جدول التسجيل.
+      final k = mtk.indexOf('if (vitalsOnly && sectorCcq) return tier1.copyWith(lightSectorCcq: await _lightSectorCcq(ch));');
+      expect(k, greaterThan(0));
+      expect(k, lessThan(j));
+      final body = mtk.substring(mtk.indexOf('static Future<int?> _lightSectorCcq('), mtk.indexOf('/// إعادة تشغيل الراوتر'));
+      expect(body.contains('registration-table'), isFalse, reason: 'لا جدول المشتركين في الخفيفة');
+      expect(body.contains("'=.proplist=name,mode,disabled'"), isTrue);
     });
 
     test('البطاقة الكبيرة تطلب التفاصيل (تعرضها)، والتسخين خفيف', () {

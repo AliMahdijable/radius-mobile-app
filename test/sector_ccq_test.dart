@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/mikrotik_api.dart';
 import 'package:rad_mysvcs/api/mikrotik_snmp.dart';
@@ -13,10 +14,12 @@ import 'package:rad_mysvcs/api/snmp_client.dart';
 import 'package:rad_mysvcs/api/ubnt_api.dart';
 import 'package:rad_mysvcs/core/platform/desktop_layout.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
+import 'package:rad_mysvcs/screens/network_devices/device_vitals.dart';
+import 'package:rad_mysvcs/screens/network_devices/widgets/device_big_card.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/mikrotik_live_panel.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/ubnt_live_panel.dart';
 import 'package:rad_mysvcs/services/device_stats_cache.dart';
-
+import 'package:rad_mysvcs/theme/colors.dart';
 import 'package:rad_mysvcs/theme/typography.dart';
 
 import 'support/app_fonts.dart';
@@ -87,6 +90,89 @@ void main() {
           disabled: false, running: true);
       expect(MikrotikStats.sectorCcq(sta, [cl('wlan1', 91)]), isNull);
       expect(MikrotikStats.sectorCcq(g60, [cl('wlan60-1', 80)]), isNull);
+    });
+  });
+
+  group('الجهاز كلّه والخلاصة (للبطاقات والجدول)', () {
+    MikrotikStats st({List<MikrotikWireless> wl = const [], List<MikrotikWirelessClient> clients = const [], int? light}) =>
+        MikrotikStats(
+          cpuLoad: 6, memUsedPercent: 30, memTotalBytes: 64 << 20, memFreeBytes: 40 << 20, uptime: '3w', version: '6.49.22',
+          boardName: 'BaseBox 5', architectureName: 'mipsbe', cpuCount: 1, cpuFrequencyMhz: 600, temperature: 41,
+          interfaces: const [], pppActiveCount: 0, cpuKnown: true,
+          wirelessInterfaces: wl, wirelessClients: clients, clientsRead: true, lightSectorCcq: light,
+        );
+    const w1 = MikrotikWireless(
+        name: 'wlan1', ssid: '', mode: 'ap-bridge', band: '5ghz-a/n', frequency: 5660, channelWidth: 20, txPower: 0,
+        disabled: false, running: true, overallTxCcq: 74);
+    const w2 = MikrotikWireless(
+        name: 'wlan2', ssid: '', mode: 'ap-bridge', band: '5ghz-a/n', frequency: 5180, channelWidth: 20, txPower: 0,
+        disabled: false, running: true, overallTxCcq: 90);
+    final four = [cl('wlan1', 55), cl('wlan1', 96), cl('wlan1', 97), cl('wlan2', 90)];
+
+    test('sectorCcqAll: كلّ راديو موزوناً بمشتركيه؛ وبلا واجهاتٍ ⇒ رقم القراءة الخفيفة', () {
+      expect(st(wl: [w1, w2], clients: four).sectorCcqAll, 78);
+      expect(st(light: 66).sectorCcqAll, 66);
+      expect(st().sectorCcqAll, isNull);
+    });
+
+    test('الخلاصة (DeviceGlance.sectorCcq): المفصّلة من الواجهات والخفيفة من رقمها', () {
+      final d = NetworkDevice(
+          id: 991201, adminId: 'fixture', name: 'سكتر', type: 'sector', brand: 'mikrotik', ip: '10.0.0.1', port: 8728,
+          apiPort: 8728, protocol: 'api', lastStatus: 'online', createdAt: DateTime.utc(2026));
+      expect(DeviceVitals.mikrotikResult(d, st(wl: [w1, w2], clients: four), null, detailed: true).detail.glance.sectorCcq, 78);
+      expect(DeviceVitals.mikrotikResult(d, st(light: 66), null, detailed: false).detail.glance.sectorCcq, 66);
+    });
+
+    testWidgets('البطاقة الكبيرة: «معدّل CCQ» تحت «المتّصلون» للسكتر، ولا سطر بلا رقم', (t) async {
+      await loadAppFonts();
+      final now = DateTime(2026, 12, 15, 12);
+      final d = NetworkDevice(
+          id: 991202, adminId: 'fixture', name: 'سكتر العلوه', type: 'sector', brand: 'mikrotik', model: 'RB912UAG-5HPnD',
+          ip: '10.0.0.2', port: 8728, apiPort: 8728, protocol: 'api', hasCredentials: true, lastStatus: 'online',
+          lastResponseMs: 9, createdAt: DateTime.utc(2026));
+      VitalsState state(int? ccq) => VitalsState(
+            at: now.subtract(const Duration(seconds: 5)),
+            vitals: const [
+              Vital(label: 'المعالج', value: '6', unit: '٪', tone: AppTone.success, icon: LucideIcons.cpu300),
+              Vital(label: 'الذاكرة', value: '30', unit: '٪', tone: AppTone.success, icon: LucideIcons.memoryStick300),
+              Vital(label: 'الحرارة', value: '41', unit: '°', tone: AppTone.success, icon: LucideIcons.thermometer300),
+            ],
+            detail: DeviceDetail(
+              peers: const [
+                PeerLink(name: 'ali-home', signal: -61, ccq: 80),
+                PeerLink(name: 'noor-shop', signal: -58, ccq: 100),
+                PeerLink(name: 'karrar99', signal: -55, ccq: 100),
+              ],
+              glance: DeviceGlance(peersKnown: true, isAp: true, sectorCcq: ccq),
+            ),
+          );
+      for (final (w, sc) in const [(390.0, 1.0), (320.0, 1.2)]) {
+        t.view.physicalSize = Size(w * 2, 3000);
+        t.view.devicePixelRatio = 2;
+        t.platformDispatcher.textScaleFactorTestValue = sc;
+        await t.pumpWidget(MaterialApp(
+          theme: ThemeData(fontFamily: AppType.family),
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(body: SingleChildScrollView(child: DeviceBigCard(device: d, state: state(81), medianMs: 12, now: now))),
+          ),
+        ));
+        await t.pump();
+        final foot = find.textContaining('معدّل CCQ');
+        expect(foot, findsOneWidget, reason: '$w × $sc');
+        expect(t.widget<Text>(foot).data, contains('81'));
+        expect(t.takeException(), isNull);
+      }
+      await t.pumpWidget(MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(body: SingleChildScrollView(child: DeviceBigCard(device: d, state: state(null), medianMs: 12, now: now))),
+        ),
+      ));
+      await t.pump();
+      expect(find.textContaining('معدّل CCQ'), findsNothing);
+      t.view.reset();
+      t.platformDispatcher.clearAllTestValues();
     });
   });
 
@@ -161,6 +247,47 @@ void main() {
       expect(s.sectorCcqOf(s.wirelessInterfaces.single), isNull);
     });
 
+    Future<MikrotikStats> light({required bool ccq}) => MikrotikApi.fetchStatsFor(
+        ip: '127.0.0.1', protocol: 'api', apiPort: ros.port, creds: {'user': 'admin', 'pass': 'mt-pass'},
+        vitalsOnly: true, sectorCcq: ccq, timeout: const Duration(seconds: 5));
+
+    test('القراءة الخفيفة لسكتر (الجدول والبطاقات): أمران صغيران، والمعدّل موزونٌ بمشتركي كلّ راديو', () async {
+      sector();
+      ros.rows['/interface/wireless/print']!.add(
+          {'name': 'wlan2', 'mode': 'ap-bridge', 'ssid': 'S2', 'band': '5ghz-a/n', 'running': 'true', 'disabled': 'false'});
+      ros.monitors['/interface/wireless/monitor|wlan2'] = {'overall-tx-ccq': '90', 'registered-clients': '1'};
+      final s = await light(ccq: true);
+      expect(s.lightSectorCcq, 78, reason: '(74×3 + 90×1) / 4');
+      expect(s.wirelessInterfaces, isEmpty, reason: 'الخفيفة لا تبني واجهات — أدوار البطاقات وأعلامها كما كانت');
+      expect(s.sectorCcqAll, 78);
+      expect(ros.asked.where((c) => c.contains('registration-table')), isEmpty, reason: 'بلا جدول المشتركين');
+      expect(ros.sentences.firstWhere((x) => x.first == '/interface/wireless/print'), contains('=.proplist=name,mode,disabled'));
+      expect(monitorAsks(), hasLength(2));
+      expect(ros.forbidden, isEmpty);
+    });
+
+    test('الخفيفة بلا طلب المعدّل ⇒ لا أمر لاسلكيّ أصلاً (كما كانت)', () async {
+      sector();
+      final s = await light(ccq: false);
+      expect(s.lightSectorCcq, isNull);
+      expect(ros.asked.where((c) => c.startsWith('/interface/wireless')), isEmpty);
+    });
+
+    test('التسخين (DeviceVitals.fetch خفيفاً): يطلبه للسكتر وحده، ويصل الخلاصة', () async {
+      sector();
+      NetworkDevice dev(int id, String type) => NetworkDevice(
+            id: id, adminId: 'fixture', name: 'سكتر', type: type, brand: 'mikrotik', model: 'BaseBox 5', ip: '127.0.0.1',
+            port: ros.port, apiPort: ros.port, protocol: 'api', lastStatus: 'online', createdAt: DateTime.utc(2026));
+      NetworkDevicesApi.debugSeedCredentials(991101, {'user': 'admin', 'pass': 'mt-pass'}, DateTime.now());
+      NetworkDevicesApi.debugSeedCredentials(991102, {'user': 'admin', 'pass': 'mt-pass'}, DateTime.now());
+      final r = await DeviceVitals.fetch(dev(991101, 'sector'));
+      expect(r.detail.glance.sectorCcq, 74);
+      ros.asked.clear();
+      final router = await DeviceVitals.fetch(dev(991102, 'router'));
+      expect(router.detail.glance.sectorCcq, isNull);
+      expect(ros.asked.where((c) => c.startsWith('/interface/wireless')), isEmpty, reason: 'غير السكتر: الخفيفة كما كانت');
+    });
+
     test('المحطّة (SXT عند المشترك) ⇒ لا monitor للمعدّل', () async {
       ros.sxtNano();
       final s = await read();
@@ -227,6 +354,21 @@ void main() {
       expect(c.txSignalStrength, -46);
       expect(w.overallTxCcq, 87);
       expect(st.sectorCcqOf(w), 87);
+    });
+
+    test('الخفيفة (الجدول والبطاقات): .10 موزوناً بعملاء كلّ راديو (.6)، وبلا .10 ⇒ null', () {
+      final st = MikrotikSnmp.build(
+          Map.fromEntries([
+            s(MikrotikSnmp.sysDescr, 'RouterOS RB912UAG-5HPnD'),
+            i('${MikrotikSnmp.wlApEntry}.10.5', 74),
+            i('${MikrotikSnmp.wlApEntry}.6.5', 3),
+            i('${MikrotikSnmp.wlApEntry}.10.6', 90),
+            i('${MikrotikSnmp.wlApEntry}.6.6', 1),
+          ]),
+          vitalsOnly: true);
+      expect(st.lightSectorCcq, 78);
+      expect(st.sectorCcqAll, 78);
+      expect(MikrotikSnmp.build(Map.fromEntries([s(MikrotikSnmp.sysDescr, 'RouterOS x')]), vitalsOnly: true).lightSectorCcq, isNull);
     });
 
     test('بلا .10 ⇒ لا معدّل (لا صفرٌ ولا متوسّط من أصفار المشتركين)', () {

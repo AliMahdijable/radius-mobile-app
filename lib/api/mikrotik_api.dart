@@ -172,6 +172,9 @@ class MikrotikApi {
     Duration timeout = const Duration(seconds: 6),
     void Function(MikrotikStats partial)? onPartialReady,
     bool vitalsOnly = false,
+
+    /// مع [vitalsOnly]: «معدّل CCQ» للسكتر أيضاً (أمران صغيران — [MikrotikStats.lightSectorCcq]).
+    bool sectorCcq = false,
   }) async {
     final fake = debugFetch;
     if (fake != null) {
@@ -183,7 +186,12 @@ class MikrotikApi {
       final community = (creds['community'] ?? creds['pass'] ?? '').toString();
       if (community.isEmpty) throw MikrotikException('لم تُحفظ الـcommunity لهذا الجهاز');
       return MikrotikSnmp.fetch(
-          host: ip, port: apiPort ?? 161, community: community, vitalsOnly: vitalsOnly, onPartialReady: onPartialReady);
+          host: ip,
+          port: apiPort ?? 161,
+          community: community,
+          vitalsOnly: vitalsOnly,
+          sectorCcq: sectorCcq,
+          onPartialReady: onPartialReady);
     }
     final user = (creds['user'] ?? '').toString();
     final pass = (creds['pass'] ?? '').toString();
@@ -196,7 +204,8 @@ class MikrotikApi {
       user: user,
       pass: pass,
       timeout: timeout,
-      body: (ch) => _collect(ch, ip: ip, user: user, pass: pass, vitalsOnly: vitalsOnly, onPartialReady: onPartialReady),
+      body: (ch) => _collect(ch,
+          ip: ip, user: user, pass: pass, vitalsOnly: vitalsOnly, sectorCcq: sectorCcq, onPartialReady: onPartialReady),
     );
   }
 
@@ -467,6 +476,7 @@ class MikrotikApi {
     required String user,
     required String pass,
     required bool vitalsOnly,
+    bool sectorCcq = false,
     void Function(MikrotikStats partial)? onPartialReady,
   }) async {
     // ═══════ TIER 1 (fast — عرض جزئي) ═══════
@@ -724,6 +734,8 @@ class MikrotikApi {
     }
 
     // في الوضع الخفيف نكتفي بالطبقة الأولى — راجع [vitalsOnly].
+    // ١٥ ديسمبر: ومعها «معدّل CCQ» للسكتر لمن يطلبه (الجدول والبطاقات) — أمران صغيران، لا جدول التسجيل ولا SSH.
+    if (vitalsOnly && sectorCcq) return tier1.copyWith(lightSectorCcq: await _lightSectorCcq(ch));
     if (vitalsOnly) return tier1;
 
     // ═══════ TIER 2 (تفاصيل — wireless + enrichment) ═══════
@@ -1050,6 +1062,40 @@ class MikrotikApi {
     );
   }
 
+  /// «معدّل CCQ» للسكتر بالقراءة الخفيفة (١٥ ديسمبر): واجهات البثّ القديمة بقائمة خصائص صغيرة، ثمّ monitor ‏overall-tx-ccq
+  /// وعدد المشتركين لكلٍّ — موزوناً بالمشتركين. لا حزمة wireless (wifi بـRouterOS 7، CCR) أو رفضٌ أو مهلة ⇒ null.
+  static Future<int?> _lightSectorCcq(RouterOsChannel ch) async {
+    try {
+      final rows = await ch
+          .query(['/interface/wireless/print', '=.proplist=name,mode,disabled'])
+          .timeout(const Duration(seconds: 4));
+      var sum = 0;
+      var n = 0;
+      int? lone;
+      for (final w in rows) {
+        final name = w['name'] ?? '';
+        if (name.isEmpty || !MikrotikWireless.apMode(w['mode'] ?? '') || (w['disabled'] ?? '').toLowerCase() == 'true') {
+          continue;
+        }
+        final r = await ch
+            .query(['/interface/wireless/monitor', '=numbers=$name', '=once=', '=.proplist=overall-tx-ccq,registered-clients'])
+            .timeout(const Duration(seconds: 4));
+        final v = r.isEmpty ? null : MikrotikWireless.ccqOrNull(r.first['overall-tx-ccq']);
+        if (v == null) continue;
+        final k = int.tryParse((r.first['registered-clients'] ?? '').replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+        if (k > 0) {
+          sum += v * k;
+          n += k;
+        } else {
+          lone ??= v;
+        }
+      }
+      return n > 0 ? (sum / n).round() : lone;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// إعادة تشغيل الراوتر عبر `/system/reboot` (Binary API).
   /// **مهم**: الراوتر يقطع الاتصال فوراً بعد استقبال الأمر — نتوقّع socket
   /// exception طبيعي (يعني الأمر وصل). نُطلق success في هذي الحالة.
@@ -1343,6 +1389,30 @@ class MikrotikStats {
   /// على مديرها) مقروءون، فلا تبقى «مجهولة» (مراجعة 180). false افتراضاً: لا يُدّعى ما لم يُسأل.
   final bool capsRead;
 
+  /// «معدّل CCQ» للسكتر من **القراءة الخفيفة** (١٥ ديسمبر — للجدول والبطاقات بلا جلسةٍ كاملة): monitor ‏overall-tx-ccq
+  /// لواجهات البثّ أو SNMP ‏.10، موزوناً بعدد مشتركي كلّ راديو. الكاملة تحسبه من واجهاتها ([sectorCcqAll]).
+  final int? lightSectorCcq;
+
+  /// «معدّل CCQ» للجهاز كلّه: كلّ واجهة بثٍّ ([sectorCcqOf]) موزونةً بعدد مشتركيها؛ بلا واجهاتٍ مقروءة ⇒ رقم القراءة الخفيفة.
+  int? get sectorCcqAll {
+    var sum = 0;
+    var n = 0;
+    int? lone;
+    for (final w in wirelessInterfaces) {
+      final v = sectorCcqOf(w);
+      if (v == null) continue;
+      final k = wirelessClients.where((c) => c.iface == w.name).length;
+      if (k > 0) {
+        sum += v * k;
+        n += k;
+      } else {
+        lone ??= v;
+      }
+    }
+    if (n > 0) return (sum / n).round();
+    return lone ?? lightSectorCcq;
+  }
+
   const MikrotikStats({
     required this.cpuLoad,
     required this.memUsedPercent,
@@ -1373,6 +1443,7 @@ class MikrotikStats {
     this.clientsRead = true,
     this.portsRead = true,
     this.capsRead = false,
+    this.lightSectorCcq,
   });
 
   bool get hasWireless => wirelessInterfaces.isNotEmpty;
@@ -1433,6 +1504,7 @@ class MikrotikStats {
     bool? clientsRead,
     bool? portsRead,
     bool? capsRead,
+    int? lightSectorCcq,
   }) =>
       MikrotikStats(
         cpuLoad: cpuLoad,
@@ -1464,6 +1536,7 @@ class MikrotikStats {
         clientsRead: clientsRead ?? this.clientsRead,
         portsRead: portsRead ?? this.portsRead,
         capsRead: capsRead ?? this.capsRead,
+        lightSectorCcq: lightSectorCcq ?? this.lightSectorCcq,
       );
   int get downInterfacesCount =>
       interfaces.where((i) => !i.running && !i.disabled).length;

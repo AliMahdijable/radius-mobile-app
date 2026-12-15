@@ -257,6 +257,7 @@ class DeviceGlance {
     this.noise,
     this.snr,
     this.ccq,
+    this.sectorCcq,
     this.freqMhz,
     this.widthMhz,
     this.distanceM,
@@ -326,6 +327,10 @@ class DeviceGlance {
   /// الوصلة اللاسلكيّة كما يراها **هذا** الجهاز: إشارته (dBm)، الضجيج، SNR، CCQ ٪، التردّد وعرض القناة (MHz)، المسافة (م)،
   /// وسرعة الربط استقبالاً/إرسالاً (Mbps). لنقطة وصولٍ (سكتر) لا إشارة لها — هي المصدر — وإشاراتها عند عملائها.
   final int? signal, noise, snr, ccq, freqMhz, widthMhz, distanceM, rxRateMbps, txRateMbps;
+
+  /// «معدّل CCQ» للسكتر ٪ (١٥ ديسمبر) — ما يحسبه جهاز البثّ (متوسّط CCQ مشتركيه موزوناً بترافيكهم)، أو متوسّط مشتركيه حين
+  /// لا يُرجعه؛ null لغير البثّ وما لا CCQ له (يوبيكويتي AC، wifi بـRouterOS 7). [ccq] للوصلة وحدها كما كان.
+  final int? sectorCcq;
   final String? ssid, mode;
 
   /// جودة الإشارة ٪ (60GHz ميكروتك — `signal` في monitor نسبةٌ لا dBm، ولا CCQ لها).
@@ -800,6 +805,8 @@ class DeviceVitals {
       apiPort: d.apiPort,
       creds: creds,
       vitalsOnly: !detailed,
+      // الخفيفة لسكتر/نقطة وصول: «معدّل CCQ» أيضاً (أمران صغيران) — للجدول والبطاقات (١٥ ديسمبر)
+      sectorCcq: !detailed && (d.type == 'sector' || d.type == 'ap'),
       // الطبقة الأولى (الموارد والصحّة والمنافذ) لمن يطلبها — «الفحص الشامل» يحكم بها إن تأخّر الباقي (٩ نوفمبر)
       onPartialReady: onPartial == null || !detailed ? null : (t1) => onPartial(mikrotikResult(d, t1, prev, detailed: true)),
     );
@@ -924,6 +931,7 @@ class DeviceVitals {
       signal: upstream != null && upstream.signalStrength != 0 ? upstream.signalStrength : w60?.rssi,
       snr: pos(upstream?.signalToNoise),
       ccq: upstream == null ? null : pos(upstream.txCcq) ?? pos(upstream.rxCcq),
+      sectorCcq: s.sectorCcqAll,
       freqMhz: pos(wl?.frequency) ?? w60?.frequency,
       widthMhz: pos(wl?.channelWidth),
       distanceM: w60?.distanceMeters?.round(),
@@ -1149,6 +1157,7 @@ class DeviceVitals {
           noise: (w != null && w.hasNoise) ? w.noise : null,
           snr: w?.snr,
           ccq: (w != null && w.hasCcq) ? w.ccq : null,
+          sectorCcq: s.sectorCcq,
           freqMhz: (w != null && w.frequency > 0) ? w.frequency : null,
           widthMhz: (w != null && w.chanbw > 0) ? w.chanbw : null,
           distanceM: (w != null && w.distance > 0) ? w.distance : null,

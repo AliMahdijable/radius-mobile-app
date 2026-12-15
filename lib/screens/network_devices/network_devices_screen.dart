@@ -30,6 +30,7 @@ import 'device_alerts_screen.dart';
 import 'device_sort.dart';
 import 'devices_filters.dart';
 import 'device_groups.dart';
+import 'widgets/_grade.dart';
 import 'widgets/device_groups_view.dart';
 import 'widgets/device_big_card.dart' show DeviceRole;
 import '../../services/device_stats_cache.dart';
@@ -2358,6 +2359,8 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     ('ip', tl('العنوان'), 15, 110),
     ('location', tl('الموقع'), 16, 90),
     ('response', tl('الاستجابة'), 10, 76),
+    // ١٥ ديسمبر (المالك: «ضيفه بالبطاقات الكبيرة وجدول الحاسبة»): للسكتر وحده، من آخر قراءةٍ (خفيفةٍ أو كاملة)
+    ('ccq', tl('معدّل CCQ'), 9, 84),
     ('probed', tl('آخر فحص'), 9, 76),
   ];
 
@@ -2633,6 +2636,26 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                           fontWeight: FontWeight.w700,
                           color: online ? _statusColor(d.lastStatus) : AppColors.textLow,
                         ),
+                      ),
+                    ),
+                    col(
+                      'ccq',
+                      // من آخر قراءة ([DeviceStatsCache.listDetailOf] — كصفوف القائمة)؛ يتجدّد مع كلّ قراءةٍ تُكتب.
+                      ValueListenableBuilder<({int id, int seq})>(
+                        valueListenable: DeviceStatsCache.instance.updated,
+                        builder: (_, __, ___) {
+                          final r = DeviceStatsCache.instance.listDetailOf(d.id, kDeviceRowReadingTtl);
+                          final v = r?.detail is DeviceDetail ? (r!.detail as DeviceDetail).glance.sectorCcq : null;
+                          return Text(
+                            v == null ? '—' : '$v%',
+                            key: ValueKey(('devices-desk-ccq', d.id)),
+                            textDirection: TextDirection.ltr,
+                            style: cell.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: v == null ? AppColors.textLow : Grade.percentHigherBetter(v).fill,
+                            ),
+                          );
+                        },
                       ),
                     ),
                     col(

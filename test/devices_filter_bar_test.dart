@@ -8,12 +8,14 @@ import 'package:rad_mysvcs/core/platform/app_platform.dart';
 import 'package:rad_mysvcs/core/platform/desktop_layout.dart';
 import 'package:rad_mysvcs/core/widgets/app_sheet.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
+import 'package:rad_mysvcs/screens/network_devices/device_vitals.dart';
 import 'package:rad_mysvcs/screens/network_devices/network_device_form_sheet.dart';
 import 'package:rad_mysvcs/screens/network_devices/network_devices_screen.dart';
 import 'package:rad_mysvcs/screens/network_devices/regions_screen.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/devices_filter_bar.dart';
 import 'package:rad_mysvcs/services/ai_assistant_state.dart';
 import 'package:rad_mysvcs/services/device_alerts_service.dart';
+import 'package:rad_mysvcs/services/device_stats_cache.dart';
 
 import 'sim_el/sim_harness.dart';
 import 'support/ai_status_overlay.dart';
@@ -358,6 +360,24 @@ void main() {
     await t.tap(find.byIcon(LucideIcons.plus300));
     await settle(t, ms: 600);
     expect(find.text('اكتشاف أجهزة الشبكة'), findsOneWidget);
+    await finish(t);
+  });
+
+  // ١٥ ديسمبر (المالك: «اي ضيفه بالبطاقات الكبيرة وجدول الحاسبة هم»): «معدّل CCQ» عمودٌ بعد «الاستجابة».
+  testWidgets('الحاسبة: عمود «معدّل CCQ» في الجدول — من آخر قراءة السكتر، و«—» لما لا رقم له، ويتجدّد مع القراءة', (t) async {
+    AppPlatform.debugIsDesktop = true;
+    addTearDown(DeviceStatsCache.instance.clear);
+    DeviceStatsCache.instance.putLight(2, const DeviceDetail(glance: DeviceGlance(isAp: true, sectorCcq: 81)));
+    await open(t, width: 1260, desk: true);
+    expect(find.text('معدّل CCQ'), findsOneWidget, reason: 'رأس العمود');
+    Finder cell(int id) => find.byKey(ValueKey(('devices-desk-ccq', id)));
+    expect(t.widget<Text>(cell(2)).data, '81%', reason: 'سكتر ميكروتك بآخر قراءةٍ خفيفة');
+    expect(t.widget<Text>(cell(4)).data, '—', reason: 'لنك ميموزا: لا معدّل');
+    // قراءةٌ أحدث تُحدّث الخليّة بلا إعادة فتح
+    DeviceStatsCache.instance.putLight(2, const DeviceDetail(glance: DeviceGlance(isAp: true, sectorCcq: 64)));
+    await t.pump();
+    expect(t.widget<Text>(cell(2)).data, '64%');
+    expect(t.takeException(), isNull);
     await finish(t);
   });
 }

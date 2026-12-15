@@ -78,6 +78,9 @@ class MikrotikSnmp {
     required String community,
     Duration timeout = const Duration(seconds: 4),
     bool vitalsOnly = false,
+
+    /// مع [vitalsOnly]: عمودا جدول نقطة الوصول (.10 Overall Tx CCQ · .6 العملاء) — «معدّل CCQ» للسكتر ([MikrotikStats.lightSectorCcq]).
+    bool sectorCcq = false,
     void Function(MikrotikStats partial)? onPartialReady,
   }) async {
     final fake = debugFetch;
@@ -162,8 +165,31 @@ class MikrotikSnmp {
       for (final t in [wlApEntry, wlStatEntry, wlRtabEntry, w60gEntry, w60gStaEntry]) {
         if (!await walk(t)) clientsRead = false;
       }
+    } else if (sectorCcq && !swos) {
+      await walk('$wlApEntry.10');
+      await walk('$wlApEntry.6');
     }
     return build(all, vitalsOnly: vitalsOnly, clientsRead: clientsRead, portsRead: portsRead, interfacesCut: ifCut);
+  }
+
+  /// «معدّل CCQ» من جدول نقطة الوصول: .10 لكلّ راديو بثٍّ موزوناً بعملائه (.6) — بلا .10 صالح ⇒ null.
+  static int? _apOverallCcq(Map<String, Varbind> all) {
+    final ap = _table(all, wlApEntry);
+    var sum = 0;
+    var n = 0;
+    int? lone;
+    for (final e in (ap[10] ?? const <String, Varbind>{}).entries) {
+      final v = MikrotikWireless.ccqOrNull(e.value.isNumeric ? e.value.asInt : null);
+      if (v == null) continue;
+      final k = ap[6]?[e.key]?.asInt ?? 0;
+      if (k > 0) {
+        sum += v * k;
+        n += k;
+      } else {
+        lone ??= v;
+      }
+    }
+    return n > 0 ? (sum / n).round() : lone;
   }
 
   /// جولات المسح المنفرد لعمودٍ واحد (سقف [SnmpV2c.walk]).
@@ -377,7 +403,7 @@ class MikrotikSnmp {
       clientsRead: false,
       portsRead: ifsRead,
     );
-    if (vitalsOnly) return stats;
+    if (vitalsOnly) return stats.copyWith(lightSectorCcq: _apOverallCcq(all));
 
     // ── اللاسلكيّ ──
     String nameOf(String idx) => names[idx] ?? 'if$idx';
