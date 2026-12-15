@@ -28,6 +28,9 @@ import '../../core/util/phone.dart';
 import '../../core/util/server_time.dart';
 import '../../core/widgets/copyable.dart';
 import '../../core/widgets/permission_locked.dart';
+import '../../api/free_users_api.dart';
+import '../../services/permissions_service.dart';
+import '../free_users/free_users_screen.dart' show showFreeSellSheet;
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../models/subscriber.dart';
 import '../../models/merged_company.dart' show MergedProvider;
@@ -581,10 +584,11 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                     // الهيرو الجديد — كرت teal كبير مع 3 إحصاءات.
                     // «أرقام تواصل إضافيّة» داخل البطاقة (المالك ١٤ نوفمبر) — تُرسم حين تصل وحين تُعدَّل من «المزيد».
                     // «كل الشركات» (الدفعة ب، ٢١ نوفمبر): أرقام مشترك الصفّ من شركته — تُرسم حين تصل كالوضع العاديّ
+                    // «الفري بكل النظام» (١٥ ديسمبر): يوزر الفري بـ«مدفوع حتى» لا بتاريخ شركته البعيد (نسخةٌ للعرض وحده)
                     ListenableBuilder(
-                      listenable: _subContacts,
+                      listenable: Listenable.merge([_subContacts, FreeUsersState.gate]),
                       builder: (context, _) => _SubscriberHero(
-                        sub: sub,
+                        sub: FreeUsersState.displayOf(sub).sub,
                         password: _subscriberPassword,
                         showPassword: _passwordShown,
                         passwordError: _passwordError,
@@ -685,19 +689,45 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                       ),
                     ],
                     // مقترح ١٥ ديسمبر: «تجديد الاشتراك» قبل كارت الاتصال — ظاهرٌ بأوّل شاشةٍ بلا تمرير.
-                    if (permShown(const ['subscribers.activate']) && !_providerHides('subscribers.activate')) ...[
-                      const SizedBox(height: Sp.md),
-                      SubscriberPrimaryAction(
-                        icon: LucideIcons.refreshCw300,
-                        label: 'subscribers.renew_subscription'.tr(),
-                        busy: _isBusy,
-                        locked: _locked('subscribers.activate') || _pageLock != null,
-                        lockedMessage: _locked('subscribers.activate') ? null : _pageLock,
-                        onTap: _locked('subscribers.activate') || _pageLock != null
-                            ? null
-                            : () => showActivateSheet(context, sub),
-                      ),
-                    ],
+                    // «الفري بكل النظام» (١٥ ديسمبر): يوزر الفري ⇒ «تجديد فري» (بيعٌ بسعر الفري من قسمه، بصلاحيّة «بيع اليوزرات
+                    // الفري») بدل تفعيل الشركة — يتبدّل حين تصل قائمة الفري.
+                    ValueListenableBuilder<FreeList?>(
+                      valueListenable: FreeUsersState.gate,
+                      builder: (context, _, __) {
+                        final free = FreeUsersState.itemFor(sub);
+                        if (free != null) {
+                          final can = Perms.has('free.sell');
+                          return Padding(
+                            padding: const EdgeInsets.only(top: Sp.md),
+                            child: SubscriberPrimaryAction(
+                              key: const ValueKey('sub-free-renew'),
+                              icon: LucideIcons.gift300,
+                              label: free.state == FreeState.pending ? tl('بيع فري') : tl('تجديد فري'),
+                              busy: _isBusy,
+                              locked: !can || _pageLock != null,
+                              lockedMessage: can ? _pageLock : null,
+                              onTap: !can || _pageLock != null ? null : () => showFreeSellSheet(context, free),
+                            ),
+                          );
+                        }
+                        if (!permShown(const ['subscribers.activate']) || _providerHides('subscribers.activate')) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(top: Sp.md),
+                          child: SubscriberPrimaryAction(
+                            icon: LucideIcons.refreshCw300,
+                            label: 'subscribers.renew_subscription'.tr(),
+                            busy: _isBusy,
+                            locked: _locked('subscribers.activate') || _pageLock != null,
+                            lockedMessage: _locked('subscribers.activate') ? null : _pageLock,
+                            onTap: _locked('subscribers.activate') || _pageLock != null
+                                ? null
+                                : () => showActivateSheet(context, sub),
+                          ),
+                        );
+                      },
+                    ),
                     const SizedBox(height: Sp.md),
                     // كرتُ الاتّصال يقرّر ظهوره بنفسه: يظهر عند جلسةٍ
                     // قائمة، **أو** حين يوجد IP مثبَّت وإن كان مفصولاً —

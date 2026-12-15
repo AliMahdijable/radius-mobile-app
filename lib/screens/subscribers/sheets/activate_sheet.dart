@@ -10,6 +10,7 @@ import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../api/cards_api.dart';
+import '../../../api/free_users_api.dart';
 import '../../../api/kit_card_api.dart';
 import '../../../api/subscribers_api.dart';
 import '../../../core/util/bidi.dart';
@@ -41,6 +42,9 @@ import '../../../services/transfer_pay.dart';
 import '../../../widgets/paid_via_picker.dart';
 import '../../../services/employee_visibility.dart';
 import '../widgets/pay_offer_card.dart';
+import '../../../core/widgets/permission_locked.dart';
+import '../../../services/permissions_service.dart';
+import '../../free_users/free_users_screen.dart' show showFreeSellSheet;
 import 'debt_due_section.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -74,6 +78,16 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 Future<bool?> showActivateSheet(BuildContext context, Subscriber sub,
     {ActivatePrefill? prefill, String? offerId, String? presetPackageId}) {
   if (mergedWriteBlocked(context, sub)) return Future.value(false);
+  // «الفري بكل النظام» (١٥ ديسمبر): يوزرٌ بقسم «اليوزرات الفري» لا يُفعَّل من الشركة (يُصرف رصيدك على يوزرٍ تعطيه الشركة فري) —
+  // كلّ مدخل تجديدٍ (زرّ الصفحة، الأمر الصوتيّ…) يفتح «بيع فري» بسعر الفري؛ والخادم يرفض تفعيله من الشركة أيضاً.
+  final free = FreeUsersState.itemFor(sub);
+  if (free != null) {
+    if (!Perms.has('free.sell')) {
+      showNoPermission(context, action: true, message: tl('هذا يوزرٌ فري — يُجدَّد من «اليوزرات الفري»، وبيعه يحتاج صلاحيّة «بيع اليوزرات الفري»'));
+      return Future.value(false);
+    }
+    return showFreeSellSheet(context, free);
+  }
   return showAppSheet<bool>(
     context: context,
     backgroundColor: Colors.transparent,

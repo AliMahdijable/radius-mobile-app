@@ -362,7 +362,16 @@ class SubscriberTableRow extends StatefulWidget {
     this.hasTelegram = false,
     this.messagesMuted = false,
     this.last = false,
+    this.shown,
+    this.free = false,
   });
+
+  /// «الفري بكل النظام» (١٥ ديسمبر): نسخة العرض — يوزر الفري بانتهاء «مدفوع حتى» لا بتاريخ شركته البعيد. للخانات وحدها؛ قائمة
+  /// الصفّ (والعمليّات منها) بـ[sub] الأصليّ.
+  final Subscriber? shown;
+
+  /// يوزرٌ بقسم «اليوزرات الفري» — شارة «فري» بجنب الاسم كبطاقة الهاتف.
+  final bool free;
 
   /// آخر صفٍّ ظاهر: زاويتا الجدول السفليّتان.
   final bool last;
@@ -404,7 +413,7 @@ class _SubscriberTableRowState extends State<SubscriberTableRow> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final s = widget.sub;
+    final s = widget.shown ?? widget.sub;
     final st = SubscriberCardV3.statusOf(s);
     // «ما يراه الموظّف»: اليوزر مخفيّ ⇒ الاسم وإلّا «بلا اسم»، ولا يوزر تحته
     final name = Sees.nameOf(s.fullName, s.username);
@@ -509,10 +518,14 @@ class _SubscriberTableRowState extends State<SubscriberTableRow> {
     // «حالة تطبيق المشترك» (١١ ديسمبر — بدل الشريط فوق القائمة): رمز الهاتف بلون الحال لمن عنده التطبيق وحده (الشاشة تعيد البناء مع اللقطة)
     final snap = AppStatusStore.current.value;
     final app = s.companyKey == null && snap.enabled && snap.stateOf(s.idx) != AppState.none;
-    if (!widget.hasTelegram && !onlineExpired && !widget.messagesMuted && !app) return null;
+    if (!widget.hasTelegram && !onlineExpired && !widget.messagesMuted && !app && !widget.free) return null;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (widget.free) ...[
+          const SubscriberFreeMark(),
+          if (widget.hasTelegram || widget.messagesMuted || onlineExpired || app) const SizedBox(width: 5),
+        ],
         if (widget.hasTelegram)
           Tooltip(
             message: 'subscribers.telegram_linked'.tr(),

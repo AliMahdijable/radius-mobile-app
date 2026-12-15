@@ -101,7 +101,12 @@ class SubscriberCardV3 extends StatelessWidget {
     this.messagesMuted = false,
     this.showUsage = false,
     this.mode = SubscriberCardMode.card,
+    this.free = false,
   });
+
+  /// «الفري بكل النظام» (١٥ ديسمبر): المشترك على يوزرٍ بقسم الفري — شارة «فري» بجنب الاسم، وأيّامه من «مدفوع حتى» (القائمة تمرّر
+  /// نسخة العرض FreeUsersState.displayOf).
+  final bool free;
 
   /// «عرض المشتركين» (مقترح ١٥ ديسمبر): الكارت (اليوم) · متوسط · مختصر.
   final SubscriberCardMode mode;
@@ -244,6 +249,10 @@ class SubscriberCardV3 extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  if (free) ...[
+                    const SizedBox(width: 6),
+                    const SubscriberFreeMark(),
+                  ],
                   if (hasTelegram) ...[
                     const SizedBox(width: 6),
                     Icon(Icons.send_rounded,
@@ -1153,6 +1162,7 @@ class SubscriberCardV3 extends StatelessWidget {
   Widget _compactBody(BuildContext context, double maxWidth, String name, double debt) {
     final nameStyle = AppType.listName();
     final marks = <Widget>[
+      if (free) const SubscriberFreeMark(),
       if (hasTelegram) Icon(Icons.send_rounded, size: 13, color: AppColors.brandAccent),
       if (messagesMuted)
         Icon(LucideIcons.bellOff300,
@@ -1281,6 +1291,22 @@ class _DebtPill extends StatelessWidget {
 }
 
 /// الأيّام بالمختصر: شارةٌ بلون بلاطة الكارت (أخضر · كهرمانيّ · أحمر · رماديّ) وعرضٍ أدنى واحد — عمودٌ يُقرأ نزولاً.
+/// شارة «فري» الصغيرة بجنب الاسم (١٥ ديسمبر) — بمقاس شارات الاسم فلا يكبر الكرت.
+class SubscriberFreeMark extends StatelessWidget {
+  const SubscriberFreeMark({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context);
+    return Container(
+      key: const ValueKey('sub-free-mark'),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(R.pill)),
+      child: Text(tl('فري'), style: AppType.microBold(color: AppColors.brand)),
+    );
+  }
+}
+
 class _DaysPill extends StatelessWidget {
   const _DaysPill({required this.text, required this.visual});
 

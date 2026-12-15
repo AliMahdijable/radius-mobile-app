@@ -668,6 +668,58 @@ class Subscriber {
     );
   }
 
+  /// نسخةٌ للعرض بانتهاءٍ آخر (١٥ ديسمبر — «الفري بكل النظام»): يوزرٌ بقسم الفري يُعرَض بـ«مدفوع حتى» لا بانتهاء شركته البعيد. للعرض
+  /// وحده (الكارت والهيرو) — لا تُمرَّر لعمليّة تقرأ الانتهاء (تغيير الباقة يرسله للساس).
+  Subscriber copyWithExpiration(String? expiration, {int? remainingDays}) {
+    return Subscriber(
+      idx: idx,
+      username: username,
+      firstname: firstname,
+      lastname: lastname,
+      phone: phone,
+      mobile: mobile,
+      expiration: expiration,
+      lastOnline: lastOnline,
+      lastMac: lastMac,
+      remainingDays: remainingDays,
+      canChangePackage: canChangePackage,
+      packageChangeNote: packageChangeNote,
+      notes: notes,
+      hasDebtFlag: hasDebtFlag,
+      debt: debt,
+      profileName: profileName,
+      profileId: profileId,
+      parentUsername: parentUsername,
+      ftthZone: ftthZone,
+      ftthFdt: ftthFdt,
+      ftthFat: ftthFat,
+      password: password,
+      isEnabled: isEnabled,
+      isOnlineFlag: isOnlineFlag,
+      ipAddress: ipAddress,
+      staticIp: staticIp,
+      sessionTime: sessionTime,
+      downloadBytes: downloadBytes,
+      uploadBytes: uploadBytes,
+      deviceVendor: deviceVendor,
+      discount: discount,
+      price: price,
+      dailyTrafficTotal: dailyTrafficTotal,
+      dailyUpload: dailyUpload,
+      dailyDownload: dailyDownload,
+      latitude: latitude,
+      longitude: longitude,
+      addressRaw: addressRaw,
+      isFixedPrice: isFixedPrice,
+      needsRepricing: needsRepricing,
+      basePackagePrice: basePackagePrice,
+      abandonedFlag: abandonedFlag,
+      companyKey: companyKey,
+      debtSince: debtSince,
+      debtKind: debtKind,
+    );
+  }
+
   /// نسخةٌ برقمٍ أحدث (١٨ نوفمبر): رقم مشترك الوطني كما تقوله البوّابة الآن عند فتح لوحته
   /// (`SubscribersApi.freshContact`) — كلّ حقلٍ آخر كما هو.
   Subscriber copyWithPhone(String? phone) {
