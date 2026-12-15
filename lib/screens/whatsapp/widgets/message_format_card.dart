@@ -14,6 +14,7 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «شكل المبالغ والتاريخ» (١٣ ديسمبر — المالك: «فورمات السعر … IQD او دينار عراقي، وتنسيق الوقت 3 صيغ … كل وكيل اعدادات
 /// مستقلة»): المبلغ IQD أو «دينار عراقي»، والتاريخ بثلاث صيغ بمثال كلٍّ منها، ومعاينةٌ من الخادم نفسه؛ كلّ ضغطةٍ تحفظ حقلها وحده.
+/// «د.ع» خيارٌ ثالث (١٥ ديسمبر — المالك: «خلي يضيفون صنف ثالث د . ع كترميز للسعر»): «45,000 د.ع»، والوصل يبقى «د.ع» كما هو.
 /// لم يختر ⇒ تُعرض «IQD» و«السنة أوّلاً» (الشكل الحاليّ) ولا يُحفظ شيءٌ حتى يختار. الموظّف بلا «قوالب الواتساب» يراها مقفلةً
 /// بمكانها. خادمٌ أقدم (بلا الخيارات) أو بلا صلاحيّة ⇒ لا بطاقة.
 class MessageFormatCard extends StatefulWidget {
@@ -29,7 +30,7 @@ class _MessageFormatCardState extends State<MessageFormatCard> {
   String? _pickedDate;
   bool _saving = false;
 
-  static const _currencyLabels = {'iqd': 'IQD', 'dinar': 'دينار عراقي'};
+  static const _currencyLabels = {'iqd': 'IQD', 'dinar': 'دينار عراقي', 'da': kDa};
   static const _dateLabels = {'ymd': 'السنة أوّلاً', 'dmy': 'اليوم أوّلاً', 'words': 'بالكلمات'};
 
   @override
@@ -69,7 +70,11 @@ class _MessageFormatCardState extends State<MessageFormatCard> {
       _pickedDate = null;
     });
     final done = currency != null
-        ? (currency == 'dinar' ? tl('المبالغ في رسائلك «دينار عراقي»') : tl('المبالغ في رسائلك بـ IQD'))
+        ? (currency == 'dinar'
+            ? tl('المبالغ في رسائلك «دينار عراقي»')
+            : currency == 'da'
+                ? tl('المبالغ في رسائلك «د.ع»')
+                : tl('المبالغ في رسائلك بـ IQD'))
         : (date == 'words'
             ? tl('التاريخ في رسائلك بالكلمات')
             : date == 'dmy'
@@ -112,7 +117,8 @@ class _MessageFormatCardState extends State<MessageFormatCard> {
           opacity: _locked ? 0.55 : 1,
           child: SheetSegmented(
             key: const ValueKey('msg-format-currency'),
-            labels: [for (final c in MsgFormat.currencies) tl(_currencyLabels[c]!)],
+            // «د.ع» كما تُكتب بالرسالة بلا tl: ترجمتها بالواجهة الإنجليزيّة «IQD» فتلتبس بالخيار الأوّل
+            labels: [for (final c in MsgFormat.currencies) c == 'da' ? kDa : tl(_currencyLabels[c]!)],
             selectedIndex: MsgFormat.currencies.indexOf(_currency).clamp(0, MsgFormat.currencies.length - 1),
             onSelect: (i) => _save(currency: MsgFormat.currencies[i]),
           ),

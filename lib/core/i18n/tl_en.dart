@@ -2966,6 +2966,7 @@ const Map<String, String> kTlEn = <String, String>{
   'المال المستلم': 'Money received',
   'المال المستلم: {0} (كاش {1}{2}){3}': 'Money received: {0} (cash {1}{2}){3}',
   'المال والإدارة': 'Money & administration',
+  'المبالغ في رسائلك «د.ع»': 'Amounts in your messages: short dinar symbol',
   'المبالغ في رسائلك «دينار عراقي»': 'Amounts in your messages: "Iraqi dinar"',
   'المبالغ في رسائلك بـ IQD': 'Amounts in your messages in IQD',
   'المبلغ': 'Amount',

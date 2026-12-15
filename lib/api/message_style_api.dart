@@ -32,7 +32,7 @@ class MessageStyle {
   /// الخادم يعرف الصيغتين (`currencies` بالردّ).
   final bool formats;
 
-  /// `format_previews` كما أعادها الخادم: {currency: {iqd, dinar}, date: {ymd, dmy, words}, sample: {'dinar:words': …}}.
+  /// `format_previews` كما أعادها الخادم: {currency: {iqd, dinar, da}, date: {ymd, dmy, words}, sample: {'dinar:words': …}}.
   final Map<String, Map<String, String>> formatPreviews;
 
   MessageStyle copyWith({String? weight, String? currency, String? date, bool clearCurrency = false, bool clearDate = false}) =>

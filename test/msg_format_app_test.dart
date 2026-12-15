@@ -26,8 +26,8 @@ import 'visual_perm/visual_perm_harness.dart';
 /// «نسخ كلّ المعلومات» (المال والتاريخ وحدهما، ولم يختر ⇒ كما كان)، الواتساب اليدويّ (النصّ بصيغتَي شركة المشترك قبل فتح
 /// واتساب الوكيل)، والوصل («دينار عراقي» بدل «د.ع» وحدها). الصياغة نفسها مثبّتةٌ بعقد الخادم (msg_format_contract_test).
 
-const _previews = {
-  'currency': {'iqd': '45,000 IQD', 'dinar': '45,000 دينار عراقي'},
+final _previews = {
+  'currency': {'iqd': '45,000 IQD', 'dinar': '45,000 دينار عراقي', 'da': '45,000$kNnbspد.ع'},
   'date': {'ymd': '2027/01/06 12:24 مساءً', 'dmy': '06/01/2027 12:24 مساءً', 'words': 'الأربعاء 6 كانون الثاني 2027، 12:24 مساءً'},
   'sample': {
     'iqd:ymd': 'السعر: 45,000 IQD\nتاريخ الانتهاء: 2027/01/06 12:24 مساءً',
@@ -36,6 +36,9 @@ const _previews = {
     'dinar:ymd': 'السعر: 45,000 دينار عراقي\nتاريخ الانتهاء: 2027/01/06 12:24 مساءً',
     'dinar:dmy': 'السعر: 45,000 دينار عراقي\nتاريخ الانتهاء: 06/01/2027 12:24 مساءً',
     'dinar:words': 'السعر: 45,000 دينار عراقي\nتاريخ الانتهاء: الأربعاء 6 كانون الثاني 2027، 12:24 مساءً',
+    'da:ymd': 'السعر: 45,000$kNnbspد.ع\nتاريخ الانتهاء: 2027/01/06 12:24 مساءً',
+    'da:dmy': 'السعر: 45,000$kNnbspد.ع\nتاريخ الانتهاء: 06/01/2027 12:24 مساءً',
+    'da:words': 'السعر: 45,000$kNnbspد.ع\nتاريخ الانتهاء: الأربعاء 6 كانون الثاني 2027، 12:24 مساءً',
   },
 };
 
@@ -73,7 +76,7 @@ class _StyleServer implements HttpClientAdapter {
         'success': true,
         'data': oldServer
             ? base
-            : {...base, 'currency': currency, 'date': date, 'currencies': ['iqd', 'dinar'], 'dates': ['ymd', 'dmy', 'words'], 'format_previews': _previews},
+            : {...base, 'currency': currency, 'date': date, 'currencies': MsgFormat.currencies, 'dates': ['ymd', 'dmy', 'words'], 'format_previews': _previews},
       });
     }
     return inner.fetch(o, requestStream, cancelFuture);
@@ -156,6 +159,21 @@ void main() {
       ]);
       expect(sample(t), _previews['sample']!['dinar:dmy'], reason: 'الحفظ فشل ⇒ كما كان');
       await settle(t, seconds: 6); // إشعار التعذّر يختفي وحده
+    });
+
+    testWidgets('«د.ع» (١٥ ديسمبر): الخيار الثالث ⇒ PUT {currency: da} وحده، والمعاينة من الخادم، ورسالة الحفظ', (t) async {
+      final s = await open(t);
+      expect(find.text('IQD'), findsOneWidget);
+      expect(find.text('دينار عراقي'), findsOneWidget);
+      expect(find.text(kDa), findsOneWidget);
+      await t.tap(find.text(kDa));
+      await settle(t, seconds: 2);
+      expect(s.puts, [
+        {'currency': 'da'}
+      ]);
+      expect(sample(t), _previews['sample']!['da:ymd']);
+      expect(find.text('المبالغ في رسائلك «د.ع»'), findsOneWidget);
+      await settle(t, seconds: 6);
     });
 
     testWidgets('خادمٌ أقدم (بلا الخيارات) ⇒ لا بطاقة', (t) async {
@@ -256,6 +274,16 @@ void main() {
       expect(value(dmy, 'تاريخ الانتهاء'), '20/11/2099 14:30');
       expect(value(dmy, 'الدين'), 'IQD 35,000', reason: 'العملة لم تُختر');
     });
+
+    test('«د.ع» ⇒ المال «N د.ع» بالمسافة الضيّقة، والتاريخ كما هو حين لم يُختر', () {
+      final base = subscriberCopyFields(sub, now: now);
+      final got = subscriberCopyFields(sub, now: now, msgFormat: const MsgFormat(currency: 'da'));
+      expect(got.length, base.length);
+      expect(value(got, 'الدين'), '35,000$kNnbspد.ع');
+      expect(value(got, 'تاريخ الانتهاء'), value(base, 'تاريخ الانتهاء'));
+      expect(value(got, 'اسم المستخدم'), 'IQD7');
+      expect(value(got, 'الباقة'), 'باقة 30 IQD');
+    });
   });
 
   group('الواتساب اليدويّ', () {
@@ -284,6 +312,13 @@ void main() {
       expect(_waText(fake.launched.last), msg);
       expect(asked, ['c000000000001', null]);
     });
+
+    test('«د.ع»: من واتساب الوكيل «N د.ع» بالمسافة الضيّقة ولا IQD', () async {
+      MsgFormatStore.debugOverride = (k) async => const MsgFormat(currency: 'da', date: 'words');
+      const msg = 'الدين: IQD 25,000 — ينتهي 2027-01-06 23:59';
+      expect(await openManualWa(phone: '07701234567', message: msg, companyKey: 'c000000000001'), isTrue);
+      expect(_waText(fake.launched.last), 'الدين: 25,000$kNnbspد.ع — ينتهي الأربعاء 6 كانون الثاني 2027، 23:59');
+    });
   });
 
   test('الوصل: «دينار عراقي» بدل «د.ع» حين يختارها الوكيل، وغيرها كما كان', () {
@@ -307,5 +342,7 @@ void main() {
     expect(dinar.where((v) => v.contains('د.ع')), isEmpty);
     expect(dinar, contains('1,250,000 دينار عراقي'));
     expect(dinar, contains('500,000 دينار عراقي'));
+    final da = doc(const MsgFormat(currency: 'da', date: 'words')).transactionRows.map((r) => r.$2).toList();
+    expect(da, plain, reason: '«د.ع» ⇒ الوصل «د.ع» كما كان');
   });
 }

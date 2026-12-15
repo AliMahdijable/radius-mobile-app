@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 /// مستقلة»). الخادم يصوغ رسائل المشترك باختيار الوكيل (server/msgFormat.js)؛ وهذه نسخة التطبيق منه لما يخرج من التطبيق نفسه:
 /// الواتساب اليدويّ (من واتساب الوكيل — لا يمرّ بالخادم) ومعاينته، و«نسخ المعلومات»، والوصل («دينار عراقي» وحدها).
 ///
-///   المبلغ   iqd «45,000 IQD» (كما كان) · dinar «45,000 دينار عراقي»
+///   المبلغ   iqd «45,000 IQD» (كما كان) · dinar «45,000 دينار عراقي» · da «45,000 د.ع» (١٥ ديسمبر — بمسافةٍ ضيّقة لا تنكسر)
 ///   التاريخ  ymd «2027/01/06 12:24 مساءً» · dmy «06/01/2027 12:24 مساءً» · words «الأربعاء 6 كانون الثاني 2027، 12:24 مساءً»
 ///
 /// لم يختر (null) ⇒ النصّ كما هو حرفاً. متساوية القوى (مرّتان = مرّة): رسالةٌ صيغت هنا ثمّ أرسلها الخادم لا تتغيّر ثانيةً.
@@ -13,13 +13,13 @@ import 'package:flutter/foundation.dart';
 class MsgFormat {
   const MsgFormat({this.currency, this.date});
 
-  /// 'iqd' | 'dinar' | null (لم يختر).
+  /// 'iqd' | 'dinar' | 'da' | null (لم يختر).
   final String? currency;
 
   /// 'ymd' | 'dmy' | 'words' | null (لم يختر).
   final String? date;
 
-  static const currencies = ['iqd', 'dinar'];
+  static const currencies = ['iqd', 'dinar', 'da'];
   static const dates = ['ymd', 'dmy', 'words'];
 
   bool get dinar => currency == 'dinar';
@@ -84,6 +84,27 @@ String dinarText(String s) {
   return out.replaceAll(_reDup, kDinar);
 }
 
+/// «د.ع» (١٥ ديسمبر — المالك: «خلي يضيفون صنف ثالث د . ع كترميز للسعر»): «45,000 د.ع» وبين الرقم ورمزه مسافةٌ ضيّقة لا تنكسر
+/// (U+202F) كالخادم حرفاً — لا ينفصلان آخر السطر، ولا تحوّلهما طبقة الإرسال بالخادم (server/iqdText) إلى «IQD N».
+/// ⚠️ لا `iqdText` (lib/core/util/format.dart) بعد الصياغة: يطابق المسافة الضيّقة فيعيدها «IQD» — الصياغة آخر ما يمرّ به النصّ.
+const String kDa = 'د.ع';
+final String kNnbsp = String.fromCharCode(0x202F);
+final String _daAfter = '$kNnbsp$kDa';
+// «د.ع» ثمّ عملةٌ أخرى ملاصقة ⇒ مرّةً واحدة — والمسافة الضيّقة بينها أيضاً (كالخادم)
+final _spDa = _sp.replaceFirst(']', '$kNnbsp]');
+final _reDupDa = RegExp(r'د\.ع' '(?:$_spDa(?:$kDinar|دينار|IQD|' r'د\.ع' '|عراقي)' r'(?![\p{L}]))+', unicode: true);
+
+/// النصّ بمبالغه «N د.ع» (الأشكال الثلاثة، و«IQD» وحده ⇒ «د.ع») — حرفاً كالخادم (daText في server/msgFormat.js).
+String daText(String s) {
+  if (s.isEmpty || !_reIqdOrDa.hasMatch(s)) return s;
+  final out = s
+      .replaceAllMapped(_reNumIqd, (m) => '${m[1]}$_daAfter')
+      .replaceAllMapped(_reNumDa, (m) => '${m[1]}$_daAfter')
+      .replaceAllMapped(_reIqdNum, (m) => '${m[1]}$_daAfter')
+      .replaceAll(_reIqdAlone, kDa);
+  return out.replaceAll(_reDupDa, kDa);
+}
+
 // ── التواريخ ──
 // «2027/01/06» أو «2027-01-06» (سنة ٢٠xx، شهر ويوم صالحان)، ومعه الوقت إن تلاه، و«صباحاً/مساءً» إن كُتبت. لا جزءاً من رابطٍ أو رقمٍ أطول.
 final _reDate = RegExp(
@@ -132,7 +153,11 @@ String formatMsgText(String text, MsgFormat? pref) {
     final c = MsgFormat.normCurrency(pref.currency);
     final d = MsgFormat.normDate(pref.date);
     var s = text;
-    if (c == 'dinar') s = dinarText(s);
+    if (c == 'dinar') {
+      s = dinarText(s);
+    } else if (c == 'da') {
+      s = daText(s);
+    }
     if (d != null) s = dateText(s, d);
     return s;
   } catch (_) {
