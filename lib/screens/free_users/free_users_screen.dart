@@ -39,14 +39,16 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// «التجديد التلقائي» (١٥ ديسمبر — المالك: «لازم نخلي مثل جدول التفعيل تلقائي بالدين او نقدي او اجل حال اليوزر العادي» ثمّ «ينطفي
 /// بوقته وسقف الدين اختياري»): بـ«المزيد» ← «التجديد التلقائي» (البلاطات الأربع كما قرّرها المالك)، وسطر حاله على البطاقة حين تكون له
 /// قاعدة — قاعدة «التفعيل التلقائي» نفسها والخادم يعرفها فريّاً فيبيعه شهراً قبل «مدفوع حتى» بدقائق. الموظّف بلا صلاحيّتها ⇒ مقفل.
+/// «لحدّ تاريخ» و«تعديل تاريخ الانتهاء» (١٥ ديسمبر — المالك: «نحتاج نضيف ميزة تخصيص تاريخ الانتهاء… الوكيل يثبت تاريخ انتهاء معين…
+/// كل ما يوصل هذا التاريخ… يسوي له اكسباير» ثمّ «ماكو مشكلة تمام نبدي بيها»): رقاقةٌ بنافذة البيع تختار اليوم (المدّة والمجموع من
+/// الخادم)، وسطر «التجديد التلقائي» بالنافذة نفسها، و«المزيد» ← «تعديل تاريخ الانتهاء» يقدّم الموعد أو يؤخّره بلا بيع (free.manage).
 class FreeUsersScreen extends StatefulWidget {
   const FreeUsersScreen({super.key});
 
   static final title = tl('اليوزرات الفري');
 
   /// «كل الشركات»: للمفتوحة وحدها (الخادم لا يوجّه القسم بعد).
-  static Widget mergedPage() =>
-      MergedSection.openOnly(title: title, reason: tl('يوزرات الصفحة المفتوحة وحدها'), child: FreeUsersScreen());
+  static Widget mergedPage() => MergedSection.openOnly(title: title, reason: tl('يوزرات الصفحة المفتوحة وحدها'), child: FreeUsersScreen());
 
   @override
   State<FreeUsersScreen> createState() => _FreeUsersScreenState();
@@ -102,7 +104,10 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
     return _aaLockedOn;
   }
 
-  AaRule? _aaRuleOf(FreeItem it) => [for (final r in _aa?.rules ?? const <AaRule>[]) if (r.idx == it.idx) r].firstOrNull;
+  AaRule? _aaRuleOf(FreeItem it) => [
+        for (final r in _aa?.rules ?? const <AaRule>[])
+          if (r.idx == it.idx) r
+      ].firstOrNull;
 
   /// تعمل القاعدة بموعدها (لا موقوفة ولا ملغاة لهالمرّة).
   static bool _aaRunning(AaRule? r) => r != null && r.enabled && r.nextAt != null && !r.skipped;
@@ -148,7 +153,10 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
     if (l == null) return [_center(LucideIcons.wifiOff300, tl('تعذّرت قراءة اليوزرات الفري'), tl('اسحب للأسفل لإعادة المحاولة'))];
     if (!l.enabled) return [_center(LucideIcons.gift300, tl('«اليوزرات الفري» غير مفعّلة لحسابك بعد'), l.reason ?? '')];
     final s = l.summary ?? const FreeSummary();
-    final items = [for (final it in l.items) if (_view == null || it.state == _view) it];
+    final items = [
+      for (final it in l.items)
+        if (_view == null || it.state == _view) it
+    ];
     final canManage = Perms.has('free.manage');
     return [
       Text(tl('بِع يوزرات الشركة الفري شهريّاً لمشتركيك — يُطفأ اليوزر تلقائيّاً عند انتهاء مدّته ويُبلَّغ المشترك، والبيع يدخل التقارير والتسوية'),
@@ -160,13 +168,15 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
           Expanded(child: _stat(LucideIcons.gift300, tl('يعمل'), s.active, AppColors.success, AppColors.successSoftBg, FreeState.active)),
           const SizedBox(width: Sp.sm),
           Expanded(
-              child: _stat(LucideIcons.hourglass300, tl('ينتهي خلال يوم'), s.endingSoon, AppColors.warningOnSoft, AppColors.warningSoftBg, FreeState.active)),
+              child: _stat(
+                  LucideIcons.hourglass300, tl('ينتهي خلال يوم'), s.endingSoon, AppColors.warningOnSoft, AppColors.warningSoftBg, FreeState.active)),
         ]),
       ),
       const SizedBox(height: Sp.sm),
       IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: _stat(LucideIcons.power300, tl('منتهٍ — مطفأ'), s.expired, AppColors.dangerOnSoft, AppColors.dangerSoftBg, FreeState.expired)),
+          Expanded(
+              child: _stat(LucideIcons.power300, tl('منتهٍ — مطفأ'), s.expired, AppColors.dangerOnSoft, AppColors.dangerSoftBg, FreeState.expired)),
           const SizedBox(width: Sp.sm),
           Expanded(child: _stat(LucideIcons.clock300, tl('بانتظار البيع'), s.pending, AppColors.info, AppColors.infoSoftBg, FreeState.pending)),
         ]),
@@ -408,6 +418,15 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
             unavailable: aa != null && !aa.supported ? (aa.reason ?? tl('غير متاحٍ لشركتك بعد')) : null,
             onTap: () => _auto(it),
           ),
+        // «تعديل تاريخ الانتهاء» بلا بيع (١٥ ديسمبر) — خادمٌ يعرفه وحده (حدود التقويم بالقائمة)
+        if (it.setUntilMin != null && it.setUntilMax != null)
+          SubAction(
+            key: ValueKey('free-btn-until-${it.id}'),
+            icon: LucideIcons.calendarCog300,
+            label: tl('تعديل تاريخ الانتهاء'),
+            locked: !canManage,
+            onTap: () => _until(l, it),
+          ),
         SubAction(
           key: ValueKey('free-btn-edit-${it.id}'),
           icon: LucideIcons.pencil300,
@@ -452,8 +471,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         title: tl('تخصيص يوزر فري'),
         subtitle: picked.username,
         submitLabel: tl('تخصيص'),
-        submit: (name, phone, price, confirm) =>
-            FreeUsersApi.create(idx: idx, subName: name, subPhone: phone, price: price, confirmNotFree: confirm),
+        submit: (name, phone, price, confirm) => FreeUsersApi.create(idx: idx, subName: name, subPhone: phone, price: price, confirmNotFree: confirm),
         doneText: tl('خُصِّص اليوزر — بِعه الآن ليبدأ اشتراكه'),
       ),
     );
@@ -515,7 +533,34 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       barrierColor: AppColors.scrim,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _SellSheet(item: it),
+      builder: (_) => _SellSheet(
+        item: it,
+        // سطر «التجديد التلقائي» بنافذة البيع (١٥ ديسمبر — المالك: «وهم نفعل له نظام التفعيل التلقائي… آجل أو نقدي»)
+        auto: _aaVisible
+            ? _SellAuto(
+                rule: _aaRuleOf(it),
+                locked: !Perms.has(kAaPerm),
+                unavailable: _aa != null && !_aa!.supported ? (_aa!.reason ?? tl('غير متاحٍ لشركتك بعد')) : null,
+                open: () async {
+                  await _auto(it);
+                  return _aaRuleOf(it);
+                },
+              )
+            : null,
+      ),
+    );
+    if (done == true) await _load();
+  }
+
+  /// «تعديل تاريخ الانتهاء» بلا بيع (١٥ ديسمبر).
+  Future<void> _until(FreeList l, FreeItem it) async {
+    final done = await showAppSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: AppColors.scrim,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _UntilSheet(item: it, where: l.where),
     );
     if (done == true) await _load();
   }
@@ -651,7 +696,9 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         TextSpan(text: iso(v), style: AppType.bodyStrong(color: color ?? AppColors.textHi)),
       ]));
 
-  Widget _stat(IconData icon, String label, int n, Color fg, Color bg, FreeState view) => Look.shadowed(radius: R.lg, child: Material(
+  Widget _stat(IconData icon, String label, int n, Color fg, Color bg, FreeState view) => Look.shadowed(
+      radius: R.lg,
+      child: Material(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(Look.radius(R.lg)),
         child: InkWell(
@@ -713,8 +760,46 @@ String _monthsText(int m) => switch (m) {
       _ => tl('{0} شهراً', [m]),
     };
 
-String _digits(String v) =>
-    v.replaceAllMapped(RegExp('[٠-٩]'), (m) => '${'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!)}').replaceAll(RegExp(r'[^\d]'), '');
+/// «شهر و17 يوماً» · «يوم» · «3 أشهر و5 أيّام» — مدّة بيعٍ «لحدّ تاريخ» بالفصحى وتمييزها (كالخادم spanText).
+String _spanText(int months, int days) {
+  final m = months == 0 ? '' : _monthsText(months);
+  final d = switch (days) {
+    <= 0 => '',
+    1 => tl('يوم'),
+    2 => tl('يومان'),
+    <= 10 => tl('{0} أيّام', [days]),
+    _ => tl('{0} يوماً', [days]),
+  };
+  if (m.isNotEmpty && d.isNotEmpty) return tl('{0} و{1}', [m, d]);
+  return m.isNotEmpty ? m : d;
+}
+
+/// «YYYY-MM-DD» من تاريخٍ اختاره التقويم.
+String _ymd(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// «YYYY-MM-DD HH:MM» من نصّ الخادم (بغداد) — للعرض.
+String _cut16(String? s) => s == null ? '—' : (s.length > 16 ? s.substring(0, 16) : s);
+
+/// التقويم بحدود الخادم: [first]/[last] «YYYY-MM-DD»؛ البداية [initial] أو بعد شهرٍ تقريباً من أوّل يوم.
+Future<DateTime?> _pickDay(BuildContext context, {required String first, required String last, String? initial, required String help}) {
+  final f = DateTime.tryParse(first);
+  final l = DateTime.tryParse(last);
+  if (f == null || l == null || l.isBefore(f)) return Future<DateTime?>.value();
+  var init = DateTime.tryParse(initial ?? '') ?? f.add(const Duration(days: 29));
+  if (init.isBefore(f)) init = f;
+  if (init.isAfter(l)) init = l;
+  return showDatePicker(
+    context: context,
+    initialDate: init,
+    firstDate: f,
+    lastDate: l,
+    helpText: help,
+    cancelText: tl('إلغاء'),
+    confirmText: tl('تأكيد'),
+  );
+}
+
+String _digits(String v) => v.replaceAllMapped(RegExp('[٠-٩]'), (m) => '${'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!)}').replaceAll(RegExp(r'[^\d]'), '');
 
 class _FormSheet extends StatefulWidget {
   const _FormSheet({
@@ -833,9 +918,19 @@ class _FormSheetState extends State<_FormSheet> {
 
 // ═══════════════ بيع / تجديد ═══════════════
 
+/// سطر «التجديد التلقائي» بنافذة البيع (١٥ ديسمبر): قاعدة اليوزر إن كانت، وفتح ورقتها (يعيد القاعدة بعد الحفظ أو الإيقاف).
+class _SellAuto {
+  const _SellAuto({required this.rule, required this.locked, required this.open, this.unavailable});
+  final AaRule? rule;
+  final bool locked;
+  final String? unavailable;
+  final Future<AaRule?> Function() open;
+}
+
 class _SellSheet extends StatefulWidget {
-  const _SellSheet({required this.item});
+  const _SellSheet({required this.item, this.auto});
   final FreeItem item;
+  final _SellAuto? auto;
 
   @override
   State<_SellSheet> createState() => _SellSheetState();
@@ -849,20 +944,59 @@ class _SellSheetState extends State<_SellSheet> {
   String? _repeat;
   String? _unknown;
 
+  /// «لحدّ تاريخ» (١٥ ديسمبر): اليوم المختار «YYYY-MM-DD» (null = بالأشهر)، وحساب الخادم له.
+  String? _until;
+  FreeQuote? _quote;
+  bool _quoting = false;
+  late AaRule? _aaRule = widget.auto?.rule;
+
   @override
   void dispose() {
     _partial.dispose();
     super.dispose();
   }
 
-  int get _total => widget.item.price * _months;
+  bool get _dateOn => widget.item.untilMin != null && widget.item.untilMax != null;
+  int get _total => _until == null ? widget.item.price * _months : (_quote?.ok == true ? _quote!.total : 0);
   int get _partialValue => int.tryParse(_digits(_partial.text)) ?? 0;
   bool get _partialOk => _pay != 'partial-cash' || (_partialValue > 0 && _partialValue < _total);
+  bool get _periodOk => _until == null || (!_quoting && (_quote?.ok ?? false));
+
+  Future<void> _pickUntil() async {
+    final it = widget.item;
+    final picked = await _pickDay(context, first: it.untilMin!, last: it.untilMax!, initial: _until, help: tl('يُطفأ يوم…'));
+    if (picked == null || !mounted) return;
+    final ymd = _ymd(picked);
+    setState(() {
+      _until = ymd;
+      _quote = null;
+      _quoting = true;
+    });
+    final q = await FreeUsersApi.quote(it.id, ymd);
+    if (!mounted || _until != ymd) return;
+    setState(() {
+      _quote = q;
+      _quoting = false;
+    });
+  }
+
+  Future<void> _openAuto() async {
+    final a = widget.auto;
+    if (a == null) return;
+    if (a.locked) return showNoPermission(context, action: true);
+    if (a.unavailable != null) return showSheetSnack(context, a.unavailable!, isError: true);
+    final r = await a.open();
+    if (mounted) setState(() => _aaRule = r);
+  }
 
   Future<void> _go({bool confirmRepeat = false}) async {
     setState(() => _busy = true);
     final r = await FreeUsersApi.sell(widget.item.id,
-        months: _months, paymentType: _pay, partialAmount: _pay == 'partial-cash' ? _partialValue : null, confirmRepeat: confirmRepeat);
+        months: _until == null ? _months : null,
+        until: _until,
+        paymentType: _pay,
+        partialAmount: _pay == 'partial-cash' ? _partialValue : null,
+        confirmRepeat: confirmRepeat);
     if (!mounted) return;
     setState(() => _busy = false);
     if (r.ok) {
@@ -871,8 +1005,14 @@ class _SellSheetState extends State<_SellSheet> {
       Navigator.of(context).pop(true);
       final m = ScaffoldMessenger.maybeOf(context);
       m?.showSnackBar(SnackBar(
-          content: Text(tl('تمّ البيع — مدفوع حتى {0}'
-              '{1}{2}', [until.length > 16 ? until.substring(0, 16) : until, r.data['enabled_now'] == true ? tl(' (شُغّل اليوزر)') : '', warning == null || warning.isEmpty ? '' : '\n$warning']))));
+          content: Text(tl(
+              'تمّ البيع — مدفوع حتى {0}'
+              '{1}{2}',
+              [
+            until.length > 16 ? until.substring(0, 16) : until,
+            r.data['enabled_now'] == true ? tl(' (شُغّل اليوزر)') : '',
+            warning == null || warning.isEmpty ? '' : '\n$warning'
+          ]))));
       return;
     }
     if (r.code == 'RECENT_DUPLICATE') {
@@ -881,16 +1021,82 @@ class _SellSheetState extends State<_SellSheet> {
       setState(() => _unknown = r.message ?? tl('لم يتأكّد البيع — تحقّق قبل أيّ تكرار'));
     } else if (r.code == FreeUsersApi.noReply) {
       // انقطع قبل ردّ الخادم ⇒ ربّما تمّ البيع (FreeUsersApi.noReply) — لا «تعذّر» ولا ضغطةٌ ثانية حتى يُراجَع
-      setState(() => _unknown = tl('انقطع الاتّصال قبل ردّ الخادم — لم يتأكّد البيع. أغلق النافذة واسحب القائمة للتحديث، وتأكّد من «مدفوع حتى» قبل أيّ تكرار.'));
+      setState(() =>
+          _unknown = tl('انقطع الاتّصال قبل ردّ الخادم — لم يتأكّد البيع. أغلق النافذة واسحب القائمة للتحديث، وتأكّد من «مدفوع حتى» قبل أيّ تكرار.'));
     } else {
       showSheetSnack(context, r.message ?? tl('تعذّر البيع'), isError: true);
     }
+  }
+
+  /// المدّة المختارة باليوم: «جارٍ الحساب…»، أو المدّة والنهاية (من الخادم)، أو رسالة الرفض.
+  Widget _untilBox() {
+    final q = _quote;
+    if (_quoting || q == null) {
+      return SheetBox(
+        key: const ValueKey('free-until-quote'),
+        child: Text(tl('جارٍ حساب المدّة…'), style: AppType.label(color: AppColors.textMid)),
+      );
+    }
+    if (!q.ok) {
+      return SheetBox(
+        key: const ValueKey('free-until-quote'),
+        child: Text(q.message ?? tl('تعذّر حساب المدّة الآن'), style: AppType.label(color: AppColors.dangerOnSoft).copyWith(height: 1.45)),
+      );
+    }
+    return SheetBox(
+      key: const ValueKey('free-until-quote'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(_spanText(q.months, q.days), style: AppType.bodyStrong(color: AppColors.textHi)),
+        const SizedBox(height: 2),
+        Text(tl('يُطفأ {0} (بتوقيت بغداد)', [iso(_cut16(q.until))]), style: AppType.label(color: AppColors.textMid)),
+        if (q.days > 0) ...[
+          const SizedBox(height: 2),
+          Text(tl('الأيّام الزائدة بسعر الشهر ÷ ٣٠ لكلّ يوم'), style: AppType.micro(color: AppColors.textMid)),
+        ],
+      ]),
+    );
+  }
+
+  /// سطر «التجديد التلقائي»: حال القاعدة بكلمات الخادم، أو «مطفأ — فعّله»؛ نقرته ورقة القاعدة (مقفلٌ بلا صلاحيّتها).
+  Widget _autoRow(_SellAuto a) {
+    final r = _aaRule;
+    final on = r != null && r.enabled && r.nextAt != null && !r.skipped;
+    final text = r != null ? aaHeadline(r).text : tl('التجديد التلقائي مطفأ — يُطفأ اليوزر عند انتهاء مدّته');
+    final fg = on ? AppColors.success : AppColors.textMid;
+    return Material(
+      key: const ValueKey('free-sell-auto'),
+      color: on ? AppColors.successSoftBg : AppColors.surfaceSunken,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(R.md),
+        side: BorderSide(color: on ? AppColors.successSoftBorder : AppColors.border),
+      ),
+      child: InkWell(
+        customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+        onTap: _busy ? null : _openAuto,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(Sp.md, Sp.sm, Sp.sm, Sp.sm),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.calendarClock300, size: 16, color: fg)),
+            const SizedBox(width: Sp.sm),
+            Expanded(
+                child: Text(text,
+                    maxLines: 4, overflow: TextOverflow.ellipsis, style: AppType.label(color: on ? AppColors.textHi : AppColors.textMid).copyWith(height: 1.45))),
+            const SizedBox(width: Sp.xs),
+            if (a.locked)
+              Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.lock300, size: 16, color: AppColors.textMid))
+            else
+              Text(r == null ? tl('فعّله') : tl('تعديل'), style: AppType.labelBold(color: AppColors.brand)),
+          ]),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
     final it = widget.item;
+    final auto = widget.auto;
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.badgeDollarSign300,
@@ -899,9 +1105,9 @@ class _SellSheetState extends State<_SellSheet> {
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _busy ? tl('جارٍ البيع…') : tl('بيع {0} {1}', [kCurrencyCode, formatIQD(_total)]),
+        label: _busy ? tl('جارٍ البيع…') : (_total > 0 ? tl('بيع {0} {1}', [kCurrencyCode, formatIQD(_total)]) : tl('بيع')),
         icon: LucideIcons.check300,
-        enabled: !_busy && _partialOk && _unknown == null,
+        enabled: !_busy && _periodOk && _total > 0 && _partialOk && _unknown == null,
         busy: _busy,
         onPressed: () => _go(),
       ),
@@ -910,9 +1116,32 @@ class _SellSheetState extends State<_SellSheet> {
           label: tl('المدّة'),
           child: Wrap(spacing: 7, runSpacing: 7, children: [
             for (final m in const [1, 2, 3, 6, 12])
-              SheetQuickChip(label: _monthsText(m), selected: _months == m, onTap: () => setState(() => _months = m)),
+              SheetQuickChip(
+                label: _monthsText(m),
+                selected: _until == null && _months == m,
+                onTap: () => setState(() {
+                  _months = m;
+                  _until = null;
+                  _quote = null;
+                  _quoting = false;
+                }),
+              ),
+            // «لحدّ تاريخ» (١٥ ديسمبر): يومٌ يختاره الوكيل — الإطفاء فيه بساعة البيع
+            if (_dateOn)
+              SheetQuickChip(
+                key: const ValueKey('free-period-date'),
+                label: _until == null ? tl('حتى تاريخ…') : tl('حتى {0}', [iso(_until!)]),
+                selected: _until != null,
+                onTap: () {
+                  if (!_busy) _pickUntil();
+                },
+              ),
           ]),
         ),
+        if (_until != null) ...[
+          const SizedBox(height: Sp.sm),
+          _untilBox(),
+        ],
         const SizedBox(height: Sp.md),
         SheetSection(
           label: tl('الدفع'),
@@ -942,9 +1171,14 @@ class _SellSheetState extends State<_SellSheet> {
         SheetBox(
           child: Row(children: [
             Expanded(child: Text(tl('المجموع'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textMid))),
-            Text(iso('$kCurrencyCode ${formatIQD(_total)}'), style: AppType.bodyStrong(color: AppColors.textHi)),
+            Text(_total > 0 ? iso('$kCurrencyCode ${formatIQD(_total)}') : '—',
+                key: const ValueKey('free-sell-total'), style: AppType.bodyStrong(color: AppColors.textHi)),
           ]),
         ),
+        if (auto != null) ...[
+          const SizedBox(height: Sp.md),
+          _autoRow(auto),
+        ],
         if (_repeat != null) ...[
           const SizedBox(height: Sp.md),
           Container(
@@ -975,6 +1209,129 @@ class _SellSheetState extends State<_SellSheet> {
             child: Text(_unknown!, style: AppType.label(color: AppColors.dangerOnSoft).copyWith(height: 1.5)),
           ),
         ],
+      ]),
+    );
+  }
+}
+
+// ═══════════════ تعديل تاريخ الانتهاء (بلا بيع) ═══════════════
+
+/// «تعديل تاريخ الانتهاء» (١٥ ديسمبر): يومٌ جديد بساعة «مدفوع حتى» الحاليّة (وإلّا ساعة الحفظ) — بلا مال، وسطرٌ بسجلّ العمليات.
+class _UntilSheet extends StatefulWidget {
+  const _UntilSheet({required this.item, required this.where});
+  final FreeItem item;
+  final String where;
+
+  @override
+  State<_UntilSheet> createState() => _UntilSheetState();
+}
+
+class _UntilSheetState extends State<_UntilSheet> {
+  String? _day;
+  bool _busy = false;
+
+  /// ساعة الموعد: ساعة «مدفوع حتى» الحاليّة «HH:MM»، وإلّا null (ساعة الحفظ).
+  String? get _hour {
+    final p = widget.item.paidUntil;
+    return p != null && p.length >= 16 ? p.substring(11, 16) : null;
+  }
+
+  Future<void> _pick() async {
+    final it = widget.item;
+    final d = await _pickDay(context,
+        first: it.setUntilMin!, last: it.setUntilMax!, initial: _day ?? it.paidUntil?.substring(0, 10), help: tl('يُطفأ يوم…'));
+    if (d != null && mounted) setState(() => _day = _ymd(d));
+  }
+
+  Future<void> _save() async {
+    final day = _day;
+    if (day == null) return;
+    setState(() => _busy = true);
+    final r = await FreeUsersApi.setUntil(widget.item.id, day);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (r.ok) {
+      final until = _cut16('${r.data['paid_until'] ?? ''}');
+      Navigator.of(context).pop(true);
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(tl('عُدّل — يُطفأ {0}{1}', [until, r.data['enabled_now'] == true ? tl(' (شُغّل اليوزر)') : '']))));
+      return;
+    }
+    showSheetSnack(context, r.message ?? tl('تعذّر تعديل التاريخ'), isError: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context);
+    final it = widget.item;
+    final h = _hour;
+    final off = it.state != FreeState.active;
+    return DesignSheet(
+      header: SheetHeaderBar(
+        icon: LucideIcons.calendarCog300,
+        title: tl('تعديل تاريخ الانتهاء'),
+        subtitle: it.username,
+        subtitleLtr: true,
+        onClose: () => Navigator.of(context).pop(),
+      ),
+      footer: SheetFooterBar(
+        label: _busy ? tl('جارٍ…') : tl('حفظ التاريخ'),
+        icon: LucideIcons.check300,
+        enabled: !_busy && _day != null,
+        busy: _busy,
+        onPressed: _save,
+      ),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SheetBox(
+          child: Row(children: [
+            Expanded(child: Text(tl('الآن'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textMid))),
+            Text(it.paidUntil == null ? tl('بانتظار البيع') : iso(_cut16(it.paidUntil)), style: AppType.bodyStrong(color: AppColors.textHi)),
+          ]),
+        ),
+        const SizedBox(height: Sp.md),
+        SheetSection(
+          label: tl('يُطفأ يوم'),
+          child: Material(
+            key: const ValueKey('free-until-day'),
+            color: AppColors.surfaceSunken,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md), side: BorderSide(color: AppColors.border)),
+            child: InkWell(
+              customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+              onTap: _busy ? null : _pick,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.md),
+                child: Row(children: [
+                  Icon(LucideIcons.calendarDays300, size: 18, color: AppColors.textMid),
+                  const SizedBox(width: Sp.sm),
+                  Expanded(
+                    child: Text(
+                      _day == null ? tl('اختر اليوم') : (h == null ? iso(_day!) : iso('${_day!} $h')),
+                      style: AppType.bodyStrong(color: _day == null ? AppColors.textMid : AppColors.textHi),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: Sp.sm),
+        Text(h == null ? tl('الساعة: ساعة الحفظ') : tl('الساعة نفسها: {0}', [iso(h)]), style: AppType.micro(color: AppColors.textMid)),
+        const SizedBox(height: Sp.md),
+        Container(
+          padding: const EdgeInsets.all(Sp.md),
+          decoration: BoxDecoration(
+            color: AppColors.warningSoftBg,
+            borderRadius: BorderRadius.circular(R.md),
+            border: Border.all(color: AppColors.warningSoftBorder),
+          ),
+          child: Text(
+            off
+                ? tl('بلا بيع: لا يُسجَّل مالٌ ولا دين، ويُكتب بسجلّ العمليات باسمك. اليوزر ليس شغّالاً الآن — سيُشغَّل {0} حتى الموعد.',
+                    [widget.where])
+                : tl('بلا بيع: لا يُسجَّل مالٌ ولا دين، ويُكتب بسجلّ العمليات باسمك.'),
+            style: AppType.label(color: AppColors.warningOnSoft).copyWith(height: 1.5),
+          ),
+        ),
       ]),
     );
   }
@@ -1033,13 +1390,17 @@ class _HistorySheetState extends State<_HistorySheet> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                             Row(children: [
                               Expanded(
-                                  child: Text('${s.methodLabel} · ${_monthsText(s.months)}',
+                                  child: Text('${s.methodLabel} · ${s.days == null ? _monthsText(s.months) : _spanText(s.months, s.days!)}',
                                       maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textHi))),
                               Text(iso('$kCurrencyCode ${formatIQD(s.total)}'), style: AppType.bodyStrong(color: AppColors.textHi)),
                             ]),
                             const SizedBox(height: 2),
                             Text(
-                              tl('{0} · حتى {1}{2}', [iso(_cut(s.createdAt)), iso(_cut(s.paidUntilAfter)), s.debt > 0 ? tl(' · دين {0}', [iso('$kCurrencyCode ${formatIQD(s.debt)}')]) : '']),
+                              tl('{0} · حتى {1}{2}', [
+                                iso(_cut(s.createdAt)),
+                                iso(_cut(s.paidUntilAfter)),
+                                s.debt > 0 ? tl(' · دين {0}', [iso('$kCurrencyCode ${formatIQD(s.debt)}')]) : ''
+                              ]),
                               style: AppType.micro(color: AppColors.textMid),
                             ),
                           ]),
@@ -1055,9 +1416,17 @@ class _HistorySheetState extends State<_HistorySheet> {
                       if (h.events.isEmpty) Text(tl('لا أحداث بعد'), style: AppType.muted(color: AppColors.textMid)),
                       for (final e in h.events) ...[
                         SheetBox(
-                          child: Row(children: [
-                            Expanded(child: Text(e.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textHi))),
-                            Text(iso(_cut(e.createdAt)), style: AppType.micro(color: AppColors.textMid)),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            Row(children: [
+                              Expanded(
+                                  child: Text(e.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textHi))),
+                              Text(iso(_cut(e.createdAt)), style: AppType.micro(color: AppColors.textMid)),
+                            ]),
+                            // «تعديل التاريخ» (١٥ ديسمبر): من ⇒ إلى · من نفّذ
+                            if (e.kind == 'set_until' && e.detail != null) ...[
+                              const SizedBox(height: 2),
+                              Text(iso(e.detail!), style: AppType.micro(color: AppColors.textMid)),
+                            ],
                           ]),
                         ),
                         const SizedBox(height: Sp.xs),
