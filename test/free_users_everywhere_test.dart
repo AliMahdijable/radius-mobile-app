@@ -7,6 +7,7 @@ import 'package:rad_mysvcs/api/subscriber_contacts_api.dart';
 import 'package:rad_mysvcs/api/subscribers_api.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/activate_sheet.dart';
+import 'package:rad_mysvcs/screens/subscribers/sheets/extend_sheet.dart';
 import 'package:rad_mysvcs/screens/subscribers/subscriber_detail_screen.dart';
 import 'package:rad_mysvcs/screens/subscribers/widgets/subscriber_actions.dart';
 import 'package:rad_mysvcs/screens/subscribers/widgets/subscriber_card_v3.dart';
@@ -227,6 +228,66 @@ void main() {
       expect(find.text('المدّة'), findsNothing);
       expect(await r, isFalse);
       expect(server.calls('GET', '/api/v2/subscribers/7/activation-data'), isEmpty);
+      await close(t);
+    });
+
+    // «وقفل التمديد» (١٦ ديسمبر — المالك: «سوّي عدّادات الفلاتر بتاريخ الفري وقفل التمديد»)
+    testWidgets('صفحة المشترك: بلاطة «تمديد» ليوزر الفري مقفلةٌ بسببها ونقرتها تقوله — لا نافذة تمديد ولا نداء', (t) async {
+      server.reply('GET', '/api/v2/subscribers/7/extension-options', 200, {'success': true, 'data': {'packages': [], 'manager_balance': 0}});
+      FreeUsersState.seen(_list([_item()]));
+      await openDetail(t);
+      final tiles = t.widget<SubscriberActionTiles>(find.byType(SubscriberActionTiles)).actions;
+      final ext = tiles.singleWhere((a) => a.label == 'تمديد');
+      expect(ext.isLocked, isTrue);
+      expect(ext.unavailable, FreeUsersState.noExtendText);
+      final tile = find.text('تمديد');
+      await t.tap(tile.first);
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.textContaining('لا يُمدَّد من الشركة'), findsWidgets, reason: 'السبب');
+      expect(server.calls('GET', '/api/v2/subscribers/7/extension-options'), isEmpty);
+      await close(t);
+
+      // غير الفري (قائمةٌ بيوزرٍ آخر) ⇒ «تمديد» كما كان
+      FreeUsersState.seen(_list([_item(idx: '8')]));
+      await openDetail(t);
+      SubAction extTile() => t.widget<SubscriberActionTiles>(find.byType(SubscriberActionTiles)).actions.singleWhere((a) => a.label == 'تمديد');
+      expect(extTile().isLocked, isFalse);
+      // القائمة تصل والصفحة مفتوحة (بيعٌ أو تخصيصٌ للتوّ) ⇒ البلاطة تُقفل بلا إعادة فتح
+      FreeUsersState.seen(_list([_item()]));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(extTile().unavailable, FreeUsersState.noExtendText);
+      await close(t);
+    });
+
+    testWidgets('أيّ مدخل تمديد (showExtendSheet: الحاسبة وقائمتها والأمر الصوتيّ) ليوزر الفري ⇒ السبب ولا نافذة ولا نداء؛ غيره ⇒ النافذة', (t) async {
+      server.reply('GET', '/api/v2/subscribers/7/extension-options', 200, {'success': true, 'data': {'packages': [], 'manager_balance': 0}});
+      FreeUsersState.seen(_list([_item()]));
+      Future<bool?>? r;
+      final extendSheet = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_ExtendSheet');
+      Future<void> pumpGo() async {
+        await pumpSim(t, const SimVariant(390, dark: false),
+            home: (_) => Scaffold(
+                  body: Builder(
+                    builder: (c) => TextButton(onPressed: () => r = showExtendSheet(c, _sub()), child: const Text('go')),
+                  ),
+                ),
+            settle: false);
+        await t.pump(const Duration(milliseconds: 300));
+        await t.tap(find.text('go'));
+        await t.pump(const Duration(milliseconds: 600));
+      }
+
+      await pumpGo();
+      expect(await r, isFalse);
+      expect(find.textContaining('لا يُمدَّد من الشركة'), findsWidgets);
+      expect(extendSheet, findsNothing);
+      expect(server.calls('GET', '/api/v2/subscribers/7/extension-options'), isEmpty);
+      await close(t);
+
+      FreeUsersState.reset();
+      await pumpGo();
+      expect(find.textContaining('لا يُمدَّد من الشركة'), findsNothing);
+      expect(extendSheet, findsOneWidget, reason: 'بلا قسم الفري ⇒ نافذة التمديد كما كانت');
       await close(t);
     });
   });

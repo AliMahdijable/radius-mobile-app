@@ -6,9 +6,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../api/free_users_api.dart';
 import '../../../api/subscribers_api.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/design_sheet.dart';
+import '../../../core/widgets/permission_locked.dart';
 import '../../../models/subscriber.dart';
 import '../../../services/merged_mode.dart';
 import '../../../services/manual_wa_prefs.dart';
@@ -43,6 +45,13 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 ///      method}.
 Future<bool?> showExtendSheet(BuildContext context, Subscriber sub) {
   if (mergedWriteBlocked(context, sub)) return Future.value(false);
+  // «الفري بكل النظام» (١٦ ديسمبر — المالك: «وقفل التمديد»): يوزرٌ بقسم «اليوزرات الفري» لا يُمدَّد من الشركة (رصيدك أو نقاطك على يوزرٍ
+  // تعطيه الشركة فري، وتاريخه بالقسم) — كلّ مدخل تمديدٍ (بلاطة الصفحة، أزرار الحاسبة وقائمتها، الأمر الصوتيّ) يقول ذلك ولا يفتح شيئاً؛
+  // والخادم يرفضه أيضاً (FREE_NO_EXTEND).
+  if (FreeUsersState.itemFor(sub) != null) {
+    showNoPermission(context, action: true, message: FreeUsersState.noExtendText);
+    return Future.value(false);
+  }
   return showAppSheet<bool>(
     context: context,
     backgroundColor: Colors.transparent,
