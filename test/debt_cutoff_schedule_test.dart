@@ -54,7 +54,7 @@ Map<String, dynamic> _upcoming() => {
       ],
     };
 
-Widget _host(Widget w, {Size size = const Size(390, 900)}) => MaterialApp(
+Widget _host(Widget w) => MaterialApp(
       home: Directionality(textDirection: TextDirection.rtl, child: w),
     );
 
