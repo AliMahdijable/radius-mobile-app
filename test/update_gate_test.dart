@@ -60,7 +60,14 @@ void main() {
       expect(find.text('تحديثٌ مطلوب'), findsOneWidget);
       expect(find.text('حدّث التطبيق من المتجر'), findsOneWidget);
       expect(find.text('حدّث الآن'), findsOneWidget);
-      expect(find.textContaining('المطلوبة: 175'), findsOneWidget);
+      // ١٥ ديسمبر — المالك: «نسختك قديمة حدث لآخر نسخة» بلا رقم الإصدار ولا رقم البناء
+      expect(find.text('نسختك قديمة — حدِّث إلى آخر نسخة'), findsOneWidget);
+      expect(find.textContaining('175'), findsNothing, reason: 'لا الرقم المطلوب');
+      expect(find.textContaining('174'), findsNothing, reason: 'ولا رقم البناء الحاليّ');
+      expect(find.textContaining('3.0.14'), findsNothing, reason: 'ولا رقم الإصدار');
+      // «شعارٌ من شعارنا شايل تحديث»: الشعار وشارة السهم
+      expect(find.byType(UpdateMark), findsOneWidget);
+      expect(find.descendant(of: find.byType(UpdateMark), matching: find.byType(Image)), findsOneWidget);
       await t.tap(find.text('زرّ تحت'), warnIfMissed: false);
       expect(taps, 0, reason: 'ما تحت الشاشة لا يُلمس');
       await simDrain(t);

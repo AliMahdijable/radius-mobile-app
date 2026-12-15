@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api/api_client.dart';
 import '../core/platform/app_platform.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'app_version.dart';
@@ -48,7 +49,8 @@ class UpdateGate {
   /// مهلة إعادة السؤال عند العودة للتطبيق — النسخة الجديدة تُنشر مرّةً بالأسبوعين، فلا داعي لأكثر.
   static const freshFor = Duration(hours: 6);
 
-  static final _fallbackMessage = tl('نسخةٌ جديدة من التطبيق متاحة ومطلوبة — حدّث التطبيق من المتجر لتكمل.');
+  /// ١٥ ديسمبر — المالك: «مع جمله حدث للمتع بيمزات احدث» (نصّ الخادم نفسه منذ اليوم: pro_settings.app_gate.message).
+  static final _fallbackMessage = tl('حدِّث التطبيق للتمتّع بميزاتٍ أحدث.');
   static const _fallbackStore = <String, String>{
     'android': 'https://play.google.com/store/apps/details?id=com.mysvcs.rad_mysvcs',
     'ios': 'https://apps.apple.com/app/id6770731907',
@@ -186,7 +188,6 @@ class UpdateRequiredView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final current = AppVersion.displayVersion;
     return Material(
       color: AppColors.bgSolid,
       child: SafeArea(
@@ -196,19 +197,16 @@ class UpdateRequiredView extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(color: AppColors.brand.withValues(alpha: 0.12), shape: BoxShape.circle),
-                  child: Icon(LucideIcons.download300, size: 34, color: AppColors.brand),
-                ),
+                const UpdateMark(),
                 const SizedBox(height: Sp.lg),
                 Text(tl('تحديثٌ مطلوب'), textAlign: TextAlign.center, style: AppType.title(color: AppColors.textHi)),
                 const SizedBox(height: Sp.sm),
                 Text(req.message, textAlign: TextAlign.center, style: AppType.body(color: AppColors.textBody)),
                 const SizedBox(height: Sp.sm),
+                // ١٥ ديسمبر — المالك (على «نسختك: v3.0.37 (207) — المطلوبة: 215 أو أحدث»): «لو بس تقول نسختك قديمة حدث لآخر نسخة،
+                // ما يحتاج تطلع رقم الإصدار ورقم السوفت» ⇒ بلا أرقام. و«فد رمز… من الشعار مالتنا… شايل تحديث» ⇒ [UpdateMark] أعلاه.
                 Text(
-                  tl('نسختك: {0}{1}', [current, req.minBuild != null ? tl(' — المطلوبة: {0} أو أحدث', [req.minBuild]) : '']),
+                  tl('نسختك قديمة — حدِّث إلى آخر نسخة'),
                   textAlign: TextAlign.center,
                   textDirection: TextDirection.rtl,
                   style: AppType.micro(color: AppColors.textMid),
@@ -230,6 +228,79 @@ class UpdateRequiredView extends StatelessWidget {
               ]),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// شعار شاشة «تحديثٌ مطلوب» (١٥ ديسمبر — المالك: «صمم لوجو… من الشعار مالتنا… شكل شايل تحديث… تصميم حلو من يمك»):
+/// شعار التطبيق ببطاقته الهادئة (كـ`AccountLogo`) فوق هالةٍ خفيفة، وعلى زاويتها شارة سهمٍ للأعلى (تحديث) ونقاطٌ زخرفيّة (لا نجوم — رمز المساعد). زينةٌ لا وظيفة؛
+/// ظهورٌ واحد ناعم (لا حركة دائمة — الشاشة تبقى ساكنة ولا تُتعب البطّاريّة ولا الاختبارات).
+class UpdateMark extends StatelessWidget {
+  const UpdateMark({super.key});
+
+  static const double _card = 92;
+
+  static Widget _dot(Color c, double size, double alpha) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: c.withValues(alpha: alpha)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = AppColors.brand;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.86, end: 1),
+      duration: const Duration(milliseconds: 520),
+      curve: Curves.easeOutBack,
+      builder: (_, s, child) => Transform.scale(scale: s, child: child),
+      child: SizedBox(
+        width: _card + 44,
+        height: _card + 34,
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            // هالة
+            Container(
+              width: _card + 34,
+              height: _card + 34,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: brand.withValues(alpha: 0.07)),
+            ),
+            // الشعار
+            Container(
+              width: _card,
+              height: _card,
+              decoration: Look.decor(BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(R.card),
+                boxShadow: [BoxShadow(color: AppColors.brandSoftBg, blurRadius: 24, offset: const Offset(0, 10))],
+              )),
+              padding: const EdgeInsets.all(Sp.md),
+              child: Image.asset('assets/images/logo.png', fit: BoxFit.contain, cacheWidth: 320),
+            ),
+            // شارة التحديث
+            PositionedDirectional(
+              end: 10,
+              bottom: 2,
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: brand,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.bgSolid, width: 3),
+                ),
+                child: const Icon(LucideIcons.arrowUp300, size: 18, color: AppColors.onBrand),
+              ),
+            ),
+            // نقاطٌ زخرفيّة — لا نجوم: المالك «هذا الرمز مال النجمات مبين مال الذكاء… لا تخليه رموز النجمات» (النجوم رمز المساعد)
+            PositionedDirectional(start: 16, top: 6, child: _dot(brand, 9, 0.55)),
+            PositionedDirectional(start: 4, top: 28, child: _dot(brand, 5, 0.35)),
+            PositionedDirectional(end: 4, top: 14, child: _dot(brand, 6, 0.4)),
+          ],
         ),
       ),
     );
