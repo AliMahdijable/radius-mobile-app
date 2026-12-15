@@ -1151,6 +1151,13 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
   /// شاشة المناطق — تُرجع bool يشير إن حصلت تعديلات. لو نعم نُعيد
   /// تحميل قائمة الأجهزة (region_id قد تغيّرت على بعضها بسبب delete=null).
   Future<void> _openRegions() async {
+    if (!Perms.has('devices.manage')) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tl('إدارة المناطق تحتاج صلاحيّة إدارة الأجهزة')),
+        behavior: SnackBarBehavior.floating,
+      ));
+      return;
+    }
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => const RegionsScreen()),
     );
@@ -1872,6 +1879,8 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                       _openTower();
                     case 'fiber':
                       _openFiber();
+                    case 'regions':
+                      _openRegions();
                     case 'vpn':
                       _openVpnLink();
                     case 'sort':
@@ -1893,6 +1902,11 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                   const PopupMenuDivider(),
                   _menuHeader(tl('شبكتي')),
                   if (_mine.isNotEmpty) _menuItem('tower', LucideIcons.radioTower300, tl('عرض البرج')),
+                  // «إدارة المناطق» (المالك ١٥ ديسمبر: «ادارة المناطق اختفت بال٣ نقاط») — كانت في «+» حتى التصميم الثالث.
+                  // مقفلةٌ لا مخفيّة لمن لا يدير الأجهزة؛ «كل الشركات»: للشركة المفتوحة وحدها، كشرط «+».
+                  if (!_merged || (_openKey != null && (_focusKey == null || _focusKey == _openKey)))
+                    _menuItem('regions', Perms.has('devices.manage') ? LucideIcons.mapPinPlus300 : LucideIcons.lock300,
+                        tl('إدارة المناطق')),
                   _menuItem('fiber', Perms.has('devices.monitor') ? LucideIcons.cable300 : LucideIcons.lock300, tl('شبكة الألياف')),
                   const PopupMenuDivider(),
                   _menuHeader(tl('أدوات')),
@@ -1936,8 +1950,6 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                         _openForm();
                       case 'scan':
                         _openBulkScan();
-                      case 'regions':
-                        _openRegions();
                     }
                   },
                   itemBuilder: (_) => [

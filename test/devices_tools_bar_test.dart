@@ -117,7 +117,7 @@ void main() {
     await finish(t);
   });
 
-  testWidgets('موظّفٌ بـ«عرض الأجهزة» وحدها: بلا «+» ولا إدارة المناطق',
+  testWidgets('موظّفٌ بـ«عرض الأجهزة» وحدها: بلا «+»، و«إدارة المناطق» مقفلةٌ لا مخفيّة',
       (t) async {
     await open(t, viewer);
     expect(add, findsNothing);
@@ -126,14 +126,19 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('تحديث فوري'), findsOneWidget);
     expect(find.text('نظرة عامّة'), findsNothing, reason: 'أُلغيت (٣١ أكتوبر) — مكانها نوع العرض');
-    expect(find.text('إدارة المناطق'), findsNothing);
     expect(find.text('اكتشاف أجهزة الشبكة'), findsNothing);
-    await t.tapAt(const Offset(10, 700)); // يُغلق القائمة
+    // ١٥ ديسمبر: «إدارة المناطق» بـ«المزيد» مقفلةٌ لا مخفيّة — نقرتها رسالةٌ لا شاشة المناطق.
+    final regions = find.ancestor(of: find.text('إدارة المناطق'), matching: find.byType(PopupMenuItem<String>));
+    expect(regions, findsOneWidget);
+    expect(find.descendant(of: regions, matching: find.byIcon(LucideIcons.lock300)), findsOneWidget);
+    await t.tap(find.text('إدارة المناطق'));
     await t.pumpAndSettle();
+    expect(find.text('إدارة المناطق تحتاج صلاحيّة إدارة الأجهزة'), findsOneWidget);
+    expect(find.text('الأجهزة'), findsOneWidget, reason: 'بقي بقسم الأجهزة — لم تُفتح شاشة المناطق');
     await finish(t);
   });
 
-  testWidgets('«المزيد» للمالك بمجموعاتٍ بعناوين (العرض · شبكتي · أدوات) — والإضافة والاكتشاف في «+»، والمناطق في ورقة «تصفية»', (t) async {
+  testWidgets('«المزيد» للمالك بمجموعاتٍ بعناوين (العرض · شبكتي · أدوات) — «إدارة المناطق» تحت «شبكتي»، والإضافة والاكتشاف في «+»', (t) async {
     await open(t, s1bSasOwner);
     await t.tap(more);
     await t.pumpAndSettle();
@@ -144,8 +149,13 @@ void main() {
     for (final h in ['العرض', 'شبكتي', 'أدوات']) {
       expect(find.text(h), findsOneWidget, reason: h);
     }
-    // ١ نوفمبر: «+» قائمة الإضافات كلّها — لا تكرار في «المزيد».
-    expect(find.text('إدارة المناطق'), findsNothing);
+    // ١٥ ديسمبر (المالك: «ادارة المناطق اختفت بال٣ نقاط»): «إدارة المناطق» تحت «شبكتي» بأيقونتها (لا قفل).
+    final regions = find.ancestor(of: find.text('إدارة المناطق'), matching: find.byType(PopupMenuItem<String>));
+    expect(regions, findsOneWidget);
+    expect(find.descendant(of: regions, matching: find.byIcon(LucideIcons.mapPinPlus300)), findsOneWidget);
+    expect(t.getTopLeft(regions).dy, greaterThan(t.getTopLeft(find.text('شبكتي')).dy), reason: 'تحت عنوان «شبكتي»');
+    expect(t.getTopLeft(regions).dy, lessThan(t.getTopLeft(find.text('أدوات')).dy), reason: 'قبل «أدوات»');
+    // الاكتشاف في «+» وحده — لا تكرار في «المزيد».
     expect(find.text('اكتشاف أجهزة الشبكة'), findsNothing);
     await t.tapAt(const Offset(10, 700));
     await t.pumpAndSettle();
@@ -153,7 +163,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('إضافة جهاز'), findsOneWidget);
     expect(find.text('اكتشاف أجهزة الشبكة'), findsOneWidget);
-    // ١٥ ديسمبر: «إدارة المناطق» في ورقة «تصفية» وحدها (زرّ الإضافة للإضافة)
+    // «+» للإضافة وحدها — «إدارة المناطق» بـ«المزيد» (وبورقة «تصفية»).
     expect(find.text('إدارة المناطق'), findsNothing);
     await t.tapAt(const Offset(10, 700));
     await t.pumpAndSettle();

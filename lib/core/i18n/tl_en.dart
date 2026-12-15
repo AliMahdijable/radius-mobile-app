@@ -1268,6 +1268,7 @@ const Map<String, String> kTlEn = <String, String>{
   'إدارة العضو': 'Member management',
   'إدارة الفريق والأنواع لمدير الصفحة وحده': 'Managing the team and types is for the page manager only',
   'إدارة المناطق': 'Manage areas',
+  'إدارة المناطق تحتاج صلاحيّة إدارة الأجهزة': 'Managing areas needs the manage-devices permission',
   'إدارة معروضات المتجر من الصفحة نفسها — انتقل إليها من «صفحاتي»': 'Store listings are managed from the page itself — switch to it from “My pages”',
   'إدارة معروضات المتجر من صفحة الشركة — افتح الشركة وحدها': 'Store listings are managed from the company’s own page — open the company on its own',
   'إدراج متغيّر': 'Insert variable',
