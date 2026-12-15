@@ -77,6 +77,17 @@ class _ExtendSheetState extends State<_ExtendSheet> {
 
   Map<String, dynamic>? _selectedPkg;
   _Method _method = _Method.balance;
+
+  /// الوكيل اختار الطريقة بيده — لا يُغيّرها [_autoMethod] بعد ذلك.
+  bool _methodTouched = false;
+
+  /// ١٥ ديسمبر — المالك: «الافتراضي التمديد على نقاط التشجيعية… بحيث تخلي النقاط بالبداية»: النقاط أوّل خيار ومختارةٌ افتراضاً حين
+  /// تصلح (الباقة المختارة بنقاط ورصيد نقاطك يكفيها)، وإلّا الرصيد — لا افتراضٌ يقف بالزرّ معطّلاً. اختيار الوكيل بيده يبقى.
+  void _autoMethod() {
+    if (_methodTouched || _isEarthlink) return;
+    final pts = _selectedPoints;
+    _method = pts > 0 && _pointsBalance >= pts ? _Method.points : _Method.balance;
+  }
   bool _printReceiptChecked = false;
   // RECENT_DUPLICATE (409) من خادم البرو: يُؤكَّد ويُعاد مع confirmRepeat=true.
   bool _confirmRepeat = false;
@@ -124,6 +135,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
         if (list.isNotEmpty) {
           _selectedPkg = (list.first as Map).cast<String, dynamic>();
         }
+        _autoMethod();
         // ايرث لنك: التمديد بالنقاط فقط (لا رصيد) — افرض الطريقة مسبقاً.
         if (data['provider']?.toString() == 'earthlink') {
           _method = _Method.points;
@@ -482,7 +494,10 @@ class _ExtendSheetState extends State<_ExtendSheet> {
                     selected: _isSelectedPkg(list[i]),
                     // المدّة بلا كلفة و«دايني»: «0 د.ع» بجانبها تضلّل — الاسم يقول ما هي.
                     showPrice: !_freeMode,
-                    onTap: () => setState(() => _selectedPkg = list[i]),
+                    onTap: () => setState(() {
+                      _selectedPkg = list[i];
+                      _autoMethod();
+                    }),
                   ),
                 ],
               ],
@@ -519,22 +534,25 @@ class _ExtendSheetState extends State<_ExtendSheet> {
           SheetSection(
             label: 'sheets.payment_method'.tr(),
             gap: Sp.sm,
+            // النقاط أوّلاً (١٥ ديسمبر — المالك: «تخلي النقاط بالبداية»)، ثمّ الرصيد.
             child: SheetChoiceTiles(
               compact: true,
               labels: [
-                tl('الرصيد'),
                 _selectedPoints > 0
                     ? tl('النقاط ({0})', [formatIQD(_selectedPoints.round())])
                     : tl('النقاط'),
+                tl('الرصيد'),
               ],
-              icons: const [LucideIcons.wallet300, LucideIcons.star300],
-              selectedIndex: _method == _Method.balance ? 0 : 1,
+              icons: const [LucideIcons.star300, LucideIcons.wallet300],
+              selectedIndex: _method == _Method.points ? 0 : 1,
               enabled: !_submitting,
               onSelect: (i) {
                 // الدفع بالنقاط متاح فقط حين تتطلّب الباقة نقاطاً.
-                if (i == 1 && _selectedPoints <= 0) return;
-                setState(
-                    () => _method = i == 0 ? _Method.balance : _Method.points);
+                if (i == 0 && _selectedPoints <= 0) return;
+                setState(() {
+                  _methodTouched = true;
+                  _method = i == 0 ? _Method.points : _Method.balance;
+                });
               },
             ),
           ),
