@@ -514,8 +514,21 @@ class ElEmployeePerms {
   /// لا يعرض مفتاحي الشحن حتى تُفتح الميزة للحساب؛ و«ديون أخرى» لا تُعرض قبلها أيضاً ([offered]). مطابقٌ للويب (EL_MANAGER_KEYS).
   static const elManagerKeys = <String>{'el_managers.view', 'el_managers.topup', 'reports.manager_debts'};
 
+  /// «حركات منو يشوف بالتقارير» (١٥ ديسمبر — المالك: «نريد يشوف بس حركاته بالتقارير المالية … من يفتح صلاحية التقارير يخيره»؛
+  /// الخادم server/movesScope.js): «يرى حركات بقيّة الموظّفين» و«يرى حركات المدير». يفرضهما الخادم لكلّ مزوّد (فلتر الموظّف بالتقارير،
+  /// وقفل تسوية الحساب وتقارير الأرصدة وديون المدراء وحسابك مع الشركة)، والكتالوج لا يعرضهما حتى تُفتح الميزة للحساب — وحين يعرضهما
+  /// فافتراضهما للجديد مطفأ. خارج الأدوار الجاهزة ([roleFreeKeys]): الدور لا يقيّد موظّفاً موجوداً ولا يرفع قيده. مطابقٌ للويب.
+  static const movesScopeKeys = <String>{'reports.moves_staff', 'reports.moves_manager'};
+
   /// خارج الأدوار الجاهزة: الدور لا يلمسها ([presets] · `_applyElPreset`) ولا تُحسب في مطابقته ([matching]) — تُمنح فرادى.
-  static const roleFreeKeys = <String>{...checkKeys, ...vpnKeys, ...alertKeys, ...messageExclusionKeys, ...waScheduleKeys};
+  static const roleFreeKeys = <String>{
+    ...checkKeys,
+    ...vpnKeys,
+    ...alertKeys,
+    ...messageExclusionKeys,
+    ...waScheduleKeys,
+    ...movesScopeKeys,
+  };
 
   /// ما يُجري عمليّةً من [roleFreeKeys] (لا فحصاً ولا عرضاً ولا إشعاراً) بالاسم الذي يُقال للمالك: «ربط VPN»، وقسم «تنبيهات المشتركين»
   /// بموافقته وإرساله. الدور لا يلمسها، فإن بقيت ممنوحةً سمّاها سطر الدور ([captionFor]).
@@ -617,6 +630,8 @@ class ElEmployeePerms {
     ...waScheduleKeys,
     // «تقارير الأرصدة» (٢٠ نوفمبر) — تُمنح وحدها (خارج الأدوار الجاهزة)
     ...balanceReportKeys,
+    // «حركات منو يشوف بالتقارير» (١٥ ديسمبر) — تُمنح وحدها (خارج الأدوار الجاهزة)
+    ...movesScopeKeys,
     // «اليوزرات الفري» (٢٦ نوفمبر) — تُمنح وحدها؛ الوطنيّ يُسقطها ([_kitKeysForSession])
     ...freeKeys,
     // «الصيانة والمبيعات» (٢٦ نوفمبر) — تُمنح وحدها
@@ -679,6 +694,8 @@ class ElEmployeePerms {
     ...waScheduleKeys,
     // «تقارير الأرصدة» (٢٠ نوفمبر) — تُمنح وحدها (خارج الأدوار الجاهزة)
     ...balanceReportKeys,
+    // «حركات منو يشوف بالتقارير» (١٥ ديسمبر) — تُمنح وحدها (خارج الأدوار الجاهزة)
+    ...movesScopeKeys,
     // «الصيانة والمبيعات» (٢٦ نوفمبر) — تُمنح وحدها
     ...fieldKeys,
   };
@@ -752,6 +769,8 @@ class ElEmployeePerms {
     ...waScheduleKeys,
     // «تقارير الأرصدة» (٢٠ نوفمبر) — تُمنح وحدها (خارج الأدوار الجاهزة)
     ...balanceReportKeys,
+    // «حركات منو يشوف بالتقارير» (١٥ ديسمبر) — تُمنح وحدها (خارج الأدوار الجاهزة)
+    ...movesScopeKeys,
     // «المدراء» (٢٠ نوفمبر) — تُمنح وحدها (خارج الأدوار الجاهزة)
     ...elManagerKeys,
     // «اليوزرات الفري» (٢٦ نوفمبر) — تُمنح وحدها (خارج الأدوار الجاهزة)
