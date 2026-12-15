@@ -684,6 +684,20 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                         ),
                       ),
                     ],
+                    // مقترح ١٥ ديسمبر: «تجديد الاشتراك» قبل كارت الاتصال — ظاهرٌ بأوّل شاشةٍ بلا تمرير.
+                    if (permShown(const ['subscribers.activate']) && !_providerHides('subscribers.activate')) ...[
+                      const SizedBox(height: Sp.md),
+                      SubscriberPrimaryAction(
+                        icon: LucideIcons.refreshCw300,
+                        label: 'subscribers.renew_subscription'.tr(),
+                        busy: _isBusy,
+                        locked: _locked('subscribers.activate') || _pageLock != null,
+                        lockedMessage: _locked('subscribers.activate') ? null : _pageLock,
+                        onTap: _locked('subscribers.activate') || _pageLock != null
+                            ? null
+                            : () => showActivateSheet(context, sub),
+                      ),
+                    ],
                     const SizedBox(height: Sp.md),
                     // كرتُ الاتّصال يقرّر ظهوره بنفسه: يظهر عند جلسةٍ
                     // قائمة، **أو** حين يوجد IP مثبَّت وإن كان مفصولاً —
@@ -782,19 +796,6 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                     // ٢٠٢٦-١٠-١٤: بلا `subscribers.activate` يبقى الزرّ مقفلاً
                     // في مكانه (لا شيت تفعيل ولا طلب) بدل أن يختفي.
                     // وما لا يخدمه مزوّد الشركة (تفعيلٌ مطفأٌ لحساب شركةٍ مُضافة) لا يظهر — [_providerHides].
-                    if (permShown(const ['subscribers.activate']) && !_providerHides('subscribers.activate')) ...[
-                      const SizedBox(height: Sp.md),
-                      SubscriberPrimaryAction(
-                        icon: LucideIcons.refreshCw300,
-                        label: 'subscribers.renew_subscription'.tr(),
-                        busy: _isBusy,
-                        locked: _locked('subscribers.activate') || _pageLock != null,
-                        lockedMessage: _locked('subscribers.activate') ? null : _pageLock,
-                        onTap: _locked('subscribers.activate') || _pageLock != null
-                            ? null
-                            : () => showActivateSheet(context, sub),
-                      ),
-                    ],
                   ],
                 ),
               ),

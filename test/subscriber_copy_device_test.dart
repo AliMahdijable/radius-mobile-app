@@ -109,7 +109,10 @@ void main() {
       expect(hit!.snap, isNull,
           reason: 'الفحص المُجبَر لم يفشل — الاختبار لا يفحص شيئاً');
     }
-    // …والكارت ما زال يرسم القراءة الناجحة.
+    // …والكارت ما زال يرسم القراءة الناجحة. (١٥ ديسمبر: «تجديد الاشتراك» صار فوق كارت الاتصال، فكارت الجهاز مبنيٌّ تحت حافّة
+    // الشاشة الأولى — يُمرَّر إليه كما يفعل الوكيل.)
+    await t.ensureVisible(simText('Huawei ONT', skipOffstage: false));
+    await t.pump();
     expect(simText('Huawei ONT'), findsOneWidget);
     // RX وTX في بلاطةٍ واحدة (طلب المالك ٢٢ أكتوبر) — والنسخ يبقى سطرين تحت
     expect(simText('-21.55 / 2.31'), findsOneWidget);
