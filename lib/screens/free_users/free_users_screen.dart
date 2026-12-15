@@ -748,6 +748,21 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       );
 }
 
+/// «الفري بكل النظام» (١٥ ديسمبر): نافذة البيع نفسها من صفحة المشترك (زرّ «تجديد فري» بدل تفعيل الشركة) — true ⇒ بِيع.
+/// القائمة تُقرأ من جديد بعد البيع (التاريخ بالكارت والصفحة).
+Future<bool> showFreeSellSheet(BuildContext context, FreeItem it) async {
+  final done = await showAppSheet<bool>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    barrierColor: AppColors.scrim,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => _SellSheet(item: it),
+  );
+  if (done == true) unawaited(FreeUsersState.ensureFresh(force: true));
+  return done == true;
+}
+
 // ═══════════════ تخصيص / تعديل ═══════════════
 
 typedef _Submit = Future<FreeResult> Function(String name, String phone, int price, bool confirmNotFree);

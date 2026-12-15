@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../models/subscriber.dart';
 import '../services/auth_storage.dart';
 import '../services/permissions_service.dart';
 import 'api_client.dart';
@@ -534,6 +535,28 @@ class FreeUsersState {
     _fetchedAt = DateTime.now();
     _failedAt = null;
     gate.value = l;
+  }
+
+  /// «الفري بكل النظام» (١٥ ديسمبر — المالك: «اي ابدي بالبوابة وتاريخ الفري بقائمة المشتركين»): يوزر هذا المشترك بقسم الفري — للصفحة
+  /// المفتوحة وحدها (لا «كل الشركات»)، وحين يرسل الخادم حدود التقويم (مفتاح free_users_until مفتوحٌ للصفحة). وإلّا null ⇒ كما كان.
+  static FreeItem? itemFor(Subscriber s) {
+    if (s.companyKey != null || s.idx == null) return null;
+    final l = gate.value;
+    if (l == null || !l.enabled) return null;
+    final idx = s.idx.toString();
+    for (final it in l.items) {
+      if (it.idx == idx && it.untilMin != null) return it;
+    }
+    return null;
+  }
+
+  /// للعرض وحده (الكارت والهيرو): نسخةٌ بـ«مدفوع حتى» انتهاءً (بانتظار البيع ⇒ بلا انتهاء، لا تاريخ الشركة البعيد) ومعها اليوزر، أو
+  /// المشترك كما هو. ⚠️ لا تُمرَّر النسخة لعمليّة (تغيير الباقة يرسل الانتهاء للساس) — العمليّات بالمشترك الأصليّ.
+  static ({Subscriber sub, FreeItem? item}) displayOf(Subscriber s) {
+    final it = itemFor(s);
+    if (it == null) return (sub: s, item: null);
+    final m = it.minutesLeft;
+    return (sub: s.copyWithExpiration(it.paidUntil, remainingDays: m == null ? null : (m < 0 ? -1 : m ~/ 1440)), item: it);
   }
 
   /// ما رأته الشاشة نفسها (أحدث من الحال) — بلا نداءٍ ثانٍ.

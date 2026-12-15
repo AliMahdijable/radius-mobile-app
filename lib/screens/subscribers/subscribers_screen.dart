@@ -24,6 +24,7 @@ import '../../core/util/format.dart';
 import '../../core/util/phone_search.dart';
 import '../../core/widgets/permission_locked.dart';
 import '../../core/widgets/sheet_scaffold.dart';
+import '../../api/free_users_api.dart';
 import '../../models/subscriber.dart';
 import '../../models/merged_company.dart';
 import '../../services/merged_mode.dart';
@@ -493,6 +494,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     UsagePrefs.enabled.addListener(_onUsagePref);
     // «عرض المشتركين» (١٥ ديسمبر): الكارت · متوسط · مختصر — يتبدّل فوراً (ولو من ورقة الترتيب فوق القائمة).
     SubscriberCardModePref.mode.addListener(_onUsagePref);
+    // «الفري بكل النظام» (١٥ ديسمبر): يوزر الفري يُعرض بـ«مدفوع حتى» وشارة «فري» — يُعاد الرسم حين تصل قائمة الفري أو تتغيّر (بيعٌ أو تعديل)
+    if (!_locked) FreeUsersState.gate.addListener(_onUsagePref);
     // «الرقم الثاني» لمشتركي الصفحة: البحث به وخانة الهاتف بالجدول تُعاد حين يصل أو يتغيّر
     SubscriberContactsIndex.version.addListener(_onContactsIndex);
     _startAutoRefresh();
@@ -873,6 +876,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     widget.isActive?.removeListener(_onActiveChanged);
     UsagePrefs.enabled.removeListener(_onUsagePref);
     SubscriberCardModePref.mode.removeListener(_onUsagePref);
+    FreeUsersState.gate.removeListener(_onUsagePref);
     SubscriberContactsIndex.version.removeListener(_onContactsIndex);
     SubscriberUsageStore.cancelSortFetch();
     _debounce?.cancel();
@@ -2651,11 +2655,15 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                   final s = page[i];
                                   final isSelected = s.idx != null &&
                                       _selected.contains(_selKey(s));
+                                  // يوزر الفري: العرض بـ«مدفوع حتى» (نسخةٌ للعرض وحده — النقر والعمليّات بـs الأصليّ)
+                                  final fd = FreeUsersState.displayOf(s);
                                   // الحاسبة: صفّ جدولٍ مضغوط بدل البطاقة — أضعاف الصفوف على الشاشة.
                                   if (_paneMode) {
                                     return SubscriberTableRow(
                                       key: ValueKey('t|${s.companyKey ?? ''}|${s.idx ?? s.username}'),
                                       sub: s,
+                                      shown: fd.item == null ? null : fd.sub,
+                                      free: fd.item != null,
                                       columns: _tableColumns,
                                       scroll: _hscroll,
                                       open: _paneKey == _rowKey(s),
@@ -2678,7 +2686,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                     // أجهزة فتنتقل حالة الصفّ للجار.
                                     // «كل الشركات»: idx واحد في ساسين ⇒ صفّان؛ الشركة جزء المفتاح.
                                     key: ValueKey('${s.companyKey ?? ''}|${s.idx ?? s.username}'),
-                                    sub: s,
+                                    sub: fd.sub,
+                                    free: fd.item != null,
                                     selected: isSelected,
                                     lastPayment: s.companyKey == null
                                         ? _lastPayments[s.username]
