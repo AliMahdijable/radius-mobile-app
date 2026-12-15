@@ -14,12 +14,16 @@ import 'package:rad_mysvcs/core/util/format.dart' show arCount;
 ///   GET  /api/v2/free-users                   ⇒ enabled · family · items · summary · test · reason
 ///   POST /api/v2/free-users                   {idx, sub_name, sub_phone, price, confirm_not_free}
 ///   PUT  /api/v2/free-users/:id               {sub_name, sub_phone, price}
-///   POST /api/v2/free-users/:id/sell          {months, paymentType: cash|partial-cash|non-cash, partialAmount, confirmRepeat}
+///   POST /api/v2/free-users/:id/sell          {months | until, paymentType: cash|partial-cash|non-cash, partialAmount, confirmRepeat}
+///   GET  /api/v2/free-users/:id/quote?until=  ⇒ from · min · max · unit [· until · months · days · total · span] (١٥ ديسمبر)
+///   POST /api/v2/free-users/:id/set-until     {until} — «تعديل تاريخ الانتهاء» بلا بيع (١٥ ديسمبر، free.manage)
 ///   POST /api/v2/free-users/:id/release       {enable} — 409 FREE_RELEASE_HAS_DEBT والدين قائم
 ///   POST /api/v2/free-users/:id/test-shorten  {minutes} — صفحات الفحص وحدها
 ///   GET  /api/v2/free-users/:id/history       ⇒ sales · events
 ///   GET  /api/v2/free-users/:id/debt          ⇒ balance (سالب = دين؛ null = دين الشركة بالساس)
 /// البيع يُسجَّل تفعيلاً (التقارير والتسوية والديون كما هي)، واسم الحامل على سطوره بالتقارير من الخادم (9e6a2c6).
+/// «لحدّ تاريخ» (١٥ ديسمبر — المالك: «نحتاج نضيف ميزة تخصيص تاريخ الانتهاء… الوكيل يثبت تاريخ انتهاء معين»): البيع بيومٍ بدل الأشهر —
+/// الإطفاء بساعة البداية، والسعر = الأشهر الكاملة + كلّ يومٍ بسعر الشهر ÷ ٣٠ مقرَّباً لـ٢٥٠؛ الرقم من الخادم (quote) لا يُحسب هنا.
 
 int _int(Object? v) => v is num ? v.round() : int.tryParse('${v ?? ''}') ?? 0;
 int? _intOrNull(Object? v) => v is num ? v.round() : int.tryParse('${v ?? ''}');
@@ -54,6 +58,11 @@ class FreeItem {
     this.holderFrom,
     this.debt,
     this.debtSource,
+    this.sellFrom,
+    this.untilMin,
+    this.untilMax,
+    this.setUntilMin,
+    this.setUntilMax,
   });
 
   final int id;
@@ -84,6 +93,13 @@ class FreeItem {
 
   /// ledger · sas · unknown — null من خادمٍ أقدم.
   final String? debtSource;
+
+  /// «لحدّ تاريخ» (١٥ ديسمبر): بداية البيع القادم (بغداد «YYYY-MM-DD HH:MM:SS») وحدود التقويم «YYYY-MM-DD» كما يقبلها الخادم —
+  /// null من خادمٍ أقدم ⇒ لا خيار تاريخ.
+  final String? sellFrom, untilMin, untilMax;
+
+  /// «تعديل تاريخ الانتهاء»: أوّل يومٍ وآخره (اليوم إن بقيت ساعة الموعد بعد خمس دقائق، وإلّا الغد؛ وحتى ١٢ شهراً).
+  final String? setUntilMin, setUntilMax;
 
   /// الدين معروفٌ من الدفتر (صفرٌ أو أكثر).
   bool get debtKnown => debtSource == 'ledger' && debt != null;
@@ -116,6 +132,11 @@ class FreeItem {
       holderFrom: _str(raw['holder_from']),
       debt: _intOrNull(raw['debt']),
       debtSource: _str(raw['debt_source']),
+      sellFrom: _str(raw['sell_from']),
+      untilMin: _str(raw['until_min']),
+      untilMax: _str(raw['until_max']),
+      setUntilMin: _str(raw['set_until_min']),
+      setUntilMax: _str(raw['set_until_max']),
     );
   }
 }
@@ -200,10 +221,14 @@ class FreeSale {
     this.debt = 0,
     this.paidUntilAfter,
     this.createdAt,
+    this.days,
   });
 
   final int id;
   final int months;
+
+  /// «لحدّ تاريخ» (١٥ ديسمبر): الأيّام الزائدة بعد الأشهر — null = بيعٌ بالأشهر.
+  final int? days;
   final int total;
 
   /// cash · partial · debt
@@ -232,14 +257,18 @@ class FreeSale {
       debt: _int(raw['debt']),
       paidUntilAfter: _str(raw['paid_until_after']),
       createdAt: _str(raw['created_at']),
+      days: _intOrNull(raw['days']),
     );
   }
 }
 
 class FreeEvent {
-  const FreeEvent({required this.kind, this.createdAt});
+  const FreeEvent({required this.kind, this.createdAt, this.detail});
   final String kind;
   final String? createdAt;
+
+  /// تفصيل الحدث (١٥ ديسمبر — «تعديل التاريخ»: «من ⇒ إلى · من نفّذ»).
+  final String? detail;
 
   /// كالموقع (EVENT_LABEL).
   String get label => switch (kind) {
@@ -247,14 +276,32 @@ class FreeEvent {
         'remind' => 'تذكيرٌ قبل الانتهاء',
         'ended_notice' => 'رسالة «انتهت خدمتك»',
         'drift_enabled' => 'شُغّل يدويّاً بعد انتهائه',
+        'set_until' => 'عُدّل تاريخ الانتهاء بلا بيع',
         _ => kind,
       };
 
   static FreeEvent? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final k = _str(raw['kind']);
-    return k == null ? null : FreeEvent(kind: k, createdAt: _str(raw['created_at']));
+    return k == null ? null : FreeEvent(kind: k, createdAt: _str(raw['created_at']), detail: _str(raw['detail']));
   }
+}
+
+/// «لحدّ تاريخ» (١٥ ديسمبر): ما سيحسبه البيع الآن من الخادم — المدّة (أشهر + أيّام) والنهاية والمجموع، أو رسالة الرفض.
+class FreeQuote {
+  const FreeQuote({this.until, this.months = 0, this.days = 0, this.total = 0, this.span, this.message});
+
+  /// النهاية بتوقيت بغداد «YYYY-MM-DD HH:MM:SS».
+  final String? until;
+  final int months, days, total;
+
+  /// «شهر و17 يوماً» بكلمات الخادم.
+  final String? span;
+
+  /// رسالة الرفض (تاريخٌ قبل البداية أو أبعد من ١٢ شهراً…) — null عند النجاح.
+  final String? message;
+
+  bool get ok => message == null && until != null && total > 0;
 }
 
 /// نتيجة كتابة: نجاحٌ ببيانات الردّ، أو رمز الخادم ورسالته العربيّة (409/422/404…).
@@ -349,17 +396,15 @@ class FreeUsersApi {
               data: {'idx': idx, 'sub_name': subName, 'sub_phone': subPhone, 'price': price, 'confirm_not_free': confirmNotFree}),
           'تعذّر التخصيص');
 
-  static Future<FreeResult> update(int id, {required String subName, required String subPhone, required int price}) => _write(
-      'update',
-      () => ApiClient.dio.put<Map<String, dynamic>>('$_base/$id', data: {'sub_name': subName, 'sub_phone': subPhone, 'price': price}),
-      'تعذّر الحفظ');
+  static Future<FreeResult> update(int id, {required String subName, required String subPhone, required int price}) => _write('update',
+      () => ApiClient.dio.put<Map<String, dynamic>>('$_base/$id', data: {'sub_name': subName, 'sub_phone': subPhone, 'price': price}), 'تعذّر الحفظ');
 
-  /// [paymentType]: cash · partial-cash · non-cash (كالتفعيل).
-  static Future<FreeResult> sell(int id, {required int months, required String paymentType, int? partialAmount, bool confirmRepeat = false}) =>
+  /// [paymentType]: cash · partial-cash · non-cash (كالتفعيل). المدّة: [months]، أو [until] «YYYY-MM-DD» (لحدّ تاريخ) — لا الاثنين.
+  static Future<FreeResult> sell(int id, {int? months, String? until, required String paymentType, int? partialAmount, bool confirmRepeat = false}) =>
       _write(
           'sell',
           () => ApiClient.dio.post<Map<String, dynamic>>('$_base/$id/sell', data: {
-                'months': months,
+                if (until != null) 'until': until else 'months': months ?? 1,
                 'paymentType': paymentType,
                 if (paymentType == 'partial-cash' && partialAmount != null) 'partialAmount': partialAmount,
                 'confirmRepeat': confirmRepeat,
@@ -369,8 +414,33 @@ class FreeUsersApi {
   static Future<FreeResult> release(int id, {bool enable = false}) =>
       _write('release', () => ApiClient.dio.post<Map<String, dynamic>>('$_base/$id/release', data: {'enable': enable}), 'تعذّر الترك');
 
-  static Future<FreeResult> testShorten(int id, int minutes) => _write(
-      'shorten', () => ApiClient.dio.post<Map<String, dynamic>>('$_base/$id/test-shorten', data: {'minutes': minutes}), 'تعذّر تقصير المدّة');
+  static Future<FreeResult> testShorten(int id, int minutes) =>
+      _write('shorten', () => ApiClient.dio.post<Map<String, dynamic>>('$_base/$id/test-shorten', data: {'minutes': minutes}), 'تعذّر تقصير المدّة');
+
+  /// «لحدّ تاريخ» (١٥ ديسمبر): المدّة والمجموع لليوم [until] «YYYY-MM-DD» كما سيحسبهما البيع (قراءةٌ بلا مال).
+  static Future<FreeQuote> quote(int id, String until) async {
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/$id/quote', queryParameters: {'until': until});
+      final d = r.data;
+      if (d != null && d['success'] == true && d['until'] != null) {
+        return FreeQuote(
+          until: _str(d['until']),
+          months: _int(d['months']),
+          days: _int(d['days']),
+          total: _int(d['total']),
+          span: _str(d['span']),
+        );
+      }
+      return FreeQuote(message: _str(d?['message']) ?? 'تعذّر حساب المدّة الآن');
+    } catch (e) {
+      _log('quote', e);
+      return FreeQuote(message: _fail(e, 'تعذّر حساب المدّة الآن — أعد المحاولة').message);
+    }
+  }
+
+  /// «تعديل تاريخ الانتهاء» بلا بيع (١٥ ديسمبر): الموعد الجديد [until] «YYYY-MM-DD» بساعة «مدفوع حتى» — لا مال، وسطرٌ بسجلّ العمليات.
+  static Future<FreeResult> setUntil(int id, String until) =>
+      _write('set-until', () => ApiClient.dio.post<Map<String, dynamic>>('$_base/$id/set-until', data: {'until': until}), 'تعذّر تعديل التاريخ');
 
   static Future<({List<FreeSale> sales, List<FreeEvent> events})?> history(int id) async {
     try {
