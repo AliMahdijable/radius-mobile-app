@@ -80,6 +80,9 @@ class CompanyAccountScreen extends StatefulWidget {
 class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
   static const _pageSize = 30;
 
+  /// غير الساس: أقلّ ما تجمعه النقرة الواحدة (حتى ٤ نوافذ) — ما دونه نافذةٌ تالية بالنقرة نفسها.
+  static const _minRows = 10;
+
   CompanyAccountSummary? _sum;
   bool _sumLoading = true;
   bool _sumFailed = false;
@@ -137,7 +140,9 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
       l.loading = true;
       l.error = null;
     });
-    // غير الساس: نافذةٌ بلا شحن وقبلها سجلّ ⇒ التالية بالنقرة نفسها (٤ نوافذ للنقرة)، فلا تبقى القائمة فارغةً وزرّها لا يُرى
+    // غير الساس: «الصفحة» نافذةٌ من سجلّ الشركة، والشحن فيها قد يقلّ (قيس ١٥ ديسمبر: وكلاء ايرث لنك بـ١–٣ إيداعات في كلّ ٢٠٠ حركة) ⇒
+    // التالية بالنقرة نفسها حتى تتجمّع [_minRows] حركات أو ٤ نوافذ — فلا تبقى القائمة فارغةً أو بصفٍّ واحد وما قبلها لا يُرى
+    var got = 0;
     for (var hop = 0; hop < (_prov ? 4 : 1); hop++) {
       final next = l.page + 1;
       final r = wantJournal
@@ -160,7 +165,8 @@ class _CompanyAccountScreenState extends State<CompanyAccountScreen> {
         l.more = p.more;
         l.unreadable += p.unreadable;
       });
-      if (fresh.isNotEmpty || !p.more) break;
+      got += fresh.length;
+      if (got >= _minRows || !p.more) break;
     }
     if (mounted) setState(() => l.loading = false);
   }

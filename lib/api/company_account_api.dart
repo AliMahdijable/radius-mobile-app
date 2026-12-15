@@ -226,10 +226,15 @@ class CompanyAccountApi {
     }
   }
 
+  /// الملفّ بكلّ الحركات (all=1) طلبٌ واحد قد يأخذ دقيقةً عند ايرث لنك (قيس ١٥ ديسمبر على صفحاتٍ حقيقيّة: ٤٤–٦٦ث لثلاثة آلاف حركة)
+  /// ⇒ مهلةٌ أطول له وحده (العامّة ٣٠ث)؛ والخادم يقف قبلها بسقفه ويقول truncated.
+  static const exportTimeout = Duration(seconds: 100);
+
   static Future<CaResult> _list(String what, {int page = 1, int count = 50, bool all = false}) async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/$what',
-          queryParameters: all ? const {'all': '1'} : {'page': '$page', 'count': '$count'}, options: _open);
+          queryParameters: all ? const {'all': '1'} : {'page': '$page', 'count': '$count'},
+          options: all ? _open.copyWith(receiveTimeout: exportTimeout) : _open);
       final body = r.data ?? const {};
       if (body['success'] != true) return (page: null, message: _s(body['message']) ?? 'تعذّرت قراءة حسابك من الشركة الآن — حاول بعد قليل');
       return (page: CaPage.fromJson(body), message: null);

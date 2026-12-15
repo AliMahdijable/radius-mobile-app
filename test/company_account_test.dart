@@ -270,6 +270,12 @@ void main() {
     expect(pdf.details, contains('عدد الحوالات: 4'));
     expect(pdf.rows.first[1], contains('+500,000'));
     expect(server.hits('/api/v2/company-account/transfers').where((r) => r.queryParameters['all'] == '1').length, 3);
+    // الملفّ بطلبٍ واحد قد يأخذ دقيقةً عند ايرث لنك (قيس: ٤٤–٦٦ث) — مهلته ١٠٠ث، والعاديّ كما كان
+    final exp = server.hits('/api/v2/company-account/transfers').firstWhere((r) => r.queryParameters['all'] == '1');
+    expect(exp.receiveTimeout, CompanyAccountApi.exportTimeout);
+    expect(CompanyAccountApi.exportTimeout, const Duration(seconds: 100));
+    final page = server.hits('/api/v2/company-account/transfers').firstWhere((r) => r.queryParameters['page'] == '1');
+    expect(page.receiveTimeout, isNot(CompanyAccountApi.exportTimeout));
   });
 
   testWidgets('سطر «عليك للشركة» ببطاقة الرصيد: يظهر بدينٍ فوق الصفر وحده، ولا في «كل الشركات»', (t) async {
@@ -356,6 +362,7 @@ void main() {
         {..._row('a', 'in', 1000000, '2026-12-10 09:00:00', by: 'agent', note: 'عبر زين كاش'), 'title': 'شحن المحفظة'},
         {..._row('b', 'out', 150000, '2026-12-02 11:00:00'), 'title': 'سحبٌ نقديّ'},
       ]);
+    server.page2.clear();
     await t.pumpWidget(app(const CompanyAccountScreen()));
     await settle(t);
     expect(find.text('ديون مستحقة عليك'), findsOneWidget);
@@ -370,7 +377,7 @@ void main() {
     expect(server.hits('/api/v2/company-account/journal'), isEmpty);
   });
 
-  testWidgets('غير الساس: نافذةٌ بلا شحن ⇒ التالية بالنقرة نفسها حتى تظهر حركة؛ وكلّها فارغة ⇒ الملاحظة مع «عرض المزيد»', (t) async {
+  testWidgets('غير الساس: نوافذ قليلة الشحن ⇒ التالية بالنقرة نفسها حتى ١٠ حركات أو ٤ نوافذ؛ وما بعدها بالنقرة', (t) async {
     await phone(t);
     providerShape(server, balance: 900000);
     final windows = <int, List<Map<String, dynamic>>>{
@@ -385,14 +392,23 @@ void main() {
     await t.pumpWidget(app(const CompanyAccountScreen()));
     await settle(t);
     expect(find.text('شحن المحفظة'), findsOneWidget, reason: 'النافذتان الفارغتان قُرئتا ثمّ الثالثة بالفتح نفسه');
-    expect(real.hits('/api/v2/company-account/transfers').map((r) => r.queryParameters['page']), ['1', '2', '3']);
+    expect(real.hits('/api/v2/company-account/transfers').map((r) => r.queryParameters['page']), ['1', '2', '3', '4'],
+        reason: 'صفٌّ واحد < ١٠ ⇒ الرابعة أيضاً، ثمّ يقف عند ٤ نوافذ');
     expect(find.byKey(const ValueKey('company-account-more')), findsOneWidget, reason: 'قبلها سجلّ');
     // كلّ النوافذ التالية فارغة: نقرةٌ تقرأ أربعاً ثمّ تقف، والملاحظة لا تظهر لأنّ عنده صفّاً
     await t.ensureVisible(find.byKey(const ValueKey('company-account-more')));
     await t.tap(find.byKey(const ValueKey('company-account-more')));
     await settle(t);
-    expect(real.hits('/api/v2/company-account/transfers').map((r) => r.queryParameters['page']), ['1', '2', '3', '4', '5', '6', '7']);
+    expect(real.hits('/api/v2/company-account/transfers').map((r) => r.queryParameters['page']), ['1', '2', '3', '4', '5', '6', '7', '8']);
     expect(find.byKey(const ValueKey('company-account-more')), findsOneWidget);
+    // نافذةٌ فيها ١٠ حركات فأكثر تكفي النقرة وحدها
+    final many = [for (var i = 0; i < 12; i++) {..._row('m$i', 'in', 1000 + i, '2026-09-${(i + 1).toString().padLeft(2, '0')} 10:00:00'), 'title': 'شحن المحفظة'}];
+    ApiClient.dio.httpClientAdapter = _Windows(real, {9: many}, last: 12);
+    await t.ensureVisible(find.byKey(const ValueKey('company-account-more')));
+    await t.tap(find.byKey(const ValueKey('company-account-more')));
+    await settle(t);
+    expect(real.hits('/api/v2/company-account/transfers').map((r) => r.queryParameters['page']).last, '9', reason: '١٢ حركة ⇒ نافذةٌ واحدة');
+    expect(real.hits('/api/v2/company-account/transfers').length, 9);
   });
 
   testWidgets('غير الساس: «حركات الشحن» فارغة في كلّ ما قُرئ ⇒ الملاحظة و«عرض المزيد» معاً؛ وباسورد الإيداع برسالته', (t) async {
