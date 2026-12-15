@@ -84,6 +84,9 @@ class _WaSendSettingsCardState extends State<WaSendSettingsCard> {
             child: Text(
               tl('حدّ اليوم للأرقام الجديدة {0} — أُرسل {1} والباقي {2}', ['${s.effCap}', '${s.used}', '${s.left}']),
               key: const ValueKey('wa-send-card-line'),
+              // سطران بالعرض المعتاد؛ ثلاثةٌ تكفي ٣٢٠ × ١٫٢ بلا قصّ (flex_text_guard)
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
               style: AppType.body(color: AppColors.textBody).copyWith(height: 1.5),
             ),
           ),
