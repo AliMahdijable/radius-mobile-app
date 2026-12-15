@@ -8750,6 +8750,7 @@ const Map<String, String> kTlEn = <String, String>{
   'هذا اليوم ضمن {0} المسكّرة ({1}) — المبلغ يدخل التسوية المفتوحة الآن، والتقرير يحسبه بيومه.': 'This day falls inside the closed {0} ({1}) — the amount goes into the open settlement now, and reports count it on its day.',
   'هذا اليوم ضمن {0} رقم {1} المسكّرة ({2}) — المبلغ يدخل التسوية المفتوحة الآن، والتقرير يحسبه بيومه.': 'This day falls inside closed {0} no. {1} ({2}) — the amount goes into the open settlement now, and reports count it on its day.',
   'هذا هو الرمز الحاليّ نفسه.': 'This is the same as the current code.',
+  'هذا يوزرٌ فري — لا يُمدَّد من الشركة؛ جدّده أو عدّل تاريخ انتهائه من «اليوزرات الفري»': 'This is a free user — it is not extended through the company; renew it or edit its expiry date from «Free users»',
   'هذا يوزرٌ فري — يُجدَّد من «اليوزرات الفري»، وبيعه يحتاج صلاحيّة «بيع اليوزرات الفري»': 'This is a free user — it is renewed from «Free users», and selling it needs the «Sell free users» permission',
   'هذه أحدث {0} حركة — الأقدم منها عند مديرك.': 'These are the latest {0} transactions — older ones are with your manager.',
   'هذه أحدث {0} كشف — الأقدم منها عند مديرك.': 'These are the latest {0} statements — older ones are with your manager.',
