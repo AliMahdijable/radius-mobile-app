@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
@@ -26,6 +27,9 @@ class _NoLocalNotifications extends FlutterLocalNotificationsPlatform {}
 /// أعلى صفحة الأجهزة بعد ١ نوفمبر (المالك: «٤ حقول فلاتر واضافات وتوزيع اجهزه ومناطق ماخذات هواي من الصفحه»):
 /// سطر البحث وأدواته كما هو و«+» قائمة الإضافات كلّها، ثمّ شريطٌ رفيعٌ واحد — «فلاتر» (ورقة الحالة والنوع والمناطق بعدد
 /// الفعّال) والتوزيع شرائحَ تُرشِّح بنقرة — بدل بلاطات الإجمالي/المتّصل/المفصول وصفّي الأنواع والمناطق.
+///
+/// ١٥ ديسمبر (التصميم الثالث): قائمة الهاتف صار يتقدّمها كارت «الشبكة الآن» ومجموعات (devices_health_groups_test) — والشريط باقٍ
+/// في «بطاقات كبيرة» وعلى الحاسبة، فاختباراته هنا تفتح «بطاقات كبيرة» (إلّا التحديد: القائمة، والشريط فوقها كما كان).
 ///
 /// بياناتٌ تجريبيّة ([DevicesDemoData]): ١٤ جهازاً بأربع مناطق. والفحص الحيّ مطفأ (`isActive: false`) — في الاختبار يجعل
 /// كلّ جهازٍ «مفصولاً»، فتبقى الحالات كما ردّها الخادم.
@@ -64,9 +68,10 @@ void main() {
     }
   }
 
-  Future<void> open(WidgetTester t, {Scenario s = s1bSasOwner, double width = 390, bool desk = false}) async {
+  Future<void> open(WidgetTester t, {Scenario s = s1bSasOwner, double width = 390, bool desk = false, bool big = true}) async {
     NetworkDevicesScreen.debugResetView();
     final inner = await visualSetUp(s);
+    if (big && !desk) await const FlutterSecureStorage().write(key: 'devices.view.v1', value: DevicesView.big.key);
     ApiClient.dio.httpClientAdapter = AiStatusOverlay(inner, status: aiStatusOff, routes: DevicesDemoData.routes());
     AiAssistantState.reset();
     final screen = NetworkDevicesScreen(isActive: ValueNotifier<bool>(false));
@@ -98,7 +103,7 @@ void main() {
     // الكتل القديمة ذهبت: بلاطة «الإجمالي»، وصفّ المناطق («كلّ المناطق» في الورقة وحدها).
     expect(find.text('الإجمالي'), findsNothing);
     expect(find.text('كلّ المناطق'), findsNothing);
-    expect(find.text('برج الشهداء'), findsWidgets, reason: 'شارة المنطقة على الكروت باقية');
+    // (شارة المنطقة على صفوف القائمة — devices_health_groups_test؛ البطاقة الكبيرة بلا شارة منطقة)
     // التوزيع بأعداده في الشريط
     expect(chipIn(t, key('devices-strip'), 'الكلّ').count, 14);
     expect(chipIn(t, key('devices-strip'), 'الكلّ').selected, isTrue);
@@ -218,13 +223,14 @@ void main() {
     await finish(t);
   });
 
-  testWidgets('«+» قائمة الإضافات: جهاز، اكتشاف أجهزة الشبكة، المناطق — و«إضافة جهاز» تفتح النموذج', (t) async {
+  testWidgets('«+» قائمة الإضافات: جهاز واكتشاف أجهزة الشبكة (المناطق في ورقة «تصفية») — و«إضافة جهاز» تفتح النموذج', (t) async {
     await open(t);
     await t.tap(find.byIcon(LucideIcons.plus300));
     await settle(t, ms: 600);
-    for (final s in ['إضافة جهاز', 'اكتشاف أجهزة الشبكة', 'إدارة المناطق']) {
+    for (final s in ['إضافة جهاز', 'اكتشاف أجهزة الشبكة']) {
       expect(find.text(s), findsOneWidget, reason: s);
     }
+    expect(find.text('إدارة المناطق'), findsNothing, reason: 'زرّ الإضافة للإضافة — المناطق من ورقة «تصفية»');
     await t.tap(find.text('إضافة جهاز'));
     await settle(t, ms: 800);
     expect(find.byType(NetworkDeviceFormSheet), findsOneWidget);
@@ -251,9 +257,9 @@ void main() {
     await finish(t);
   });
 
-  testWidgets('وضع التحديد: الشريط نفسه، والمرشّح يبقى — «تحديد الكلّ» يأخذ المعروض', (t) async {
-    await open(t);
-    await t.tap(key('devices-status-offline'));
+  testWidgets('وضع التحديد (القائمة): «مفصولة» من الكارت ثمّ ضغطٌ مطوّل — الشريط فوق التحديد والمرشّح يبقى، و«تحديد الكلّ» يأخذ المعروض', (t) async {
+    await open(t, big: false);
+    await t.tap(key('devices-health-offline'));
     await settle(t, ms: 500);
     await t.longPress(device(13));
     await settle(t, ms: 500);

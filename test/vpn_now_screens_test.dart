@@ -231,8 +231,11 @@ void main() {
       expect(RegExp(r'^(10|192\.168)\.').hasMatch(ip), isTrue, reason: 'عناوين شبكة الوكيل وحدها عبر الممرّ: $o');
     }
     // ١١ عنواناً خاصّاً بُنكت من داخل النفق (١٠ ردّت)؛ الأولتان بحالهما من قارئ الألياف (الجولة لا تبنكهما) — أحدهما مفصول بالعرض
-    expect(chipCount('devices-status-online', '12'), findsOneWidget, reason: 'ردّوا من داخل النفق — منهم ما كان «مفصولاً» عند الموبايل');
-    expect(chipCount('devices-status-offline', '2'), findsOneWidget, reason: 'الذي لا يردّ حتى عبر النفق، والأولت المفصول');
+    // ١٥ ديسمبر (التصميم الثالث): الأعداد في كارت «الشبكة الآن» لا في شرائح الشريط
+    final count = t.widget<Text>(find.byKey(const ValueKey('devices-health-count'))).textSpan!.toPlainText();
+    expect(count, startsWith('12 '), reason: 'ردّوا من داخل النفق — منهم ما كان «مفصولاً» عند الموبايل');
+    expect(count, contains('من 14 تعمل'));
+    expect(chipCount('devices-health-offline', '2 مفصولة'), findsOneWidget, reason: 'الذي لا يردّ حتى عبر النفق، والأولت المفصول');
     expect(pipes.opens.where((o) => o.startsWith('ping ')).length, 11);
     expect(find.text('متّصل عبر الـVPN ✓'), findsOneWidget, reason: 'الشريط: الطريق قائم');
     await t.tap(devVpn);

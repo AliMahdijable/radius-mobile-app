@@ -139,6 +139,32 @@ class DeviceStatsCache {
     return (vitals: e.vitals!, detail: e.detail, at: e.vitalsAt!);
   }
 
+  /// قراءةٌ **خفيفة** لصفوف القائمة وحدها (١٥ ديسمبر — تصميم القسم الثالث: «الرقم الأهمّ» بجانب كلّ جهاز).
+  ///
+  /// ⚠️ مكانٌ منفصل عن [putVitals] عمداً: البطاقة الكبيرة تُبذَر من [vitalsOf] **وتُسكت قراءتها المفصّلة** إن وجدته طازجاً
+  /// ([DeviceLiveCard]) — لو كتب التسخين قراءته الخفيفة هناك لبقيت البطاقة بلا متّصلين (ميكروتك الخفيف `peersKnown:false`).
+  /// فالقائمة تقرأ المفصّلة إن وُجدت، وإلّا هذه ([listDetailOf]).
+  void putLight(int deviceId, Object? detail) {
+    if (detail == null) return;
+    final e = _byId.putIfAbsent(deviceId, _Entry.new);
+    e.light = detail;
+    e.lightAt = clock();
+    updated.value = (id: deviceId, seq: ++_seq);
+  }
+
+  /// ما تعرضه صفوف القائمة لجهاز: المفصّلة الأحدث من [maxAge]، وإلّا الخفيفة الأحدث منها — وإلّا null (لا رقم قديم).
+  ({Object detail, DateTime at})? listDetailOf(int deviceId, Duration maxAge) {
+    final e = _byId[deviceId];
+    if (e == null) return null;
+    final now = clock();
+    final full = e.detail != null && e.vitalsAt != null && now.difference(e.vitalsAt!) <= maxAge ? (detail: e.detail!, at: e.vitalsAt!) : null;
+    final light = e.light != null && e.lightAt != null && now.difference(e.lightAt!) <= maxAge ? (detail: e.light!, at: e.lightAt!) : null;
+    if (full == null) return light;
+    if (light == null) return full;
+    // الأحدث يغلب — إلّا أنّ المفصّلة لا تُستبدل بخفيفةٍ أحدث منها بثوانٍ (التسخين بعد فتح اللوحة)
+    return light.at.isAfter(full.at.add(const Duration(minutes: 2))) ? light : full;
+  }
+
   /// عيّنة عدّادات لحساب المرور.
   void putSample(int deviceId, Map<String, ({int rx, int tx})> counters) {
     if (counters.isEmpty) return;
@@ -176,6 +202,10 @@ class _Entry {
 
   /// هل تحمل المنافذ والعملاء، أم ثلاثة أرقام فقط؟
   bool detailed = false;
+
+  /// القراءة الخفيفة لصفوف القائمة ([DeviceStatsCache.putLight]) — لا تبذر البطاقة الكبيرة.
+  Object? light;
+  DateTime? lightAt;
   Map<String, ({int rx, int tx})>? counters;
   DateTime? countersAt;
 }

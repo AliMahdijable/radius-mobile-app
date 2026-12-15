@@ -31,6 +31,9 @@ class NetworkDevice {
   final int? lastResponseMs;
   final DateTime createdAt;
 
+  /// انقطاعات اليوم (بغداد) خارج الانقطاعات الجماعيّة — «متقطّع» (١٥ ديسمبر، التصميم الثالث). null = الخادم لا يرسلها (قديم).
+  final int? flapsToday;
+
   const NetworkDevice({
     required this.id,
     required this.adminId,
@@ -52,6 +55,7 @@ class NetworkDevice {
     this.statusSince,
     this.lastResponseMs,
     required this.createdAt,
+    this.flapsToday,
   });
 
   /// نسخةٌ بحالٍ معروضة من مصدرٍ غير فحص الموبايل («وضع VPN»: آخر فحصٍ عبر الخادم) — «منذ» تُترك فارغة (لم نرَ التحوّل)، وزمن
@@ -77,6 +81,7 @@ class NetworkDevice {
         statusSince: null,
         lastResponseMs: ms,
         createdAt: createdAt,
+        flapsToday: flapsToday,
       );
 
   /// نسخة بحقول محدَّثة — يحلّ مشكلة نسيان field عند التحديث اليدوي.
@@ -122,6 +127,7 @@ class NetworkDevice {
         statusSince: statusSince ?? this.statusSince,
         lastResponseMs: lastResponseMs ?? this.lastResponseMs,
         createdAt: createdAt,
+        flapsToday: flapsToday,
       );
 
   factory NetworkDevice.fromJson(Map<String, dynamic> j) => NetworkDevice(
@@ -160,6 +166,7 @@ class NetworkDevice {
         lastResponseMs: j['last_response_ms'] as int?,
         createdAt: parseServerUtc(j['created_at']?.toString()) ??
             DateTime.now(),
+        flapsToday: (j['flaps_today'] as num?)?.toInt(),
       );
 }
 
