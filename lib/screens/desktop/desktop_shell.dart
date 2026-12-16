@@ -58,6 +58,17 @@ class DesktopShell extends StatefulWidget {
   final VoidCallback onLeaveTabs;
   final VoidCallback onQuickAdd;
 
+  /// أعرض من هذا يتوسّط المحتوى — شاشاتٌ بُنيت للهاتف لا تتمدّد على شاشةٍ عريضة جدّاً.
+  static const double maxContent = 1240;
+
+  /// أقسام الجداول تملأ النافذة كلّها (المالك ١٦ ديسمبر بصورة شاشة 27 إنش: «مع الشاشات الكبيره الحقول تبقى متجمده ماتتوسع» ⇒
+  /// «بنسخه الحاسوب»): جداولها تقسم العرض على أعمدتها — «المشترك» يملأ الباقي، وأعمدة الأجهزة والخصومات والأسعار بنسبها —
+  /// فلا يبقى فراغٌ على الجانبين. وغيرها بطاقاتٌ بُنيت لهذا العرض فتبقى بـ[maxContent].
+  static const Set<String> wideSections = {'tab:1', 'tab:2', 'mod:discounts', 'mod:subscriber_prices'};
+
+  /// عرض منطقة المحتوى لقسم [section] حين يتاح [avail].
+  static double contentWidthFor(String section, double avail) => wideSections.contains(section) || avail <= maxContent ? avail : maxContent;
+
   @override
   State<DesktopShell> createState() => _DesktopShellState();
 }
@@ -66,12 +77,8 @@ class _DesktopShellState extends State<DesktopShell> {
   static const double _sidebarWidth = 272;
   static const double _railWidth = 76;
 
-  /// أعرض من هذا يتوسّط المحتوى — شاشاتٌ بُنيت للهاتف لا تتمدّد على شاشةٍ عريضة جدّاً.
-  static const double _maxContent = 1240;
-
-  /// قسم الأجهزة على الحاسبة: أعرض (برامج المراقبة تملأ الشاشة) ومكبَّرٌ ×[_devicesZoom] — لوحاته مقاساتها ثابتة
-  /// فكانت «ناعمة وزغيرة» (المالك ٢٤ أكتوبر).
-  static const double _maxDevicesContent = 1680;
+  /// قسم الأجهزة على الحاسبة مكبَّرٌ ×[_devicesZoom] — لوحاته مقاساتها ثابتة فكانت «ناعمة وزغيرة» (المالك ٢٤ أكتوبر)؛ وعرضه
+  /// النافذة كلّها كأقسام الجداول ([DesktopShell.wideSections]، ١٦ ديسمبر — كان ١٦٨٠).
   static const double _devicesZoom = 1.2;
 
   // ترتيب الأقسام ومجموعاتها من «قوائم أخرى» نفسها ([moreSections] — ٦ ديسمبر، المالك: «قوائم نسخة الحاسوب الجانبيّة هم رتبها
@@ -202,11 +209,9 @@ class _DesktopShellState extends State<DesktopShell> {
     final mac = !kIsWeb && Platform.isMacOS;
     return CallbackShortcuts(
       bindings: {
-        SingleActivator(LogicalKeyboardKey.keyK, control: !mac, meta: mac): () =>
-            showQuickSearch(context),
+        SingleActivator(LogicalKeyboardKey.keyK, control: !mac, meta: mac): () => showQuickSearch(context),
         SingleActivator(LogicalKeyboardKey.keyN, control: !mac, meta: mac): widget.onQuickAdd,
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            _navKeys[_section]?.currentState?.maybePop(),
+        const SingleActivator(LogicalKeyboardKey.escape): () => _navKeys[_section]?.currentState?.maybePop(),
       },
       child: Focus(
         autofocus: true,
@@ -251,9 +256,7 @@ class _DesktopShellState extends State<DesktopShell> {
   Widget _content() {
     return LayoutBuilder(builder: (context, c) {
       // حشوةٌ للجانبين فوق حشوة الصفحات (١٦) ⇒ ٢٤ من حافّة المحتوى كالموقع.
-      final avail = c.maxWidth - 2 * Sp.sm;
-      final cap = _section == 'tab:2' ? _maxDevicesContent : _maxContent;
-      final width = avail > cap ? cap : avail;
+      final width = DesktopShell.contentWidthFor(_section, c.maxWidth - 2 * Sp.sm);
       final mq = MediaQuery.of(context);
       return Align(
         alignment: Alignment.topCenter,
@@ -356,13 +359,11 @@ class _DesktopShellState extends State<DesktopShell> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('MyServices',
-                            style: AppType.label(color: AppColors.textHi)
-                                .copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
+                            style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
                         Text('desktop.brand_subtitle'.tr(),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style:
-                                AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5)),
+                            style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5)),
                       ],
                     ),
                   ),
@@ -381,8 +382,7 @@ class _DesktopShellState extends State<DesktopShell> {
       children: [
         // الأساس بلا عنوان: الرئيسيّة والمشتركون والأجهزة — ثمّ الأقسام بمجموعات «قوائم أخرى»
         _item('tab:0', LucideIcons.layoutDashboard300, 'desktop.title_dashboard'.tr(), tone: AppTone.brand),
-        _item('tab:1', LucideIcons.users300, 'nav.subscribers'.tr(),
-            tone: AppTone.info, badge: attention > 0 ? attention : null),
+        _item('tab:1', LucideIcons.users300, 'nav.subscribers'.tr(), tone: AppTone.info, badge: attention > 0 ? attention : null),
         _item('tab:2', LucideIcons.router300, 'nav.devices'.tr(), tone: AppTone.success),
         for (final sec in moreSections(modules)) ...[
           _groupTitle(sec.title, key: ValueKey('desk-group-${sec.key}')),
@@ -437,12 +437,7 @@ class _DesktopShellState extends State<DesktopShell> {
       selected: id == _section,
       locked: locked || unavailable != null,
       badge: badge,
-      onTap: () => _select(id,
-          root: root,
-          title: title,
-          subtitle: subtitle,
-          locked: locked,
-          unavailable: unavailable),
+      onTap: () => _select(id, root: root, title: title, subtitle: subtitle, locked: locked, unavailable: unavailable),
     );
   }
 
@@ -454,12 +449,10 @@ class _DesktopShellState extends State<DesktopShell> {
         child: Row(
           mainAxisAlignment: _collapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
           children: [
-            Icon(_collapsed ? LucideIcons.chevronsLeft300 : LucideIcons.chevronsRight300,
-                size: 16, color: AppColors.textLow),
+            Icon(_collapsed ? LucideIcons.chevronsLeft300 : LucideIcons.chevronsRight300, size: 16, color: AppColors.textLow),
             if (!_collapsed) ...[
               const SizedBox(width: Sp.sm),
-              Text('desktop.collapse'.tr(),
-                  style: AppType.muted(color: AppColors.textLow).copyWith(fontSize: 12.5)),
+              Text('desktop.collapse'.tr(), style: AppType.muted(color: AppColors.textLow).copyWith(fontSize: 12.5)),
             ],
           ],
         ),
@@ -493,22 +486,20 @@ class _DesktopShellState extends State<DesktopShell> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               textDirection: TextDirection.ltr,
-                              style: AppType.label(color: AppColors.textHi)
-                                  .copyWith(fontSize: 14, fontWeight: FontWeight.w700),
+                              style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 14, fontWeight: FontWeight.w700),
                             ),
                             if (info != null)
                               Row(
                                 children: [
-                                  Icon(LucideIcons.building2300,
-                                      size: 13, color: AppColors.brandAccent),
+                                  Icon(LucideIcons.building2300, size: 13, color: AppColors.brandAccent),
                                   const SizedBox(width: 4),
                                   Flexible(
                                     child: Text(
                                       info.label,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: AppType.muted(color: AppColors.brandAccent)
-                                          .copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),
+                                      style:
+                                          AppType.muted(color: AppColors.brandAccent).copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),
                                     ),
                                   ),
                                 ],
@@ -623,11 +614,13 @@ class _CompanyCardState extends State<_CompanyCard> {
             duration: const Duration(milliseconds: 120),
             constraints: const BoxConstraints(maxWidth: 360),
             padding: const EdgeInsetsDirectional.fromSTEB(6, 6, Sp.md, 6),
-            decoration: Look.decor(BoxDecoration(
-              color: _hover && tap != null ? AppColors.surfaceSunken : AppColors.surface,
-              borderRadius: BorderRadius.circular(R.md),
-              border: Border.all(color: AppColors.border),
-            ), animated: true),
+            decoration: Look.decor(
+                BoxDecoration(
+                  color: _hover && tap != null ? AppColors.surfaceSunken : AppColors.surface,
+                  borderRadius: BorderRadius.circular(R.md),
+                  border: Border.all(color: AppColors.border),
+                ),
+                animated: true),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -650,8 +643,7 @@ class _CompanyCardState extends State<_CompanyCard> {
                         info.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppType.label(color: AppColors.textHi)
-                            .copyWith(fontSize: 14, fontWeight: FontWeight.w700),
+                        style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 14, fontWeight: FontWeight.w700),
                       ),
                       Text(
                         info.username,
@@ -703,8 +695,7 @@ class _Avatar extends StatelessWidget {
       ),
       child: Text(
         _initials(name),
-        style: AppType.label(color: AppColors.brandOnSoft)
-            .copyWith(fontSize: 13, fontWeight: FontWeight.w700),
+        style: AppType.label(color: AppColors.brandOnSoft).copyWith(fontSize: 13, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -737,23 +728,25 @@ class _IconSquare extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Tooltip(
       message: tooltip,
-      child: Look.shadowed(radius: R.md, child: Material(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Look.radius(R.md)),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(Look.radius(R.md)),
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
+      child: Look.shadowed(
+          radius: R.md,
+          child: Material(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
+            child: InkWell(
+              onTap: onTap,
               borderRadius: BorderRadius.circular(Look.radius(R.md)),
-              border: Border.all(color: AppColors.border),
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(Look.radius(R.md)),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Icon(icon, size: 19, color: AppColors.textHi),
+              ),
             ),
-            child: Icon(icon, size: 19, color: AppColors.textHi),
-          ),
-        ),
-      )),
+          )),
     );
   }
 }
@@ -907,49 +900,51 @@ class _SearchBox extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return SizedBox(
       width: 320,
-      child: Look.shadowed(radius: R.md, child: Material(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(Look.radius(R.md)),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(Look.radius(R.md)),
-          child: Container(
-            height: 42,
-            padding: const EdgeInsets.symmetric(horizontal: Sp.md),
-            decoration: BoxDecoration(
+      child: Look.shadowed(
+          radius: R.md,
+          child: Material(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
+            child: InkWell(
+              onTap: onTap,
               borderRadius: BorderRadius.circular(Look.radius(R.md)),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Row(
-              children: [
-                Icon(LucideIcons.search300, size: 17, color: AppColors.textMid),
-                const SizedBox(width: Sp.sm),
-                Expanded(
-                  child: Text(
-                    'desktop.search_hint'.tr(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.muted(color: AppColors.textLow).copyWith(fontSize: 13.5),
-                  ),
+              child: Container(
+                height: 42,
+                padding: const EdgeInsets.symmetric(horizontal: Sp.md),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(Look.radius(R.md)),
+                  border: Border.all(color: AppColors.border),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceSunken,
-                    borderRadius: BorderRadius.circular(R.sm),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Text(
-                    shortcut,
-                    textDirection: TextDirection.ltr,
-                    style: AppType.micro(color: AppColors.textMid).copyWith(fontSize: 11),
-                  ),
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.search300, size: 17, color: AppColors.textMid),
+                    const SizedBox(width: Sp.sm),
+                    Expanded(
+                      child: Text(
+                        'desktop.search_hint'.tr(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.muted(color: AppColors.textLow).copyWith(fontSize: 13.5),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceSunken,
+                        borderRadius: BorderRadius.circular(R.sm),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Text(
+                        shortcut,
+                        textDirection: TextDirection.ltr,
+                        style: AppType.micro(color: AppColors.textMid).copyWith(fontSize: 11),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
-      )),
+          )),
     );
   }
 }
