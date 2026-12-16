@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../api/debt_cutoff_api.dart' show DcResult, dcIqd;
+import '../../api/company_route.dart';
+import '../../api/debt_cutoff_api.dart' show DcResult, dcIqd, dcAt;
 import '../../api/debt_cutoff_manual_api.dart';
+import '../../services/merged_mode.dart';
 import '../../core/widgets/sheet_scaffold.dart' show showSheetSnack;
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
@@ -121,30 +123,41 @@ String dcmHistoryLine(Map<String, int> c) => [
     ].join(' · ');
 
 /// يفتح ورقة الموعد لصفّ — للتغيير أو الإلغاء ⇒ true إن تغيّر شيء.
-Future<bool> dcmEditRow(BuildContext context, DcManual item, {DcmSend? send, DcmCancel? cancel}) async {
+///
+/// [routeKey] («كل الشركات»، ١٧ ديسمبر): شركة قسم «إيقاف المدينين» — الضبط بنافذة المشترك ومرجعها فيها، والإلغاء برقمه هناك، والعنوان
+/// يسمّيها؛ وعلامات قائمة المفتوحة لا تُعاد لها.
+Future<bool> dcmEditRow(BuildContext context, DcManual item, {DcmSend? send, DcmCancel? cancel, String? routeKey}) async {
+  final key = routeKey;
   final out = await showDcManualSheet(
     context,
     idx: item.idx,
     username: item.username,
-    title: item.display,
+    title: MergedOps.withCompany(item.display, key),
     debt: item.debt,
     current: item,
-    send: send,
-    cancel: cancel,
+    send: send ??
+        (key == null
+            ? null
+            : ({idx, required username, required runAtMs, required warn}) =>
+                MergedOps.writeAt(key, idx, () => DebtCutoffManualApi.schedule(idx: idx, username: username, runAtMs: runAtMs, warn: warn))),
+    cancel: cancel ?? (key == null ? null : (id) => CompanyRoute.run(key, () => DebtCutoffManualApi.cancel(id))),
   );
   if (out == null || !context.mounted) return false;
-  unawaited(DcManualMarks.load(force: true));
+  if (key == null) unawaited(DcManualMarks.load(force: true));
   showSheetSnack(context, out.cancelled ? tl('أُلغي موعد الإيقاف') : dcmTimerLine(out.saved!));
   return true;
 }
 
 /// بطاقة «مواعيد الإيقاف» بصفحة «إيقاف المدينين»: العدد، وأقرب [shown] مواعيد، وسطر السجلّ — «الكلّ» يفتح الشاشة.
 class DcManualCard extends StatelessWidget {
-  const DcManualCard({super.key, required this.list, required this.onChanged, this.shown = 4, this.now});
+  const DcManualCard({super.key, required this.list, required this.onChanged, this.shown = 4, this.now, this.routeKey});
   final DcManualList? list;
   final VoidCallback onChanged;
   final int shown;
   final DateTime? now;
+
+  /// «كل الشركات» (١٧ ديسمبر): شركة قسم «إيقاف المدينين» (الشاشة وتعديل السطر لها)؛ null = المفتوحة.
+  final String? routeKey;
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +166,7 @@ class DcManualCard extends StatelessWidget {
     final items = l?.items ?? const <DcManual>[];
     final history = l == null ? '' : dcmHistoryLine(l.counts);
     Future<void> openAll() async {
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => DcManualScreen(now: now)));
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => DcManualScreen(now: now, routeKey: routeKey)));
       onChanged();
     }
 
@@ -200,7 +213,7 @@ class DcManualCard extends StatelessWidget {
           for (final (i, it) in items.take(shown).indexed) ...[
             if (i == 0) const SizedBox(height: Sp.xs) else Divider(height: 1, color: AppColors.border),
             DcManualRow(item: it, now: now, onEdit: () async {
-              if (await dcmEditRow(context, it)) onChanged();
+              if (await dcmEditRow(context, it, routeKey: routeKey)) onChanged();
             }),
           ],
           if (history.isNotEmpty) ...[
@@ -224,9 +237,12 @@ class DcManualCard extends StatelessWidget {
 
 /// الشاشة الكاملة: المعلّقة (الأقرب أوّلاً) ثمّ السجلّ (الأحدث أوّلاً).
 class DcManualScreen extends StatefulWidget {
-  const DcManualScreen({super.key, this.load, this.now});
+  const DcManualScreen({super.key, this.load, this.now, this.routeKey});
   final Future<DcResult<DcManualList>> Function()? load;
   final DateTime? now;
+
+  /// «كل الشركات» (١٧ ديسمبر): شركة قسم «إيقاف المدينين»؛ null = المفتوحة.
+  final String? routeKey;
 
   @override
   State<DcManualScreen> createState() => _DcManualScreenState();
@@ -244,14 +260,15 @@ class _DcManualScreenState extends State<DcManualScreen> {
   }
 
   Future<void> _load() async {
-    final r = await (widget.load ?? DebtCutoffManualApi.list)();
+    final r = await dcAt(widget.routeKey, widget.load ?? DebtCutoffManualApi.list);
     if (!mounted) return;
     setState(() {
       _loading = false;
       _list = r.data ?? _list;
       _error = r.ok ? null : (r.message ?? tl('تعذّر جلب مواعيد الإيقاف'));
     });
-    if (r.ok) DcManualMarks.put(r.data!.items);
+    // علامات قائمة المشتركين للمفتوحة وحدها
+    if (r.ok && widget.routeKey == null) DcManualMarks.put(r.data!.items);
   }
 
   Widget _section(String title, List<DcManual> items, {required bool editable}) {
@@ -273,7 +290,7 @@ class _DcManualScreenState extends State<DcManualScreen> {
               now: widget.now,
               onEdit: editable
                   ? () async {
-                      if (await dcmEditRow(context, it)) unawaited(_load());
+                      if (await dcmEditRow(context, it, routeKey: widget.routeKey)) unawaited(_load());
                     }
                   : null,
             ),

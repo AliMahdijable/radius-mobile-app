@@ -140,6 +140,9 @@ class CompanyRoute {
     '/api/v2/sales/debt-status',
     '/api/v2/whatsapp/contact-risk',
     '/api/v2/whatsapp/bulk-risk',
+    // «إيقاف المدينين» (١٧ ديسمبر — companyRoutingAllow dc-preview / dc-rule-preview R): معاينة الإعدادات والقاعدة قبل الحفظ — عدٌّ لا حفظ
+    '/api/v2/debt-cutoff/preview',
+    '/api/v2/debt-cutoff/rules/preview',
   };
 
   /// قراءةٌ لا كتابة: GET (أو HEAD)، أو POST على إحدى [readsByPost] — بـPOST وحده (مراجعة 179): PUT/PATCH/DELETE على مسارٍ منها

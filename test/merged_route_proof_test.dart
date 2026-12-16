@@ -242,6 +242,14 @@ void main() {
           plant('lib/api/whatsapp_api.dart', 'final base = await CompanyRoute.pin(sub.companyKey,',
               'final base = await CompanyRoute.pin(null,'),
           'ليس بشركة صفّه');
+      // «إيقاف المدينين» (١٧ ديسمبر): مدراء شركة القسم بمفتاحها المُمرَّر — لا بالشريط
+      proves(sectionVerdict,
+          plant('lib/screens/reports/debt_cutoff_screen.dart', 'CompanyRoute.run(key, ManagersApi.lite)',
+              'CompanyRoute.run(MergedMode.focus.value!, ManagersApi.lite)'),
+          'ليس للمفتوحة ولا لشركة القسم');
+      proves(sectionVerdict,
+          plant('lib/screens/reports/debt_cutoff_screen.dart', 'CompanyRoute.runOpen(ManagersApi.lite)', 'ManagersApi.lite()'),
+          'ليس للمفتوحة ولا لشركة القسم');
     });
 
     test('١١: pipe و_d وكتابةٌ بمسارٍ لا يُحلّ ودالّةٌ تمرّر مسار مشترك', () {

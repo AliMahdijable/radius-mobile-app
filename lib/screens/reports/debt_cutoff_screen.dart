@@ -15,6 +15,9 @@ import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/permission_locked.dart';
 import '../../core/widgets/sheet_scaffold.dart';
+import '../../models/merged_company.dart' show MergedProvider;
+import '../../services/merged_mode.dart';
+import '../../widgets/merged_section.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
@@ -43,6 +46,18 @@ class DebtCutoffScreen extends StatefulWidget {
 
   static final title = tl('إيقاف المدينين');
 
+  /// «كل الشركات» (١٧ ديسمبر — المالك: «اكو هواي ميزات ما مفتوحة بالشركتين… حتى تعممها»): الصفحة نفسها للشركة المختارة بمكانها
+  /// (قراءاتها بمفتاحها — companyRoutingAllow dc-*)، وقرار مشتركٍ واحد بنافذته في شركته (الإيقاف والتشغيل والتأجيل و«لا يُوقَف»)،
+  /// وإعداداتها وقواعدها و«مواعيد الإيقاف» لها صراحةً. كتابتها الموجَّهة غير مُعلَنة (routed_writes ليس true) ⇒ كلّها مقفلةٌ بمكانها
+  /// بسببه، والجماعيّ («إيقاف الكلّ»، التحديد، الإضافة بالبحث) للمفتوحة وحدها.
+  static Widget mergedPage() => MergedSection(
+      prefixes: const ['/api/v2/debt-cutoff'],
+      perms: const ['subscribers.view'],
+      lockTitle: title,
+      serves: (c) => c.provider == MergedProvider.sas4 || c.provider == MergedProvider.earthlink || c.provider == MergedProvider.kit,
+      servesNote: tl('هذه الشركة لا تعطي إيقاف المشترك من هنا — «إيقاف المدينين» غير ممكنٍ لها'),
+      child: const DebtCutoffScreen());
+
   @override
   State<DebtCutoffScreen> createState() => _DebtCutoffScreenState();
 }
@@ -66,7 +81,8 @@ AppTone _toneOf(DcStatus s) => switch (s) {
     };
 
 class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
-  DcMe? _me = DebtCutoffState.last;
+  // شركة القسم ⇒ صلاحيّاتها تُقرأ لها (initState)؛ والمفتوحة كما كانت
+  DcMe? _me;
 
   /// آخر ردٍّ للقائمة — الإعدادات والعدّادات منه.
   DcList? _page;
@@ -92,19 +108,47 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
   final Set<String> _picked = {};
 
   bool get _off => _page != null && !_page!.settings.enabled;
-  bool get _canToggle => _me?.canToggle ?? false;
-  bool get _canManage => _me?.canManage ?? false;
+  bool get _canToggle => (_me?.canToggle ?? false) && _routedLock == null;
+  bool get _canManage => (_me?.canManage ?? false) && _routedLock == null;
+
+  /// «كل الشركات»: شركة القسم المعروضة (null = المفتوحة، أو خارج الوضع).
+  String? get _key => MergedSection.routeKeyOf(context);
+
+  /// شركة القسم وكتابتها لا تُقبل الآن ⇒ سبب القفل (القراءة باقية): «كل الصفحات» للموظّف، أو routed_writes غير مُعلَن.
+  String? get _routedLock {
+    final key = _key;
+    if (key == null) return null;
+    return MergedOps.writeLockAt(key) ?? (_page?.routedWrites == true ? null : tl('من صفحتها الآن — افتحها وحدها من «شركاتي»'));
+  }
+
+  /// «الإيقاف المجدول» قواعد ساس — شركة قسمٍ غيرها بلا بطاقة.
+  bool get _rulesOk {
+    final key = _key;
+    return key == null || MergedMode.companyOf(key)?.provider == MergedProvider.sas4;
+  }
+
+  String _titled(String text) => MergedOps.withCompany(text, _key);
+
+  /// العمل الجماعيّ بشركة القسم ⇒ يُرفض بسببه ويُرجع true (الخادم يقبل الموجَّه لمشتركٍ واحد)؛ والمفتوحة ⇒ false.
+  bool _refuseBulk() {
+    if (_key == null) return false;
+    showNoPermission(context, action: true, message: tl('من «كل الشركات» لمشتركٍ واحد — للعمل الجماعيّ افتح الشركة وحدها من «شركاتي»'));
+    return true;
+  }
 
   @override
   void initState() {
     super.initState();
+    _me = _key == null ? DebtCutoffState.last : null;
     _load();
   }
 
   Future<void> _load() async {
     final gen = ++_gen;
     setState(() => _error = null);
-    final me = await DebtCutoffState.refresh();
+    final key = _key;
+    // شركة القسم: صلاحيّاتها هناك — لا حالة المفتوحة ولا تُكتب فيها
+    final me = key == null ? await DebtCutoffState.refresh() : await CompanyRoute.run(key, DebtCutoffApi.me);
     if (!mounted || gen != _gen) return;
     if (me == null) {
       setState(() {
@@ -124,11 +168,11 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
       });
       return;
     }
-    var r = await DebtCutoffApi.list(status: _filter);
+    var r = await dcAt(key, () => DebtCutoffApi.list(status: _filter));
     if (!mounted || gen != _gen) return;
     // مطفأة بإعدادات الوكيل ⇒ الخادم لا يرسل إلّا من أوقفناه: قائمةٌ واحدة بلا مرشّح
     if (r.ok && !r.data!.settings.enabled && _filter != null) {
-      r = await DebtCutoffApi.list();
+      r = await dcAt(key, () => DebtCutoffApi.list());
       if (!mounted || gen != _gen) return;
     }
     setState(() {
@@ -144,7 +188,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
         ..addAll(r.data!.items);
     });
     if (r.ok) {
-      _loadRules(gen);
+      if (_rulesOk) _loadRules(gen);
       _loadExempts(gen);
       _loadManual(gen);
     }
@@ -152,29 +196,31 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
 
   /// بطاقة «مواعيد الإيقاف»: قراءةٌ خفيفة بعد القائمة، وتحدّث علامات المؤقّت بقائمة المشتركين.
   Future<void> _loadManual(int gen) async {
-    final r = await DebtCutoffManualApi.list();
+    final key = _key;
+    final r = await dcAt(key, DebtCutoffManualApi.list);
     if (!mounted || gen != _gen) return;
     setState(() => _manual = r.ok ? r.data : _manual);
-    if (r.ok) DcManualMarks.put(r.data!.items);
+    // علامات قائمة المشتركين للمفتوحة وحدها
+    if (r.ok && key == null) DcManualMarks.put(r.data!.items);
   }
 
   /// بطاقة «لا يطفى»: قراءةٌ خفيفة بعد القائمة — فشلها لا يُظهر خطأً (البطاقة تغيب حتى القراءة التالية).
   Future<void> _loadExempts(int gen) async {
-    final r = await DebtCutoffApi.exemptList();
+    final r = await dcAt(_key, DebtCutoffApi.exemptList);
     if (!mounted || gen != _gen) return;
     setState(() => _exempts = r.ok ? r.data : null);
   }
 
   /// بطاقة «الإيقاف المجدول»: قراءةٌ خفيفة بعد القائمة — فشلها لا يُظهر خطأً (البطاقة تفتح الشاشة وهي تقرأ من جديد).
   Future<void> _loadRules(int gen) async {
-    final r = await DebtCutoffRulesApi.list();
+    final r = await dcAt(_key, DebtCutoffRulesApi.list);
     if (!mounted || gen != _gen) return;
     setState(() => _rules = r.ok ? r.data : null);
   }
 
   Future<void> _openRules() async {
     await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => DebtCutoffRulesScreen(canManage: _canManage, masterEnabled: !_off),
+      builder: (_) => DebtCutoffRulesScreen(canManage: _canManage, masterEnabled: !_off, routeKey: _key),
     ));
     if (mounted) _load();
   }
@@ -183,7 +229,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
     if (_moreBusy || _page == null) return;
     final gen = _gen;
     setState(() => _moreBusy = true);
-    final r = await DebtCutoffApi.list(status: _off ? null : _filter, offset: _items.length);
+    final r = await dcAt(_key, () => DebtCutoffApi.list(status: _off ? null : _filter, offset: _items.length));
     if (!mounted || gen != _gen) return;
     setState(() {
       _moreBusy = false;
@@ -210,6 +256,12 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
 
   /// كلّ أزرار السطور: بلا «إيقاف الحساب» ⇒ رسالة «ليس لديك صلاحيّة» (مقفلةٌ بمكانها)؛ وواحدةٌ في كلّ مرّة.
   Future<void> _guard(Future<void> Function() run) async {
+    // شركة القسم وكتابتها لا تُقبل الآن ⇒ سببها هو (لا «ليس لديك صلاحيّة»)
+    final why = _routedLock;
+    if (why != null) {
+      showNoPermission(context, action: true, message: why);
+      return;
+    }
     if (!_canToggle) {
       showNoPermission(context, action: true);
       return;
@@ -244,14 +296,18 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
         final ok = await showConfirmSheet(
           context,
           title: tl('إيقاف المشترك'),
-          subtitle: who.title,
+          subtitle: _titled(who.title),
           message: tl('إيقاف {0} الآن؟ يعود للعمل حين يسدّد.', [who.title]),
           confirmLabel: tl('إيقاف'),
           icon: LucideIcons.powerOff300,
           tone: AppTone.warning,
         );
         if (ok != true || !mounted) return;
-        final r = await DebtCutoffApi.disable([it.sub]);
+        final key = _key;
+        // شركة القسم: مشتركٌ واحد بنافذته (idx واليوزر ومفتاحه)
+        final r = key == null
+            ? await DebtCutoffApi.disable([it.sub])
+            : await MergedOps.writeAt(key, it.idx, () => DebtCutoffApi.disable([it.sub], idx: it.idx, username: it.username));
         if (!mounted) return;
         if (!r.ok) {
           _say(r.message ?? tl('تعذّر الإيقاف — أعد المحاولة'), error: true);
@@ -262,6 +318,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
       });
 
   Future<void> _disableAll() => _guard(() async {
+        if (_refuseBulk()) return;
         final n = _page?.counts.due ?? 0;
         final ok = await showConfirmSheet(
           context,
@@ -299,9 +356,13 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
 
   /// «أجّل» (١٦ ديسمبر — «مواعيد الإيقاف»): المدّة والسبب بورقة التأجيل، فيُسجَّل باسم من فعله (كان «أجّل 3 أيّام» بلا سبب).
   Future<void> _postpone(DcItem it) => _guard(() async {
-        final d = await showDcDecisionSheet(context, title: dcWho(it).title, baseMs: it.postponedUntilMs);
+        final d = await showDcDecisionSheet(context, title: _titled(dcWho(it).title), baseMs: it.postponedUntilMs);
         if (d == null || !mounted) return;
-        final r = await DebtCutoffScheduleApi.postpone([it.sub], d.days!, reason: d.reason, note: d.note);
+        final key = _key;
+        final r = key == null
+            ? await DebtCutoffScheduleApi.postpone([it.sub], d.days!, reason: d.reason, note: d.note)
+            : await MergedOps.writeAt(key, it.idx,
+                () => DebtCutoffScheduleApi.postpone([it.sub], d.days!, reason: d.reason, note: d.note, idx: it.idx, username: it.username));
         if (!mounted) return;
         if (!r.ok) {
           _say(r.message ?? tl('تعذّر التأجيل'), error: true);
@@ -313,11 +374,31 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
         await _load();
       });
 
-  Future<void> _exempt(DcItem it, bool on) => on ? _openExempt(DcExemptTarget.sub(it.sub), dcWho(it).title) : _unexempt(it.sub);
+  Future<void> _exempt(DcItem it, bool on) => on
+      ? _openExempt(_key == null ? DcExemptTarget.sub(it.sub) : DcExemptTarget.subscriber(idx: it.idx, username: it.username), dcWho(it).title)
+      : _unexempt(it.sub);
 
-  /// رجوعه ضمن الإيقاف (سطر القائمة أو بطاقة «لا يطفى»).
+  /// رجوعه ضمن الإيقاف (سطر القائمة أو بطاقة «لا يطفى»). شركة القسم: بـidx واليوزر بنافذته (لا مفتاح الدفتر).
   Future<void> _unexempt(String sub) => _guard(() async {
-        final r = await DebtCutoffApi.exempt(sub, false);
+        final key = _key;
+        ({String? idx, String? username})? who;
+        if (key != null) {
+          for (final x in _exempts ?? const <DcExemptItem>[]) {
+            if (x.sub == sub) who = (idx: x.idx, username: x.username);
+          }
+          for (final x in _items) {
+            if (who == null && x.sub == sub) who = (idx: x.idx, username: x.username);
+          }
+        }
+        final w = who;
+        final r = key == null
+            ? await DebtCutoffApi.exempt(sub, false)
+            : w == null || w.idx == null
+                ? DcResult<bool>(message: tl('تعذّر معرفة المشترك في شركته — افتحه من «المشتركين» ثمّ حاول'))
+                : await MergedOps.writeAt(key, w.idx, () async {
+                    final x = await DebtCutoffApi.exemptSet(DcExemptTarget.subscriber(idx: w.idx, username: w.username), false);
+                    return x.ok ? const DcResult<bool>(data: true) : DcResult<bool>(message: x.message, code: x.code);
+                  });
         if (!mounted) return;
         _say(r.ok ? tl('رجع ضمن الإيقاف') : r.message ?? tl('تعذّر الحفظ'), error: !r.ok);
         await _load();
@@ -325,7 +406,26 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
 
   /// ورقة «لا يطفى» (المدّة والسبب) لسطرٍ أو للمحدَّدين — ثمّ نصّ ما حُفظ والقائمة من جديد.
   Future<void> _openExempt(DcExemptTarget target, String title) => _guard(() async {
-        final r = await showDcExemptSheet(context, target: target, title: title);
+        final key = _key;
+        // شركة القسم: مشتركٌ واحد بنافذته (المجموعات للمفتوحة وحدها)
+        if (key != null && (target.subs != null || target.targets != null || target.sub != null)) {
+          _refuseBulk();
+          return;
+        }
+        if (key != null && target.idx == null) {
+          _say(tl('تعذّر معرفة المشترك في شركته — افتحه من «المشتركين» ثمّ حاول'), error: true);
+          return;
+        }
+        final idx = target.idx;
+        final r = key == null
+            ? await showDcExemptSheet(context, target: target, title: title)
+            : await showDcExemptSheet(
+                context,
+                target: target,
+                title: _titled(title),
+                send: (t, on, {reason, days, until, maxDebt}) =>
+                    MergedOps.writeAt(key, idx, () => DebtCutoffApi.exemptSet(t, on, reason: reason, days: days, until: until, maxDebt: maxDebt)),
+              );
         if (r == null || !mounted) return;
         _say(dcExemptSavedText(r));
         setState(() {
@@ -338,6 +438,12 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
   /// «أضف مشتركين بالبحث» (البند ١؛ ٩ ديسمبر: «تحديد اكثر من شخص بنفس اللحضه يعني يضيف دفعه وحده ناس»): بحث الشركة ⇒ المحدَّدون ⇒
   /// ورقة «لا يطفى» لهم — واحدٌ كصفحة المشترك ({idx, username})، وأكثر دفعةً واحدة ({targets}). من لا دين عليه يُستثنى مسبقاً.
   Future<void> _addExempt() async {
+    // البحث في مشتركي المفتوحة — شركة القسم من صفحتها
+    final why = _routedLock;
+    if (_key != null) {
+      showNoPermission(context, action: true, message: why ?? tl('من «كل الشركات» لمشتركٍ واحد — للعمل الجماعيّ افتح الشركة وحدها من «شركاتي»'));
+      return;
+    }
     final hits = await showDcAddExemptSheet(
       context,
       exempt: {
@@ -367,7 +473,10 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
   void _togglePick(String sub) => setState(() => _picked.contains(sub) ? _picked.remove(sub) : _picked.add(sub));
 
   Future<void> _enable(DcItem it) => _guard(() async {
-        final r = await DebtCutoffApi.enable([it.sub]);
+        final key = _key;
+        final r = key == null
+            ? await DebtCutoffApi.enable([it.sub])
+            : await MergedOps.writeAt(key, it.idx, () => DebtCutoffApi.enable([it.sub], idx: it.idx, username: it.username));
         if (!mounted) return;
         if (!r.ok) {
           _say(r.message ?? tl('تعذّر التشغيل — أعد المحاولة'), error: true);
@@ -382,13 +491,18 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
       });
 
   Future<void> _openSettings() async {
+    final why = _routedLock;
+    if (why != null) {
+      showNoPermission(context, action: true, message: why);
+      return;
+    }
     if (!_canManage) {
       showNoPermission(context, action: true);
       return;
     }
     final s = _page?.settings;
     if (s == null) return;
-    final saved = await showDebtCutoffSettingsSheet(context, current: s);
+    final saved = await showDebtCutoffSettingsSheet(context, current: s, routeKey: _key);
     if (saved == null || !mounted) return;
     _say(saved.enabled ? tl('حُفظت — «إيقاف المدينين» مفعّلة') : tl('أُطفئت'));
     _load();
@@ -474,12 +588,14 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, Sp.huge),
         children: [
           if (_off) ...[
-            _StartCard(canManage: _canManage, held: c.disabled, onOpen: _openSettings),
+            _StartCard(canManage: _canManage, held: c.disabled, onOpen: _openSettings, lockReason: _routedLock),
             // القواعد تُجهَّز والميزة مطفأة (لا تشتغل حتى تُشغَّل — شاشتها تقول ذلك)
             const SizedBox(height: Sp.sm),
-            _RulesCard(rules: _rules, onOpen: _openRules),
-            const SizedBox(height: Sp.sm),
-            DcManualCard(list: _manual, onChanged: () => _loadManual(_gen)),
+            if (_rulesOk) ...[
+              _RulesCard(rules: _rules, onOpen: _openRules),
+              const SizedBox(height: Sp.sm),
+            ],
+            DcManualCard(list: _manual, onChanged: () => _loadManual(_gen), routeKey: _key),
           ] else ...[
             // «شلون تشتغل» (المالك ١٠ ديسمبر: «اشوفها معقدة … شرحها مو واضح … ترتبها او توضحها اكثر»): ثلاث خطوات بكلامه، وتحتها
             // إعداداته الحاليّة بسطرٍ واحد (كان السطر وحده بلا شرح).
@@ -550,9 +666,11 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
               ],
             ),
             const SizedBox(height: Sp.sm),
-            _RulesCard(rules: _rules, onOpen: _openRules),
-            const SizedBox(height: Sp.sm),
-            DcManualCard(list: _manual, onChanged: () => _loadManual(_gen)),
+            if (_rulesOk) ...[
+              _RulesCard(rules: _rules, onOpen: _openRules),
+              const SizedBox(height: Sp.sm),
+            ],
+            DcManualCard(list: _manual, onChanged: () => _loadManual(_gen), routeKey: _key),
           ],
           if (showList) ...[
             const SizedBox(height: Sp.sm),
@@ -590,7 +708,8 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                       ],
                     ),
                   ],
-                  if (!_off && _canToggle && _items.isNotEmpty) ...[
+                  // التحديد الجماعيّ للمفتوحة وحدها
+                  if (!_off && _canToggle && _items.isNotEmpty && _key == null) ...[
                     const SizedBox(height: Sp.sm),
                     Wrap(
                       key: const ValueKey('dc-select-bar'),
@@ -631,7 +750,9 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                       label: tl('إيقاف الكلّ ({0})', [c.due]),
                       icon: LucideIcons.powerOff300,
                       kind: _ActKind.danger,
-                      locked: !_canToggle,
+                      // بشركة القسم: جماعيّ ⇒ للمفتوحة وحدها، مقفلٌ بمكانه بسببه
+                      locked: !_canToggle || _key != null,
+                      lockReason: _routedLock ?? (_key != null ? tl('من «كل الشركات» لمشتركٍ واحد — للعمل الجماعيّ افتح الشركة وحدها من «شركاتي»') : null),
                       busy: _busy,
                       onPressed: _disableAll,
                     ),
@@ -654,6 +775,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                       _DcItemCard(
                         it: it,
                         canToggle: _canToggle,
+                        lockReason: _routedLock,
                         busy: _busy,
                         selecting: _selecting,
                         picked: _picked.contains(it.sub),
@@ -682,6 +804,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
               items: _exempts!,
               open: _exemptOpen,
               canToggle: _canToggle,
+              lockReason: _routedLock,
               busy: _busy,
               onToggle: () => setState(() => _exemptOpen = !_exemptOpen),
               onRemove: (sub) => _unexempt(sub),
@@ -708,6 +831,7 @@ class _ExemptCard extends StatefulWidget {
     required this.onToggle,
     required this.onRemove,
     required this.onAdd,
+    this.lockReason,
   });
   final List<DcExemptItem> items;
   final bool open;
@@ -715,6 +839,9 @@ class _ExemptCard extends StatefulWidget {
   final bool busy;
   final VoidCallback onToggle;
   final ValueChanged<String> onRemove;
+
+  /// [_ActButton.lockReason] لـ«رجّعه».
+  final String? lockReason;
 
   /// «أضف مشتركين بالبحث» (البند ١) — بصلاحيّة «إيقاف الحساب» وحدها (البطاقة لا تظهر فارغةً بلا صلاحيّة).
   final VoidCallback onAdd;
@@ -836,7 +963,8 @@ class _ExemptCardState extends State<_ExemptCard> {
                     for (final x in shown)
                       SizedBox(
                         width: w,
-                        child: _ExemptTile(x: x, canToggle: canToggle, busy: widget.busy, onRemove: () => widget.onRemove(x.sub)),
+                        child: _ExemptTile(
+                            x: x, canToggle: canToggle, busy: widget.busy, lockReason: widget.lockReason, onRemove: () => widget.onRemove(x.sub)),
                       ),
                   ],
                 );
@@ -851,11 +979,12 @@ class _ExemptCardState extends State<_ExemptCard> {
 
 /// صفّ «لا يطفى» صغير: الاسم وشارته، وتحته اليوزر ودينه، ثمّ السبب ومن ومتى — و«رجّعه» بطرفه.
 class _ExemptTile extends StatelessWidget {
-  const _ExemptTile({required this.x, required this.canToggle, required this.busy, required this.onRemove});
+  const _ExemptTile({required this.x, required this.canToggle, required this.busy, required this.onRemove, this.lockReason});
   final DcExemptItem x;
   final bool canToggle;
   final bool busy;
   final VoidCallback onRemove;
+  final String? lockReason;
 
   @override
   Widget build(BuildContext context) {
@@ -913,7 +1042,7 @@ class _ExemptTile extends StatelessWidget {
             message: tl('أعِده ضمن الإيقاف'),
             child: TextButton.icon(
               key: ValueKey('dc-exempt-remove-${x.sub}'),
-              onPressed: !canToggle ? () => showNoPermission(context, action: true) : (busy ? null : onRemove),
+              onPressed: !canToggle ? () => showNoPermission(context, action: true, message: lockReason) : (busy ? null : onRemove),
               icon: Icon(!canToggle ? LucideIcons.lock300 : LucideIcons.undo2300, size: 14),
               label: Text(tl('أعِده')),
               style: TextButton.styleFrom(
@@ -959,8 +1088,11 @@ class _Notice extends StatelessWidget {
 }
 
 class _StartCard extends StatelessWidget {
-  const _StartCard({required this.canManage, required this.held, required this.onOpen});
+  const _StartCard({required this.canManage, required this.held, required this.onOpen, this.lockReason});
   final bool canManage;
+
+  /// [_ActButton.lockReason] لـ«الإعدادات والتشغيل».
+  final String? lockReason;
   final int held;
   final VoidCallback onOpen;
 
@@ -998,6 +1130,7 @@ class _StartCard extends StatelessWidget {
             icon: LucideIcons.power300,
             kind: _ActKind.brand,
             locked: !canManage,
+            lockReason: lockReason,
             onPressed: onOpen,
           ),
         ],
@@ -1156,6 +1289,7 @@ class _ActButton extends StatelessWidget {
     required this.onPressed,
     this.locked = false,
     this.busy = false,
+    this.lockReason,
   });
   final String label;
   final IconData icon;
@@ -1164,12 +1298,15 @@ class _ActButton extends StatelessWidget {
   final bool locked;
   final bool busy;
 
+  /// سبب القفل غير الصلاحيّة («كل الشركات»: كتابة شركة القسم لا تُقبل الآن) — null ⇒ «ليس لديك صلاحيّة».
+  final String? lockReason;
+
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button));
     const pad = EdgeInsets.symmetric(horizontal: Sp.sm);
-    final tap = locked ? () => showNoPermission(context, action: true) : (busy ? null : onPressed);
+    final tap = locked ? () => showNoPermission(context, action: true, message: lockReason) : (busy ? null : onPressed);
     final ic = Icon(locked ? LucideIcons.lock300 : icon, size: 16);
     final text = Text(label, maxLines: 2, textAlign: TextAlign.center);
     if (locked || kind == _ActKind.outline) {
@@ -1210,6 +1347,7 @@ class _DcItemCard extends StatelessWidget {
   const _DcItemCard({
     required this.it,
     required this.canToggle,
+    this.lockReason,
     required this.busy,
     this.selecting = false,
     this.picked = false,
@@ -1222,6 +1360,9 @@ class _DcItemCard extends StatelessWidget {
   final DcItem it;
   final bool canToggle;
   final bool busy;
+
+  /// [_ActButton.lockReason] لأزرار السطر.
+  final String? lockReason;
 
   /// التحديد للمجموعة: مربّعٌ أوّل السطر، وأزرار السطر مخفيّة.
   final bool selecting;
@@ -1240,7 +1381,7 @@ class _DcItemCard extends StatelessWidget {
     final s = it.status;
     final exemptBtn = TextButton.icon(
       key: ValueKey('dc-exempt-${it.sub}'),
-      onPressed: !canToggle ? () => showNoPermission(context, action: true) : (busy ? null : () => onExempt(!it.exempt)),
+      onPressed: !canToggle ? () => showNoPermission(context, action: true, message: lockReason) : (busy ? null : () => onExempt(!it.exempt)),
       icon: Icon(!canToggle ? LucideIcons.lock300 : (it.exempt ? LucideIcons.undo2300 : LucideIcons.shieldCheck300), size: 15),
       label: Text(it.exempt ? tl('أعِده ضمن الإيقاف') : tl('لا يُوقَف…')),
       style: TextButton.styleFrom(foregroundColor: !canToggle ? LockedStyle.title : AppColors.textMid),
@@ -1342,6 +1483,7 @@ class _DcItemCard extends StatelessWidget {
                   icon: LucideIcons.powerOff300,
                   kind: _ActKind.danger,
                   locked: !canToggle,
+                  lockReason: lockReason,
                   busy: busy,
                   onPressed: onDisable,
                 ),
@@ -1354,6 +1496,7 @@ class _DcItemCard extends StatelessWidget {
                   icon: LucideIcons.pauseCircle300,
                   kind: _ActKind.outline,
                   locked: !canToggle,
+                  lockReason: lockReason,
                   busy: busy,
                   onPressed: onPostpone,
                 ),
@@ -1368,6 +1511,7 @@ class _DcItemCard extends StatelessWidget {
               icon: LucideIcons.power300,
               kind: _ActKind.success,
               locked: !canToggle,
+              lockReason: lockReason,
               busy: busy,
               onPressed: onEnable,
             ),
@@ -1423,14 +1567,14 @@ class DcDayChip extends StatelessWidget {
 // ─────────────────────────── الإعدادات ───────────────────────────
 
 /// ورقة الإعدادات: تُرجع الإعدادات كما حُفظت عند الخادم، أو null إن تراجع.
-Future<DcSettings?> showDebtCutoffSettingsSheet(BuildContext context, {required DcSettings current}) {
+Future<DcSettings?> showDebtCutoffSettingsSheet(BuildContext context, {required DcSettings current, String? routeKey}) {
   return showAppSheet<DcSettings>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.scrim,
-    builder: (_) => DcSettingsSheet(current: current),
+    builder: (_) => DcSettingsSheet(current: current, routeKey: routeKey),
   );
 }
 
@@ -1455,8 +1599,11 @@ class _DcDaysFormatter extends TextInputFormatter {
 }
 
 class DcSettingsSheet extends StatefulWidget {
-  const DcSettingsSheet({super.key, required this.current});
+  const DcSettingsSheet({super.key, required this.current, this.routeKey});
   final DcSettings current;
+
+  /// «كل الشركات» (١٧ ديسمبر): شركة قسم «إيقاف المدينين» — باقاتها ومدراؤها ومعاينتها وحفظها لها صراحةً؛ null = المفتوحة.
+  final String? routeKey;
 
   @override
   State<DcSettingsSheet> createState() => _DcSettingsSheetState();
@@ -1488,8 +1635,11 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
   bool get _invalid => _custom.values.any((x) => dcParseDays(x.text) == null) || _minBad || _mgrsBad;
 
   Future<void> _loadLists() async {
-    // مدراء المفتوحة (إعدادات «إيقاف المدينين» لصفحة الجلسة) — مثبَّتٌ لها كقسم «الباقات»
-    final r = await Future.wait<Object?>([PackagesApi.list(), CompanyRoute.runOpen(ManagersApi.lite)]);
+    // مدراء المفتوحة (إعدادات «إيقاف المدينين» لصفحة الجلسة) — مثبَّتٌ لها كقسم «الباقات»؛ وشركة القسم: باقاتها ومدراؤها هي
+    final key = widget.routeKey;
+    final r = await Future.wait<Object?>(key == null
+        ? [PackagesApi.list(), CompanyRoute.runOpen(ManagersApi.lite)]
+        : [CompanyRoute.run(key, PackagesApi.list), CompanyRoute.run(key, ManagersApi.lite)]);
     if (!mounted) return;
     setState(() {
       _pkgs = r[0] as List<Package>;
@@ -1847,7 +1997,8 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
   Future<void> _runPreview() async {
     final gen = ++_pgen;
     if (mounted) setState(() => _previewBusy = true);
-    final r = await DebtCutoffApi.preview(_draft.toPreviewBody());
+    final body = _draft.toPreviewBody();
+    final r = await dcAt(widget.routeKey, () => DebtCutoffApi.preview(body));
     if (!mounted || gen != _pgen) return;
     setState(() {
       _previewBusy = false;
@@ -1884,7 +2035,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
   Future<void> _save(Map<String, dynamic> body) async {
     if (_busy) return;
     setState(() => _busy = true);
-    final r = await DebtCutoffApi.saveSettings(body);
+    final r = await dcAt(widget.routeKey, () => DebtCutoffApi.saveSettings(body));
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
@@ -2035,7 +2186,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.settings2300,
         title: tl('إعدادات «إيقاف المدينين»'),
-        subtitle: tl('كلّها اختياريّة — اختر ما يدخل ومتى'),
+        subtitle: MergedOps.withCompany(tl('كلّها اختياريّة — اختر ما يدخل ومتى'), widget.routeKey),
         onClose: _busy ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(

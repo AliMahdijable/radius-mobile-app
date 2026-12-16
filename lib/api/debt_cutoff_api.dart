@@ -547,7 +547,8 @@ class DcItem {
 }
 
 class DcList {
-  const DcList({required this.settings, required this.counts, required this.items, required this.total, required this.offset, required this.hasMore});
+  const DcList(
+      {required this.settings, required this.counts, required this.items, required this.total, required this.offset, required this.hasMore, this.routedWrites});
   final DcSettings settings;
   final DcCounts counts;
   final List<DcItem> items;
@@ -556,6 +557,9 @@ class DcList {
   final int total;
   final int offset;
   final bool hasMore;
+
+  /// «كل الشركات» (١٧ ديسمبر — server/debtCutoffRoutes.js): للطلب الموجَّه وحده — هل تُقبل كتابته الآن (dc_routed)؛ null = عاديّ.
+  final bool? routedWrites;
 
   static DcList? fromJson(Object? v) {
     if (v is! Map || v['settings'] is! Map || v['counts'] is! Map || v['items'] is! List) return null;
@@ -566,6 +570,7 @@ class DcList {
       total: _int(v['total']),
       offset: _int(v['offset']),
       hasMore: v['has_more'] == true,
+      routedWrites: v['routed_writes'] is bool ? v['routed_writes'] as bool : null,
     );
   }
 }
@@ -1193,3 +1198,7 @@ class DebtCutoffApi {
     }
   }
 }
+
+/// «كل الشركات» (١٧ ديسمبر): نداءٌ لشركة [key] صراحةً (قسم «إيقاف المدينين» الموجَّه وما يفتحه من أوراقٍ وشاشات — ليست تحته في
+/// الشجرة فتُمرَّر لها)؛ و[key] null ⇒ النداء كما هو حرفاً.
+Future<T> dcAt<T>(String? key, Future<T> Function() body) => key == null ? body() : CompanyRoute.run(key, body);

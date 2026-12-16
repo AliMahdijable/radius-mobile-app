@@ -27,8 +27,11 @@ import 'package:rad_mysvcs/core/util/format.dart' show arDays;
 /// مؤقّت بمفتاحها، وتعديلٌ وحذف — وورقة القاعدة بمعاينةٍ قبل الحفظ (كم تشمل الآن وبكم، ومن استُبعد ولماذا، وأوّل تشغيلٍ ووقت التحذير).
 /// الحساب كلّه بالخادم. الموظّف بلا «تعديل الإعدادات» يرى القواعد والأزرار مقفلةً بمكانها.
 class DebtCutoffRulesScreen extends StatefulWidget {
-  const DebtCutoffRulesScreen({super.key, required this.canManage, required this.masterEnabled});
+  const DebtCutoffRulesScreen({super.key, required this.canManage, required this.masterEnabled, this.routeKey});
   final bool canManage;
+
+  /// «كل الشركات» (١٧ ديسمبر): شركة قسم «إيقاف المدينين» — قراءات القواعد وكتاباتها لها صراحةً؛ null = المفتوحة كما كانت.
+  final String? routeKey;
 
   /// «إيقاف المدينين» مشغّلة؟ القواعد لا تشتغل وهي مطفأة.
   final bool masterEnabled;
@@ -56,7 +59,7 @@ class _DebtCutoffRulesScreenState extends State<DebtCutoffRulesScreen> {
   Future<void> _load() async {
     final gen = ++_gen;
     setState(() => _error = null);
-    final r = await DebtCutoffRulesApi.list();
+    final r = await dcAt(widget.routeKey, DebtCutoffRulesApi.list);
     if (!mounted || gen != _gen) return;
     setState(() {
       _loading = false;
@@ -78,7 +81,7 @@ class _DebtCutoffRulesScreenState extends State<DebtCutoffRulesScreen> {
       showNoPermission(context, action: true);
       return;
     }
-    final saved = await showDcRuleSheet(context, initial: r);
+    final saved = await showDcRuleSheet(context, initial: r, routeKey: widget.routeKey);
     if (saved == null || !mounted) return;
     _say(r == null ? tl('حُفظت القاعدة') : tl('عُدّلت القاعدة'));
     _load();
@@ -91,7 +94,7 @@ class _DebtCutoffRulesScreenState extends State<DebtCutoffRulesScreen> {
     }
     if (_busy) return;
     setState(() => _busy = true);
-    final res = await DebtCutoffRulesApi.setEnabled(r.id, on);
+    final res = await dcAt(widget.routeKey, () => DebtCutoffRulesApi.setEnabled(r.id, on));
     if (!mounted) return;
     setState(() => _busy = false);
     if (!res.ok) {
@@ -117,7 +120,7 @@ class _DebtCutoffRulesScreenState extends State<DebtCutoffRulesScreen> {
     );
     if (ok != true || !mounted) return;
     setState(() => _busy = true);
-    final res = await DebtCutoffRulesApi.delete(r.id);
+    final res = await dcAt(widget.routeKey, () => DebtCutoffRulesApi.delete(r.id));
     if (!mounted) return;
     setState(() => _busy = false);
     if (!res.ok) {
@@ -401,14 +404,14 @@ class _RuleCard extends StatelessWidget {
 // ─────────────────────────── ورقة القاعدة ───────────────────────────
 
 /// ورقة القاعدة (جديدة أو تعديل): تُرجع القاعدة كما حُفظت عند الخادم، أو null إن تراجع.
-Future<DcRule?> showDcRuleSheet(BuildContext context, {DcRule? initial}) {
+Future<DcRule?> showDcRuleSheet(BuildContext context, {DcRule? initial, String? routeKey}) {
   return showAppSheet<DcRule>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.scrim,
-    builder: (_) => DcRuleSheet(initial: initial),
+    builder: (_) => DcRuleSheet(initial: initial, routeKey: routeKey),
   );
 }
 
@@ -424,8 +427,11 @@ class _AmountFormatter extends TextInputFormatter {
 }
 
 class DcRuleSheet extends StatefulWidget {
-  const DcRuleSheet({super.key, this.initial, this.today});
+  const DcRuleSheet({super.key, this.initial, this.today, this.routeKey});
   final DcRule? initial;
+
+  /// «كل الشركات»: شركة القسم (المعاينة والحفظ لها صراحةً)؛ null = المفتوحة.
+  final String? routeKey;
 
   /// «اليوم» لمنتقي التاريخ (الاختبارات تثبّته).
   final DateTime? today;
@@ -495,7 +501,7 @@ class _DcRuleSheetState extends State<DcRuleSheet> {
   Future<void> _runPreview() async {
     final gen = ++_pgen;
     if (mounted) setState(() => _previewBusy = true);
-    final r = await DebtCutoffRulesApi.preview(_body);
+    final r = await dcAt(widget.routeKey, () => DebtCutoffRulesApi.preview(_body));
     if (!mounted || gen != _pgen) return;
     setState(() {
       _previewBusy = false;
@@ -547,7 +553,8 @@ class _DcRuleSheetState extends State<DcRuleSheet> {
     if (_busy || !_complete) return;
     setState(() => _busy = true);
     final init = widget.initial;
-    final r = init == null ? await DebtCutoffRulesApi.create(_body) : await DebtCutoffRulesApi.update(init.id, _body);
+    final body = _body;
+    final r = await dcAt(widget.routeKey, () => init == null ? DebtCutoffRulesApi.create(body) : DebtCutoffRulesApi.update(init.id, body));
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {

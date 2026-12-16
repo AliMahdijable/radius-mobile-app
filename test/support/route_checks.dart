@@ -404,6 +404,10 @@ bool _isField(String code, int pos, String name) {
 /// `MergedOps.writeAt/pinned(<…>.companyKey,` أو `CompanyRoute.pin/run(<…>.companyKey,` — لا يقبل أحدهما غلاف الآخر.
 bool openWrapper(String prefix) => prefix == 'CompanyRoute.runOpen(' || prefix == 'CompanyRoute.pin(null,';
 
+/// `section` (١٧ ديسمبر — «إيقاف المدينين» في «كل الشركات»): شركة القسم الموجَّه مُمرَّرةً صراحةً لورقةٍ أو شاشةٍ يفتحها (ليست تحته في
+/// الشجرة) — `CompanyRoute.pin/run(<…>routeKey,` وحده (لا الشريط ولا صفّ).
+bool sectionWrapper(String prefix) => RegExp(r'^CompanyRoute\.(?:pin|run)\((?:\w+=)?(?:widget\.)?routeKey,$').hasMatch(prefix);
+
 bool rowWrapper(String prefix) =>
     RegExp(r'^MergedOps\.(?:run|write)\((?:widget\.)?[a-z]\w*,$').hasMatch(prefix) && !prefix.contains('(null,') ||
     RegExp(r'^MergedOps\.(?:writeAt|pinned)\((?:widget\.)?(?:\w+\.)?companyKey,$').hasMatch(prefix) ||
@@ -441,6 +445,11 @@ bool rowWrapper(String prefix) =>
           if (wr != null && wr.deferred) bad.add('$where: داخل إغلاقٍ مؤجَّل في ${wr.prefix}');
         case 'row':
           if (wr == null || !rowWrapper(wr.prefix)) bad.add('$where: ليس بشركة صفّه (${wr?.prefix})');
+          if (wr != null && wr.deferred) bad.add('$where: داخل إغلاقٍ مؤجَّل في ${wr.prefix}');
+        case 'section':
+          if (wr == null || !(openWrapper(wr.prefix) || sectionWrapper(wr.prefix))) {
+            bad.add('$where: ليس للمفتوحة ولا لشركة القسم المُمرَّرة (${wr?.prefix})');
+          }
           if (wr != null && wr.deferred) bad.add('$where: داخل إغلاقٍ مؤجَّل في ${wr.prefix}');
         case 'value':
           final after = code.substring(at).replaceFirst(RegExp(r'^\w+\s*\.\s*\w+'), '').trimLeft();

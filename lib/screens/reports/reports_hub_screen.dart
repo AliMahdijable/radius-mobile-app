@@ -116,6 +116,10 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       MergedMode.active.value &&
       MergedMode.usable.any((c) => c.provider == MergedProvider.sas4 || c.provider == MergedProvider.earthlink || c.provider == MergedProvider.kit);
 
+  /// «إيقاف المدينين» في «كل الشركات» (١٧ ديسمبر): الكرت حين في الحساب شركةٌ يخدمها القسم (ساس، ايرث لنك، المُضافة) — والقسم
+  /// يعرض شركة الشريط بمكانه ([DebtCutoffScreen.mergedPage]) ويسأل الخادم عنها (مطفأةٌ لها ⇒ صفحتها تقول ذلك).
+  bool get _mergedDc => _mergedBal;
+
   Future<void> _loadDeletedDebts() async {
     final p = await DeletedDebtsHubSummary.fetch(previous: _deletedDebts);
     if (mounted) setState(() => _deletedDebts = p);
@@ -184,15 +188,18 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                     builder: (_) => MergedMode.active.value ? BalanceReportsScreen.mergedPage() : const BalanceReportsScreen()),
               ),
             ),
-          if (_dc?.featureEnabled == true && !MergedMode.active.value)
+          // «كل الشركات» (١٧ ديسمبر — المالك: «حتى تعممها»): لشركة الشريط بمكانها بغلاف قسمها (تخدم الساس وايرث لنك والمُضافة)
+          if ((_dc?.featureEnabled == true && !MergedMode.active.value) || _mergedDc)
             _ReportCard(
               key: const ValueKey('report-debt-cutoff'),
               icon: LucideIcons.powerOff300,
               color: AppColors.error,
+              merged: true,
               title: DebtCutoffScreen.title,
               subtitle: tl('يُوقف المدين إن لم يسدّد خلال مهلته — بموافقتك'),
               onTap: () async {
-                await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DebtCutoffScreen()));
+                await Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => MergedMode.active.value ? DebtCutoffScreen.mergedPage() : const DebtCutoffScreen()));
                 _loadDc();
               },
             ),

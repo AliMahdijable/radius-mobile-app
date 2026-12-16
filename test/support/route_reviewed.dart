@@ -17,6 +17,8 @@ const reviewedReadsByPost = <String, String>{
   '/api/v2/subscribers/lookup': 'أسماء مشتركي الحساب الكبير بأعيانهم (≤١٠٠ يوزر/رقم) — قراءة؛ ليست في جدول الخادم',
   '/api/v2/whatsapp/contact-risk': 'خطر رقم واتساب من قاعدتنا — قراءةٌ لا يوجّهها الخادم (يرفضها موجَّهةً)',
   '/api/v2/whatsapp/bulk-risk': 'خطر أرقام دفعة من قاعدتنا — قراءةٌ لا يوجّهها الخادم (يرفضها موجَّهةً)',
+  '/api/v2/debt-cutoff/preview': "الخادم: R('dc-preview', 'POST', '/api/v2/debt-cutoff/preview') — معاينة إعدادات «إيقاف المدينين»",
+  '/api/v2/debt-cutoff/rules/preview': "الخادم: R('dc-rule-preview', 'POST', '/api/v2/debt-cutoff/rules/preview') — معاينة قاعدة (الساس)",
 };
 
 /// مسارات [reviewedReadsByPost] وحدها.
@@ -45,7 +47,8 @@ const sectionDirs = [
 ];
 
 /// open: داخل CompanyRoute.runOpen أو pin(null · row: بشركة صفّه (MergedOps.run/write(<صفّ>، writeAt/pinned(<…>.companyKey،
-/// CompanyRoute.pin/run(<…>.companyKey) · value: قيمةٌ بلا نداء · implicit: ضمنيٌّ عن قصد (يتبع قاعدة المعترض) — سببه مكتوب.
+/// CompanyRoute.pin/run(<…>.companyKey) · section: open، أو شركة القسم الموجَّه المُمرَّرة صراحةً (CompanyRoute.pin/run(routeKey —
+/// ورقةٌ أو شاشةٌ يفتحها القسم ليست تحته في الشجرة) · value: قيمةٌ بلا نداء · implicit: ضمنيٌّ عن قصد (يتبع قاعدة المعترض) — سببه مكتوب.
 const reviewedSectionSites = <String, (String, String)>{
   'lib/screens/accounts/accounts_screen.dart ManagersApi.fetchPassword': ('open', '«الصفحات» (OpenCompanyScope)'),
   'lib/screens/accounts/accounts_screen.dart ManagersApi.listFull': ('open', '«الصفحات» (OpenCompanyScope)'),
@@ -58,7 +61,8 @@ const reviewedSectionSites = <String, (String, String)>{
       ('row', 'MergedOps.run(widget.sub (قراءة «أيّ قناةٍ تصل لهذا المشترك» بشركة صفّه — كالإرسال نفسه)'),
   'lib/services/fiber/fiber_monitor.dart BroadcastApi.broadcast': ('open', '«رجع النت» بالخلفيّة'),
   'lib/screens/packages/packages_screen.dart ManagersApi.lite': ('open', 'قسم «للمفتوحة وحدها»'),
-  'lib/screens/reports/debt_cutoff_screen.dart ManagersApi.lite': ('open', '«إيقاف المدينين» — مدراء المفتوحة لاستثناء المدير الفرعيّ'),
+  'lib/screens/reports/debt_cutoff_screen.dart ManagersApi.lite':
+      ('section', '«إيقاف المدينين» — مدراء المفتوحة (runOpen)، أو شركة قسمها في «كل الشركات» (run(key=widget.routeKey — ١٧ ديسمبر)'),
   'lib/screens/reports/activity_log_report_screen.dart ExpensesApi.list': ('open', 'تقرير المفتوحة'),
   'lib/screens/reports/v2/activity_log_v2_screen.dart ExpensesApi.list': ('open', 'سجلّ الحركات الموحّد — صرفيّات المفتوحة'),
   'lib/screens/reports/widgets/report_filters.dart EmployeesApi.list': ('open', 'فلاتر تقارير المفتوحة'),
