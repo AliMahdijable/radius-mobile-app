@@ -645,6 +645,11 @@ class NetworkDevicesApi {
         final avg = (times.reduce((a, b) => a + b) / times.length).round();
         return (status: 'online', responseMs: avg, packetLoss: ((count - times.length).clamp(0, count) / count) * 100.0);
       }
+      // بيانات الجوّال وحدها (4G بلا واي فاي ولا VPN): لا طريق إلى عنوانٍ خاصّ — ردّ ICMP عندها من شبكة المشغّل لا من الجهاز
+      // (١٦ ديسمبر — المالك: «البنك الوهمي… مكنك 4g وبدون اي اتّصال عكسي يظهر ايبي بي بنك»). [LanPath]
+      if (await DeviceNet.noLanRoute(ip)) {
+        return (status: 'offline', responseMs: null, packetLoss: 100.0);
+      }
       if (AppPlatform.isWindows) {
         // ويندوز: من النظام مباشرةً (windows_icmp.dart) — لا نافذة سوداء تومض مع كلّ فحص، ولا
         // ردودٌ مترجمة (ويندوز العربيّ) يعجز عنها محلّل ping فيبدو الجهاز «مفصولاً».

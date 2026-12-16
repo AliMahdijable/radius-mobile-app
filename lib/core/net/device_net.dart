@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:dartssh2/dartssh2.dart';
 
 import '../../services/vpn_now.dart';
+import 'lan_path.dart';
 import 'vpn_pipe.dart';
 
 /// اتّصالات قرّاء الأجهزة (٧ نوفمبر — المالك: «بمجرد نقر الوكيل ع وضع vpn كل الفحصوات تمر من vpn»).
@@ -48,10 +49,10 @@ class DeviceNet {
   /// عميل HTTP لجهاز مشترك: داخل [cpeZone] كـ[adopt]، وخارجه كما هو حرفاً.
   static HttpClient cpeHttp(HttpClient c) => Zone.current[_cpeKey] == true ? adopt(c) : c;
 
-  /// [Socket.connect] لجهاز مشترك: داخل [cpeZone] كـ[connect]، وخارجه مباشرٌ حرفاً.
+  /// [Socket.connect] لجهاز مشترك: داخل [cpeZone] كـ[connect]، وخارجه مباشرٌ ([_direct]: بلا طريقٍ لعنوانٍ خاصّ على بيانات الجوّال وحدها).
   static Future<Socket> cpeConnect(Object host, int port, {Duration? timeout}) => Zone.current[_cpeKey] == true
       ? connect(host, port, timeout: timeout)
-      : Socket.connect(host, port, timeout: timeout);
+      : _direct(host, port, timeout);
 
   /// قارئ جهاز مشتركٍ يمرّ بقنوات [DeviceNet] نفسها (RouterOS لميكروتك): داخل [cpeZone] كما يقرّر، وخارجه مباشرٌ ([direct]).
   static Future<T> cpe<T>(Future<T> Function() fn) => Zone.current[_cpeKey] == true ? fn() : direct(fn);
@@ -76,13 +77,29 @@ class DeviceNet {
 
   /// [Socket.connect] — أو عبر الممرّ بالوضع.
   static Future<Socket> connect(Object host, int port, {Duration? timeout}) {
-    if (!viaPipe(host)) return Socket.connect(host, port, timeout: timeout);
+    if (!viaPipe(host)) return _direct(host, port, timeout);
     return VpnPipe.connect(host is InternetAddress ? host.address : '$host', port, timeout: timeout);
+  }
+
+  /// عنوانٌ خاصّ والهاتف على بيانات الجوّال وحدها ([LanPath]) — لا طريق إليه بلا «وضع VPN»؛ ما «يردّ» عندها شبكة المشغّل لا الجهاز
+  /// (١٦ ديسمبر — «البنك الوهمي» على 4G). يُقرَّر لكلّ اتّصالٍ مباشر (حكمٌ محفوظ [LanPath.ttl]).
+  static Future<bool> noLanRoute(Object host) async {
+    final h = host is InternetAddress ? host.address : '$host';
+    return isPrivateV4(h) && await LanPath.cellularOnly();
+  }
+
+  /// اتّصالٌ مباشر — «لا طريق» فوراً لعنوانٍ خاصّ على بيانات الجوّال وحدها ([noLanRoute])، وإلّا [Socket.connect] كما كان حرفاً.
+  static Future<Socket> _direct(Object host, int port, Duration? timeout) async {
+    if (await noLanRoute(host)) throw LanPath.noRoute(host is InternetAddress ? host.address : '$host');
+    return Socket.connect(host, port, timeout: timeout);
   }
 
   /// [SSHSocket.connect] — أو عبر الممرّ بالوضع.
   static Future<SSHSocket> ssh(String host, int port, {Duration? timeout}) async {
-    if (!viaPipe(host)) return SSHSocket.connect(host, port, timeout: timeout);
+    if (!viaPipe(host)) {
+      if (await noLanRoute(host)) throw LanPath.noRoute(host);
+      return SSHSocket.connect(host, port, timeout: timeout);
+    }
     return _PipeSsh(await VpnPipe.connect(host, port, timeout: timeout));
   }
 
