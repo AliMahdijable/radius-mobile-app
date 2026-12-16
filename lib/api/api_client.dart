@@ -16,6 +16,7 @@ import 'account_api.dart';
 import 'api_error_tap.dart';
 import 'auth_api.dart';
 import 'company_route.dart';
+import 'net_retry.dart';
 import '../services/app_version.dart';
 import '../services/update_gate.dart';
 
@@ -73,7 +74,7 @@ class ApiClient {
   static const String baseUrl =
       String.fromEnvironment('BASE_URL', defaultValue: 'https://pro.mysvcs.net');
 
-  static final Dio dio = _buildDio(baseUrl, etag: true);
+  static final Dio dio = _buildDio(baseUrl, etag: true, netRetry: true);
 
   /// ممرّ «وضع VPN» (٧ نوفمبر — [VpnPipe]): الخادم نفسه ([baseUrl]) بمعترضاته نفسها، لكن بحوض اتّصالاتٍ منفصل — كلّ اتّصالٍ بجهاز
   /// عبر الـVPN يُبقي قراءةً معلّقة (≤ ١٥ث) تنتظر بايتاته، فلا تزاحم نداءات التطبيق الأخرى على اتّصالاتها الثمانية.
@@ -121,10 +122,62 @@ class ApiClient {
   static Future<RefreshOutcome> refreshSession() =>
       _AuthInterceptor.sharedRefresh();
 
-  static Dio _buildDio(String url, {int maxConnections = 8, bool etag = false}) {
+  /// المحوّلات التي بناها [_buildDio] وحدها تُستبدل في [resetConnections] — محوّل اختبارٍ وهميّ لا يُمسّ.
+  static final Expando<bool> _ownAdapters = Expando<bool>('netOwn');
+  static final Expando<int> _maxConn = Expando<int>('netMax');
+  static DateTime? _lastReset;
+
+  static HttpClientAdapter _newAdapter(int maxConnections) {
+    final a = IOHttpClientAdapter(
+      createHttpClient: () => HttpClient()
+        // 15 لا 60: أطول من إيقاع الاستطلاع (5ث) فيبقى المكسب،
+        // وأقصر من مهلة الإبقاء على معظم الخوادم فيقلّ احتمال
+        // إرسال طلب في مقبس أغلقه الطرف الآخر.
+        ..idleTimeout = const Duration(seconds: 15)
+        ..maxConnectionsPerHost = maxConnections,
+    );
+    _ownAdapters[a] = true;
+    return a;
+  }
+
+  /// مقابس جديدة لكلّ الطلبات التالية (١٦ ديسمبر): شبكة الهاتف تبدّلت ([NetworkWatch]) أو محاولةٌ لم تغادر الهاتف تُعاد
+  /// ([NetRetryInterceptor]). المقبس الخامل بعد تبدّل الشبكة ميّت: طلبٌ يُكتب فيه ينتظر مهلة الردّ كاملةً ثمّ يصير «ربّما
+  /// وصل» — فيُستبدل المحوّل، والطلبات الجارية تكمل على القديم ثمّ يُغلق (`close(force: false)`). محوّلٌ لم نبنه (اختبار)
+  /// لا يُمسّ. مرّةً كلّ ثانيتين على الأكثر (موجة طلباتٍ فاشلة معاً = تبديلٌ واحد).
+  static void resetConnections() {
+    final now = DateTime.now();
+    final last = _lastReset;
+    if (last != null && now.difference(last) < const Duration(seconds: 2)) return;
+    _lastReset = now;
+    debugResetCalls++;
+    _swapAdapter(dio);
+    final p = _pipe;
+    if (p != null) _swapAdapter(p);
+  }
+
+  static void _swapAdapter(Dio d) {
+    final old = d.httpClientAdapter;
+    if (_ownAdapters[old] != true) return;
+    d.httpClientAdapter = _newAdapter(_maxConn[d] ?? 8);
+    old.close(force: false);
+  }
+
+  @visibleForTesting
+  static void debugResetNet() => _lastReset = null;
+
+  /// عدد التبديلات الفعليّة (بعد حدّ الثانيتين) — للاختبار.
+  @visibleForTesting
+  static int debugResetCalls = 0;
+
+  @visibleForTesting
+  static bool debugOwnsAdapter(Dio d) => _ownAdapters[d.httpClientAdapter] == true;
+
+  static Dio _buildDio(String url, {int maxConnections = 8, bool etag = false, bool netRetry = false}) {
     final d = Dio(BaseOptions(
       baseUrl: url,
-      connectTimeout: const Duration(seconds: 20),
+      // كانت ٢٠ث: رمشة نتٍّ لحظة الضغط تُبقي المحاولة على طريقٍ ميّت ٢٠ ثانية ثمّ «تعذّر» (فيديو ١٦ ديسمبر).
+      // الآن ٨ث ثمّ إعادةٌ بمقبسٍ جديد ([NetRetryInterceptor]) — بمهلٍ تكبر للشبكة البطيئة حقّاً.
+      connectTimeout: NetRetry.firstConnectTimeout,
       receiveTimeout: const Duration(seconds: 30),
       sendTimeout: const Duration(seconds: 30),
       headers: const {
@@ -142,17 +195,14 @@ class ApiClient {
     // قبل أن تُرسَل بايت واحدة من الطلب.
     //
     // ستّون ثانية تغطّي كلّ الإيقاعات الدوريّة في التطبيق، والخادم
-    // خلف nginx يدعمها أصلاً.
-    d.httpClientAdapter = IOHttpClientAdapter(
-      createHttpClient: () => HttpClient()
-        // 15 لا 60: أطول من إيقاع الاستطلاع (5ث) فيبقى المكسب،
-        // وأقصر من مهلة الإبقاء على معظم الخوادم فيقلّ احتمال
-        // إرسال طلب في مقبس أغلقه الطرف الآخر.
-        ..idleTimeout = const Duration(seconds: 15)
-        ..maxConnectionsPerHost = maxConnections,
-    );
+    // خلف nginx يدعمها أصلاً. (الإعداد في [_newAdapter] — ويُبنى نفسه من جديد في [resetConnections].)
+    _maxConn[d] = maxConnections;
+    d.httpClientAdapter = _newAdapter(maxConnections);
     // «ما تغيّر شي» (٢٤ نوفمبر، lib/api/etag_cache.dart): الردّ أوّلاً — 304 يصير 200 بالجسم المحفوظ قبل أيّ معترض.
     if (etag) d.interceptors.add(EtagResponseInterceptor());
+    // «النت ينقطع ويرجع» (١٦ ديسمبر): ما لم يغادر الهاتف يُعاد وحده — قبل معترض الجلسة، فالإعادة تمرّ بالسلسلة كاملةً
+    // (التوكن، «كل الشركات»، المرجع) كأيّ طلب. للعميل الرئيسيّ وحده: ممرّ الـVPN له منطق إعادته (VpnPipe).
+    if (netRetry) d.interceptors.add(NetRetryInterceptor(d, onReset: resetConnections));
     d.interceptors.add(_AuthInterceptor(d));
     // والطلب بعد معترض الجلسة — يرى التوكن وقرار «كل الشركات» (الموجَّه خارجها).
     if (etag) d.interceptors.add(EtagRequestInterceptor());
@@ -466,8 +516,12 @@ class _AuthInterceptor extends Interceptor {
     //
     // مقصورةٌ على GET: وحدها آمنة التكرار. وعلى أخطاء النقل وحدها —
     // لا على ردٍّ وصل بحالة خطأ.
-    final isTransport = err.type == DioExceptionType.connectionError ||
-        (err.type == DioExceptionType.unknown && err.response == null);
+    // ما لم يغادر الهاتف تملكه [NetRetryInterceptor] (أعاده أو قرّر ألّا يُعاد) — لا إعادةٌ ثانية هنا فوقه. وحين تكون
+    // سياستها مطفأة (تحت الاختبار) يبقى هذا المسار كما كان حرفاً.
+    final netOwned = NetRetry.policy.enabled && NetRetry.neverSent(err);
+    final isTransport = !netOwned &&
+        (err.type == DioExceptionType.connectionError ||
+            (err.type == DioExceptionType.unknown && err.response == null));
 
     // ── وبوّابة عابرة من الوسيط ──
     //

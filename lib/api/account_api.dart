@@ -9,6 +9,7 @@ import '../services/device_id.dart';
 import 'api_client.dart';
 import 'api_error_tap.dart';
 import 'auth_api.dart';
+import 'net_retry.dart';
 
 /// Pro البند ٤ — نقاط طبقة الحساب على الخادم: `/api/account/*`.
 ///
@@ -19,19 +20,28 @@ import 'auth_api.dart';
 class AccountApi {
   AccountApi._();
 
-  static final Dio _dio = Dio(BaseOptions(
-    baseUrl: ApiClient.baseUrl,
-    connectTimeout: const Duration(seconds: 15),
-    receiveTimeout: const Duration(seconds: 20),
-    validateStatus: (s) => s != null && s < 500,
-    headers: const {'Accept': 'application/json'},
-  ))
-    // آيفون: رسائل الخادم الداعية للشراء («فعّل كوداً»، «رقِّ باقتك») تُنقّى
-    // قبل أن تصل أيّ شاشة (App Store 3.1.1). غير آيفون: لا يلمس شيئاً.
-    ..interceptors.add(StoreSafeMessagesInterceptor())
-    // «اشرحلي» في شاشات الحساب («شركاتي»): رمز الرفض ورسالته في الذاكرة —
-    // بعد التنقية فيطابق ما يُعرض على آيفون.
-    ..interceptors.add(ApiErrorTap());
+  static final Dio _dio = _build();
+
+  static Dio _build() {
+    final d = Dio(BaseOptions(
+      baseUrl: ApiClient.baseUrl,
+      // ٨ث ثمّ إعادةٌ وحدها لما لم يغادر الهاتف (١٦ ديسمبر — [NetRetryInterceptor])، كان ١٥ث بلا إعادة.
+      connectTimeout: NetRetry.firstConnectTimeout,
+      receiveTimeout: const Duration(seconds: 20),
+      validateStatus: (s) => s != null && s < 500,
+      headers: const {'Accept': 'application/json'},
+    ));
+    d.interceptors
+      // «النت ينقطع ويرجع»: أوّلاً — الإعادة تمرّ بالتنقية و«اشرحلي» كأيّ طلب.
+      ..add(NetRetryInterceptor(d))
+      // آيفون: رسائل الخادم الداعية للشراء («فعّل كوداً»، «رقِّ باقتك») تُنقّى
+      // قبل أن تصل أيّ شاشة (App Store 3.1.1). غير آيفون: لا يلمس شيئاً.
+      ..add(StoreSafeMessagesInterceptor())
+      // «اشرحلي» في شاشات الحساب («شركاتي»): رمز الرفض ورسالته في الذاكرة —
+      // بعد التنقية فيطابق ما يُعرض على آيفون.
+      ..add(ApiErrorTap());
+    return d;
+  }
 
   /// منفذا الاختبار وحده (كمنفذَي `LoginScreen`): العميل — يُستبدل محوّله
   /// بخادمٍ وهميّ كما يُستبدل محوّل `ApiClient.dio` — ومصدر توكن الحساب،

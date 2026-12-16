@@ -11,6 +11,7 @@ import '../services/known_slow_list.dart';
 import '../services/subscribers_offline_cache.dart';
 import 'agent_alerts_api.dart';
 import 'api_client.dart';
+import 'net_retry.dart';
 import 'first_discount_api.dart' show firstDiscountSaveWarning;
 import 'company_route.dart';
 import 'big_subscribers_api.dart';
@@ -2029,6 +2030,11 @@ class SubscribersApi {
       return toggleResultOf(r.data);
     } on DioException catch (e) {
       _log('v2/subscribers/$id/toggle-enabled', e);
+      // لم يغادر الهاتف حتى بعد إعادات [NetRetryInterceptor] (النتّ مقطوعٌ أطول من سقفها) ⇒ لا شيء نُفّذ — يُقال صراحةً،
+      // لا «تعذّر التشغيل» العامّة (فيديو ١٦ ديسمبر).
+      if (NetRetry.neverSent(e)) {
+        return (ok: false, unchanged: false, message: NetRetry.notSentText, code: 'NOT_SENT');
+      }
       final b = e.response?.data;
       return toggleResultOf(b is Map ? b : null);
     } catch (e) {
