@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'big_subscribers_api.dart';
+import 'free_users_api.dart';
 import '../models/subscriber.dart';
 import '../services/auth_storage.dart';
 import 'api_client.dart';
@@ -76,9 +77,14 @@ class DebtorsResult {
     this.debtsUnknown = false,
     this.debtsPending = false,
     this.expiringByDay,
+    this.source,
   });
   final int count;
   final int total;
+
+  /// القائمة التي عُدّت منها الأرقام ([DashboardApi.countsOf]) — لتُعدّ ثانيةً بلا طلب حين تصل تواريخ اليوزرات الفري بعدها
+  /// ([FreeUsersState.gate]). null: أعدادٌ بلا قائمة (الحساب الكبير من الخادم، و«كل الشركات»).
+  final List<Subscriber>? source;
 
   /// «التجديدات القادمة» على رئيسيّة الحاسبة: عدد من ينتهي اشتراكه في كلّ يومٍ من اليوم إلى ١٣ يوماً بعده
   /// (١٤ خانة، الأولى اليوم). من الحلقة نفسها على القائمة المحمَّلة أصلاً — بلا نداء. `null` = لا قائمة
@@ -314,6 +320,15 @@ class DashboardApi {
       _logSilent('subscribers/with-phones', 'loadAll returned null', null);
       return null;
     }
+    return countsOf(list);
+  }
+
+  /// عدّادات الرئيسيّة (الحلقة والمدينون و«التجديدات القادمة») من قائمةٍ محمَّلة — بلا شبكة.
+  ///
+  /// «الفري بكل النظام» (١٦ ديسمبر — المالك: «اي سوّي عدّادات الرئيسية والجرس بتاريخ الفري»): يوزر الفري بانتهائه كما تعرضه كارته
+  /// وعدّادات شاشة المشتركين («مدفوع حتى» — [FreeUsersState.displayOf])، لا بتاريخ الشركة البعيد؛ الاتّصال والتعطيل والدين والمهمَل من
+  /// الصفّ نفسه. بلا قسم الفري (أو «كل الشركات»، أو موظّفٌ بلا «عرض اليوزرات الفري») ⇒ هو نفسه كما كان.
+  static DebtorsResult countsOf(List<Subscriber> list) {
     var debtCount = 0;
     var debtTotal = 0;
     var nearExpiry = 0;
@@ -334,19 +349,21 @@ class DashboardApi {
         debtCount++;
         debtTotal += s.debtAbs.round();
       }
-      if (s.isNearExpiry) nearExpiry++;
+      // الانتهاء كما يُعرض (يوزر الفري ⇒ «مدفوع حتى»)؛ بانتظار البيع ⇒ بلا انتهاء (لا تاريخ الشركة البعيد).
+      final e = FreeUsersState.displayOf(s).sub;
+      if (e.isNearExpiry) nearExpiry++;
       // 2026-07-16: "متصل" في الداشبورد يستثني المنتهين — عندهم فلتر
       // مخصّص onlineNoPlan (بدون نت). المستخدم يريد الفصل الدقيق.
-      if (s.isOnline && !s.isExpired) online++;
-      if (s.isOffline) offline++; // !isOnline && !isExpired
-      if (s.isExpired) expired++;
-      if (s.isActive) active++; // matches isExpired==false
-      if (s.isOnline && s.isExpired) onlineNoPlan++;
+      if (s.isOnline && !e.isExpired) online++;
+      if (e.isOffline) offline++; // !isOnline && !isExpired
+      if (e.isExpired) expired++;
+      if (e.isActive) active++; // matches isExpired==false
+      if (s.isOnline && e.isExpired) onlineNoPlan++;
       // 2026-08-30: «غير مفعّل» — حساب موقوف بيد المدير، لا منتهٍ.
       // يُحسب هنا لأنّ الحلقة تمرّ على القائمة مرّةً واحدة أصلاً،
       // فالعدّاد الجديد بلا كلفة شبكيّة ولا مرور ثانٍ.
       if (s.isDisabled) disabled++;
-      final day = expiryDayOf(s, now);
+      final day = expiryDayOf(e, now);
       if (day != null && day < byDay.length) byDay[day]++;
     }
     return DebtorsResult(
@@ -361,6 +378,7 @@ class DashboardApi {
       onlineNoPlan: onlineNoPlan,
       disabled: disabled,
       expiringByDay: byDay,
+      source: list,
     );
   }
 
