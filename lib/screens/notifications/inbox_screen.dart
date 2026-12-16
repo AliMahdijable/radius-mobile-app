@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/big_subscribers_api.dart';
 import '../../api/company_route.dart';
+import '../../api/free_users_api.dart';
 import '../../api/subscribers_api.dart';
 import '../../models/app_notification.dart';
 import '../../models/subscriber.dart';
@@ -78,12 +79,37 @@ class _InboxScreenState extends State<InboxScreen> {
   /// «كل الشركات» وفيها كبيرة: العنوان بالمجموع الحقيقيّ ([_expiredTotal]/[_nearTotal]) لا بما حُمِّل من صفحتها الأولى.
   bool _mergedTotals = false;
 
+  /// آخر قائمةٍ كاملة عُرضت منها القائمتان ([_apply]) — تُعاد منها حين تصل تواريخ اليوزرات الفري ([_onFreeDates]).
+  List<Subscriber>? _source;
+
   @override
   void initState() {
     super.initState();
     _loadLists();
     // حالة الجرس (٦ ديسمبر): قراءةٌ أو مسحٌ من الموقع أو جهازٍ آخر يظهر هنا عند الفتح
     unawaited(BellSync.sync(force: true));
+    FreeUsersState.gate.addListener(_onFreeDates);
+  }
+
+  @override
+  void dispose() {
+    FreeUsersState.gate.removeListener(_onFreeDates);
+    super.dispose();
+  }
+
+  /// «الفري بكل النظام» (١٦ ديسمبر — المالك: «اي سوّي عدّادات الرئيسية والجرس بتاريخ الفري»): يوزر الفري بانتهائه كما يُعرض («مدفوع
+  /// حتى» — [FreeUsersState.displayOf]) في القائمتين وترتيبهما و«باقي…»؛ والصفّ نفسه يُفتح (العمليّات بالأصل). بلا قسم الفري ⇒ هو نفسه.
+  static DateTime? _expOf(Subscriber s) => FreeUsersState.displayOf(s).sub.parsedExpiration;
+
+  /// وصلت تواريخ الفري أو تغيّرت ⇒ القائمتان من القائمة نفسها بلا طلب؛ والكبير («كل الشركات» كذلك) صفوفه من الخادم و«باقي…» يُعاد رسمه.
+  void _onFreeDates() {
+    if (!mounted) return;
+    final src = _source;
+    if (src != null && !_big) {
+      _apply(src, refreshing: _refreshing);
+    } else {
+      setState(() {});
+    }
   }
 
   // ٨ نوفمبر (المالك: «الاشعارات زر… الي يظهر المنتهي وقريب الانتهاء يتاخر بشكل مو طبيعي»): كان الجرس ينتظر القائمة الكاملة
@@ -184,7 +210,7 @@ class _InboxScreenState extends State<InboxScreen> {
     final expiredToday = <Subscriber>[];
     final nearExpiry = <Subscriber>[];
     for (final s in list) {
-      final exp = s.parsedExpiration;
+      final exp = _expOf(s);
       if (exp == null) continue;
       final expDay = DateTime(exp.year, exp.month, exp.day);
       if (expDay == today && exp.isBefore(now)) {
@@ -198,13 +224,14 @@ class _InboxScreenState extends State<InboxScreen> {
     // فرز تصاعدي حسب المتبقّي الفعلي (بالثواني) — أقرب مشترك للانتهاء
     // يظهر أوّلاً.
     nearExpiry.sort((a, b) {
-      final ea = a.parsedExpiration!;
-      final eb = b.parsedExpiration!;
+      final ea = _expOf(a)!;
+      final eb = _expOf(b)!;
       return ea.compareTo(eb);
     });
     // اتّفاق مع الجرس فوق الـDashboard على نفس العدّاد.
     AlertsService.updateFrom(list);
     setState(() {
+      _source = list;
       _expiredToday = expiredToday;
       _nearExpiry = nearExpiry;
       _loaded = true;
@@ -478,7 +505,7 @@ class _InboxScreenState extends State<InboxScreen> {
                     for (final s in _nearExpiry) ...[
                       _SubscriberAlertRow(
                         sub: s,
-                        detail: _formatRemaining(s.parsedExpiration),
+                        detail: _formatRemaining(_expOf(s)),
                         color: AppColors.warning,
                         icon: LucideIcons.clock300,
                         onTap: () => _openSubscriber(s),

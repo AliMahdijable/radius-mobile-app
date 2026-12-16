@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import '../api/big_subscribers_api.dart';
+import '../api/free_users_api.dart';
 import '../api/subscribers_api.dart';
 import '../models/subscriber.dart';
 
@@ -15,6 +16,10 @@ import '../models/subscriber.dart';
 /// ٦ ديسمبر ٢٠٢٦ (المالك: «تعليم الكلّ كمقروء» يصفّر الجرس للإشعارات وتنبيهات المشتركين، وأيّ جديدٍ بعده يرفعه): [fresh] = من
 /// دخل القائمتين بعد آخر «قراءة الكلّ» ([setSeenCutoff] من BellSync) — رقم الجرس. [count] كما كان (المجموع: شارة «المشتركون»
 /// بالحاسبة). «دخل القائمة»: قربوا الانتهاء = حين بقي له أقلّ من ٢٤ ساعة (الانتهاء − ٢٤ س)، وانتهوا اليوم = لحظة انتهائه.
+///
+/// «الفري بكل النظام» (١٦ ديسمبر — المالك: «اي سوّي عدّادات الرئيسية والجرس بتاريخ الفري»): يوزر الفري بانتهائه كما يُعرض («مدفوع
+/// حتى» — [FreeUsersState.displayOf]) لا بتاريخ الشركة البعيد؛ بانتظار البيع ⇒ لا يدخل القائمتين. الحساب الكبير عدّاه من الخادم بالتاريخ
+/// نفسه.
 class AlertsService {
   AlertsService._();
 
@@ -72,6 +77,13 @@ class AlertsService {
   /// يُستدعى من كود يمتلك القائمة فعلاً (يتفادى loadAll مرّة ثانية).
   static void updateFrom(List<Subscriber> list) => _recompute(list);
 
+  /// تواريخ اليوزرات الفري وصلت أو تغيّرت ([FreeUsersState.gate]) ⇒ العدّان من آخر قائمةٍ عُدّت، بلا طلب. أعدادٌ بلا قائمة (الحساب
+  /// الكبير) تبقى كما هي حتى تحديثها من الخادم.
+  static void recount() {
+    final l = _last;
+    if (l != null) _recompute(l);
+  }
+
   /// وقت «قراءة الكلّ» تغيّر (BellSync: ضغطةٌ هنا، أو من الموقع وجهازٍ آخر) ⇒ رقم الجرس من آخر ما عُرف بلا طلب.
   static void setSeenCutoff(DateTime? at) {
     if (at == _seenBefore) return;
@@ -99,7 +111,7 @@ class AlertsService {
     var expToday = 0;
     var newer = 0;
     for (final s in list) {
-      final exp = s.parsedExpiration;
+      final exp = FreeUsersState.displayOf(s).sub.parsedExpiration;
       if (exp == null) continue;
       final expDay = DateTime(exp.year, exp.month, exp.day);
       if (expDay == today && exp.isBefore(now)) {

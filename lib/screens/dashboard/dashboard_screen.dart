@@ -19,6 +19,7 @@ import '../../widgets/merged_balance_lines.dart';
 import '../../api/merged_dashboard_api.dart';
 import '../../api/cards_api.dart';
 import '../../api/dashboard_api.dart';
+import '../../api/free_users_api.dart';
 import '../../api/view_scope_api.dart';
 import '../../services/view_scope_events.dart';
 import '../../core/widgets/permission_locked.dart';
@@ -352,6 +353,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     AppResumedSignal.tick.addListener(_onAppResumed);
     ViewScopeEvents.changed.addListener(_onScopeChanged);
     widget.isActive?.addListener(_onActiveChanged);
+    FreeUsersState.gate.addListener(_onFreeDates);
+  }
+
+  /// «الفري بكل النظام» (١٦ ديسمبر — المالك: «اي سوّي عدّادات الرئيسية والجرس بتاريخ الفري»): وصلت قائمة اليوزرات الفري أو تغيّرت
+  /// (أوّل جلب، بيعٌ، «تعديل تاريخ الانتهاء») ⇒ الحلقة والعدّادات و«التجديدات القادمة» والجرس من القائمة نفسها، بلا طلب. الحساب الكبير
+  /// عدّاداته من الخادم (بتاريخ الفري هناك)، و«كل الشركات» بلا فري — كما هما.
+  void _onFreeDates() {
+    if (!mounted || MergedMode.active.value) return;
+    final src = _debtorsLive?.source;
+    if (src != null) setState(() => _debtorsLive = DashboardApi.countsOf(src));
+    AlertsService.recount();
   }
 
   /// دخول التبويب ⇒ تحديثٌ صامت لكلّ شيء.
@@ -407,6 +419,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     AppResumedSignal.tick.removeListener(_onAppResumed);
     widget.isActive?.removeListener(_onActiveChanged);
     ViewScopeEvents.changed.removeListener(_onScopeChanged);
+    FreeUsersState.gate.removeListener(_onFreeDates);
     PermissionsService.changes.removeListener(_onAccessChanged);
     ProviderService.changes.removeListener(_onAccessChanged);
     ActiveCompany.listenable.removeListener(_onCompanyChanged);
