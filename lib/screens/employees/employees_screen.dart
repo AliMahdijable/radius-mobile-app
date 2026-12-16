@@ -266,6 +266,11 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       employee: employee,
       isEarthlink: _isEarthlink,
       elScope: _isEarthlinkOnly,
+      // «ديون منو يشوف» (١٦ ديسمبر): من يُختار لترى ديونهم معه — موظّفو الصفحة (المحذوفون خارجاً)
+      staff: [
+        for (final r in _rows)
+          if (!r.deleted) (id: r.id, label: (r.fullName?.trim().isNotEmpty ?? false) ? r.fullName!.trim() : r.username),
+      ],
       onCreated: () {
         reloaded = true;
         _load();

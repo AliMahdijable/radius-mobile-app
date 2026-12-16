@@ -77,6 +77,10 @@ bool sameScopeId(String? a, String? b) {
 @visibleForTesting
 bool debugPermGroupsStartOpen = false;
 
+/// «ديون منو يشوف» (١٦ ديسمبر — الخادم server/debtsScope.js): مفتاح «يرى كلّ الديون» في الكتالوج.
+const String kDebtsAllKey = 'see.debts_all';
+
+/// [staff]: موظّفو الصفحة — يُختار منهم من يرى ديونهم معه حين يُطفأ «يرى كلّ الديون» ([kDebtsAllKey]).
 Future<bool?> showEmployeeEditorSheet(
   BuildContext context, {
   required PermissionsCatalog catalog,
@@ -84,6 +88,7 @@ Future<bool?> showEmployeeEditorSheet(
   bool isEarthlink = false,
   bool elScope = false,
   VoidCallback? onCreated,
+  List<({int id, String label})> staff = const [],
 }) {
   return showAppSheet<bool>(
     barrierColor: AppColors.scrim,
@@ -97,6 +102,7 @@ Future<bool?> showEmployeeEditorSheet(
       isEarthlink: isEarthlink,
       elScope: isEarthlink && elScope,
       onCreated: onCreated,
+      staff: staff,
     ),
   );
 }
@@ -129,12 +135,14 @@ class _EmployeeEditorSheet extends StatefulWidget {
     this.isEarthlink = false,
     this.elScope = false,
     this.onCreated,
+    this.staff = const [],
   });
   final PermissionsCatalog catalog;
   final Employee? employee;
   final bool isEarthlink;
   final bool elScope;
   final VoidCallback? onCreated;
+  final List<({int id, String label})> staff;
 
   @override
   State<_EmployeeEditorSheet> createState() => _EmployeeEditorSheetState();
@@ -150,6 +158,19 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
   late bool _isActive;
   late Map<String, bool> _perms;
   bool _saving = false;
+
+  /// «ديون منو يشوف» (١٦ ديسمبر — المالك: «يشوف فقط ديون الموظف، او ديون موظفين معينين، او الديون كلها ويا المدير»): من يرى
+  /// ديونهم معه حين يُطفأ «يرى كلّ الديون». الخادم يتحقّق أنّهم من صفحتك ويحسب الحصّة بنفسه.
+  late List<int> _debtsIds;
+  late List<int> _debtsIdsBefore;
+
+  /// يُعرض الاختيار: المفتاح في الكتالوج ومطفأ، و«يرى ديون المشتركين» قائم (وإلّا لا ديون أصلاً) — بمحرّر الساس (ايرث لنك والمُضافة
+  /// لا تعرض «ما يراه الموظّف»).
+  bool get _debtsPickerOn =>
+      !_el &&
+      widget.catalog.permissions.containsKey(kDebtsAllKey) &&
+      _perms[kDebtsAllKey] == false &&
+      _perms['see.debts'] != false;
 
   /// 2026-08-26: scope — يقيّد الموظّف بمدير فرعي محدَّد.
   /// null = يشاهد بيانات الأب كاملة (الافتراضي).
@@ -269,6 +290,8 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
       ...widget.catalog.defaults,
       if (e != null) ...e.permissions,
     };
+    _debtsIdsBefore = [...?e?.debtsScopeIds];
+    _debtsIds = [..._debtsIdsBefore];
     if (_el) {
       // ايرث لنك/فايبر اكس/المُضافة: يوزر المالك احتياطاً لسطر «سيعمل الموظف على» إن لم تعرفه الشركة المفتوحة.
       // ايرث لنك وحدها (٢٢ نوفمبر): «مقيَّد بمدير فرعي» من حسابات الموزّع التابعة — تعذّرها ⇒ لا حقل (لا «تحميل» دائم).
@@ -449,6 +472,12 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
             for (final e in _perms.entries)
               if (widget.catalog.permissions.containsKey(e.key)) e.key: e.value,
           };
+    // «ديون منو يشوف»: المختارون حين «يرى كلّ الديون» مطفأ — بالإنشاء إن اختير أحد، وبالتعديل إن تغيّروا (null = لا يُرسل).
+    List<int>? debtsIds;
+    if (!_el && widget.catalog.permissions.containsKey(kDebtsAllKey) && _perms[kDebtsAllKey] == false) {
+      final same = _debtsIds.length == _debtsIdsBefore.length && _debtsIds.every(_debtsIdsBefore.contains);
+      if (_isEdit ? !same : _debtsIds.isNotEmpty) debtsIds = [..._debtsIds];
+    }
     // مطلب 2026-06-11: الـrecords في Dart لا تُكسر cast عبر dynamic،
     // فنحلّ كل فرع بنفسه ونستخرج ok/message محلياً.
     bool ok;
@@ -474,6 +503,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
         permsShownOnly: _el,
         scopeAdminId: scope.scopeAdminId, // null = لا تغيير، '' = مسح
         scopeAdminIds: scope.scopeAdminIds,
+        debtsScopeIds: debtsIds,
       );
       ok = r.ok;
       message = r.message;
@@ -490,6 +520,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
         permsShownOnly: _el,
         scopeAdminId: _scopeOn ? scopePayload(isEdit: false, chosen: _chosenScopes).scopeAdminId : null,
         scopeAdminIds: _scopeOn ? scopePayload(isEdit: false, chosen: _chosenScopes).scopeAdminIds : null,
+        debtsScopeIds: debtsIds,
       );
       ok = r.ok;
       message = r.message;
@@ -1186,8 +1217,69 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     );
   }
 
+  /// «ديون منو يشوف» (١٦ ديسمبر): تحت «يرى كلّ الديون» حين يُطفأ — من يرى ديونهم معه من موظّفي صفحتك. بلا اختيار = ديونه وحده.
+  /// الأسماء كاملةً تلتفّ ولا تُقصّ (٣٢٠ بكسل).
+  Widget _debtsScopePicker() {
+    final staff = [for (final s in widget.staff) if (s.id != widget.employee?.id) s];
+    final chosen = _debtsIds.toSet();
+    return Container(
+      key: const ValueKey('emp-debts-scope-picker'),
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.all(Sp.md),
+      decoration: Look.decor(BoxDecoration(
+        color: AppColors.surfaceInput,
+        borderRadius: BorderRadius.circular(R.sm),
+        border: Border.all(color: AppColors.border),
+      )),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            tl('يرى معه ديون هؤلاء الموظّفين'),
+            style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 12.5, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            tl('بلا اختيار: يرى الديون التي سجّلها هو وحده — ولا يرى ديونك أنت.'),
+            style: AppType.micro(color: AppColors.textMid),
+          ),
+          const SizedBox(height: 8),
+          if (staff.isEmpty)
+            Text(tl('لا موظّفين آخرين في صفحتك.'), style: AppType.micro(color: AppColors.textMid))
+          else
+            LayoutBuilder(
+              builder: (context, c) => Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final s in staff)
+                    _DebtsStaffChip(
+                      key: ValueKey('emp-debts-scope-${s.id}'),
+                      label: s.label,
+                      selected: chosen.contains(s.id),
+                      maxWidth: c.maxWidth,
+                      onTap: () => setState(() {
+                        if (!_debtsIds.remove(s.id)) _debtsIds.add(s.id);
+                      }),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   /// [hint]: ايرث لنك — ما يشمله المفتاح هناك ولا تقوله تسميته.
   Widget _permRow(PermissionDef p, {String? hint}) {
+    final row = _permRowTile(p, hint: hint);
+    if (p.key == kDebtsAllKey && _debtsPickerOn) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [row, _debtsScopePicker()]);
+    }
+    return row;
+  }
+
+  Widget _permRowTile(PermissionDef p, {String? hint}) {
     final value = _perms[p.key] == true;
     return Container(
       margin: const EdgeInsets.only(bottom: 4),
@@ -1869,6 +1961,57 @@ class _ScopeMultiPickState extends State<_ScopeMultiPick> {
           key: const ValueKey('scope-pick-done'),
           onPressed: _picked.isEmpty ? null : () => Navigator.of(context).pop(List<String>.unmodifiable(_picked)),
           child: Text(_picked.isEmpty ? tl('اختر مديراً أو أكثر') : tl('إضافة ({0})', [_picked.length])),
+        ),
+      ),
+    );
+  }
+}
+
+/// «ديون منو يشوف» (١٦ ديسمبر): موظّفٌ يُختار لترى ديونه معه — رقاقةٌ يلتفّ اسمها ولا يُقصّ ([maxWidth] عرض السطر).
+class _DebtsStaffChip extends StatelessWidget {
+  const _DebtsStaffChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.maxWidth,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final double maxWidth;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? AppColors.brandAccent : AppColors.textHi;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: Material(
+        color: selected ? AppColors.brandAccent.withValues(alpha: 0.12) : AppColors.surface,
+        shape: StadiumBorder(side: BorderSide(color: selected ? AppColors.brandAccent : AppColors.border)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (selected) ...[
+                  Icon(LucideIcons.check300, size: 13, color: fg),
+                  const SizedBox(width: 4),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    softWrap: true,
+                    style: AppType.label(color: fg)
+                        .copyWith(fontSize: 12.5, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

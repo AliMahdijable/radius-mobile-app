@@ -18,6 +18,7 @@ class Employee {
     this.scopeAdminUsername,
     this.scopeAdminIds = const [],
     this.scopeAdminUsernames = const {},
+    this.debtsScopeIds = const [],
     this.deleted = false,
     this.linked,
     this.lastLoginAt,
@@ -47,6 +48,10 @@ class Employee {
   /// كلّ مدرائه بالترتيب كما يرسلها الخادم لمن له أكثر من واحد (الأوّل [scopeAdminId] — به يدخل)، وأسماؤهم. غيره: [].
   final List<String> scopeAdminIds;
   final Map<String, String> scopeAdminUsernames;
+
+  /// ١٦ ديسمبر — «ديون منو يشوف» (الخادم server/debtsScope.js): موظّفو الصفحة الذين يرى ديونهم معه حين يُطفأ «يرى كلّ الديون»
+  /// (`see.debts_all`). [] = ديونه وحده. خارج [permissions] عمداً (الصلاحيّات بوليان وحدها).
+  final List<int> debtsScopeIds;
 
   /// ٢٣ أكتوبر: موظّفٌ محذوف له حركات — يأتي مع `list(withDeleted: true)` وحده
   /// (فلاتر التقارير): حذفه يمسح صفّه وحركاته تبقى باسمه.
@@ -97,6 +102,10 @@ class Employee {
           for (final e in (j['scope_admin_usernames'] as Map).entries)
             if ((e.value?.toString().trim() ?? '').isNotEmpty) e.key.toString(): e.value.toString().trim(),
       },
+      debtsScopeIds: [
+        for (final x in (j['debts_scope_ids'] is List ? j['debts_scope_ids'] as List : const []))
+          if ((int.tryParse(x?.toString() ?? '') ?? 0) > 0) int.parse(x.toString()),
+      ],
       deleted: j['deleted'] == true,
       linked: j['linked'] is Map ? EmployeeLink.fromJson(Map<String, dynamic>.from(j['linked'] as Map)) : null,
       lastLoginAt: j['last_login_at']?.toString(),
@@ -1194,6 +1203,9 @@ class EmployeesApi {
     /// محرّر ايرث لنك/فايبر اكس/الشركات المُضافة ([ElEmployeePerms.outgoing]، ٩ نوفمبر): [permissions] ما عرضه المحرّر وحده —
     /// فيثق الخادم بقيم الفحصين فيه (محرّرٌ أقدم بلا العلامة يُرسل `false` لما لم يعرضه فيعدّه الخادم غائباً).
     bool permsShownOnly = false,
+
+    /// ١٦ ديسمبر — «ديون منو يشوف»: من يرى ديونهم معه ([Employee.debtsScopeIds]) — null = لا يُرسل.
+    List<int>? debtsScopeIds,
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
@@ -1210,6 +1222,7 @@ class EmployeesApi {
             'scope_admin_ids': scopeAdminIds
           else if (scopeAdminId != null && scopeAdminId.isNotEmpty)
             'scope_admin_id': scopeAdminId,
+          if (debtsScopeIds != null) 'debts_scope_ids': debtsScopeIds,
         },
       );
       final body = r.data ?? const {};
@@ -1259,6 +1272,9 @@ class EmployeesApi {
 
     /// كـ[create]: [permissions] ما عرضه محرّر ايرث لنك/فايبر اكس/الشركات المُضافة وحده.
     bool permsShownOnly = false,
+
+    /// ١٦ ديسمبر — «ديون منو يشوف»: القائمة الجديدة حين تتغيّر ([] = ديونه وحده)؛ null = لا تغيير.
+    List<int>? debtsScopeIds,
   }) async {
     try {
       final r = await ApiClient.dio.put<Map<String, dynamic>>(
@@ -1275,6 +1291,7 @@ class EmployeesApi {
             'scope_admin_ids': scopeAdminIds
           else if (scopeAdminId != null)
             'scope_admin_id': scopeAdminId.isEmpty ? null : scopeAdminId,
+          if (debtsScopeIds != null) 'debts_scope_ids': debtsScopeIds,
         },
       );
       final body = r.data ?? const {};
