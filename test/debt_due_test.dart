@@ -345,7 +345,8 @@ void main() {
       expect(server.dueBodies, isEmpty);
     });
 
-    testWidgets('صفّ شركةٍ أخرى في «كل الشركات» ⇒ لا قراءة ولا قسم', (t) async {
+    // صفّ شركةٍ يعرفها «كل الشركات» وتعطي الإيقاف: قراءته وضبطه بشركته (dc_merged_rows_test)
+    testWidgets('صفّ شركةٍ لا يعرفها «كل الشركات» ⇒ لا قراءة ولا قسم', (t) async {
       await open(t, sub: subOf(companyKey: 'c0000000000a1'));
       expect(server.dueGets, 0);
       expect(find.byKey(const ValueKey('debt-due')), findsNothing);

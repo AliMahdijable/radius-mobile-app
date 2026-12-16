@@ -108,6 +108,12 @@ class CompanyRoute {
     '/api/v2/field/tasks/from-check',
     // «حوّلها مهمّة» من محادثة تذكرةٍ موجَّهة (١١ ديسمبر — companyRoutingAllow field-task-from-ticket): مهمّةٌ في جدول الصيانة كذلك
     '/api/v2/field/tasks',
+    // «إيقاف المدينين» من «كل الشركات» (١٧ ديسمبر — companyRoutingAllow dc-*): «لا يُوقَف» والتأجيل و«إيقاف بتاريخ» و«موعد التسديد»
+    // في جداولنا — لا تغيّر قائمة الشركة (الإيقاف والتشغيل يغيّرانها فيُسقطانها كالعادة)
+    '/api/v2/debt-cutoff/exempt',
+    '/api/v2/debt-cutoff/postpone',
+    '/api/v2/debt-cutoff/manual',
+    '/api/v2/debt-cutoff/due',
   };
 
   /// إجراءات مهمّة الصيانة برقمها (إسناد · ملاحظة · إلغاء · إعادة فتح — companyRoutingAllow field-task-*)، وردّ الوكيل على تذكرةٍ
@@ -117,7 +123,9 @@ class CompanyRoute {
   static final RegExp _keepsRe = RegExp(r'^/api/v2/(?:field/tasks/\d{1,16}/(?:assign|note|cancel|reopen)'
       r'|portal/tickets/\d{1,16}/(?:reply|status|reopen)'
       r'|portal/renew-requests/\d{1,16}/(?:accept|reject|done)'
-      r'|portal/store/orders/\d{1,16}/(?:accept|reject|done))$');
+      r'|portal/store/orders/\d{1,16}/(?:accept|reject|done)'
+      // «إيقاف بتاريخ» برقمه (١٧ ديسمبر — dc-manual-cancel/postpone): الإلغاء والتأجيل في جدولنا
+      r'|debt-cutoff/manual/\d{1,16}(?:/postpone)?)$');
 
   /// طلبٌ غير GET لا يُسقط قائمة مشتركي شركته ([keepsList] أو إجراء مهمّة صيانة أو تذكرة).
   static bool keeps(String path) => keepsList.contains(path) || _keepsRe.hasMatch(path);
@@ -519,9 +527,20 @@ class CompanyRefs {
   ///
   /// «إرسال تبليغ» (١١ ديسمبر — subscriber-notice bodySubject 'idx'): idx الجسم نفسه المقصوص، أرقامٌ ١–١٢ ⇒ مرجع نافذته — فلا
   /// يخرج تبليغ مشتركٍ من قنوات شركةٍ ليست شركته. غيابه ⇒ بلا مرجع (الخادم يرفض الموجَّه برسالته).
+  ///
+  /// «إيقاف المدينين» (١٧ ديسمبر — dc-* bodySubject 'idxUser'): idx الجسم المقصوص ⇒ مرجع نافذته (والخادم يطابق يوزر الجسم بيوزرها)
+  /// — فلا يُستثنى ولا يُؤجَّل ولا يُوقَف مشتركٌ في شركةٍ ليست شركته. غيابه ⇒ بلا مرجع (الخادم يرفض الموجَّه برسالته).
+  static const _dcBodyWrites = {
+    '/api/v2/debt-cutoff/exempt',
+    '/api/v2/debt-cutoff/postpone',
+    '/api/v2/debt-cutoff/disable',
+    '/api/v2/debt-cutoff/enable',
+    '/api/v2/debt-cutoff/manual',
+    '/api/v2/debt-cutoff/due',
+  };
   static String? _bodySubject(String method, String path, Object? data) {
     if (method != 'POST' || data is! Map) return null;
-    if (path == '/api/whatsapp/subscriber-notice') {
+    if (path == '/api/whatsapp/subscriber-notice' || _dcBodyWrites.contains(path)) {
       final raw = data['idx'];
       final idx = (raw is String || raw is num) ? '$raw'.trim() : '';
       return RegExp(r'^\d{1,12}$').hasMatch(idx) ? idx : null;

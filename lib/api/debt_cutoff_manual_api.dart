@@ -218,15 +218,19 @@ class DebtCutoffManualApi {
     }
   }
 
-  /// موعد مشتركٍ واحد: (supported، الموعد المعلّق أو null).
-  static Future<DcResult<({bool supported, DcManual? item})>> forSub({String? idx, required String username}) async {
+  /// موعد مشتركٍ واحد: (supported، الموعد المعلّق أو null، و«كل الشركات»: هل تُقبل الكتابة الموجَّهة — null = طلبٌ عاديّ).
+  static Future<DcResult<({bool supported, DcManual? item, bool? routedWrites})>> forSub({String? idx, required String username}) async {
     const fb = 'تعذّرت القراءة';
     try {
       final r = await ApiClient.dio
           .get<Map<String, dynamic>>('$_base/sub', queryParameters: {'idx': idx ?? '', 'username': username, ..._withRemind});
       final b = r.data ?? const {};
       if (b['success'] != true) return DcResult(message: b['message']?.toString() ?? fb, code: b['code']?.toString());
-      return DcResult(data: (supported: b['supported'] != false, item: DcManual.fromJson(b['item'])));
+      return DcResult(data: (
+        supported: b['supported'] != false,
+        item: DcManual.fromJson(b['item']),
+        routedWrites: b['routed_writes'] is bool ? b['routed_writes'] as bool : null,
+      ));
     } catch (e) {
       return _fail(e, fb);
     }

@@ -621,7 +621,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                           ? null
                           : DcmTimerPill(
                               item: _dcManual!,
-                              onTap: _locked('subscribers.toggle') ? null : _openDcManual,
+                              onTap: _locked('subscribers.toggle') || _dcManualLock != null ? null : _openDcManual,
                             ),
                       // الصلاحيّة: إرسال قالب واتساب للمشترك مبوّبٌ بـ
                       // `subscribers.send_whatsapp` (مطابقةً لنظيره في شيت
@@ -1027,56 +1027,94 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     return aaWhenShort(r.nextAt);
   }
 
-  /// يُقرأ لصفحة الجلسة وحدها: صفّ شركةٍ أخرى في «كل الشركات» ⇒ لا شيء (مسارات الميزة لصفحة الجلسة لا لشركة الصفّ).
+  /// «كل الشركات» (١٧ ديسمبر — المالك: «اكو هواي ميزات ما مفتوحة بالشركتين… حتى تعممها»): صفّ شركةٍ أخرى ⇒ قراءته وكتابته لشركته
+  /// نفسها ([MergedOps]؛ والخادم يربط كلّ كتابةٍ بنافذة المشترك)، و«لا يُوقَف» لشركة ساسٍ وحدها (ممرّا ايرث لنك والمُضافة لا يمرّران حاله
+  /// أصلاً)، و«إيقاف بتاريخ» لكلّ شركةٍ تعطي الإيقاف. كتابتها الموجَّهة مطفأة بالخادم (routed_writes ليس true) ⇒ الزرّ مقفلٌ بمكانه
+  /// بسببه ([_dcRoutedLock]). الوضع العاديّ كما كان حرفاً.
+  bool get _dcExemptRowOk {
+    final k = sub.companyKey;
+    return k == null || MergedMode.companyOf(k)?.provider == MergedProvider.sas4;
+  }
+
+  bool get _dcManualRowOk {
+    final k = sub.companyKey;
+    if (k == null) return true;
+    final p = MergedMode.companyOf(k)?.provider;
+    return p == MergedProvider.sas4 || p == MergedProvider.earthlink || p == MergedProvider.kit;
+  }
+
+  /// صفّ شركةٍ أخرى وكتابتها الموجَّهة لم تُعلَن ⇒ سبب القفل؛ وإلّا null.
+  String? _dcRoutedLock(bool? routedWrites) =>
+      sub.companyKey != null && routedWrites != true ? tl('من صفحتها الآن — افتحها وحدها من «شركاتي»') : null;
+  String? _dcExemptLock;
+  String? _dcManualLock;
+
   Future<void> _loadDcExempt() async {
-    if (sub.companyKey != null) return;
-    final last = DebtCutoffState.last;
-    final me = last != null && last.featureEnabled ? last : await DebtCutoffState.refresh();
-    if (me == null || !me.featureEnabled || !mounted) return;
-    final r = await DebtCutoffApi.exemptOne(idx: sub.idx, username: sub.username);
+    if (!_dcExemptRowOk) return;
+    if (sub.companyKey == null) {
+      final last = DebtCutoffState.last;
+      final me = last != null && last.featureEnabled ? last : await DebtCutoffState.refresh();
+      if (me == null || !me.featureEnabled || !mounted) return;
+    }
+    // صفّ شركةٍ أخرى: القراءة نفسها تحسم (الميزة مطفأة لصفحته ⇒ رفضٌ ⇒ لا زرّ)
+    final r = await MergedOps.run(sub, () => DebtCutoffApi.exemptOne(idx: sub.idx, username: sub.username));
     if (!mounted || !r.ok) return;
-    setState(() => _dcExempt = r.data);
+    setState(() {
+      _dcExempt = r.data;
+      _dcExemptLock = _dcRoutedLock(r.data?.routedWrites);
+    });
   }
 
   Future<void> _openDcExempt() async {
     final one = _dcExempt;
     if (one == null) return;
     final name = sub.fullName.trim().isNotEmpty ? sub.fullName.trim() : sub.username;
+    final s = sub;
     final r = await showDcExemptSheet(
       context,
       target: DcExemptTarget.subscriber(idx: sub.idx, username: sub.username),
-      title: name,
+      title: MergedOps.withCompany(name, s.companyKey),
       current: one.exempt ? (untilMs: one.untilMs, reason: one.reason, maxDebt: one.maxDebt) : null,
+      // شركة الصفّ صراحةً (وفي الوضع العاديّ النداء كما هو): الحفظ بمرجع نافذته
+      send: (target, on, {reason, days, until, maxDebt}) => MergedOps.write(
+          s, () => DebtCutoffApi.exemptSet(target, on, reason: reason, days: days, until: until, maxDebt: maxDebt)),
     );
     if (r == null || !mounted) return;
     showSheetSnack(context, dcExemptSavedText(r));
     unawaited(_loadDcExempt());
   }
 
-  /// يُقرأ لصفحة الجلسة وحدها (كـ«لا يطفى»): صفّ شركةٍ أخرى في «كل الشركات» ⇒ لا زرّ ولا شارة.
+  /// صفّ شركةٍ أخرى في «كل الشركات» (١٧ ديسمبر): موعده من شركته وبكتابتها ([_dcManualRowOk]، [MergedOps]).
   Future<void> _loadDcManual() async {
-    if (sub.companyKey != null) return;
-    final r = await DebtCutoffManualApi.forSub(idx: sub.idx, username: sub.username);
+    if (!_dcManualRowOk) return;
+    final r = await MergedOps.run(sub, () => DebtCutoffManualApi.forSub(idx: sub.idx, username: sub.username));
     if (!mounted || !r.ok) return;
     setState(() {
       _dcmSupported = r.data!.supported;
       _dcManual = r.data!.item;
+      _dcManualLock = _dcRoutedLock(r.data!.routedWrites);
     });
   }
 
   Future<void> _openDcManual() async {
     final name = sub.fullName.trim().isNotEmpty ? sub.fullName.trim() : sub.username;
+    final s = sub;
     final out = await showDcManualSheet(
       context,
       idx: sub.idx,
       username: sub.username,
-      title: name,
+      title: MergedOps.withCompany(name, s.companyKey),
       debt: sub.hasDebt ? sub.debtAbs : null,
       current: _dcManual,
+      // شركة الصفّ صراحةً (وفي الوضع العاديّ النداء كما هو): الضبط بمرجع نافذته، والإلغاء برقم موعده في شركته
+      send: ({idx, required username, required runAtMs, required warn}) => MergedOps.write(
+          s, () => DebtCutoffManualApi.schedule(idx: idx, username: username, runAtMs: runAtMs, warn: warn)),
+      cancel: (id) => MergedOps.write(s, () => DebtCutoffManualApi.cancel(id)),
     );
     if (out == null || !mounted) return;
     setState(() => _dcManual = out.cancelled ? null : out.saved);
-    unawaited(DcManualMarks.load(force: true));
+    // علامات قائمة المشتركين للمفتوحة وحدها (صفّ شركةٍ أخرى لا علامة له هناك)
+    if (s.companyKey == null) unawaited(DcManualMarks.load(force: true));
     showSheetSnack(context, out.cancelled ? tl('أُلغي موعد الإيقاف') : dcmTimerLine(out.saved!));
   }
 
@@ -1993,7 +2031,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                     ? tl('سقفه {0}', [dcIqd(_dcExempt!.maxDebt!)])
                     : (_dcExempt!.untilMs != null ? tl('حتى {0}', [dcUntilDay(_dcExempt!.untilMs)]) : tl('أبداً')),
             locked: _locked('subscribers.toggle'),
-            unavailable: _pageLock,
+            unavailable: _pageLock ?? _dcExemptLock,
             onTap: _locked('subscribers.toggle') ? null : _openDcExempt,
           ),
         // «إيقاف بتاريخ» (١٠ ديسمبر): موعدٌ واحد يطفيه إن بقي عليه دين — لمن عليه دين أو عليه موعدٌ معلّق، بصلاحيّة «إيقاف الحساب»
@@ -2006,7 +2044,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
             color: _dcManual != null ? AppColors.warningFill : null,
             meta: _dcManual == null ? null : DcmTimerPill.textOf(_dcManual!, dense: true), // «تذكير 12/20» لـ«تذكير فقط»
             locked: _locked('subscribers.toggle'),
-            unavailable: _pageLock,
+            unavailable: _pageLock ?? _dcManualLock,
             onTap: _locked('subscribers.toggle') ? null : _openDcManual,
           ),
         // «التفعيل التلقائي» (المالك ١٠ ديسمبر: «اضافة ميزة التفعيل المجدول التلقائي لمشتركين معينين…»): متى يتفعّل وبأيّ دفع وقبل كم يوم

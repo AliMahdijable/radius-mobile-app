@@ -18,6 +18,7 @@ import '../../../core/util/format.dart';
 import '../../../core/util/amount_input.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../models/subscriber.dart';
+import '../../../models/merged_company.dart' show MergedProvider;
 import '../../../services/merged_mode.dart';
 import '../../../services/manual_wa_prefs.dart';
 import '../../../services/manual_wa_sender.dart';
@@ -46,6 +47,7 @@ import '../../../core/widgets/permission_locked.dart';
 import '../../../services/permissions_service.dart';
 import '../../free_users/free_users_screen.dart' show showFreeSellSheet;
 import 'debt_due_section.dart';
+import '../../../api/debt_due_api.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Bottom sheet for activating a subscriber's package — direct port of
@@ -210,9 +212,26 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   bool get _viaOn => _viaAnnounced && !_fxMode && _pay != _PayType.debt;
   bool _printReceiptChecked = false;
   final _partialCtrl = TextEditingController();
-  // «موعد التسديد» (١٤ ديسمبر): صفّ شركةٍ أخرى في «كل الشركات» ⇒ لا قسم (مسارات «إيقاف المدينين» للصفحة المفتوحة وحدها)
-  late final DebtDueController _due =
-      DebtDueController(idx: widget.sub.idx, username: widget.sub.username, enabled: widget.sub.companyKey == null);
+  // «موعد التسديد» (١٤ ديسمبر): صفّ شركةٍ أخرى في «كل الشركات» (١٧ ديسمبر) ⇒ قراءته وضبطه لشركته نفسها ([MergedOps]؛ الخادم يربط الضبط
+  // بنافذة المشترك)، لشركةٍ تعطي الإيقاف وحدها؛ وكتابتها الموجَّهة مطفأة ⇒ لا قسم (DueInfo.fromBody). الوضع العاديّ كما كان حرفاً.
+  late final DebtDueController _due = DebtDueController(
+    idx: widget.sub.idx,
+    username: widget.sub.username,
+    enabled: _dueRowOk,
+    fetch: widget.sub.companyKey == null
+        ? null
+        : () => MergedOps.run(widget.sub, () => DebtDueApi.forSub(idx: widget.sub.idx, username: widget.sub.username)),
+    send: widget.sub.companyKey == null
+        ? null
+        : ({idx, required username, required dueDate, required mode, name}) => MergedOps.write(
+            widget.sub, () => DebtDueApi.set(idx: idx, username: username, dueDate: dueDate, mode: mode, name: name)),
+  );
+  bool get _dueRowOk {
+    final k = widget.sub.companyKey;
+    if (k == null) return true;
+    final p = MergedMode.companyOf(k)?.provider;
+    return p == MergedProvider.sas4 || p == MergedProvider.earthlink || p == MergedProvider.kit;
+  }
   int _partialAmount = 0;
   // True while the controller text is being rewritten by us (e.g. when
   // a chip is tapped). Lets the listener skip re-formatting recursion.

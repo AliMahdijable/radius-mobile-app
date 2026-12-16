@@ -56,6 +56,8 @@ class DueInfo {
 
   static DueInfo fromBody(Map body) {
     if (body['supported'] == false || body['data'] is! Map) return off;
+    // «كل الشركات» (١٧ ديسمبر): صفّ شركةٍ أخرى وكتابتها الموجَّهة مطفأة (dc_routed) ⇒ لا قسم — كما كان قبلها
+    if ((body['data'] as Map)['routed_writes'] == false) return off;
     final d = body['data'] as Map;
     int i(Object? v, int fb) => v is num ? v.round() : (int.tryParse('${v ?? ''}') ?? fb);
     final presets = d['presets'] is List ? [for (final x in d['presets'] as List) if (x is num && x > 0) x.round()] : const <int>[];

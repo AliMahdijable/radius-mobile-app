@@ -664,7 +664,8 @@ class DcExemptItem {
 
 /// حال مشتركٍ واحد لصفحته: مستثنىً أم لا، ومعه هل الميزة شغّالةٌ بإعدادات الصفحة.
 class DcExemptOne {
-  const DcExemptOne({required this.sub, required this.exempt, this.untilMs, this.reason, this.by, this.atMs, required this.enabled, this.maxDebt});
+  const DcExemptOne(
+      {required this.sub, required this.exempt, this.untilMs, this.reason, this.by, this.atMs, required this.enabled, this.maxDebt, this.routedWrites});
   final String sub;
   final bool exempt;
   final int? untilMs;
@@ -673,6 +674,9 @@ class DcExemptOne {
   final int? atMs;
   final bool enabled;
   final num? maxDebt;
+
+  /// «كل الشركات» (١٧ ديسمبر — server/debtCutoffRoutes.js): للطلب الموجَّه وحده — هل تُقبل كتابته الآن (dc_routed)؛ null = عاديّ.
+  final bool? routedWrites;
 
   static DcExemptOne? fromJson(Object? v) {
     if (v is! Map) return null;
@@ -687,6 +691,7 @@ class DcExemptOne {
       atMs: _ms(v['at']),
       enabled: v['enabled'] == true,
       maxDebt: v['max_debt'] == null ? null : _num(v['max_debt']),
+      routedWrites: v['routed_writes'] is bool ? v['routed_writes'] as bool : null,
     );
   }
 }
