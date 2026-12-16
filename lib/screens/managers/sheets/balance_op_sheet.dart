@@ -25,6 +25,7 @@ import '../../../core/util/amount_input.dart';
 import '../../../core/widgets/app_sheet.dart';
 import 'topup_fee_field.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'manager_receipt_mixin.dart';
 
 /// نوع العملية الافتراضي (لو actions sheet مرّر نوعاً محدّداً).
 enum BalanceOpKind { deposit, withdraw, addPoints }
@@ -113,7 +114,7 @@ class _BalanceOpSheet extends StatefulWidget {
   State<_BalanceOpSheet> createState() => _BalanceOpSheetState();
 }
 
-class _BalanceOpSheetState extends State<_BalanceOpSheet> {
+class _BalanceOpSheetState extends State<_BalanceOpSheet> with ManagerReceiptPrintMixin<_BalanceOpSheet> {
   late _BalanceOp _op = _BalanceOp.fromKind(widget.preselected);
   final _amountCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
@@ -281,7 +282,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
     // التقاط الأرصدة قبل العملية ل passing them للإشعار
     final previousCredit = widget.manager.balance;
     final previousDebt = widget.manager.debt;
-    late ({bool ok, String? message}) r;
+    late MoneyOpResult r;
     TopupFeeOutcome? feeOut;
     String? warning;
     switch (_op) {
@@ -289,7 +290,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
         final d = await ManagersApi.deposit(
             id: id, amount: _amount, note: note, isLoan: _isLoan, fee: fee, paidVia: way,
             balanceRequestId: widget.fromRequest?.requestId);
-        r = (ok: d.ok, message: d.message);
+        r = (ok: d.ok, message: d.message, receipt: d.receipt);
         feeOut = d.fee;
         warning = d.warning;
       case _BalanceOp.withdraw:
@@ -358,6 +359,8 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
       notes: note,
       fee: feeText,
     ));
+    // «وصولات المدراء»: الخانة معلَّمة ⇒ وصل حركة الدفتر قبل الإغلاق (نتيجة الطباعة تُنتظر — مراجعة 179)
+    await printReceiptsAfterOp([r.receipt]);
     if (mounted) Navigator.of(context).pop(true);
   }
 
@@ -455,6 +458,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
         enabled: _amount > 0 && !_submitting && _feeProblem == null,
         busy: _submitting,
         onPressed: _submit,
+        above: receiptCheckbox(),
       ),
       scrollable: false,
       bodyPadding: EdgeInsets.zero,

@@ -14,6 +14,8 @@ import '../../../core/util/amount_input.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/util/format.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'manager_receipt_mixin.dart';
+import '../../../api/manager_receipts_api.dart';
 
 /// إضافة دين خارجي على مدير فرعي. مطابق v1 add-debt sheet
 /// (managers_screen.dart:3007). الـbackend يقوم بإرسال إشعار
@@ -40,7 +42,7 @@ class _AddDebtSheet extends StatefulWidget {
   State<_AddDebtSheet> createState() => _AddDebtSheetState();
 }
 
-class _AddDebtSheetState extends State<_AddDebtSheet> {
+class _AddDebtSheetState extends State<_AddDebtSheet> with ManagerReceiptPrintMixin<_AddDebtSheet> {
   final _amountCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
   int _amount = 0;
@@ -106,7 +108,9 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
         isError: (r.ok) ? false : true);
     if (r.ok) {
       SubscriberEvents.notifyChange();
-      Navigator.of(context).pop(true);
+      // «وصولات المدراء»: رقم الدين نفسه رقم عمليّته
+      await printReceiptsAfterOp([if (r.id != null) ManagerReceiptRef('mdebt', r.id!)]);
+      if (mounted) Navigator.of(context).pop(true);
     }
   }
 
@@ -135,6 +139,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
         enabled: _amount > 0 && !_submitting,
         busy: _submitting,
         onPressed: _submit,
+        above: receiptCheckbox(),
       ),
       scrollable: false,
       bodyPadding: EdgeInsets.zero,

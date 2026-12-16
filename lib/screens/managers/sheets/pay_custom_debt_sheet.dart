@@ -13,6 +13,7 @@ import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/util/amount_input.dart';
 import '../../../core/widgets/app_sheet.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'manager_receipt_mixin.dart';
 
 /// تسديد جزئي/كلي لدين خارجي + عرض الدفعات السابقة. مطابق v1
 /// _PayDebtUnifiedSheet (لمصدر custom debt).
@@ -40,7 +41,7 @@ class _PayDebtSheet extends StatefulWidget {
   State<_PayDebtSheet> createState() => _PayDebtSheetState();
 }
 
-class _PayDebtSheetState extends State<_PayDebtSheet> {
+class _PayDebtSheetState extends State<_PayDebtSheet> with ManagerReceiptPrintMixin<_PayDebtSheet> {
   final _amountCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
   int _amount = 0;
@@ -143,6 +144,8 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       _noteCtrl.clear();
       setState(() => _amount = 0);
       _loadPayments();
+      // «وصولات المدراء»: الخانة معلَّمة ⇒ وصل هذا التسديد
+      await printReceiptsAfterOp([r.receipt]);
     }
   }
 
@@ -204,6 +207,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
           enabled: _amount > 0 && !_submitting,
           busy: _submitting,
           onPressed: _submit,
+          above: receiptCheckbox(),
         ),
         scrollable: false,
         bodyPadding: EdgeInsets.zero,

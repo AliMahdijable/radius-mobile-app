@@ -17,6 +17,7 @@ import '../../../theme/typography.dart';
 import '../../../widgets/el_deposit_password_field.dart';
 import 'topup_fee_field.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'manager_receipt_mixin.dart';
 
 /// «شحن رصيد» لمديرٍ تابع في ايرث لنك (٢٠ نوفمبر ٢٠٢٦): تحويلٌ من رصيد إيداع الوكيل عبر ايرث لنك نفسها — نقداً (استلام كاش الآن) أو
 /// آجلاً (يُسجَّل المبلغ ديناً عليه في «ديون أخرى» بالعمليّة نفسها). أدنى مبلغ ٥٬٠٠٠ (شرط ايرث لنك)، وكلمة مرور الإيداع المحفوظة أو
@@ -50,7 +51,7 @@ class _ElTopupSheet extends StatefulWidget {
   State<_ElTopupSheet> createState() => _ElTopupSheetState();
 }
 
-class _ElTopupSheetState extends State<_ElTopupSheet> {
+class _ElTopupSheetState extends State<_ElTopupSheet> with ManagerReceiptPrintMixin<_ElTopupSheet> {
   final _amountCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
   final _deposit = ElDepositPasswordController();
@@ -155,7 +156,9 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
     if (!mounted) return;
     setState(() => _submitting = false);
     if (r.ok) {
-      Navigator.of(context).pop(r);
+      // «وصولات المدراء»: الخانة معلَّمة ⇒ وصل الشحنة قبل الإغلاق
+      await printReceiptsAfterOp([r.receipt]);
+      if (mounted) Navigator.of(context).pop(r);
       return;
     }
     if (r.repeatPrompt) {
@@ -258,6 +261,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
         enabled: _canSubmit,
         busy: _submitting,
         onPressed: _submit,
+        above: receiptCheckbox(),
       ),
       scrollable: false,
       bodyPadding: EdgeInsets.zero,

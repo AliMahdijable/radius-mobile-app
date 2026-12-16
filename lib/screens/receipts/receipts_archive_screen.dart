@@ -5,6 +5,7 @@ import 'package:intl/intl.dart' as intl;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/big_subscribers_api.dart';
+import '../../api/manager_receipts_api.dart';
 import '../../api/receipts_archive_api.dart';
 import '../../api/subscribers_api.dart';
 import '../../core/util/bidi.dart';
@@ -16,6 +17,7 @@ import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/print_feedback.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../models/subscriber.dart';
+import '../../services/manager_receipt_print.dart';
 import '../../services/receipt_service.dart';
 import '../reports/v2/report_kit.dart';
 import '../../theme/colors.dart';
@@ -27,6 +29,8 @@ import '../desktop/desk_widgets.dart';
 import '../../services/employee_visibility.dart';
 import '../../widgets/skeleton.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+
+part 'manager_receipts_pane.dart';
 
 /// «أرشيف الوصولات» (١١ نوفمبر ٢٠٢٦ — المالك: «مرّات المدراء ينسون طباعته أو يفقدونه، بحيث يبحث على رقم الوصل أو اسم المشترك
 /// ويقدر يعيد طباعته»).
@@ -115,6 +119,10 @@ class _ReceiptsArchiveScreenState extends State<ReceiptsArchiveScreen> {
   String? _companyKey;
   bool _companyRead = false;
 
+  /// «وصولات المدراء» (١٦ ديسمبر): تبويب «المدراء» ظاهر (الخادم: المفتاح والصلاحيّة)، والتبويب المختار (٠ المشتركون، ١ المدراء).
+  bool _mgrShow = false;
+  int _tab = 0;
+
   /// مشتركو الشركة المفتوحة باليوزر (للاسم عرضاً وبحثاً). فارغٌ لحسابٍ كبير أو لشركةٍ غير المفتوحة.
   Map<String, Subscriber> _known = const {};
 
@@ -126,6 +134,8 @@ class _ReceiptsArchiveScreenState extends State<ReceiptsArchiveScreen> {
     _companyKey = MergedSection.routeKeyOf(context);
     _loadNames();
     _reload();
+    // عمليّات المدراء للشركة المفتوحة وحدها (لا «كل الشركات»)
+    if (_companyKey == null) unawaited(_probeManagers());
     unawaited(OrderPrefs.load(OrderPrefs.listKey('receipts'), receiptSort, receiptSortDefault).then((v) {
       if (!mounted || v == _sort) return;
       setState(() => _sort = v);
@@ -306,6 +316,19 @@ class _ReceiptsArchiveScreenState extends State<ReceiptsArchiveScreen> {
     }
   }
 
+  Future<void> _probeManagers() async {
+    final p = await ManagerReceiptsApi.probe();
+    if (!mounted || p == null || !p.available || !p.canView) return;
+    setState(() => _mgrShow = true);
+  }
+
+  Widget _tabs() => SheetSegmented(
+        key: const ValueKey('archive-tabs'),
+        labels: [tl('المشتركون'), tl('المدراء')],
+        selectedIndex: _tab,
+        onSelect: (i) => setState(() => _tab = i),
+      );
+
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
@@ -323,11 +346,14 @@ class _ReceiptsArchiveScreenState extends State<ReceiptsArchiveScreen> {
         title: ReceiptsArchiveScreen.title,
       ),
       body: MergedSectionBody(
-        child: RefreshIndicator(
+        child: _mgrShow && _tab == 1
+            ? ManagerReceiptsPane(header: _tabs())
+            : RefreshIndicator(
           onRefresh: _reload,
           child: ListView(
             padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
             children: [
+              if (_mgrShow) ...[_tabs(), const SizedBox(height: Sp.sm)],
               ListSearchField(controller: _search, hint: tl('رقم الوصل أو اسم المشترك'), onChanged: _onSearch),
               const SizedBox(height: Sp.sm),
               _filters(),

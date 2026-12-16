@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import 'api_client.dart';
 import 'el_deposit_password.dart';
+import 'manager_receipts_api.dart';
 import 'topup_fee_api.dart';
 
 /// «المدراء» لموزّع ايرث لنك (٢٠ نوفمبر ٢٠٢٦ — المالك: «قسم ايرثلنك نكدر نفتحله قسم المدراء بس خاص بس ديون اخرى وشحن رصيد للمدراء
@@ -101,6 +102,7 @@ class ElTopupResult {
     this.noticeWhatsappMessage,
     this.noResponse = false,
     this.fee,
+    this.receipt,
   });
   final bool ok;
   final String? code;
@@ -118,6 +120,9 @@ class ElTopupResult {
 
   /// «الفائدة» على الآجل كما سجّلها الخادم (٢٠ نوفمبر). تعذّر دينها تقوله رسالة الخادم نفسها («⚠️ لم تُسجَّل الفائدة…»).
   final TopupFeeOutcome? fee;
+
+  /// «وصولات المدراء» (١٦ ديسمبر): رقم الشحنة لوصلها — خادمٌ أقدم ⇒ null.
+  final ManagerReceiptRef? receipt;
 
   /// سطرٌ تحت رسالة النجاح: «مع فائدة 2% (2,000 د.ع) في «ديون أخرى»» (آجل) أو «مع فائدة 700 د.ع نقداً» (نقديّ).
   String? get feeLine {
@@ -156,6 +161,7 @@ class ElTopupResult {
       noticeWhatsapp: b(n['whatsapp']),
       noticeWhatsappMessage: s(n['whatsapp_message']),
       fee: TopupFeeOutcome.fromJson(body['fee']),
+      receipt: ManagerReceiptRef.fromJson(body['receipt_ref']),
     );
   }
 }

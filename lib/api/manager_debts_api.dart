@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
+import 'manager_receipts_api.dart';
 
 /// Status of a custom debt — derived server-side from
 /// (amount − sum(payments)).
@@ -283,11 +284,15 @@ class AddPaymentResult {
     this.errorMessage,
     this.status,
     this.remaining,
+    this.receipt,
   });
   final bool ok;
   final String? errorMessage;
   final ManagerDebtStatus? status;
   final double? remaining;
+
+  /// «وصولات المدراء» (١٦ ديسمبر): رقم التسديد لوصله — خادمٌ أقدم ⇒ null.
+  final ManagerReceiptRef? receipt;
 }
 
 class ManagerDebtsApi {
@@ -501,6 +506,7 @@ class ManagerDebtsApi {
       return AddPaymentResult(
         ok: true,
         status: _parseStatus(body['status']),
+        receipt: ManagerReceiptRef.fromJson(body['receipt_ref']),
         remaining:
             body['remaining'] != null ? _toDouble(body['remaining']) : null,
       );

@@ -22,6 +22,8 @@ import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/util/amount_input.dart';
 import '../../../core/widgets/app_sheet.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'manager_receipt_mixin.dart';
+import '../../../api/manager_receipts_api.dart';
 
 /// Unified pay-debt sheet — mirrors v1
 /// _PayDebtUnifiedSheet (mobile-app/lib/screens/managers_screen.dart:
@@ -67,7 +69,7 @@ class _PayDebtSheet extends StatefulWidget {
   State<_PayDebtSheet> createState() => _PayDebtSheetState();
 }
 
-class _PayDebtSheetState extends State<_PayDebtSheet> {
+class _PayDebtSheetState extends State<_PayDebtSheet> with ManagerReceiptPrintMixin<_PayDebtSheet> {
   final _amountCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
 
@@ -233,6 +235,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     final note = _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
     bool ok;
     String? message;
+    var receipts = <ManagerReceiptRef?>[];
     if (_source == _PaySource.sas) {
       final r = await ManagersApi.sasPayDebt(
         id: widget.manager.id,
@@ -244,10 +247,12 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       );
       ok = r.ok;
       message = r.message;
+      receipts = [r.receipt];
     } else {
       final r = await _payCustomFifo(_amount, note);
       ok = r.ok;
       message = r.message;
+      receipts = r.receipts;
     }
     if (!mounted) return;
     if (!ok) {
@@ -287,14 +292,16 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     ));
 
     SubscriberEvents.notifyChange();
-    Navigator.of(context).pop(true);
+    // «وصولات المدراء»: وصلٌ لكلّ تسديد (أكثر من دينٍ ⇒ مستندٌ واحد) قبل الإغلاق
+    await printReceiptsAfterOp(receipts);
+    if (mounted) Navigator.of(context).pop(true);
   }
 
   /// FIFO custom debt payment — mirrors v1 managers_screen.dart:3364.
   /// Pulls the open debts oldest-first and consumes the amount across
   /// them. Stops at the first failure but reports back the partial
   /// success so the admin knows the state.
-  Future<({bool ok, String? message})> _payCustomFifo(
+  Future<({bool ok, String? message, List<ManagerReceiptRef?> receipts})> _payCustomFifo(
     int totalAmount,
     String? note,
   ) async {
@@ -302,9 +309,10 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     final open = debts.where((d) => !d.isClosed).toList()
       ..sort((a, b) => a.debtDate.compareTo(b.debtDate));
     if (open.isEmpty) {
-      return (ok: false, message: tl('لا توجد ديون مفتوحة'));
+      return (ok: false, message: tl('لا توجد ديون مفتوحة'), receipts: const <ManagerReceiptRef?>[]);
     }
     var remaining = totalAmount;
+    final refs = <ManagerReceiptRef?>[];
     for (final d in open) {
       if (remaining <= 0) break;
       final apply =
@@ -318,12 +326,14 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       if (!r.ok) {
         return (
           ok: false,
-          message: r.errorMessage ?? tl('فشل التسديد على دين #{0}', [d.id])
+          message: r.errorMessage ?? tl('فشل التسديد على دين #{0}', [d.id]),
+          receipts: refs,
         );
       }
+      refs.add(r.receipt);
       remaining -= apply;
     }
-    return (ok: true, message: null);
+    return (ok: true, message: null, receipts: refs);
   }
 
   @override
@@ -350,6 +360,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
         enabled: _canSubmit,
         busy: _submitting,
         onPressed: _submit,
+        above: receiptCheckbox(),
       ),
       scrollable: false,
       bodyPadding: EdgeInsets.zero,

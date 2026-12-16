@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
+import 'manager_receipts_api.dart';
 import 'sas_reply.dart';
 import 'topup_fee_api.dart';
 
@@ -271,7 +272,9 @@ typedef ApiResult = ({bool ok, String? message});
 typedef ApiResultWithId = ({bool ok, String? message, int? id});
 
 /// شحن المدير: النتيجة + «الفائدة» على الآجل كما سجّلها الخادم (٢٠ نوفمبر) + تحذيره حين تمّ الشحن ولم يُسجَّل دينها.
-typedef DepositResult = ({bool ok, String? message, TopupFeeOutcome? fee, String? warning});
+typedef DepositResult = ({bool ok, String? message, TopupFeeOutcome? fee, String? warning, ManagerReceiptRef? receipt});
+/// سحب/نقاط/تسديد دين الساس: النتيجة ورقم حركة الدفتر لوصلها («وصولات المدراء» — خادمٌ أقدم ⇒ null).
+typedef MoneyOpResult = ({bool ok, String? message, ManagerReceiptRef? receipt});
 
 int _toInt(dynamic v) {
   if (v is int) return v;
@@ -653,20 +656,21 @@ class ManagersApi {
         message: body['message']?.toString(),
         fee: TopupFeeOutcome.fromJson(body['fee']),
         warning: w == null || w.isEmpty ? null : w,
+        receipt: ManagerReceiptRef.fromJson(body['receipt_ref']),
       );
     } on DioException catch (e) {
       _log('v2/managers/$id/deposit', e);
       final body = e.response?.data;
       final msg = body is Map ? body['message']?.toString() : null;
-      return (ok: false, message: msg ?? 'فشلت العملية', fee: null, warning: null);
+      return (ok: false, message: msg ?? 'فشلت العملية', fee: null, warning: null, receipt: null);
     } catch (e) {
       _log('v2/managers/$id/deposit', e);
-      return (ok: false, message: 'فشلت العملية', fee: null, warning: null);
+      return (ok: false, message: 'فشلت العملية', fee: null, warning: null, receipt: null);
     }
   }
 
   /// POST /api/v2/managers/:id/withdraw — سحب رصيد.
-  static Future<ApiResult> withdraw({
+  static Future<MoneyOpResult> withdraw({
     required int id,
     required num amount,
     String? note,
@@ -685,22 +689,23 @@ class ManagersApi {
       final body = r.data ?? const {};
       return (
         ok: body['success'] == true,
-        message: body['message']?.toString()
+        message: body['message']?.toString(),
+        receipt: ManagerReceiptRef.fromJson(body['receipt_ref']),
       );
     } on DioException catch (e) {
       _log('v2/managers/$id/withdraw', e);
       final body = e.response?.data;
       final msg = body is Map ? body['message']?.toString() : null;
-      return (ok: false, message: msg ?? 'فشلت العملية');
+      return (ok: false, message: msg ?? 'فشلت العملية', receipt: null);
     } catch (e) {
       _log('v2/managers/$id/withdraw', e);
-      return (ok: false, message: 'فشلت العملية');
+      return (ok: false, message: 'فشلت العملية', receipt: null);
     }
   }
 
   /// POST /api/v2/managers/:id/sas-pay-debt — تسديد دين الـSAS4.
   /// Mirrors v1 managers_provider.dart:620 (payDebt).
-  static Future<ApiResult> sasPayDebt({
+  static Future<MoneyOpResult> sasPayDebt({
     required int id,
     required num amount,
     String? note,
@@ -723,22 +728,23 @@ class ManagersApi {
       final body = r.data ?? const {};
       return (
         ok: body['success'] == true,
-        message: body['message']?.toString()
+        message: body['message']?.toString(),
+        receipt: ManagerReceiptRef.fromJson(body['receipt_ref']),
       );
     } on DioException catch (e) {
       _log('v2/managers/$id/sas-pay-debt', e);
       final body = e.response?.data;
       final msg = body is Map ? body['message']?.toString() : null;
-      return (ok: false, message: msg ?? 'فشل تسديد الدين');
+      return (ok: false, message: msg ?? 'فشل تسديد الدين', receipt: null);
     } catch (e) {
       _log('v2/managers/$id/sas-pay-debt', e);
-      return (ok: false, message: 'فشل تسديد الدين');
+      return (ok: false, message: 'فشل تسديد الدين', receipt: null);
     }
   }
 
   /// POST /api/v2/managers/:id/add-points — إضافة نقاط مكافأة.
   /// Mirrors v1 managers_provider.dart:680 (addPoints).
-  static Future<ApiResult> addPoints({
+  static Future<MoneyOpResult> addPoints({
     required int id,
     required num points,
     String? note,
@@ -754,16 +760,17 @@ class ManagersApi {
       final body = r.data ?? const {};
       return (
         ok: body['success'] == true,
-        message: body['message']?.toString()
+        message: body['message']?.toString(),
+        receipt: ManagerReceiptRef.fromJson(body['receipt_ref']),
       );
     } on DioException catch (e) {
       _log('v2/managers/$id/add-points', e);
       final body = e.response?.data;
       final msg = body is Map ? body['message']?.toString() : null;
-      return (ok: false, message: msg ?? 'فشل إضافة النقاط');
+      return (ok: false, message: msg ?? 'فشل إضافة النقاط', receipt: null);
     } catch (e) {
       _log('v2/managers/$id/add-points', e);
-      return (ok: false, message: 'فشل إضافة النقاط');
+      return (ok: false, message: 'فشل إضافة النقاط', receipt: null);
     }
   }
 
