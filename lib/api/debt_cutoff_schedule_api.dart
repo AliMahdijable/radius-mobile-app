@@ -259,6 +259,7 @@ class DcSchedule {
     required this.reasons,
     this.limits,
     this.windowDays = 30,
+    this.routedWrites,
   });
   final bool enabled;
   final String? mode;
@@ -266,6 +267,9 @@ class DcSchedule {
   final List<DcReason> reasons;
   final DcLimits? limits;
   final int windowDays;
+
+  /// «كل الشركات» (١٧ ديسمبر — server/debtCutoffRoutes.js): للطلب الموجَّه وحده — هل تُقبل كتابته الآن (dc_routed)؛ null = عاديّ.
+  final bool? routedWrites;
 
   int count(DcBucket b) => items.where((x) => x.bucket == b).length;
 
@@ -278,6 +282,7 @@ class DcSchedule {
       reasons: DcReason.listFrom(v['reasons']),
       limits: DcLimits.fromJson(v['limits']),
       windowDays: v['window_days'] == null ? 30 : _int(v['window_days']),
+      routedWrites: v['routed_writes'] is bool ? v['routed_writes'] as bool : null,
     );
   }
 }
@@ -412,11 +417,15 @@ class DebtCutoffScheduleApi {
   }
 
   /// تأجيل مشتركين (مهلة الدين) [days] يوماً من موعد كلٍّ — بسببه [reason] وملاحظته.
-  static Future<DcResult<DcPostponeOutcome>> postpone(List<String> subs, int days, {required String reason, String? note}) async {
+  /// [idx]/[username] («كل الشركات»، ١٧ ديسمبر): مشتركٌ واحد بنافذته — الخادم يطابق idx الجسم بالنافذة و[subs] بمفتاحه.
+  static Future<DcResult<DcPostponeOutcome>> postpone(List<String> subs, int days,
+      {required String reason, String? note, String? idx, String? username}) async {
     const fb = 'تعذّر التأجيل';
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>('$_base/postpone', data: {
         'subs': subs,
+        if (idx != null) 'idx': idx,
+        if (idx != null && username != null) 'username': username,
         'days': days,
         'reason': reason,
         if ((note ?? '').trim().isNotEmpty) 'note': note!.trim(),

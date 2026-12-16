@@ -900,7 +900,8 @@ class DebtCutoffState {
   /// يسأل الخادم ويحفظ جوابه؛ تعذُّر السؤال يُبقي المعروف (لا يختفي الكرت بعثرة شبكة).
   static Future<DcMe?> refresh() async {
     final epoch = _epoch;
-    final me = await DebtCutoffApi.me();
+    // للمفتوحة صراحةً (١٧ ديسمبر): قسم «مواعيد الإيقاف» موجَّهاً لشركةٍ أخرى يوجّه قراءات بادئته — وهذه حالة المفتوحة وحدها
+    final me = await CompanyRoute.runOpen(DebtCutoffApi.me);
     if (epoch != _epoch) return last;
     if (me != null) {
       last = me;
@@ -1061,12 +1062,15 @@ class DebtCutoffApi {
   }
 
   /// الإيقاف: الخادم يعيد الحساب لحظتها ولا يطفي إلّا المستحقّ فعلاً.
-  static Future<DcResult<DcActResult>> disable(List<String> subs) =>
-      _act('disable', {'subs': subs}, 'disabled', 'تعذّر الإيقاف — أعد المحاولة');
+  /// [idx]/[username] («كل الشركات»، ١٧ ديسمبر): مشتركٌ واحد بنافذته — الخادم يطابق idx الجسم بالنافذة و[subs] بمفتاحه.
+  static Future<DcResult<DcActResult>> disable(List<String> subs, {String? idx, String? username}) =>
+      _act('disable', {'subs': subs, ..._one(idx, username)}, 'disabled', 'تعذّر الإيقاف — أعد المحاولة');
+
+  static Map<String, dynamic> _one(String? idx, String? username) => idx == null ? const {} : {'idx': idx, if (username != null) 'username': username};
 
   /// التشغيل لمن أوقفناه (أو حاولنا ولم يتأكّد).
-  static Future<DcResult<DcActResult>> enable(List<String> subs) =>
-      _act('enable', {'subs': subs}, 'enabled', 'تعذّر التشغيل — أعد المحاولة');
+  static Future<DcResult<DcActResult>> enable(List<String> subs, {String? idx, String? username}) =>
+      _act('enable', {'subs': subs, ..._one(idx, username)}, 'enabled', 'تعذّر التشغيل — أعد المحاولة');
 
   /// التأجيل [days] (١–٣٠) ⇒ حتى متى.
   static Future<DcResult<int?>> postpone(List<String> subs, int days) async {

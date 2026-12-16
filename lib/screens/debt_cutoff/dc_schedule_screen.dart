@@ -3,11 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../api/company_route.dart';
 import '../../api/debt_cutoff_api.dart';
 import '../../api/debt_cutoff_schedule_api.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/sheet_scaffold.dart' show showSheetSnack;
+import '../../models/merged_company.dart' show MergedProvider;
+import '../../models/subscriber.dart';
+import '../../services/merged_mode.dart';
 import '../../services/notification_router.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
@@ -39,8 +43,17 @@ class DcScheduleScreen extends StatefulWidget {
 
   static final title = tl('مواعيد الإيقاف');
 
-  /// «كل الشركات»: للمفتوحة وحدها (المواعيد لصفحة الجلسة).
-  static Widget mergedPage() => MergedSection.openOnly(title: title, reason: tl('مواعيد الإيقاف للصفحة المفتوحة وحدها'), child: const DcScheduleScreen());
+  /// «كل الشركات» (١٧ ديسمبر — المالك: «اكو هواي ميزات ما مفتوحة بالشركتين… حتى تعممها»): مواعيد الشركة المختارة بمكانها
+  /// (قراءاتها بمفتاحها — companyRoutingAllow dc-upcoming/dc-postpones/dc-me)، وقرار مشتركٍ واحد بنافذته في شركته (التأجيل و«لا
+  /// يُوقَف» والإيقاف والتشغيل بمرجع نافذته؛ تأجيل «إيقاف بتاريخ» وإلغاؤه برقمه). كتابتها الموجَّهة غير مُعلَنة (routed_writes ليس
+  /// true) ⇒ للعرض وحده بسببه؛ والتحديد الجماعيّ للمفتوحة وحدها (الخادم يقبل الموجَّه لمشتركٍ واحد).
+  static Widget mergedPage() => MergedSection(
+      prefixes: const ['/api/v2/debt-cutoff'],
+      perms: const ['debt_cutoff.view'],
+      lockTitle: title,
+      serves: (c) => c.provider == MergedProvider.sas4 || c.provider == MergedProvider.earthlink || c.provider == MergedProvider.kit,
+      servesNote: tl('هذه الشركة لا تعطي إيقاف المشترك من هنا — لا مواعيد إيقافٍ لها'),
+      child: const DcScheduleScreen());
 
   @override
   State<DcScheduleScreen> createState() => _DcScheduleScreenState();
@@ -62,18 +75,45 @@ class _DcScheduleScreenState extends State<DcScheduleScreen> {
     super.initState();
     unawaited(_load());
     if (widget.me == null) {
-      unawaited(DebtCutoffState.refresh().then((m) {
-        if (mounted && m != null) setState(() => _me = m);
-      }));
+      final key = _key;
+      if (key != null) {
+        // شركة القسم: صلاحيّاته هناك — لا حالة المفتوحة ولا تُكتب فيها
+        _me = null;
+        unawaited(CompanyRoute.run(key, DebtCutoffApi.me).then((m) {
+          if (mounted && m != null) setState(() => _me = m);
+        }));
+      } else {
+        unawaited(DebtCutoffState.refresh().then((m) {
+          if (mounted && m != null) setState(() => _me = m);
+        }));
+      }
     }
   }
+
+  /// «كل الشركات»: شركة القسم المعروضة (null = المفتوحة، أو خارج الوضع).
+  String? get _key => MergedSection.routeKeyOf(context);
+
+  /// شركة القسم وكتابتها لا تُقبل الآن ⇒ سبب القفل (القراءة باقية): «كل الصفحات» للموظّف، أو routed_writes غير مُعلَن.
+  String? get _routedLock {
+    final key = _key;
+    if (key == null) return null;
+    return MergedOps.writeLockAt(key) ?? (_res?.data?.routedWrites == true ? null : tl('من صفحتها الآن — افتحها وحدها من «شركاتي»'));
+  }
+
+  /// نداءٌ برقم الموعد لشركة القسم (لا مرجع مشترك) — وفي غيرها كما هو.
+  Future<T> _at<T>(Future<T> Function() body) {
+    final key = _key;
+    return key == null ? body() : CompanyRoute.run(key, body);
+  }
+
+  String _titled(String text) => MergedOps.withCompany(text, _key);
 
   bool get _canPostpone => _me?.canPostpone ?? false;
   bool get _canCancel => _me?.canCancel ?? false;
   bool get _canToggle => _me?.canToggle ?? false;
 
   Future<void> _load() async {
-    final r = await (widget.load ?? DebtCutoffScheduleApi.upcoming)();
+    final r = await _at(widget.load ?? DebtCutoffScheduleApi.upcoming);
     if (!mounted) return;
     setState(() {
       _res = r;
@@ -116,9 +156,18 @@ class _DcScheduleScreenState extends State<DcScheduleScreen> {
         final s = _res?.data;
         if (items.isEmpty || s == null) return;
         final one = items.length == 1 ? items.first : null;
+        final key = _key;
+        if (key != null && (one == null || (!one.isManual && one.idx == null))) {
+          _say(
+              one == null
+                  ? tl('من «كل الشركات» لمشتركٍ واحد — للتأجيل الجماعيّ افتح الشركة وحدها من «شركاتي»')
+                  : tl('تعذّر معرفة المشترك في شركته — افتحه من «المشتركين» ثمّ حاول'),
+              error: true);
+          return;
+        }
         final d = await showDcDecisionSheet(
           context,
-          title: one != null ? one.display : dcSubsText(items.length),
+          title: _titled(one != null ? one.display : dcSubsText(items.length)),
           baseMs: one?.atMs,
           limits: s.limits,
           postpones30d: one?.postpones30d ?? 0,
@@ -127,7 +176,7 @@ class _DcScheduleScreenState extends State<DcScheduleScreen> {
         );
         if (d == null || !mounted) return;
         if (one != null && one.isManual && one.id != null) {
-          final r = await (widget.postponeManual ?? DebtCutoffScheduleApi.postponeManual)(one.id!, d.days!, reason: d.reason, note: d.note);
+          final r = await _at(() => (widget.postponeManual ?? DebtCutoffScheduleApi.postponeManual)(one.id!, d.days!, reason: d.reason, note: d.note));
           if (!mounted) return;
           _say(r.ok ? tl('تأجّل موعده حتى {0}', [dcDay(r.data)]) : r.message ?? tl('تعذّر التأجيل'), error: !r.ok);
         } else {
@@ -135,7 +184,11 @@ class _DcScheduleScreenState extends State<DcScheduleScreen> {
             for (final x in items)
               if (x.isGrace) x.sub
           ];
-          final r = await (widget.postpone ?? DebtCutoffScheduleApi.postpone)(subs, d.days!, reason: d.reason, note: d.note);
+          final r = key == null
+              ? await (widget.postpone ?? DebtCutoffScheduleApi.postpone)(subs, d.days!, reason: d.reason, note: d.note)
+              // شركة القسم: مشتركٌ واحد بنافذته (idx واليوزر ومفتاحه)
+              : await MergedOps.writeAt(key, one!.idx,
+                  () => DebtCutoffScheduleApi.postpone(subs, d.days!, reason: d.reason, note: d.note, idx: one.idx, username: one.username));
           if (!mounted) return;
           if (!r.ok) {
             _say(r.message ?? tl('تعذّر التأجيل'), error: true);
@@ -156,16 +209,26 @@ class _DcScheduleScreenState extends State<DcScheduleScreen> {
   Future<void> _cancel(DcScheduleItem it) => _guard(() async {
         final s = _res?.data;
         if (it.id == null || s == null) return;
-        final d = await showDcDecisionSheet(context, title: it.display, cancel: true, reasons: s.reasons, postpones30d: it.postpones30d);
+        final d = await showDcDecisionSheet(context, title: _titled(it.display), cancel: true, reasons: s.reasons, postpones30d: it.postpones30d);
         if (d == null || !mounted) return;
-        final r = await (widget.cancelManual ?? DebtCutoffScheduleApi.cancelManual)(it.id!, reason: d.reason, note: d.note);
+        final r = await _at(() => (widget.cancelManual ?? DebtCutoffScheduleApi.cancelManual)(it.id!, reason: d.reason, note: d.note));
         if (!mounted) return;
         _say(r.ok ? tl('أُلغي موعد إيقافه') : r.message ?? tl('تعذّر الإلغاء'), error: !r.ok);
         await _load();
       });
 
   Future<void> _exempt(DcScheduleItem it) => _guard(() async {
-        final r = await showDcExemptSheet(context, target: DcExemptTarget.sub(it.sub), title: it.display);
+        final key = _key;
+        final r = key == null
+            ? await showDcExemptSheet(context, target: DcExemptTarget.sub(it.sub), title: it.display)
+            // شركة القسم: المشترك بـidx واليوزر (لا مفتاح دفترٍ) بنافذته في شركته
+            : await showDcExemptSheet(
+                context,
+                target: DcExemptTarget.subscriber(idx: it.idx, username: it.username),
+                title: _titled(it.display),
+                send: (target, on, {reason, days, until, maxDebt}) => MergedOps.writeAt(
+                    key, it.idx, () => DebtCutoffApi.exemptSet(target, on, reason: reason, days: days, until: until, maxDebt: maxDebt)),
+              );
         if (r == null || !mounted) return;
         _say(dcExemptSavedText(r));
         await _load();
@@ -175,14 +238,17 @@ class _DcScheduleScreenState extends State<DcScheduleScreen> {
         final ok = await showConfirmSheet(
           context,
           title: tl('إيقاف المشترك'),
-          subtitle: it.display,
+          subtitle: _titled(it.display),
           message: tl('إيقاف {0} الآن؟ يعود للعمل حين يسدّد.', [it.display]),
           confirmLabel: tl('إيقاف'),
           icon: LucideIcons.powerOff300,
           tone: AppTone.warning,
         );
         if (ok != true || !mounted) return;
-        final r = await DebtCutoffApi.disable([it.sub]);
+        final key = _key;
+        final r = key == null
+            ? await DebtCutoffApi.disable([it.sub])
+            : await MergedOps.writeAt(key, it.idx, () => DebtCutoffApi.disable([it.sub], idx: it.idx, username: it.username));
         if (!mounted) return;
         if (!r.ok) {
           _say(r.message ?? tl('تعذّر الإيقاف — أعد المحاولة'), error: true);
@@ -196,7 +262,10 @@ class _DcScheduleScreenState extends State<DcScheduleScreen> {
       });
 
   Future<void> _enable(DcScheduleItem it) => _guard(() async {
-        final r = await DebtCutoffApi.enable([it.sub]);
+        final key = _key;
+        final r = key == null
+            ? await DebtCutoffApi.enable([it.sub])
+            : await MergedOps.writeAt(key, it.idx, () => DebtCutoffApi.enable([it.sub], idx: it.idx, username: it.username));
         if (!mounted) return;
         if (!r.ok || r.data!.done == 0) {
           final f = r.data == null || r.data!.results.isEmpty ? null : r.data!.results.first;
@@ -209,7 +278,13 @@ class _DcScheduleScreenState extends State<DcScheduleScreen> {
 
   Future<void> _openSubscriber(DcScheduleItem it) async {
     final nav = Navigator.of(context);
-    final sub = await NotificationRouter.findSubscriber(it.username ?? it.idx ?? it.sub);
+    final key = _key;
+    // شركة القسم: صفّه من قائمة شركته (بمفتاحها) — لا بحث المفتوحة
+    final sub = key == null
+        ? await NotificationRouter.findSubscriber(it.username ?? it.idx ?? it.sub)
+        : (it.idx == null && it.username == null
+            ? null
+            : await MergedOps.refetch(Subscriber(idx: it.idx, username: it.username ?? '', firstname: '', lastname: '', companyKey: key), fresh: false));
     if (!mounted) return;
     if (sub == null) {
       _say(tl('تعذّر إيجاد المشترك الآن — ابحث عنه من «المشتركين»'), error: true);
@@ -227,8 +302,8 @@ class _DcScheduleScreenState extends State<DcScheduleScreen> {
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.scrim,
       builder: (_) => DcHistorySheet(
-        title: it.display,
-        load: () => (widget.history ?? (s) => DebtCutoffScheduleApi.history(sub: s))(it.sub),
+        title: _titled(it.display),
+        load: () => _at(() => (widget.history ?? (s) => DebtCutoffScheduleApi.history(sub: s))(it.sub)),
       ),
     );
   }
@@ -242,17 +317,24 @@ class _DcScheduleScreenState extends State<DcScheduleScreen> {
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.scrim,
       builder: (ctx) {
-        Widget act(String id, IconData icon, String label, {bool allowed = true, Color? color}) => ListTile(
-              key: ValueKey('dcs-act-$id'),
-              leading: Icon(allowed ? icon : LucideIcons.lock300, size: 20, color: allowed ? (color ?? AppColors.textHi) : AppColors.textMid),
-              title: Text(label, style: AppType.body(color: allowed ? (color ?? AppColors.textHi) : AppColors.textMid)),
-              subtitle: allowed ? null : Text(tl('لا تملك هذه الصلاحيّة'), style: AppType.muted(color: AppColors.textMid)),
-              onTap: allowed ? () => Navigator.of(ctx).pop(id) : null,
-            );
+        // كتابةٌ بشركة القسم لا تُقبل الآن ⇒ مقفلةٌ بمكانها بسببها (قبل الصلاحيّة)
+        final why = _routedLock;
+        Widget act(String id, IconData icon, String label, {bool allowed = true, Color? color, bool write = true}) {
+          final lock = write ? why : null;
+          final ok = allowed && lock == null;
+          return ListTile(
+            key: ValueKey('dcs-act-$id'),
+            leading: Icon(ok ? icon : LucideIcons.lock300, size: 20, color: ok ? (color ?? AppColors.textHi) : AppColors.textMid),
+            title: Text(label, style: AppType.body(color: ok ? (color ?? AppColors.textHi) : AppColors.textMid)),
+            subtitle: ok ? null : Text(lock ?? tl('لا تملك هذه الصلاحيّة'), style: AppType.muted(color: AppColors.textMid)),
+            onTap: ok ? () => Navigator.of(ctx).pop(id) : null,
+          );
+        }
+
         return DesignSheet(
           header: SheetHeaderBar(
             icon: LucideIcons.calendarClock300,
-            title: it.display,
+            title: _titled(it.display),
             subtitle: dcWhenText(it),
             subtitleMaxLines: 2,
             tint: AppColors.warning,
@@ -268,8 +350,8 @@ class _DcScheduleScreenState extends State<DcScheduleScreen> {
               if (it.isGrace && !it.disabled) act('exempt', LucideIcons.shieldCheck300, tl('لا يُوقَف…'), allowed: _canCancel),
               if (it.overdue) act('disable', LucideIcons.powerOff300, tl('أوقفه الآن'), allowed: _canToggle, color: AppColors.error),
               if (it.disabled) act('enable', LucideIcons.power300, tl('شغّله الآن'), allowed: _canToggle),
-              act('history', LucideIcons.history300, tl('سجلّ قراراته')),
-              act('open', LucideIcons.user300, tl('افتح المشترك')),
+              act('history', LucideIcons.history300, tl('سجلّ قراراته'), write: false),
+              act('open', LucideIcons.user300, tl('افتح المشترك'), write: false),
             ]),
           ),
         );
@@ -376,7 +458,8 @@ class _DcScheduleScreenState extends State<DcScheduleScreen> {
           border: const OutlineInputBorder(),
         ),
       ),
-      if (graceShown.isNotEmpty && _tab != DcBucket.disabled) ...[
+      // التحديد الجماعيّ للمفتوحة وحدها (الخادم يقبل الموجَّه لمشتركٍ واحد)
+      if (graceShown.isNotEmpty && _tab != DcBucket.disabled && _key == null) ...[
         const SizedBox(height: Sp.xs),
         Align(
           alignment: AlignmentDirectional.centerStart,

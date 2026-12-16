@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
+import 'company_route.dart';
 import 'debt_cutoff_api.dart' show DcResult, dcIqd;
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 import 'package:rad_mysvcs/core/util/format.dart' show arDays;
@@ -182,7 +183,8 @@ class DcManualMarks {
   static Future<void> load({bool force = false}) async {
     if (!force && _at != null && DateTime.now().difference(_at!) < const Duration(minutes: 1)) return;
     final epoch = _epoch;
-    final r = await DebtCutoffManualApi.list();
+    // علامات قائمة المفتوحة — لها صراحةً (قسمٌ موجَّه مفتوحٌ تحت لا يبدّلها بمواعيد شركةٍ أخرى)
+    final r = await CompanyRoute.runOpen(() => DebtCutoffManualApi.list());
     if (epoch != _epoch || !r.ok) return;
     put(r.data!.items);
   }
