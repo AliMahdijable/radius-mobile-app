@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 
 import '../core/util/ar_date.dart';
 import '../core/util/format.dart';
+import '../core/util/order_rules.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 import 'api_client.dart';
 import 'company_route.dart';
 import 'employee_limits_api.dart' show LimitsResult;
@@ -1332,3 +1334,44 @@ class BalanceReportsApi {
     }
   }
 }
+
+// ─────────────────────────── «رتّب حسب» فوق «الفترات السابقة» ───────────────────────────
+
+/// حقول ترتيب «الفترات السابقة» (المالك ١٦ ديسمبر: «تصاعدي أو تنازلي، أعلى فترة أقل فترة، أقرب وأبعد فترة») — كالموقع
+/// (client-v2 lib/balance-reports.ts PERIOD_SORT) حرفاً: التاريخ (الأحدث أوّلاً كما تصل من الخادم — الترتيب الافتراضيّ نفسه)، مبلغ
+/// الشحن، المحصَّل، ديون باقية، صافي الربح. والتطبيق بلا «أفقي/عمودي» (بكلمته: «أما بالتطبيق لا، يبقى نفس الترتيب»).
+final balancePeriodOrderFields = <OrderField>[
+  OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc),
+  OrderField('amount', tl('مبلغ الشحن'), OrderKind.number),
+  OrderField('collected', tl('المحصَّل'), OrderKind.number),
+  OrderField('debts', tl('ديون باقية'), OrderKind.number),
+  OrderField('net', tl('صافي الربح'), OrderKind.number),
+];
+
+/// الترتيب الافتراضيّ: الأحدث أوّلاً — ما يرسله الخادم نفسه.
+const balancePeriodDefaultOrder = OrderValue('date', OrderDir.desc);
+
+/// مفتاح الحفظ على هذا الجهاز — كالموقع «report.v2.balances.periods.sort».
+final balancePeriodOrderKey = OrderPrefs.rowsKey('balances.periods');
+
+/// قيمة الفترة كما يعرضها كرتها: «بلا مبلغ» فارغ، وصافي الربح للمغلقة وحدها (غيرها يعرض «المتبقّي» — ربحها لم يُحسم) ⇒ الفارغ آخر
+/// القائمة بالاتّجاهين.
+Object? balancePeriodSortValue(BalancePeriod p, String key) {
+  switch (key) {
+    case 'date':
+      return p.startedAtMs;
+    case 'amount':
+      return p.amountPending ? null : p.amount;
+    case 'collected':
+      return p.collected;
+    case 'debts':
+      return p.debtsOpen;
+    case 'net':
+      return p.isClosed ? p.net : null;
+  }
+  return null;
+}
+
+/// «الفترات السابقة» بالترتيب [order] — نسخةٌ، والأصل لا يُمسّ.
+List<BalancePeriod> balanceSortPeriods(List<BalancePeriod> older, OrderValue order) =>
+    sortList<BalancePeriod>(older, order, balancePeriodOrderFields, balancePeriodSortValue);

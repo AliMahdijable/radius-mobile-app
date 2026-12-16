@@ -7,6 +7,7 @@ import '../../api/balance_reports_api.dart';
 import '../../core/platform/desktop_layout.dart';
 import '../../core/util/amount_input.dart';
 import '../../core/util/format.dart';
+import '../../core/util/order_rules.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/sheet_scaffold.dart';
@@ -196,6 +197,10 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
   /// الشحن» فرعيّ مطويّ — وما فتحه الوكيل أو طواه يُتذكّر.
   final _folds = RpFolds('balances', const {'periods': true});
 
+  /// «رتّب حسب» فوق «الفترات السابقة» (المالك ١٦ ديسمبر: «تصاعدي أو تنازلي، أعلى فترة أقل فترة، أقرب وأبعد فترة») — آخر ما اختاره
+  /// الوكيل يُحفظ على هذا الجهاز ويرجع؛ وقبل قراءته (أوّل إطار) الأحدث أوّلاً كما كانت.
+  OrderValue _olderOrder = balancePeriodDefaultOrder;
+
   /// شركة القسم تُقرأ مرّةً لحظة فتحه — القسم يُبنى من جديد لكلّ شركةٍ يختارها الشريط ([MergedSection]).
   @override
   void didChangeDependencies() {
@@ -206,6 +211,9 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
     _c.load();
     _folds.load().then((_) {
       if (mounted) setState(() {});
+    });
+    OrderPrefs.load(balancePeriodOrderKey, balancePeriodOrderFields, balancePeriodDefaultOrder).then((v) {
+      if (mounted && v != _olderOrder) setState(() => _olderOrder = v);
     });
     // «كل الشركات»: اسم المفتوحة لعنوان تفاصيلها تحت جدول الشركات
     if (MergedMode.active.value) {
@@ -403,6 +411,7 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
       ));
     }
     final periods = data.periods;
+    final older = balanceSortPeriods(periods.skip(1).toList(), _olderOrder);
     final outside = data.outside;
     final notes = data.qualityNotes;
     final top = _companies();
@@ -438,9 +447,9 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
           BalanceStats(period: periods.first, onDebts: () => _detail(periods.first, filter: BalanceFilter.open)),
           if (periods.length > 1) ...[
             const SizedBox(height: Sp.xl),
-            _previousTitle(periods.skip(1).toList()),
+            _previousTitle(older),
             if (_folds.open('periods'))
-              for (final p in periods.skip(1)) ...[
+              for (final p in older) ...[
                 const SizedBox(height: Sp.sm),
                 _PeriodCard(key: ValueKey('bal-period-${p.id}'), period: p, controller: _c, onDetail: () => _detail(p)),
               ],
@@ -512,9 +521,24 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
             Text(waiting == 1 ? tl('فترةٌ بانتظار الإغلاق') : tl('{0} فترات بانتظار الإغلاق', [waiting]),
                 key: const ValueKey('bal-previous-waiting'), style: AppType.microBold(color: AppTone.warning.onSoft)),
           ],
+          if (open && older.length > 1) ...[
+            const SizedBox(height: Sp.md),
+            RpSortChips(key: const ValueKey('bal-older-sort'), fields: balancePeriodOrderFields, value: _olderOrder, onPick: _pickOlderOrder),
+          ],
         ],
       ),
     );
+  }
+
+  /// نقرة رقاقة: الحقل غير المرتَّب به يرتّب بـ«الأنفع» (المبالغ الأكبر أوّلاً)، والمرتَّب به يقلب — ويُحفظ على هذا الجهاز.
+  void _pickOlderOrder(String key) {
+    for (final f in balancePeriodOrderFields) {
+      if (f.key != key) continue;
+      final next = nextOrder(_olderOrder, f);
+      setState(() => _olderOrder = next);
+      OrderPrefs.save(balancePeriodOrderKey, next);
+      return;
+    }
   }
 }
 
