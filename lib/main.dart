@@ -68,7 +68,7 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // «النت ينقطع ويرجع» (١٦ ديسمبر): تبدّل شبكة الهاتف ⇒ مقابس جديدة للطلبات، وتُوقظ إعادة ما لم يغادر الهاتف فوراً.
-  if (!AppPlatform.isUnderTest) NetworkWatch.instance.start(onChange: ApiClient.resetConnections);
+  if (!AppPlatform.isUnderTest) NetworkWatch.instance.start(onChange: ApiClient.onNetworkChanged);
   // الحاسبة: الخزنة ملفٌّ واحد بكتاباتٍ متتالية (desktop_file_secure_storage.dart) — قبل أيّ قراءة.
   // الماك: سلسلة المفاتيح ترفض التوقيع المحلّيّ؛ ويندوز: ملفّ الإضافة يتصادم فيضيع التوكن.
   if (AppPlatform.isMacDesktop) DesktopFileSecureStorage.installForMac();

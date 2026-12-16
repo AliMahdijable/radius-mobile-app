@@ -156,7 +156,10 @@ void main() {
       FlutterSecureStorage.setMockInitialValues({'auth.token': 'tok-1', 'auth.admin_id': '2'});
       ApiClient.debugResetSessionEnd();
     });
-    tearDown(() => NetRetry.debugPolicy = null);
+    tearDown(() {
+      NetRetry.debugPolicy = null;
+      NetRetry.clearOutage();
+    });
 
     test('حالة الفيديو: «تشغيل» لم يغادر الهاتف ⇒ يُعاد وحده بالجسم والتوكن نفسيهما وينجح', () async {
       NetRetry.debugPolicy = _instant();
@@ -284,6 +287,43 @@ void main() {
       expect(s.seen, hasLength(2));
     });
 
+    test('انقطاعٌ طويل: الطلب الذي بعده يحاول قليلاً، وأوّل ردٍّ أو تبدّل شبكةٍ يعيد الإعادة الكاملة', () async {
+      NetRetry.debugPolicy = const NetRetryPolicy(
+        enabled: true,
+        writeBudget: Duration(minutes: 1),
+        readBudget: Duration(minutes: 1),
+        connectTimeouts: [Duration(seconds: 2)],
+        backoff: [Duration.zero],
+        quickRetry: Duration.zero,
+        minConnect: Duration(milliseconds: 1),
+        maxRetries: 4,
+        outageRetries: 1,
+        outageBudget: Duration(minutes: 1),
+      );
+      NetRetry.clearOutage();
+      final down = _Server([_noRoute]);
+      ApiClient.dio.httpClientAdapter = down;
+      await SubscribersApi.toggleResult('1', enable: true);
+      expect(down.seen, hasLength(5), reason: 'الأوّل: الإعادة الكاملة');
+      expect(NetRetry.inOutage, isTrue);
+      final down2 = _Server([_noRoute]);
+      ApiClient.dio.httpClientAdapter = down2;
+      await SubscribersApi.toggleResult('2', enable: true);
+      expect(down2.seen, hasLength(2), reason: 'الثاني أثناء الانقطاع: إعادةٌ واحدة لا أربع');
+      // ردٌّ من الخادم (ولو رفضاً) ⇒ الطريق يعمل ⇒ لا انقطاع
+      ApiClient.dio.httpClientAdapter = _Server([(409, {'success': false, 'message': 'x'})]);
+      await SubscribersApi.toggleResult('3', enable: true);
+      expect(NetRetry.inOutage, isFalse);
+      // وتبدّل الشبكة يزيله كذلك
+      NetRetry.noteOutage();
+      ApiClient.onNetworkChanged();
+      expect(NetRetry.inOutage, isFalse);
+      final back = _Server([_noRoute]);
+      ApiClient.dio.httpClientAdapter = back;
+      await SubscribersApi.toggleResult('4', enable: true);
+      expect(back.seen, hasLength(5), reason: 'بعد زوال الانقطاع: الكاملة من جديد');
+    });
+
     test('عودة الشبكة توقظ الإعادة فوراً لا بعد انتظارها', () async {
       NetRetry.debugPolicy = _instant(backoff: const [Duration(seconds: 30)]);
       final s = _Server([_noRoute, _ok]);
@@ -301,6 +341,110 @@ void main() {
       expect(s.seen, hasLength(2));
       w.debugReset();
     });
+  });
+
+  group('المحوّل الحقيقيّ (مقابس محلّيّة، بلا خادمٍ وهميّ)', () {
+    // الربط الاختباريّ يستبدل HttpClient بوهميٍّ يردّ 400 لكلّ طلب (flutter_test: setupHttpOverrides) — هنا الحقيقيّ.
+    Future<T> real<T>(Future<T> Function() body) => HttpOverrides.runWithHttpOverrides(body, _RealHttp());
+
+    Future<int> freePort() async {
+      final probe = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final port = probe.port;
+      await probe.close();
+      return port;
+    }
+
+    Dio client(int port) {
+      final d = Dio(BaseOptions(
+        baseUrl: 'http://127.0.0.1:$port',
+        connectTimeout: const Duration(seconds: 2),
+        receiveTimeout: const Duration(seconds: 3),
+        validateStatus: (s) => s != null && s < 500,
+      ));
+      d.interceptors.add(NetRetryInterceptor(d));
+      return d;
+    }
+
+    tearDown(() {
+      NetRetry.debugPolicy = null;
+      NetRetry.clearOutage();
+    });
+
+    test('«رُفض الاتّصال» = لم يُرسل، والكتابة تنجح وحدها حين يبدأ الخادم بالاستماع', () => real(() async {
+          NetRetry.debugPolicy = const NetRetryPolicy(
+            enabled: true,
+            writeBudget: Duration(seconds: 10),
+            readBudget: Duration(seconds: 10),
+            connectTimeouts: [Duration(seconds: 2)],
+            backoff: [Duration(milliseconds: 250)],
+            quickRetry: Duration.zero,
+            minConnect: Duration(milliseconds: 100),
+            maxRetries: 20,
+          );
+          final port = await freePort();
+          final d = client(port);
+          // تصنيف المحوّل الحقيقيّ نفسه
+          NetRetry.debugPolicy = NetRetryPolicy.off;
+          try {
+            await d.post<dynamic>('/api/x', data: {'a': 1});
+            fail('لا خادم');
+          } on DioException catch (e) {
+            expect(e.type, DioExceptionType.connectionError);
+            expect(e.error, isA<SocketException>());
+            expect(NetRetry.neverSent(e), isTrue);
+          }
+          NetRetry.debugPolicy = const NetRetryPolicy(
+            enabled: true,
+            writeBudget: Duration(seconds: 10),
+            readBudget: Duration(seconds: 10),
+            connectTimeouts: [Duration(seconds: 2)],
+            backoff: [Duration(milliseconds: 250)],
+            quickRetry: Duration.zero,
+            minConnect: Duration(milliseconds: 100),
+            maxRetries: 20,
+          );
+          HttpServer? server;
+          final bodies = <String>[];
+          final up = Timer(const Duration(milliseconds: 700), () async {
+            server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+            server!.listen((r) async {
+              bodies.add(await utf8.decoder.bind(r).join());
+              r.response
+                ..statusCode = 200
+                ..headers.contentType = ContentType.json
+                ..write('{"success":true}');
+              await r.response.close();
+            });
+          });
+          final res = await d.post<dynamic>('/api/x', data: {'a': 1});
+          up.cancel();
+          expect(res.statusCode, 200);
+          expect(bodies, ['{"a":1}'], reason: 'وصل مرّةً واحدة');
+          expect(res.requestOptions.extra[NetRetryInterceptor.triesKey], greaterThanOrEqualTo(1));
+          await server?.close(force: true);
+          d.close(force: true);
+        }));
+
+    test('انقطاعٌ بعد الإرسال (الخادم قرأ الطلب وأغلق بلا ردّ) ⇒ ليس «لم يُرسل» ولا يُعاد للكتابة', () => real(() async {
+          NetRetry.debugPolicy = NetRetryPolicy.production;
+          final srv = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+          var connections = 0;
+          srv.listen((sock) {
+            connections++;
+            sock.listen((_) => sock.destroy(), onError: (_) {});
+          });
+          final d = client(srv.port);
+          try {
+            await d.post<dynamic>('/api/pay', data: {'amount': 5000});
+            fail('أغلق بلا ردّ');
+          } on DioException catch (e) {
+            expect(NetRetry.neverSent(e), isFalse, reason: 'ربّما نُفّذ — لا يُقال «لم يُرسل»');
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          expect(connections, 1, reason: 'لا إعادة لكتابةٍ ربّما وصلت');
+          await srv.close();
+          d.close(force: true);
+        }));
   });
 
   group('مقابس جديدة', () {
@@ -355,3 +499,5 @@ void main() {
     });
   });
 }
+
+class _RealHttp extends HttpOverrides {}

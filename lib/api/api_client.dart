@@ -155,6 +155,12 @@ class ApiClient {
     if (p != null) _swapAdapter(p);
   }
 
+  /// شبكة الهاتف تبدّلت ([NetworkWatch]): لا «انقطاع» بعد الآن (ربّما رجعت) + مقابس جديدة.
+  static void onNetworkChanged() {
+    NetRetry.clearOutage();
+    resetConnections();
+  }
+
   static void _swapAdapter(Dio d) {
     final old = d.httpClientAdapter;
     if (_ownAdapters[old] != true) return;

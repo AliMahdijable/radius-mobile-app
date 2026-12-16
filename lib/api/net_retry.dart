@@ -50,6 +50,21 @@ class NetRetry {
 
   /// نصّ «لم يُرسل شيء» للمستدعي الذي يعرض رسالته هو (لا ترجمة بطبقة الـapi — تبقى عربيّة).
   static const String notSentText = 'لا يوجد اتصال بالإنترنت — لم يُنفَّذ شيء، أعد المحاولة';
+
+  // ── انقطاعٌ طويل ──
+  // حلقةٌ استنفدت سقفها ولم تغادر أيّ محاولةٍ منها الهاتف ⇒ «انقطاع». ما يبدأ بعدها خلال [outageHold] يحاول قليلاً وسريعاً
+  // ([NetRetryPolicy.outageRetries] / [NetRetryPolicy.outageBudget]) — دفعة تشغيلٍ جماعيّ من ثلاثين صفّاً لا تنتظر ٤٥ ثانيةً لكلّ
+  // صفّ. يزول بأوّل ردٍّ من الخادم (أيّ ردّ = الطريق يعمل) أو بتبدّل الشبكة ([ApiClient.onNetworkChanged]).
+  static DateTime? _outageAt;
+  static const Duration outageHold = Duration(seconds: 60);
+
+  static bool get inOutage {
+    final at = _outageAt;
+    return at != null && DateTime.now().difference(at) < outageHold;
+  }
+
+  static void noteOutage() => _outageAt = DateTime.now();
+  static void clearOutage() => _outageAt = null;
 }
 
 /// متى وكم تُعاد محاولةٌ لم تغادر الهاتف. دالّةٌ نقيّة ([next]) تُختبر بلا شبكة ولا ساعة.
@@ -78,6 +93,8 @@ class NetRetryPolicy {
     this.minConnect = const Duration(seconds: 4),
     this.maxRetries = 12,
     this.fastFailure = const Duration(milliseconds: 1500),
+    this.outageRetries = 2,
+    this.outageBudget = const Duration(seconds: 10),
   });
 
   final bool enabled;
@@ -103,6 +120,10 @@ class NetRetryPolicy {
   /// فشلٌ أسرع من هذا = «سريع» (لا شبكة/لا عنوان) لا «مهلة».
   final Duration fastFailure;
 
+  /// أثناء «انقطاعٍ طويل» ([NetRetry.inOutage]): إعاداتٌ أقلّ بسقفٍ أقصر.
+  final int outageRetries;
+  final Duration outageBudget;
+
   static const NetRetryPolicy production = NetRetryPolicy(enabled: true);
   static const NetRetryPolicy off = NetRetryPolicy(enabled: false);
 
@@ -110,8 +131,8 @@ class NetRetryPolicy {
 
   /// الإعادة رقم [tries] (٠ = الأولى) بعد [elapsed] منذ بدء الطلب — كم ننتظر وبأيّ مهلة اتّصال؛ null = توقّف.
   ({Duration wait, Duration connect})? next(int tries, Duration elapsed,
-      {required bool lastFast, required Duration budget}) {
-    if (!enabled || tries >= maxRetries) return null;
+      {required bool lastFast, required Duration budget, int? retries}) {
+    if (!enabled || tries >= (retries ?? maxRetries)) return null;
     final wait = lastFast ? backoff[math.min(tries, backoff.length - 1)] : quickRetry;
     final left = budget - elapsed - wait;
     final want = connectTimeouts[math.min(tries, connectTimeouts.length - 1)];
@@ -145,6 +166,13 @@ class NetRetryInterceptor extends Interceptor {
     handler.next(options);
   }
 
+  /// أيّ ردٍّ من الخادم (ولو رفضاً) = الطريق يعمل ⇒ لا انقطاع.
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    NetRetry.clearOutage();
+    handler.next(response);
+  }
+
   @override
   Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
     final o = err.requestOptions;
@@ -154,14 +182,17 @@ class NetRetryInterceptor extends Interceptor {
     }
     o.extra[_loopKey] = true;
     final t0 = o.extra[_t0Key] is DateTime ? o.extra[_t0Key] as DateTime : DateTime.now();
-    final budget = policy.budgetFor(o.method);
+    final outage = NetRetry.inOutage;
+    final budget = outage ? policy.outageBudget : policy.budgetFor(o.method);
+    final retries = outage ? policy.outageRetries : policy.maxRetries;
     final firstTook = DateTime.now().difference(t0);
     var lastFast = firstTook < policy.fastFailure;
     var tries = 0;
     DioException last = err;
     try {
       while (true) {
-        final step = policy.next(tries, DateTime.now().difference(t0), lastFast: lastFast, budget: budget);
+        final step =
+            policy.next(tries, DateTime.now().difference(t0), lastFast: lastFast, budget: budget, retries: retries);
         if (step == null) break;
         await NetworkWatch.waitForChange(step.wait);
         if (o.cancelToken?.isCancelled == true) break;
@@ -183,7 +214,8 @@ class NetRetryInterceptor extends Interceptor {
     } finally {
       o.extra.remove(_loopKey);
     }
-    // لم تُرسل أيّ محاولة ⇒ «لم يُرسل» صادق. بلا إعادة ⇒ الخطأ الأصليّ يكمل طريقه كما كان.
+    // لم تُرسل أيّ محاولة ⇒ «لم يُرسل» صادق، والطريق مقطوعٌ منذ بدء الطلب ⇒ «انقطاع» لما بعده. بلا إعادة ⇒ الخطأ الأصليّ يكمل طريقه.
+    if (tries > 0 && o.cancelToken?.isCancelled != true) NetRetry.noteOutage();
     return tries == 0 ? handler.next(err) : handler.reject(last);
   }
 
