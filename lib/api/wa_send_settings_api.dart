@@ -10,8 +10,22 @@ import 'api_client.dart';
 ///   POST /api/whatsapp/send-settings/:adminId/preview {…}    ⇒ [WaSendSettings] لمسودّةٍ بلا حفظ (المؤشّر الحيّ)
 ///   PUT  /api/whatsapp/send-settings/:adminId {…}|{mode:auto} ⇒ [WaSendSettings] (صلاحيّة whatsapp.connect)
 /// السقف فوق الآمن ⇒ 409 SEND_CAP_ABOVE_SAFE دائماً (لا موافقة تفتحه).
+///
+/// «تحكّمٌ كامل» (١٦ ديسمبر — المالك: «وين عدد الدفعات وين تقسيم الدفعات بالوقت وين بين كل رساله ورساله … مو المفروض تحكم كامل»):
+/// [mealsPerDay] عدد الدفعات باليوم (موزّعةٌ بالتساوي)، [mealHours] ساعاتٌ يختارها (تغلب العدد)، [gapColdS]/[gapWarmS] الفاصل بالثواني
+/// للأرقام الجديدة وللقديمة. خادمٌ أقدم لا يعرفها ⇒ [WaSendSettings.fullControl] false والورقة كما كانت.
 class WaSendPrefs {
-  const WaSendPrefs({this.cap, this.gap = 'normal', this.meal, this.startHour, this.stopHour});
+  const WaSendPrefs({
+    this.cap,
+    this.gap = 'normal',
+    this.meal,
+    this.startHour,
+    this.stopHour,
+    this.mealsPerDay,
+    this.mealHours,
+    this.gapColdS,
+    this.gapWarmS,
+  });
 
   /// null = تلقائيّ.
   final int? cap;
@@ -21,12 +35,38 @@ class WaSendPrefs {
   final int? meal;
   final int? startHour;
   final int? stopHour;
+  final int? mealsPerDay;
+  final List<int>? mealHours;
+  final int? gapColdS;
+  final int? gapWarmS;
 
   static const gaps = ['calm', 'normal', 'fast'];
 
-  bool get isAuto => cap == null && gap == 'normal' && meal == null && startHour == null && stopHour == null;
+  bool get isAuto =>
+      cap == null &&
+      gap == 'normal' &&
+      meal == null &&
+      startHour == null &&
+      stopHour == null &&
+      mealsPerDay == null &&
+      (mealHours == null || mealHours!.isEmpty) &&
+      gapColdS == null &&
+      gapWarmS == null;
 
-  Map<String, dynamic> toJson() => {'cap': cap, 'gap': gap, 'meal': meal, 'start_hour': startHour, 'stop_hour': stopHour};
+  /// [full]: الخادم يعرف الحقول الجديدة — تُرسل كلّها (null = تلقائيّ)؛ وإلّا الخمسة وحدها كما كانت (الخادم الأقدم لا يعرفها).
+  Map<String, dynamic> toJson({bool full = false}) => {
+        'cap': cap,
+        'gap': gap,
+        'meal': meal,
+        'start_hour': startHour,
+        'stop_hour': stopHour,
+        if (full) ...{
+          'meals_per_day': mealsPerDay,
+          'meal_hours': mealHours == null || mealHours!.isEmpty ? null : mealHours,
+          'gap_cold_s': gapColdS,
+          'gap_warm_s': gapWarmS,
+        },
+      };
 
   WaSendPrefs copyWith({int? cap, String? gap, int? meal, int? startHour, int? stopHour}) => WaSendPrefs(
         cap: cap ?? this.cap,
@@ -39,12 +79,22 @@ class WaSendPrefs {
   static WaSendPrefs fromJson(Object? d) {
     final m = d is Map ? d : const {};
     final g = m['gap']?.toString();
+    final hours = m['meal_hours'];
     return WaSendPrefs(
       cap: _int(m['cap']),
       gap: gaps.contains(g) ? g! : 'normal',
       meal: _int(m['meal']),
       startHour: _int(m['start_hour']),
       stopHour: _int(m['stop_hour']),
+      mealsPerDay: _int(m['meals_per_day']),
+      mealHours: hours is List
+          ? [
+              for (final h in hours)
+                if (_int(h) != null) _int(h)!
+            ]
+          : null,
+      gapColdS: _int(m['gap_cold_s']),
+      gapWarmS: _int(m['gap_warm_s']),
     );
   }
 }
@@ -80,7 +130,31 @@ class WaSendSettings {
     required this.gapSeconds,
     required this.riskLevel,
     required this.riskReasons,
+    this.fullControl = false,
+    this.mealsPerDayRange = (1, 12),
+    this.gapColdRange = (20, 300),
+    this.gapWarmRange = (7, 300),
+    this.batchMax = 40,
+    this.effBatchMode = 'hourly',
+    this.effBatchSize = 0,
+    this.effBatchTimes = const [],
+    this.effWarmSeconds = (20, 40),
   });
+
+  /// «تحكّمٌ كامل» (١٦ ديسمبر): الخادم يعرف الدفعات والثواني (bounds.meals_per_day وgap_cold_s).
+  final bool fullControl;
+  final (int, int) mealsPerDayRange;
+  final (int, int) gapColdRange;
+  final (int, int) gapWarmRange;
+  final int batchMax;
+
+  /// hourly (دفعةٌ بالساعة) · batches (دفعاتٌ بأوقاتها).
+  final String effBatchMode;
+  final int effBatchSize;
+
+  /// أوقات الدفعات «HH:MM» ببغداد (فارغة بالدفعة بالساعة).
+  final List<String> effBatchTimes;
+  final (int, int) effWarmSeconds;
 
   /// «الإرسال الذكي» مفعّلٌ لهذا الحساب (وإلّا لا معنى للإعدادات ⇒ لا بطاقة).
   final bool smart;
@@ -158,6 +232,15 @@ class WaSendSettings {
       gapSeconds: gaps.isEmpty ? const {'calm': (60, 120), 'normal': (30, 60), 'fast': (20, 40)} : gaps,
       riskLevel: const ['green', 'yellow', 'red'].contains(level) ? level! : 'green',
       riskReasons: [for (final r in (risk['reasons'] is List ? risk['reasons'] as List : const [])) r.toString()],
+      fullControl: b['meals_per_day'] is List && b['gap_cold_s'] is List,
+      mealsPerDayRange: _pair(b['meals_per_day'], (1, 12)),
+      gapColdRange: _pair(b['gap_cold_s'], (20, 300)),
+      gapWarmRange: _pair(b['gap_warm_s'], (7, 300)),
+      batchMax: _intOr(b['batch_max'], 40),
+      effBatchMode: eff['batch_mode'] == 'batches' ? 'batches' : 'hourly',
+      effBatchSize: _intOr(eff['batch_size'], _intOr(eff['meal'], 15)),
+      effBatchTimes: [for (final t in (eff['batch_times'] is List ? eff['batch_times'] as List : const [])) t.toString()],
+      effWarmSeconds: _pair(eff['warm_seconds'], (20, 40)),
     );
   }
 }
@@ -186,12 +269,13 @@ class WaSendSettingsApi {
     }
   }
 
-  /// المؤشّر والقيم الفعليّة لمسودّة — بلا حفظ.
-  static Future<WaSendResult> preview(WaSendPrefs p) => _send('POST', '/preview', p.isAuto ? {'mode': 'auto'} : p.toJson());
+  /// المؤشّر والقيم الفعليّة لمسودّة — بلا حفظ. [full]: الخادم يعرف الدفعات والثواني ([WaSendSettings.fullControl]).
+  static Future<WaSendResult> preview(WaSendPrefs p, {bool full = false}) =>
+      _send('POST', '/preview', p.isAuto ? {'mode': 'auto'} : p.toJson(full: full));
 
-  /// يحفظ ([prefs] null أو تلقائيّ ⇒ {mode:auto}).
-  static Future<WaSendResult> save(WaSendPrefs? prefs) =>
-      _send('PUT', '', prefs == null || prefs.isAuto ? {'mode': 'auto'} : prefs.toJson());
+  /// يحفظ ([prefs] null أو تلقائيّ ⇒ {mode:auto}). بخادمٍ أقدم ([full] false) تُرسل الخمسة وحدها — والأحدث يُبقي ما لم يُرسَل.
+  static Future<WaSendResult> save(WaSendPrefs? prefs, {bool full = false}) =>
+      _send('PUT', '', prefs == null || prefs.isAuto ? {'mode': 'auto'} : prefs.toJson(full: full));
 
   static Future<WaSendResult> _send(String method, String suffix, Map<String, dynamic> body) async {
     final p = await _path();
