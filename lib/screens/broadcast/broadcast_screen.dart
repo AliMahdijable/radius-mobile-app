@@ -9,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../api/app_status_api.dart';
 import '../../api/big_subscribers_api.dart';
 import '../../api/broadcast_api.dart';
+import '../../api/free_users_api.dart';
 import '../../api/send_scope_api.dart';
 import '../../api/wa_contact_risk.dart';
 import '../../api/subscribers_api.dart';
@@ -205,6 +206,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
       return;
     }
     WidgetsBinding.instance.addObserver(this);
+    // «التبليغ الجماعي بتاريخ الفري» (١٦ ديسمبر): قائمة الفري تصل أو تتغيّر ⇒ الفئات وعدّاداتها من جديد بلا طلب
+    FreeUsersState.gate.addListener(_onFreeDates);
     _load();
     _loadScope();
     _loadChannelsInfo();
@@ -244,9 +247,14 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     setState(() => _subManagers = s?.subManagers ?? const []);
   }
 
+  void _onFreeDates() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    FreeUsersState.gate.removeListener(_onFreeDates);
     _dfDebounce?.cancel();
     _bigSearch.dispose();
     _msg.dispose();
@@ -296,6 +304,11 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   /// مرشّحو التبليغ قبل فلتر الفئة: ذوو الأرقام — أو الكلّ حين يمرّ الاختيار بالتطبيق ([_allSubs]).
   List<Subscriber> get _withPhone => _allSubs ? List.of(_subs) : _subs.where(_hasPhone).toList();
 
+  /// «التبليغ الجماعي بتاريخ الفري» (١٦ ديسمبر — المالك: «اي سوّي التبليغ الجماعي هم بتاريخ الفري»): فئات «الفعّالون/منتهي/قرب الانتهاء»
+  /// وعدّاداتها بانتهاء يوزر الفري كما يُعرض («مدفوع حتى» — [FreeUsersState.displayOf])، كاختيار الخادم لنطاق «الكلّ» (shownList).
+  /// للحكم وحده: القائمة والإرسال بالمشترك الأصليّ (يوزره). بلا قسم الفري أو «كل الشركات» ⇒ هو نفسه.
+  static Subscriber _shown(Subscriber s) => FreeUsersState.displayOf(s).sub;
+
   /// المشتركون بعد فلتر الفئة (all/debtors/expired/expiring).
   List<Subscriber> get _byCategory {
     switch (_filter) {
@@ -303,7 +316,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
         return _withPhone;
       case _Filter.active:
         final now = DateTime.now();
-        return _withPhone.where((s) => broadcastActive(s, now: now)).toList();
+        return _withPhone.where((s) => broadcastActive(_shown(s), now: now)).toList();
       case _Filter.debtors:
         return _withPhone.where((s) {
           if (s.hasDebtFlag) return true;
@@ -312,10 +325,10 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
           return n != null && n < 0;
         }).toList();
       case _Filter.expired:
-        return _withPhone.where((s) => s.isExpired).toList();
+        return _withPhone.where((s) => _shown(s).isExpired).toList();
       case _Filter.expiring:
         final now = DateTime.now();
-        return _withPhone.where((s) => broadcastExpiring(s, now: now)).toList();
+        return _withPhone.where((s) => broadcastExpiring(_shown(s), now: now)).toList();
     }
   }
 
@@ -555,13 +568,14 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     int expiring = 0;
     final now = DateTime.now();
     for (final s in _withPhone) {
-      if (broadcastActive(s, now: now)) active++;
+      final e = _shown(s);
+      if (broadcastActive(e, now: now)) active++;
       final hasDebt = s.hasDebtFlag ||
           (s.debt ?? 0) > 0 ||
           (double.tryParse((s.notes ?? '0').replaceAll(',', '')) ?? 0) < 0;
       if (hasDebt) debtors++;
-      if (s.isExpired) expired++;
-      if (broadcastExpiring(s, now: now)) expiring++;
+      if (e.isExpired) expired++;
+      if (broadcastExpiring(e, now: now)) expiring++;
     }
     return {
       _Filter.all: _withPhone.length,
