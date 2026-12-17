@@ -233,6 +233,20 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     if (next != _compactHeader) setState(() => _compactHeader = next);
   }
 
+  /// «^» بالشريط المختصر: الصعود للقمّة. وإن كانت القائمة في أعلاها أصلاً (قائمةٌ قصُرت) فالشرائح ترجع فوراً — كان animateTo(0)
+  /// من 0 لا يحرّك شيئاً فلا يُستدعى [_onScroll] ويبقى المختصر.
+  void _backToTop() {
+    if (!_scrollCtrl.hasClients || _scrollCtrl.offset <= 40) {
+      if (_compactHeader) setState(() => _compactHeader = false);
+      return;
+    }
+    _scrollCtrl
+        .animateTo(0, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic)
+        .whenComplete(() {
+      if (mounted) _onScroll();
+    });
+  }
+
   bool _selectionMode = false;
   final Set<String> _selected = {};
 
@@ -2396,7 +2410,14 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                           ),
                         ],
                       )
-                    : CustomScrollView(
+                    : NotificationListener<ScrollMetricsNotification>(
+                        // ١٧ ديسمبر (المالك: «اختفاء الفلترة … الا اطلع وادخل للبرنامج»): قائمةٌ قصُرت بعد النزول (بحثٌ أو فلتر)
+                        // يصحّح Flutter موضعها للأعلى بلا إشعار المتحكّم ⇒ كان المختصر يبقى مكان الشرائح. تغيّر المقاييس يعيد الحساب.
+                        onNotification: (n) {
+                          if (n.depth == 0) _onScroll(); // القائمة نفسها لا شريطٌ أفقيٌّ داخلها
+                          return false;
+                        },
+                        child: CustomScrollView(
                         controller: _scrollCtrl,
                         // بلا هذا لا يعمل السحب للتحديث حين يفرغ الفلتر:
                         // المحتوى يملأ الشاشة تماماً ولا يفيض، فلا
@@ -2487,11 +2508,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                 onFilter: managers.isEmpty && packages.isEmpty && !_fiberShown && !_appFilterShown && !_phoneFilterShown
                                     ? null
                                     : _openManagerFilterSheet,
-                                onBackToTop: () => _scrollCtrl.animateTo(
-                                  0,
-                                  duration: const Duration(milliseconds: 260),
-                                  curve: Curves.easeOutCubic,
-                                ),
+                                onBackToTop: _backToTop,
                               ),
                               // bg: «أساسي»/«مودرن» = bgSolid نفسه؛ «زجاجي» شفّاف وزجاجه من [_ChipsBarDelegate] حين يمرّ المحتوى تحته.
                               child: ColoredBox(
@@ -2796,6 +2813,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                           ],
                         ],
                       ),
+                    ),
               ),
             ),
             if (_refreshing)
