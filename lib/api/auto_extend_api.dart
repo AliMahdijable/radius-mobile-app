@@ -92,10 +92,14 @@ class AxList {
     this.untilMaxDays = 30,
     this.tonight = 0,
     this.rules = const [],
+    this.routedWrites,
   });
   final bool enabled;
   final bool frozen;
   final bool supported;
+
+  /// «كل الشركات» (١٧ ديسمبر — الخادم ax_routed): للطلب الموجَّه وحده — هل تُقبل كتابته الآن؛ null = عاديّ.
+  final bool? routedWrites;
   final String? reason;
   final int defaultHour;
   final int defaultTimes;
@@ -121,6 +125,7 @@ class AxList {
       untilMaxDays: i(d['untilMaxDays'], 30),
       tonight: i(m['tonight'], 0),
       rules: [if (raw is List) for (final r in raw) if (r is Map) AxRule.fromJson(Map<String, dynamic>.from(r))],
+      routedWrites: m['routed_writes'] is bool ? m['routed_writes'] as bool : null,
     );
   }
 }

@@ -120,13 +120,23 @@ class AaRule {
 }
 
 class AaList {
-  const AaList({required this.enabled, this.frozen = false, required this.supported, this.reason, this.notifyDaysMax = 30, this.rules = const []});
+  const AaList(
+      {required this.enabled,
+      this.frozen = false,
+      required this.supported,
+      this.reason,
+      this.notifyDaysMax = 30,
+      this.rules = const [],
+      this.routedWrites});
   final bool enabled;
   final bool frozen;
   final bool supported;
   final String? reason;
   final int notifyDaysMax;
   final List<AaRule> rules;
+
+  /// «كل الشركات» (١٧ ديسمبر — الخادم aa_routed): للطلب الموجَّه وحده — هل تُقبل كتابته الآن؛ null = عاديّ.
+  final bool? routedWrites;
 
   factory AaList.fromJson(Map<String, dynamic>? j) {
     final m = j ?? const <String, dynamic>{};
@@ -138,6 +148,7 @@ class AaList {
       reason: m['reason'] is String ? m['reason'] as String : null,
       notifyDaysMax: m['notifyDaysMax'] is num ? (m['notifyDaysMax'] as num).round() : 30,
       rules: [if (raw is List) for (final r in raw) if (r is Map) AaRule.fromJson(Map<String, dynamic>.from(r))],
+      routedWrites: m['routed_writes'] is bool ? m['routed_writes'] as bool : null,
     );
   }
 }

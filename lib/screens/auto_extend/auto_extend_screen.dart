@@ -5,7 +5,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/auto_activate_api.dart' show AaResult;
 import '../../api/auto_extend_api.dart';
+import '../../api/company_route.dart';
+import '../../core/widgets/permission_locked.dart';
 import '../../core/widgets/sheet_scaffold.dart';
+import '../../models/merged_company.dart' show MergedProvider;
+import '../../services/merged_mode.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
@@ -24,9 +28,16 @@ class AutoExtendScreen extends StatefulWidget {
 
   static final title = tl('التمديد التلقائي');
 
-  /// «كل الشركات»: للمفتوحة وحدها (القواعد لصفحة الجلسة).
-  static Widget mergedPage() =>
-      MergedSection.openOnly(title: title, reason: tl('التمديد التلقائي للصفحة المفتوحة وحدها'), child: const AutoExtendScreen());
+  /// «كل الشركات» (١٧ ديسمبر — المالك: «تمام اكمل بعد تعميم الميزات الاخرى بوضع الشركتين»): قواعد الشركة المختارة في الشريط بمكانها —
+  /// القائمة موجَّهة لها، والإيقاف و«أعد التشغيل» لمشتركٍ واحد بمرجع نافذته في شركته (الخادم: auto-extend · auto-extend-*). المُضافة
+  /// وفايبر اكس والوطنيّ لا تخدمها (الخادم للساس وايرث لنك) ⇒ «غير متاح». كتابتها الموجَّهة غير مُعلَنة ⇒ الزرّ مقفلٌ بسببها.
+  static Widget mergedPage() => MergedSection(
+      prefixes: const ['/api/v2/auto-extend'],
+      perms: const [kAxPerm],
+      lockTitle: title,
+      serves: (c) => c.provider == MergedProvider.sas4 || c.provider == MergedProvider.earthlink,
+      servesNote: tl('هذه الشركة لا تعطي التمديد التلقائي من هنا — للساس وايرث لنك'),
+      child: const AutoExtendScreen());
 
   @override
   State<AutoExtendScreen> createState() => _AutoExtendScreenState();
@@ -44,21 +55,41 @@ class _AutoExtendScreenState extends State<AutoExtendScreen> {
   }
 
   Future<void> _load() async {
-    final r = await (widget.load ?? AutoExtendApi.list)();
+    // قراءة القسم بشركته في الشجرة («كل الشركات»)؛ خارج الوضع كما كانت
+    final key = MergedSection.routeKeyOf(context);
+    final r = await CompanyRoute.pin(key, () => (widget.load ?? AutoExtendApi.list)());
     if (!mounted) return;
-    if (r.ok && r.data != null) AutoExtendState.seen(r.data!);
+    // حالة المفتوحة العامّة («قوائم أخرى» والإشعار) لها وحدها — شركة قسمٍ غيرها لا تُكتب فيها
+    if (r.ok && r.data != null && key == null) AutoExtendState.seen(r.data!);
     setState(() {
       _res = r;
       _loading = false;
     });
   }
 
+  /// شركة القسم وكتابتها لا تُقبل الآن ⇒ سبب القفل (القراءة باقية): «كل الصفحات» للموظّف، أو routed_writes غير مُعلَن.
+  String? _routedLock(String? key) {
+    if (key == null) return null;
+    return MergedOps.writeLockAt(key) ?? (_res?.data?.routedWrites == true ? null : tl('من صفحتها الآن — افتحها وحدها من «شركاتي»'));
+  }
+
   Future<void> _toggle(AxRule r) async {
     if (_busy.contains(r.idx)) return;
+    // شركة القسم تُلتقط لحظة الضغط؛ الكتابة صريحةٌ بها وبمرجع نافذة المشترك
+    final key = MergedSection.routeKeyOf(context);
+    final why = _routedLock(key);
+    if (why != null) {
+      showNoPermission(context, action: true, message: why);
+      return;
+    }
     setState(() => _busy.add(r.idx));
     final AaResult<Object?> out = r.enabled
-        ? await (widget.stop ?? AutoExtendApi.stop)(r.idx)
-        : await (widget.restart ?? (x) => AutoExtendApi.save(x.idx, hour: x.hour, times: x.until == null ? (x.times ?? 3) : null, until: x.until, profileId: x.profileId))(r);
+        ? await MergedOps.writeAt(key, r.idx, () => (widget.stop ?? AutoExtendApi.stop)(r.idx))
+        : await MergedOps.writeAt(
+            key,
+            r.idx,
+            () => (widget.restart ??
+                (x) => AutoExtendApi.save(x.idx, hour: x.hour, times: x.until == null ? (x.times ?? 3) : null, until: x.until, profileId: x.profileId))(r));
     if (!mounted) return;
     setState(() => _busy.remove(r.idx));
     if (!out.ok) {
