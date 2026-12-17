@@ -23,6 +23,7 @@ import '../../../widgets/vpn_now_bar.dart' show VpnTag;
 import '../../../core/widgets/metric_tile.dart';
 import '../../../core/util/clipboard_helper.dart';
 import '../../../core/widgets/copyable.dart';
+import '../../network_devices/widgets/device_ip_link.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../services/merged_mode.dart';
 import '../../../services/permissions_service.dart';
@@ -2079,6 +2080,9 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
         if (_ubntHasRates(u)) _DetailRow(field: _ubntRates(u)),
         if (u.peerMac != null && u.peerMac!.isNotEmpty)
           _DetailRow(field: _ubntPeerMac(u), small: true),
+        // السكتر الذي يتّصل به النانو (١٦ ديسمبر — المالك: «بالمعلومات بالاخير اي بي السكتر المتصل عليه، والسيستم ايدنتيتي او الديفايس
+        // نيم مالته بين قوسين»): «IP (الاسم)» كما يعرفهما النانو نفسه.
+        if (_hasSector(u)) _SectorRow(u: u),
         // مطلب 2026-06-11: عرض كل المنافذ (لا فقط primary) — كل
         // eth interface بحبّة منفصلة مع plugged/speed.
         if (u.lanPorts.isNotEmpty) _lanPortsRow(u.lanPorts),
@@ -2770,6 +2774,58 @@ CopyField _ubntRates(UbiquitiStatus u) => CopyField(
 CopyField _ubntPeerMac(UbiquitiStatus u) =>
     CopyField('Peer MAC', u.peerMac ?? '');
 
+/// «السكتر» (١٦ ديسمبر): آيبيه رابطٌ يفتح صفحة السكتر داخل التطبيق كعناوين الأجهزة كلّها (المالك: «خلي امكانية النقر ع ايبي وفتحه
+/// داخل متصفح مثل ماعدنا»)، واسمه بين قوسين بعده. بتخطيط [_DetailRow] نفسه: التسمية ثابتة والقيمة تأخذ الباقي وتُقصّ من آخر الاسم.
+class _SectorRow extends StatelessWidget {
+  const _SectorRow({required this.u});
+  final UbiquitiStatus u;
+
+  @override
+  Widget build(BuildContext context) {
+    final field = _ubntSector(u);
+    final ip = (u.apIp ?? '').trim();
+    final name = (u.apName ?? '').trim();
+    final style = AppType.body(color: AppColors.textBody).copyWith(fontSize: 11.5);
+    final iso = '\u2068$name\u2069';
+    return Copyable.field(
+      field,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Sp.xs),
+        child: Row(
+          children: [
+            Text(field.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textLabel)),
+            const SizedBox(width: Sp.md),
+            Expanded(
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Row(
+                  children: [
+                    if (ip.isNotEmpty) DeviceIpLink(ip, title: name.isEmpty ? null : name, style: style),
+                    if (name.isNotEmpty)
+                      Flexible(
+                        child: Text(ip.isEmpty ? iso : ' ($iso)', maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+bool _hasSector(UbiquitiStatus u) => (u.apIp ?? '').isNotEmpty || (u.apName ?? '').isNotEmpty;
+
+/// «10.20.30.1 (Sector-North)» — الآيبي ثمّ الاسم بين قوسين؛ الاسم معزولٌ (FSI…PDI) فلا يقلب اسمٌ عربيّ ترتيب السطر.
+CopyField _ubntSector(UbiquitiStatus u) {
+  final ip = (u.apIp ?? '').trim();
+  final name = (u.apName ?? '').trim();
+  final iso = name.isEmpty ? '' : '\u2068$name\u2069';
+  return CopyField(tl('السكتر'), ip.isEmpty ? iso : (iso.isEmpty ? ip : '$ip ($iso)'));
+}
+
 /// أجهزة الوايرلس المتّصلة الآن (صفحة Wireless Statistics) — لا إيجارات DHCP.
 CopyField _routerClients(UbiquitiStatus u) => CopyField(tl('المتّصلون الآن'), '${u.peerCount}');
 
@@ -2835,6 +2891,7 @@ List<CopyField> deviceCopyFields(DeviceHealthSnapshot snap, {DateTime? at}) {
       if ((u.uptimeSeconds ?? 0) > 0) _ubntUptime(u),
       if (_ubntHasRates(u)) _ubntRates(u),
       if (u.peerMac != null && u.peerMac!.isNotEmpty) _ubntPeerMac(u),
+      if (_hasSector(u)) _ubntSector(u),
       if (u.lanPorts.isNotEmpty) _lanPortsField(u.lanPorts),
     ]);
   }

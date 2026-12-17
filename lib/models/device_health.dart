@@ -243,7 +243,14 @@ class UbiquitiStatus {
     this.wanType = '',
     this.clients = const [],
     this.wanLinkMbps,
+    this.apIp,
+    this.apName,
   });
+
+  /// السكتر الذي يتّصل به النانو (١٦ ديسمبر — المالك: «اي بي السكتر المتصل عليه، والسيستم ايدنتيتي او الديفايس نيم مالته بين
+  /// قوسين»): آيبيه واسمه كما يعرفهما النانو نفسه (airOS: ‎`sta.cgi` ‏— ‎`lastip` و‎`remote.hostname`). null = لا يعرفه الجهاز.
+  final String? apIp;
+  final String? apName;
 
   /// المورّد: `ubnt` (الأصل — airOS) أو `tplink` (TP-Link Pharos: CPE/WBS، ١٠ نوفمبر) أو `tpclassic` (راوتر TP-Link المنزليّ
   /// القديم — TL-WR741ND وأخواته، ١١ نوفمبر) — نفس القراءات والبطاقات، ويحدّد جلسة الترافيك وتوفّر إعادة التشغيل وتسمية الجهاز.
@@ -404,6 +411,8 @@ class UbiquitiStatus {
         if (wanType.isNotEmpty) 'wt': wanType,
         if (clients.isNotEmpty) 'cl': clients.map((c) => c.toJson()).toList(),
         if (wanLinkMbps != null) 'wl': wanLinkMbps,
+        if (apIp != null && apIp!.isNotEmpty) 'ai': apIp,
+        if (apName != null && apName!.isNotEmpty) 'an': apName,
       };
 
   static UbiquitiStatus fromJson(Map<String, dynamic> j) => UbiquitiStatus(
@@ -436,6 +445,8 @@ class UbiquitiStatus {
             .map((m) => RouterClient.fromJson(Map<String, dynamic>.from(m)))
             .toList(),
         wanLinkMbps: j['wl'] is int ? j['wl'] as int : null,
+        apIp: j['ai']?.toString(),
+        apName: j['an']?.toString(),
       );
 
   /// نسخةٌ بقراءاتٍ حيّة أحدث (نبضة الكرت) — ما لم يُعطَ يبقى كما هو؛ والمنافذ تُستبدل كلّها حين تُعطى.
@@ -477,6 +488,38 @@ class UbiquitiStatus {
         wanType: wanType,
         clients: clients ?? this.clients,
         wanLinkMbps: wanLinkMbps,
+        apIp: apIp,
+        apName: apName,
+      );
+
+  /// نسخةٌ بالسكتر وحده (airOS 6: آيبيه واسمه من `sta.cgi` بعد `status.cgi`) — كلّ ما سواه كما هو.
+  UbiquitiStatus withSector({String? apIp, String? apName}) => UbiquitiStatus(
+        hostname: hostname,
+        firmware: firmware,
+        uptimeSeconds: uptimeSeconds,
+        ssid: ssid,
+        mode: mode,
+        signalDbm: signalDbm,
+        noiseFloorDbm: noiseFloorDbm,
+        ccqPercent: ccqPercent,
+        distanceMeters: distanceMeters,
+        txRateKbps: txRateKbps,
+        rxRateKbps: rxRateKbps,
+        rxBytes: rxBytes,
+        txBytes: txBytes,
+        lanPorts: lanPorts,
+        peerMac: peerMac,
+        peerCount: peerCount,
+        baseUrl: baseUrl,
+        vendor: vendor,
+        model: model,
+        wanOnlineSeconds: wanOnlineSeconds,
+        dhcpCount: dhcpCount,
+        wanType: wanType,
+        clients: clients,
+        wanLinkMbps: wanLinkMbps,
+        apIp: apIp ?? this.apIp,
+        apName: apName ?? this.apName,
       );
 }
 
