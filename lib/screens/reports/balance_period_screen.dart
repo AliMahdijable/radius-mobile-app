@@ -570,7 +570,13 @@ class BalanceMoveRow extends StatelessWidget {
           if (m.excess > 0) tl('وزيادة {0} سدّت ديناً أقدم', [formatIQD(m.excess)]),
           // «الحوالات» (٢٦ نوفمبر، كالموقع): ما لم يُسحب من نقده، ومتى سُحب ما دخل منه «المحصَّل»
           if (m.twPending > 0) tl('حوالة لم تُسحب {0}', [formatIQD(m.twPending)]),
-          if (m.twAtMs != null) tl('سُحبت للصندوق {0}', [balanceDay(m.twAtMs!, nowMs: nowMs)]),
+          // ١٧ ديسمبر: ما سُحب منه بعد الإغلاق صار ربحاً — كلّه «بعد الإغلاق»، وبعضه «منها N»
+          if (m.twAtMs != null)
+            m.twLate <= 0
+                ? tl('سُحبت للصندوق {0}', [balanceDay(m.twAtMs!, nowMs: nowMs)])
+                : m.twLateAll
+                    ? tl('سُحبت للصندوق {0} — بعد الإغلاق', [balanceDay(m.twAtMs!, nowMs: nowMs)])
+                    : tl('سُحبت للصندوق {0} — منها {1} بعد الإغلاق', [balanceDay(m.twAtMs!, nowMs: nowMs), formatIQD(m.twLate)]),
           if (m.by != null) tl('نفّذها {0}', [m.by]),
         ];
         final n = balanceDebtNote(m, nowMs: nowMs);
@@ -579,6 +585,9 @@ class BalanceMoveRow extends StatelessWidget {
             // نقدٌ حوالةً لم يُسحب بعد ⇒ خارج «المحصَّل»
             : m.twPending > 0
                 ? (text: balanceTwPendingStatus, tone: AppTone.warning)
+                // ١٧ ديسمبر (فيديو المالك): حوالةٌ سُحبت للصندوق بعد الإغلاق ⇒ «صار ربح» بالأخضر كالتسديد بعد الإغلاق
+                : m.twLate > 0
+                    ? (text: m.twLateAll ? tl('سُحبت بعد الإغلاق — صار ربح') : tl('منها {0} سُحب بعد الإغلاق — صار ربح', [formatIQD(m.twLate)]), tone: AppTone.brand)
                 // البحث: نقده في «المحصَّل» (وبعد الإغلاق تقوله شارته «بعد الإغلاق — ربح»)
                 : explain && m.cash > 0 && !m.afterClose
                     ? (text: tl('نقده أُضيف إلى «المحصَّل»'), tone: AppTone.success)

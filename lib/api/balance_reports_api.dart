@@ -627,6 +627,7 @@ sealed class BalanceMove {
           twPending: _n(j['tw_pending']),
           twAtMs: _ms(j['tw_at_ms']),
           paidTwPending: _n(j['paid_tw_pending']),
+          twLate: _n(j['tw_late']),
         );
       case 'payment':
         return BalancePayMove(
@@ -696,6 +697,7 @@ class BalanceActMove extends BalanceMove {
     this.twPending = 0,
     this.twAtMs,
     this.paidTwPending = 0,
+    this.twLate = 0,
   });
 
   /// «الحوالات» (٢٤ نوفمبر): طريقة ما استُلم منها — zaincash · master · other (+ اسمها)، والكاش null.
@@ -707,6 +709,13 @@ class BalanceActMove extends BalanceMove {
   final double twPending;
   final int? twAtMs;
   final double paidTwPending;
+
+  /// ١٧ ديسمبر (فيديو المالك): من نقده المستلَم حوالةً ما سُحب للصندوق بعد إغلاق فترته ⇒ «صار ربح» (داخل [BalancePeriod.lateProfit]
+  /// لا «المحصَّل»). 0 = لا شيء (أو خادمٌ أقدم بلا المفتاح).
+  final double twLate;
+
+  /// كلّ نقده المستلَم حوالةً سُحب بعد الإغلاق (لا «منها»).
+  bool get twLateAll => twLate > 0 && twLate >= cash - 0.5;
 
   /// الدين تسدّد قبل الإغلاق بمالٍ دخل «المحصَّل» (turned: cash) — لا هذا ولا [turnedProfit]: لم يدخل منه شيءٌ بعد.
   final bool turnedCash;
