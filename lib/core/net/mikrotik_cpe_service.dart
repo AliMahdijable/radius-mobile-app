@@ -579,6 +579,12 @@ class MikrotikCpeParse {
     return 'RouterOS ${v.split(' ').first}';
   }
 
+  /// قيمةٌ يعرفها الجهاز (لا فراغ ولا 0.0.0.0) — وإلّا null.
+  static String? _known(String? v) {
+    final t = (v ?? '').trim();
+    return t.isEmpty || t == '0.0.0.0' ? null : t;
+  }
+
   static UbiquitiStatus status({required String host, required MtCpeRows rows}) {
     final x = rows;
     final up = _secs(x.resource['uptime']);
@@ -651,6 +657,9 @@ class MikrotikCpeParse {
         model: board,
         wanOnlineSeconds: wanSecs,
         wanType: wanType,
+        // «السكتر» (١٧ ديسمبر): صفّ السكتر بجدول التسجيل — آيبيه `last-ip` واسمه `radio-name` (ما يعرفه النانو؛ وإلّا null)
+        apIp: _known(row?['last-ip']),
+        apName: _known(row?['radio-name']),
       );
     }
 

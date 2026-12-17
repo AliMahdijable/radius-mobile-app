@@ -391,10 +391,54 @@ class UbiquitiService {
               ? jsonDecode(res.data) as Map<String, dynamic>
               : null);
       if (data == null) return null;
-      return _parseStatus(data, session.baseUrl);
+      final st = _parseStatus(data, session.baseUrl);
+      // airOS 6: «السكتر» ليس في status.cgi عند بعض الإصدارات — sta.cgi (أوّل صفّ بوضع المحطّة = السكتر) بمهلةٍ قصيرة،
+      // تحسينٌ لا شرط: فشلها لا يُسقط القراءة (كـindex.cgi بمسار v5).
+      if (session.airosVariant != 'v8' && st.apIp == null && st.apName == null && isStationMode(st.mode)) {
+        try {
+          final sta = await dio
+              .get(
+                '/sta.cgi',
+                options: Options(headers: {
+                  if (session.sessionCookie.isNotEmpty) 'Cookie': session.sessionCookie,
+                  'Accept': 'application/json',
+                  'Referer': '${session.baseUrl}/',
+                }),
+              )
+              .timeout(const Duration(milliseconds: 1500));
+          final list = sta.data is List ? sta.data as List : (sta.data is String ? jsonDecode(sta.data as String) : null);
+          if (sta.statusCode == 200 && list is List && list.isNotEmpty && list.first is Map) {
+            final s = sectorOf(Map<String, dynamic>.from(list.first as Map));
+            if (s.ip != null || s.name != null) return st.withSector(apIp: s.ip, apName: s.name);
+          }
+        } catch (_) {
+          // السكتر تحسين — الإشارة والجودة أهمّ منه.
+        }
+      }
+      return st;
     } catch (_) {
       return null;
     }
+  }
+
+  /// النانو محطّةٌ تتّصل بسكتر (airOS: `sta`/`sta-ptmp`/`sta-ptp`، وv5 `station`) — لا AP يخدم محطّات.
+  @visibleForTesting
+  static bool isStationMode(String mode) {
+    final m = mode.toLowerCase();
+    return m.startsWith('sta') || m == 'managed';
+  }
+
+  /// «السكتر» من صفّ sta (airOS 6/8 — ‏status.cgi/‏api/status أو sta.cgi): آيبيه `lastip` (بلا 0.0.0.0) واسمه
+  /// `remote.hostname` (ثمّ `name`) — كما يعرفهما النانو نفسه. null = لا يعرفه الجهاز (لا اسم ولا رقم كاذب).
+  @visibleForTesting
+  static ({String? ip, String? name}) sectorOf(Map<String, dynamic>? sta) {
+    if (sta == null) return (ip: null, name: null);
+    String? clean(dynamic v) {
+      final t = (v ?? '').toString().trim();
+      return t.isEmpty || t == '0.0.0.0' ? null : t;
+    }
+    final remote = sta['remote'] is Map ? Map<String, dynamic>.from(sta['remote'] as Map) : const <String, dynamic>{};
+    return (ip: clean(sta['lastip']), name: clean(remote['hostname']) ?? clean(sta['name']));
   }
 
   /// واجهات تحمل حركة المشترك. `lo` مستثناة، والواجهات الافتراضيّة
@@ -441,6 +485,11 @@ class UbiquitiService {
     final peerMac = (staList != null && staList.isNotEmpty)
         ? (staList.first as Map)['mac']?.toString()
         : null;
+    // «السكتر» (١٧ ديسمبر — المالك: «اي بي السكتر المتصل عليه، والسيستم ايدنتيتي او الديفايس نيم مالته بين قوسين»): بوضع المحطّة
+    // أوّل sta هو السكتر نفسه؛ بوضع AP صفوف sta محطّاته فلا «سكتر».
+    final sector = isStationMode((wireless['mode'] ?? '').toString()) && staList != null && staList.isNotEmpty && staList.first is Map
+        ? sectorOf(Map<String, dynamic>.from(staList.first as Map))
+        : (ip: null, name: null);
     return UbiquitiStatus(
       hostname: (host['hostname'] ?? '').toString(),
       firmware: (host['fwversion'] ?? '').toString(),
@@ -459,6 +508,8 @@ class UbiquitiService {
       peerMac: peerMac,
       peerCount: _int(wireless['count']),
       baseUrl: base,
+      apIp: sector.ip,
+      apName: sector.name,
     );
   }
 
