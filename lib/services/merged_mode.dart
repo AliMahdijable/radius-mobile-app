@@ -185,6 +185,9 @@ class MergedMode {
   /// كتابةٌ على صفحةٍ غير صفحته الحاليّة — يُقفل قبل الإرسال (المرحلة الأولى: الخادم ينفّذ كتابة الصفحة الحاليّة وحدها).
   static final writeLockedText = tl('انتقل إلى الصفحة من «صفحاتي» لتنفيذها');
 
+  /// سبب قفل كتابات شركة فايبر اكس في «كل الشركات» (١٧ ديسمبر — المرحلة الأولى: القراءة) — نصّ الخادم FX_ROUTED_OFF نفسه.
+  static final fiberxReadOnlyText = tl('عمليّات فايبر اكس من صفحتها الآن — افتحها وحدها من «شركاتي»');
+
   /// الخادم أوقف التنفيذ من «كل الصفحات» حتى على صفحته الحاليّة — يخرج من الوضع وينفّذها في صفحته كالمعتاد.
   static final writePausedHereText = tl('التنفيذ من «كل الصفحات» متوقّف الآن — اخرج منها ونفّذها من صفحتك');
 
@@ -192,7 +195,11 @@ class MergedMode {
   /// الموظّف: الصفحة مفتوحةٌ للكتابة إن فتح الخادم الكتابة (`writes`) وقالت صفحتها نعم (`writes` لكلّ صفحة؛ غيابها ⇒ صفحته
   /// الحاليّة وحدها).
   static String? writeLockFor(String? key) {
-    if (key == null || !employeeSession) return null;
+    if (key == null) return null;
+    // فايبر اكس (١٧ ديسمبر): قراءةٌ وحدها في «كل الشركات» — كلّ كتابةٍ على مشتركها أو أقسامها مقفلةٌ بسببها، للمالك وللموظّف
+    // (الخادم: لا كتابة موجَّهة لها، وسياقها «للقراءة» يرفض كلّ مفتاح كتابة FX_ROUTED_OFF)
+    if (companyOf(key)?.provider == MergedProvider.fiberx) return fiberxReadOnlyText;
+    if (!employeeSession) return null;
     final d = data.value;
     final c = companyOf(key);
     if (d == null || c == null) return null;

@@ -453,14 +453,14 @@ void main() {
     await close(t);
   });
 
-  testWidgets('ايرث لنك: القسم بمفتاحها (فايبر اكس والوطني لا يدخلان شريط الشركات بالتطبيق أصلاً)', (t) async {
+  testWidgets('ايرث لنك: القسم بمفتاحها (فايبر اكس تدخل الشريط منذ ١٧ ديسمبر حين يعدّها الخادم — tests/merged_fiberx_test)', (t) async {
     await enterMerged(t);
     srv.routedWrites = true;
     await openSection(t, _kE);
     expect(keysOf(srv.of('GET', '/api/v2/debt-cutoff/upcoming')), [_kE]);
     expect(keysOf(srv.of('GET', '/api/v2/debt-cutoff/me')), [_kE]);
     expect(server.calls('GET', '/api/v2/debt-cutoff/upcoming'), isEmpty);
-    expect(MergedMode.usable.map((c) => c.key), isNot(contains(_kF)));
+    expect(MergedMode.usable.map((c) => c.key), contains(_kF));
     await close(t);
   });
 }

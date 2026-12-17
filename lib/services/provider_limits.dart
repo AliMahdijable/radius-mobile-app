@@ -96,6 +96,18 @@ const Set<String> _kitCapabilityKeys = {
   'reports.manager_debts',
 };
 
+/// صفّ شركة **فايبر اكس** في «كل الشركات» (١٧ ديسمبر — المالك: «اي هم يطلعون»): ما لا يخدمه فايبر اكس يُخفى كجلستها
+/// ([_fiberxUnsupported])، وما يُطلب برقم مشتركها وحده (uuid — لا يُوجَّه بعد: [_fiberxRowIdxOnly]) لا يُعرض. صفوف غيرها كما كانت —
+/// لا إخفاء بمزوّد الجلسة المفتوحة.
+bool rowProviderHidesAction(Subscriber sub, String key) =>
+    isFiberxRow(sub) && (_fiberxUnsupported.contains(key) || _fiberxRowIdxOnly.contains(key));
+
+/// صفّ شركة فايبر اكس في «كل الشركات» (بمفتاحها) — لا جلسة فايبر اكس المفتوحة.
+bool isFiberxRow(Subscriber sub) => MergedMode.companyOf(sub.companyKey)?.provider == MergedProvider.fiberx;
+
+/// ما يُطلب برقم مشترك فايبر اكس وحده (/api/v2/subscribers/<uuid>/…): الخادم لا يوجّه الـuuid بعد (المرحلة الثانية).
+const Set<String> _fiberxRowIdxOnly = {'subscribers.private_note'};
+
 /// [key] إجراءٌ لا يخدمه مزوّد الجلسة فيُخفى: فايبر اكس بقائمته الثابتة، والشركات المُضافة بقدرات حسابها من الخادم
 /// (مفتاحٌ false لصاحب الحساب). موظّف الشركة المُضافة يحكمه ما مُنح كموظّف ايرث لنك — إلّا موظّف المشروع الوطنيّ في مفاتيح أقسام
 /// بوّابته ([_nationalPortalOnlyKeys]).

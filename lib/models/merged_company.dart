@@ -94,10 +94,11 @@ class MergedCompany {
   }
 
   /// FTTH يعمل من الويب وحده الآن (الخادم يرفضه من التطبيق: ftth_web_only).
-  // فايبر اكس لا تمرّ «كل الشركات» بالخادم أصلاً (companyRouting) — كالوطنيّ: «من الموقع» لا ساسٌ يُطلب.
+  // فايبر اكس (١٧ ديسمبر — المالك: «اي هم يطلعون»): الخادم يعدّها في «كل الشركات» خلف fx_routed ويوجّه قراءاتها وحدها ⇒ تدخل الدمج
+  // للقراءة، وكتاباتها مقفلةٌ بسببها ([MergedMode.writeLockFor]). مفتاحٌ مطفأ أو خادمٌ أقدم ⇒ لا يعدّها أصلاً فلا تظهر.
   // الشركة المُضافة (kit) تمرّ بعقود SAS4 نفسها، والتطبيق خلف مفتاحها بالخادم (`<name>_app`): مغلقٌ ⇒ حالها unavailable
   // بسببها (kit_web_only) فلا تدخل الدمج — لا قرار هنا.
-  bool get appCapable => provider != MergedProvider.ftth && provider != MergedProvider.fiberx;
+  bool get appCapable => provider != MergedProvider.ftth;
 
   /// تُسأل وتدخل الدمج والمجاميع.
   bool get usable => status == MergedStatus.ok && appCapable;

@@ -744,11 +744,13 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                     // لو تسويها برمز ليش هيج مستهلك مساحه» (كانت تلتصق بـ«معلومات الجهاز»).
                     // «ملاحظة» خاصّة على خادمنا (المالك ٣١ أكتوبر: «تنعرض بكارت المشترك فقط، لكل الساسات») — القائمة وحدها
                     // هنا؛ «إضافة ملاحظة» في «المزيد» (المالك ١ نوفمبر: «اضافة الملاحظة حولها بالمزيد»).
-                    PrivateNoteCard(
-                      key: ValueKey('private-note-${sub.companyKey ?? ''}-${sub.idx}'),
-                      sub: sub,
-                      controller: _privateNote,
-                    ),
+                    // صفّ فايبر اكس في «كل الشركات» (١٧ ديسمبر): ملاحظته برقمه (uuid) لا تُوجَّه بعد ⇒ لا تُطلب
+                    if (!_providerHides('subscribers.private_note'))
+                      PrivateNoteCard(
+                        key: ValueKey('private-note-${sub.companyKey ?? ''}-${sub.idx}'),
+                        sub: sub,
+                        controller: _privateNote,
+                      ),
                     // «أرقام تواصل إضافيّة» صارت داخل بطاقة الهويّة تحت الهاتف (المالك ١٤ نوفمبر: «يظهرهن هنا وي كارت») — لا كرت منفصل.
                     // «المستثنون من الرسائل» (المالك ١٤ نوفمبر): من أُوقفت رسائله وحده يُعرض له كرت «لا تصله: …»؛ الإيقاف من «المزيد».
                     // «كل الشركات» (١٥ نوفمبر): الكرت بقائمة شركة الصفّ نفسها.
@@ -1821,10 +1823,10 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   bool _shows(String key) =>
       !_providerHides(key) && (_has(key) || _locked(key));
 
-  /// مزوّد **شركة المشترك** لا يخدم [key]. «كل الشركات» تُبقي الجلسة المفتوحة كما هي، ومشترك شركةٍ أخرى (`companyKey`)
-  /// ساسٌ يصلح للتطبيق (فايبر اكس خارج `MergedCompany.appCapable`) — فقيود جلسة فايبر اكس لا تمسّه.
+  /// مزوّد **شركة المشترك** لا يخدم [key]. «كل الشركات» تُبقي الجلسة المفتوحة كما هي: مشترك شركةٍ أخرى (`companyKey`) بمزوّد شركته
+  /// ([rowProviderHidesAction] — فايبر اكس منذ ١٧ ديسمبر)، لا بقيود الجلسة المفتوحة.
   bool _providerHides(String key) =>
-      sub.companyKey == null && providerHidesAction(key);
+      sub.companyKey == null ? providerHidesAction(key) : rowProviderHidesAction(sub, key);
 
   /// حالة زرّ «تذكير بالدين» بمعزلٍ عن الصلاحيّة: دَينٌ + هاتف + لا إرسال
   /// جارٍ. غيابها يُخفي الزرّ للجميع؛ وحضورها بلا مفتاح يُقفله.
