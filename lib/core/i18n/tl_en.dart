@@ -2666,6 +2666,7 @@ const Map<String, String> kTlEn = <String, String>{
   'الرقم التسلسليّ للجهاز': 'Device serial number',
   'الرقم التسلسليّ للجهاز (ONT)': 'Device serial number (ONT)',
   'الرقم التسلسليّ: {0}': 'Serial number: {0}',
+  'الرقم الثالث': 'Third number',
   'الرقم الثاني': 'Second number',
   'الرقم الثاني (اختياريّ)': 'Second number (optional)',
   'الرقم الثاني (واتساب)': 'Second number (WhatsApp)',

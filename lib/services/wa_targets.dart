@@ -13,7 +13,7 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// رقمٌ يُرسَل إليه يدويّاً: رقم المشترك («الرقم الأوّل») أو «الواتساب الثاني» من «أرقام تواصل إضافيّة».
 @immutable
 class WaTarget {
-  const WaTarget(this.phone, {this.second = false, this.primary = false});
+  const WaTarget(this.phone, {this.second = false, this.primary = false, this.ordinal = 0});
 
   /// كما يُرسَل (الخادم و[waPhone] يطبّعانه) — ويُعرض بصيغته المحلّيّة.
   final String phone;
@@ -25,7 +25,15 @@ class WaTarget {
   /// للإرسال ⇒ الورقة تبدأ عليه وحده، والأوّل «متجاهَل» يُختار صراحةً إن أراده.
   final bool primary;
 
-  String get label => second ? tl('الرقم الثاني') : tl('الرقم الأوّل');
+  /// ترتيبه بين أرقام المشترك — للتسمية وحدها (لا يدخل المساواة): «رقمان بحقلٍ واحد» (١٧ ديسمبر) ⇒ رقماه بالشركة الأوّل والثاني،
+  /// و«الواتساب الثاني» بعدهما الثالث.
+  final int ordinal;
+
+  String get label => ordinal >= 2
+      ? tl('الرقم الثالث')
+      : (second || ordinal == 1)
+          ? tl('الرقم الثاني')
+          : tl('الرقم الأوّل');
 
   @override
   bool operator ==(Object other) => other is WaTarget && other.phone == phone && other.second == second && other.primary == primary;
@@ -99,14 +107,30 @@ abstract final class WaTargets {
   }
 
   /// أرقام الإرسال لـ[s] ورقمه [phone] (قد يكون فارغاً): رقمه ثمّ الثاني إن اختلف. فارغةٌ ⇒ لا رقم أصلاً.
+  /// «رقمان بحقلٍ واحد» (١٧ ديسمبر — المالك: «لازم يرسلون للاثنين … يدوي تلقائي مجدولات أي شيء»): حقل هاتفه فيه رقمان ⇒ كلٌّ هدفٌ
+  /// بصيغته المحلّيّة (الورقة تعلّمها كلّها من البداية)، ثمّ «الواتساب الثاني» إن اختلف عنهما.
   static Future<List<WaTarget>> of(Subscriber s, String phone) async {
     final first = phone.trim();
     final info = await infoOf(s);
     final wa2 = info?.wa2;
+    final company = _companyOf(first);
+    if (company.length >= 2) {
+      return [
+        for (var i = 0; i < company.length; i++) WaTarget(company[i], ordinal: i),
+        if (wa2 != null && !company.any((c) => same(c, wa2)))
+          WaTarget(wa2, second: true, primary: info!.primary, ordinal: company.length),
+      ];
+    }
     return [
       if (first.isNotEmpty) WaTarget(first),
       if (wa2 != null && !same(wa2, first)) WaTarget(wa2, second: true, primary: info!.primary),
     ];
+  }
+
+  /// أرقام حقل الهاتف بصيغتها المحلّيّة حين يكون فيه رقمان أو أكثر ([waPhones]) — وإلّا [] (رقمٌ واحد كما هو).
+  static List<String> _companyOf(String raw) {
+    final many = raw.isEmpty ? const <String>[] : waPhones(raw);
+    return many.length >= 2 ? [for (final n in many) localPhone(n)] : const <String>[];
   }
 
   /// معاينة رسالة العمليّة: الخادم اختار رقمها [serverPhone] — رقم المشترك، أو «الثاني» حين رقمه غائبٌ أو ليس على واتساب. ⇒ رقمه ثمّ
@@ -116,6 +140,16 @@ abstract final class WaTargets {
     final info = await infoOf(s);
     final wa2 = info?.wa2;
     final primary = info?.primary ?? false;
+    // «رقمان بحقلٍ واحد» (١٧ ديسمبر): الخادم اختار أحد رقميه ⇒ الورقة بكلّ أرقامه (والثاني إن اختلف)، رقمه المختار أوّلاً
+    final company = _companyOf(s.displayPhone.trim());
+    if (p.isNotEmpty && company.length >= 2 && company.any((c) => same(c, p))) {
+      final ordered = [p, for (final c in company) if (!same(c, p)) c];
+      return [
+        for (var i = 0; i < ordered.length; i++) WaTarget(ordered[i], ordinal: i),
+        if (wa2 != null && !company.any((c) => same(c, wa2)))
+          WaTarget(wa2, second: true, primary: primary, ordinal: ordered.length),
+      ];
+    }
     if (wa2 == null || p.isEmpty) return [if (p.isNotEmpty) WaTarget(p)];
     final first = s.displayPhone.trim();
     if (same(p, wa2)) {
