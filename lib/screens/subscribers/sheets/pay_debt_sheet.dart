@@ -29,6 +29,7 @@ import '../../../services/op_date.dart';
 import '../../../widgets/op_date_picker.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../services/pay_discount.dart';
+import '../../../api/op_date_api.dart';
 import '../../../widgets/pay_discount_box.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -106,9 +107,16 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
 
   bool get _viaOn => _viaAnnounced;
 
-  /// «تاريخ العمليّة» (٥ ديسمبر): «الآن» افتراضيّاً؛ «أمس» أو يومٌ آخر حين يفتحه الخادم للصفحة (والموظّف بصلاحيّته) — للشركة المفتوحة.
+  /// «كل الشركات» (١٧ ديسمبر — الخادم moneyopts_routed): صفّ شركةٍ أخرى ⇒ قدرة «تاريخ العمليّة» و«التسديد بخصم» لشركته هي (قراءةٌ موجَّهة —
+  /// صلاحيّة الموظّف وأيّامه وسقفه هناك)، والحقل يظهر حين يعلن خادمها كتابتها الموجَّهة. صفّ المفتوحة كما كان.
+  OpDateCap? _rowOpCap;
+  PayDiscountCap? _rowPdCap;
+  OpDateCap get _opCap => _onOpenCompany ? OpDate.cap.value : (_rowOpCap ?? OpDateCap.off);
+  PayDiscountCap get _pdCap => _onOpenCompany ? PayDiscount.cap.value : (_rowPdCap ?? PayDiscountCap.off);
+
+  /// «تاريخ العمليّة» (٥ ديسمبر): «الآن» افتراضيّاً؛ «أمس» أو يومٌ آخر حين يفتحه الخادم للصفحة (والموظّف بصلاحيّته) — لشركة الصفّ.
   OpDateChoice _opDate = OpDateChoice.now;
-  bool get _opOn => OpDate.cap.value.can && _onOpenCompany;
+  bool get _opOn => _opCap.can;
 
   /// «تسديد بخصم» (٧ ديسمبر): بلا خصم افتراضيّاً؛ «خصم الباقي» أو مبلغٌ — للشركة المفتوحة حين يفتحه الخادم لها (والموظّف بصلاحيّته
   /// وسقفه). «كامل الدين» بلا خصم.
@@ -116,13 +124,13 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
   final _pdCtrl = TextEditingController();
   int _pdDigits = 0;
   PayDiscountMode get _pdModeNow =>
-      _payAll || !_onOpenCompany || !PayDiscount.cap.value.enabled ? PayDiscountMode.none : _pdMode;
+      _payAll || !_pdCap.enabled ? PayDiscountMode.none : _pdMode;
   PayDiscountPlan get _pdPlan => PayDiscount.plan(
         mode: _pdModeNow,
         digits: _pdDigits,
         amount: _effectiveAmount,
         debt: Sees.debts ? _currentDebt : null,
-        cap: PayDiscount.cap.value,
+        cap: _pdCap,
       );
 
   final _amountCtrl = TextEditingController();
@@ -174,9 +182,24 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
         } else {
           // شركةٌ أخرى: خادمها هي يعلن «استلمته» لها (أو لا يعلن ⇒ كاشٌ كما كان) — وصول جوابه يعيد البناء ([_onCompanyTransfer])
           TransferPay.refreshCompany(widget.sub.companyKey!);
+          // و«تاريخ العمليّة» و«التسديد بخصم» بقدرتَي شركته هي
+          unawaited(_loadRowCaps());
         }
       });
     }
+  }
+
+  /// قدرتا شركة الصفّ (صفٌّ لغير المفتوحة) — تصلان فيُبنى الحقل.
+  Future<void> _loadRowCaps() async {
+    final key = widget.sub.companyKey;
+    if (key == null) return;
+    final op = await OpDateApi.capabilityFor(key);
+    final pd = await PayDiscount.capabilityFor(key);
+    if (!mounted || _onOpenCompany) return;
+    setState(() {
+      _rowOpCap = op ?? OpDateCap.off;
+      _rowPdCap = pd ?? PayDiscountCap.off;
+    });
   }
 
   /// «الطباعة التلقائيّة» في مصمّم وصل الموقع ⇒ الخانة معلَّمة من البداية (الموقع يطبع بلا سؤال).
@@ -267,7 +290,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     // «الحوالات»: «أخرى» بلا اسم لا تُرسل
     if (_viaOn && !_paidVia.valid) return false;
     // «تاريخ العمليّة»: مستقبلٌ أو أقدم من الحدّ لا يُرسل
-    if (_opOn && OpDate.problemOf(_opDate, OpDate.cap.value.maxDays, closed: OpDate.cap.value.closed) != null) return false;
+    if (_opOn && OpDate.problemOf(_opDate, _opCap.maxDays, closed: _opCap.closed) != null) return false;
     // «تسديد بخصم»: خصمٌ لا يصحّ (تجاوز الدين، السقف، مضاعفات 250) لا يُرسل
     if (_pdPlan.error != null) return false;
     return _effectiveAmount > 0;
@@ -290,7 +313,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     // «تاريخ العمليّة»: «الآن» لا يُرسل شيئاً
     final opAt = _opOn ? OpDate.opAtOf(_opDate) : null;
     // «تسديد بخصم»: لقطةٌ قبل الانتظار — بلا خصمٍ لا يُرسل شيء (الطلب كما كان)
-    final pdBody = PayDiscount.body(_pdModeNow, _pdDigits, PayDiscount.cap.value);
+    final pdBody = PayDiscount.body(_pdModeNow, _pdDigits, _pdCap);
     final pdShown = pdBody.isEmpty ? 0.0 : _pdPlan.discount;
     final result = await MergedOps.write(widget.sub, () => SubscribersApi.payDebt(
       idx: idx,
@@ -470,7 +493,9 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                 ),
                 ValueListenableBuilder<PayDiscountCap>(
                   valueListenable: PayDiscount.cap,
-                  builder: (context, cap, _) => !cap.enabled || !_onOpenCompany
+                  builder: (context, openCap, _) {
+                    final cap = _onOpenCompany ? openCap : (_rowPdCap ?? PayDiscountCap.off);
+                    return !cap.enabled
                       ? const SizedBox.shrink()
                       : Padding(
                           padding: const EdgeInsets.only(top: Sp.lg),
@@ -486,7 +511,8 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                             onMode: (m) => setState(() => _pdMode = m),
                             onDigits: (v) => setState(() => _pdDigits = v),
                           ),
-                        ),
+                        );
+                  },
                 ),
                 ValueListenableBuilder<bool>(
                   valueListenable: TransferPay.available,
@@ -504,7 +530,9 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                 ),
                 ValueListenableBuilder<OpDateCap>(
                   valueListenable: OpDate.cap,
-                  builder: (context, cap, _) => !cap.enabled || !_onOpenCompany
+                  builder: (context, openCap, _) {
+                    final cap = _onOpenCompany ? openCap : (_rowOpCap ?? OpDateCap.off);
+                    return !cap.enabled
                       ? const SizedBox.shrink()
                       : Padding(
                           padding: const EdgeInsets.only(top: Sp.lg),
@@ -515,7 +543,8 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                             enabled: !_submitting && !_done,
                             onChanged: (v) => setState(() => _opDate = v),
                           ),
-                        ),
+                        );
+                  },
                 ),
                 const SizedBox(height: Sp.lg),
                 SheetBox(

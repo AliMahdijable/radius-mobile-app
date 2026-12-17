@@ -14,4 +14,15 @@ abstract final class OpDateApi {
       return null;
     }
   }
+
+  /// «كل الشركات» (١٧ ديسمبر — الخادم moneyopts_routed): قدرة شركة الصفّ [key] نفسها (صلاحيّة الموظّف وأيّامه وفتراتها هناك)، تظهر
+  /// حين يعلن خادمها كتابتها الموجَّهة. تعذّرٌ ⇒ null (لا حقل، والعمليّة «الآن» كما كانت).
+  static Future<OpDateCap?> capabilityFor(String key) async {
+    try {
+      final r = await CompanyRoute.run(key, () => ApiClient.dio.get<Map<String, dynamic>>('/api/v2/op-date'));
+      return OpDateCap.fromJson(r.data, routed: true);
+    } catch (_) {
+      return null;
+    }
+  }
 }

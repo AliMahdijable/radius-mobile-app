@@ -35,6 +35,7 @@ import '../../theme/typography.dart';
 import '../../widgets/merged_company_strip.dart';
 import '../../widgets/paid_via_picker.dart';
 import '../../services/op_date.dart';
+import '../../api/op_date_api.dart';
 import '../../widgets/op_date_picker.dart';
 import '../desktop/desk_widgets.dart';
 import '../reports/v2/report_kit.dart';
@@ -2433,9 +2434,12 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
   String? _ambiguous;
 
   /// «تاريخ العمليّة» (٥ ديسمبر): البيع ونقده ومخزونه — ودينه إن كان على الدين — بتاريخٍ سابق حين يفتحه الخادم للصفحة.
-  /// للشركة المفتوحة وحدها (بيعٌ موجَّه لشركةٍ أخرى بلا حقل). الشيت يُفتح لكلّ بيع ⇒ «الآن» من جديد.
+  /// بيعٌ موجَّه لشركةٍ أخرى (١٧ ديسمبر — الخادم moneyopts_routed): بقدرة شركته هي، والحقل حين يعلن خادمها كتابته الموجَّهة. الشيت
+  /// يُفتح لكلّ بيع ⇒ «الآن» من جديد.
   OpDateChoice _opDate = OpDateChoice.now;
-  bool get _opOn => OpDate.cap.value.can && widget.companyKey == null;
+  OpDateCap? _rowOpCap;
+  OpDateCap get _opCap => widget.companyKey == null ? OpDate.cap.value : (_rowOpCap ?? OpDateCap.off);
+  bool get _opOn => _opCap.can;
 
   bool get _canDebt => Perms.has('subscribers.add_debt');
   bool get _locked => _busy || _ambiguous != null;
@@ -2452,7 +2456,18 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
     }
     // «بيعٌ بحوالة» المسبق: للصفحة المفتوحة، ولشركةٍ بمفتاحها يعرف خادمها «الحوالات» (ساس فور وايرث لنك) حين يعلنه هو
     if (widget.initialPaidVia != null && (widget.companyKey == null || _twAsking)) unawaited(_loadTw());
-    if (widget.companyKey == null) unawaited(OpDate.refresh());
+    if (widget.companyKey == null) {
+      unawaited(OpDate.refresh());
+    } else {
+      unawaited(_loadRowOpCap(widget.companyKey!));
+    }
+  }
+
+  /// قدرة «تاريخ العمليّة» لشركة البيع الموجَّه — تصل فيُبنى الحقل.
+  Future<void> _loadRowOpCap(String key) async {
+    final c = await OpDateApi.capabilityFor(key);
+    if (!mounted) return;
+    setState(() => _rowOpCap = c ?? OpDateCap.off);
   }
 
   /// هل يقبل الخادم البيع بحوالة لهذه الصفحة؟ تعذّر القراءة ⇒ لا شيء (كاشٌ كما كان، بلا ملاحظةٍ لا نعرف صحّتها).
@@ -2517,7 +2532,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
       (!_debt || (_subscriber && _picked != null && _canDebt)) &&
       (!_twOn || _debt || _paidVia.valid) &&
       // «تاريخ العمليّة»: مستقبلٌ أو أقدم من الحدّ لا يُرسل
-      (!_opOn || OpDate.problemOf(_opDate, OpDate.cap.value.maxDays, closed: OpDate.cap.value.closed) == null);
+      (!_opOn || OpDate.problemOf(_opDate, _opCap.maxDays, closed: _opCap.closed) == null);
 
   void _addItem(SaleItem it) {
     if (_lines.any((l) => l.item.id == it.id)) return;
@@ -2811,10 +2826,11 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
           ],
           const SizedBox(height: Sp.lg),
           _SheetText(controller: _note, icon: LucideIcons.fileText300, hint: 'sales.f_note_opt'.tr(), maxLength: 200, enabled: !_locked),
-          if (widget.companyKey == null)
-            ValueListenableBuilder<OpDateCap>(
+          ValueListenableBuilder<OpDateCap>(
               valueListenable: OpDate.cap,
-              builder: (context, cap, _) => !cap.enabled
+              builder: (context, openCap, _) {
+                final cap = widget.companyKey == null ? openCap : (_rowOpCap ?? OpDateCap.off);
+                return !cap.enabled
                   ? const SizedBox.shrink()
                   : Padding(
                       padding: const EdgeInsets.only(top: Sp.lg),
@@ -2826,7 +2842,8 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
                         enabled: !_locked,
                         onChanged: (v) => setState(() => _opDate = v),
                       ),
-                    ),
+                    );
+              },
             ),
           const SizedBox(height: Sp.sm),
           // «إصدار فاتورة» — اختياريّ ويُحفظ على الجهاز؛ مفعَّلاً تُطبع الفاتورة بعد البيع بتصميم وصل النظام.

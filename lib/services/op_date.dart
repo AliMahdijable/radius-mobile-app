@@ -42,8 +42,11 @@ class OpDateCap {
   static const off = OpDateCap(enabled: false, can: false, maxDays: 0);
 
   /// ردّ الخادم ⇒ القدرة؛ أيّ شكلٍ آخر = مطفأ (الحقل لا يظهر والعمليّة «الآن» كما كانت).
-  static OpDateCap fromJson(Object? body) {
+  /// «كل الشركات» (١٧ ديسمبر — الخادم moneyopts_routed): القدرة من ردٍّ موجَّه تُقبل حين يعلن خادم الشركة كتابتها الموجَّهة
+  /// (routed_writes: true) وحده — وإلّا مطفأة (لا حقل). الردّ العاديّ كما كان حرفاً.
+  static OpDateCap fromJson(Object? body, {bool routed = false}) {
     if (body is! Map || body['enabled'] != true) return off;
+    if (routed && body['routed_writes'] != true) return off;
     final raw = body['maxDays'];
     final n = raw is num ? raw.floor() : int.tryParse('${raw ?? ''}') ?? 0;
     final can = body['can'] == true && n > 0;

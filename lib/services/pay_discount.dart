@@ -30,8 +30,11 @@ class PayDiscountCap {
   }
 
   /// ردّ الخادم ⇒ القدرة؛ أيّ شكلٍ آخر (ومنه 404 خادمٍ أقدم) = مطفأ — لا قسم، والتسديد كما كان.
-  static PayDiscountCap fromJson(Object? body) {
+  /// «كل الشركات» (١٧ ديسمبر — الخادم moneyopts_routed): القدرة من ردٍّ موجَّه تُقبل حين يعلن خادم الشركة كتابتها الموجَّهة
+  /// (routed_writes: true) وحده — وإلّا مطفأة (لا حقل). الردّ العاديّ كما كان حرفاً.
+  static PayDiscountCap fromJson(Object? body, {bool routed = false}) {
     if (body is! Map || body['enabled'] != true) return off;
+    if (routed && body['routed_writes'] != true) return off;
     final caps = body['caps'] is Map ? body['caps'] as Map : const {};
     final pct = _pos(caps['max_pct']);
     return PayDiscountCap(
@@ -78,6 +81,17 @@ abstract final class PayDiscount {
     final next = _fetch();
     _inflight = next;
     return next;
+  }
+
+  /// «كل الشركات» (١٧ ديسمبر — الخادم moneyopts_routed): قدرة شركة الصفّ [key] نفسها (المدير، أو الموظّف بصلاحيّته وسقفه هناك)، تظهر
+  /// حين يعلن خادمها كتابتها الموجَّهة. تعذّرٌ ⇒ null (لا قسم، والتسديد كما كان).
+  static Future<PayDiscountCap?> capabilityFor(String key) async {
+    try {
+      final res = await CompanyRoute.run(key, () => ApiClient.dio.get<Map<String, dynamic>>('/api/v2/pay-discount'));
+      return PayDiscountCap.fromJson(res.data, routed: true);
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<void> _fetch() async {

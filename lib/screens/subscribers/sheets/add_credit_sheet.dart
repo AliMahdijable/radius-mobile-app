@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -17,6 +18,7 @@ import '../../../widgets/merged_write_lock.dart';
 import '../../../services/transfer_pay.dart';
 import '../../../widgets/paid_via_picker.dart';
 import '../../../services/op_date.dart';
+import '../../../api/op_date_api.dart';
 import '../../../widgets/op_date_picker.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -75,9 +77,14 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
 
   bool get _viaOn => _viaAnnounced;
 
-  /// «تاريخ العمليّة» (٥ ديسمبر) — كالتسديد.
+  /// «تاريخ العمليّة» (٥ ديسمبر) — كالتسديد: لشركة الصفّ (صفُّ شركةٍ أخرى بقدرة شركته — ١٧ ديسمبر).
   OpDateChoice _opDate = OpDateChoice.now;
-  bool get _opOn => OpDate.cap.value.can && _onOpenCompany;
+
+  /// «كل الشركات» (١٧ ديسمبر — الخادم moneyopts_routed): صفّ شركةٍ أخرى ⇒ قدرة «تاريخ العمليّة» لشركته هي (قراءةٌ موجَّهة —
+  /// صلاحيّة الموظّف وأيّامه هناك)، والحقل يظهر حين يعلن خادمها كتابتها الموجَّهة. صفّ المفتوحة كما كان.
+  OpDateCap? _rowOpCap;
+  OpDateCap get _opCap => _onOpenCompany ? OpDate.cap.value : (_rowOpCap ?? OpDateCap.off);
+  bool get _opOn => _opCap.can;
 
   void _onTransferSetting() {
     if (mounted) setState(() {});
@@ -117,9 +124,22 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
         } else {
           // شركةٌ أخرى: خادمها هي يعلن «استلمته» لها (أو لا يعلن ⇒ كاشٌ كما كان) — وصول جوابه يعيد البناء ([_onTransferSetting])
           TransferPay.refreshCompany(widget.sub.companyKey!);
+          // و«تاريخ العمليّة» بقدرة شركته هي
+          unawaited(_loadRowCaps());
         }
       });
     }
+  }
+
+  /// قدرتا شركة الصفّ (صفٌّ لغير المفتوحة) — تصلان فيُبنى الحقل.
+  Future<void> _loadRowCaps() async {
+    final key = widget.sub.companyKey;
+    if (key == null) return;
+    final op = await OpDateApi.capabilityFor(key);
+    if (!mounted || _onOpenCompany) return;
+    setState(() {
+      _rowOpCap = op ?? OpDateCap.off;
+    });
   }
 
   @override
@@ -178,7 +198,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
       // «الحوالات»: «أخرى» بلا اسم لا تُرسل
       (_kind != 'cash' || !_viaOn || _paidVia.valid) &&
       // «تاريخ العمليّة»: مستقبلٌ أو أقدم من الحدّ لا يُرسل
-      (!_opOn || OpDate.problemOf(_opDate, OpDate.cap.value.maxDays, closed: OpDate.cap.value.closed) == null);
+      (!_opOn || OpDate.problemOf(_opDate, _opCap.maxDays, closed: _opCap.closed) == null);
 
   Future<void> _confirmAndSubmit() async {
     final amount = _amount.toDouble();
@@ -374,7 +394,9 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
           ),
           ValueListenableBuilder<OpDateCap>(
             valueListenable: OpDate.cap,
-            builder: (context, cap, _) => !cap.enabled || !_onOpenCompany
+            builder: (context, openCap, _) {
+              final cap = _onOpenCompany ? openCap : (_rowOpCap ?? OpDateCap.off);
+              return !cap.enabled
                 ? const SizedBox.shrink()
                 : Padding(
                     padding: const EdgeInsets.only(top: Sp.lg),
@@ -385,7 +407,8 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
                       enabled: !_submitting,
                       onChanged: (v) => setState(() => _opDate = v),
                     ),
-                  ),
+                  );
+            },
           ),
           if (_amount > 0) ...[
             const SizedBox(height: Sp.lg),
