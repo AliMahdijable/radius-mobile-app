@@ -8944,7 +8944,7 @@ const Map<String, String> kTlEn = <String, String>{
   'هذه الشركة لا تعطي إيقاف المشترك من هنا — «إيقاف المدينين» غير ممكنٍ لها': 'This company doesn\'t allow stopping a subscriber from here — «Stop debtors» isn\'t possible for it',
   'هذه الشركة لا تعطي إيقاف المشترك من هنا — لا مواعيد إيقافٍ لها': 'This company doesn\'t allow stopping a subscriber from here — it has no stop dates',
   'هذه الشركة لا تعطي إيقاف المشترك وتشغيله من هنا — الجدولة غير ممكنة لها': 'This company does not allow disabling and enabling subscribers from here — scheduling is not possible for it',
-  'هذه الشركة لا تعطي التفعيل التلقائي من هنا — للساس وحدها': 'This company doesn\'t allow auto activation from here — SAS only',
+  'هذه الشركة لا تعطي التفعيل التلقائي من هنا — للساس وايرث لنك': 'This company doesn\'t allow auto activation from here — SAS and EarthLink only',
   'هذه الشركة لا تعطي التمديد التلقائي من هنا — للساس وايرث لنك': 'This company doesn\'t allow auto-extend from here — SAS and EarthLink only',
   'هذه الشركة لا تعطي رصيد صفحةٍ يُقرأ — تنبيه الرصيد غير متاح لها': 'This company doesn\'t provide a readable page balance — the balance alert isn\'t available for it',
   'هذه الصفحة تستخدم الآن فريق «{0}»': 'This page now uses the team of “{0}”',
