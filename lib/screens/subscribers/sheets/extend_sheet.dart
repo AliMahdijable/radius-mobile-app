@@ -31,6 +31,8 @@ import '../../../core/widgets/print_feedback.dart';
 import '../../../widgets/merged_write_lock.dart';
 import '../../../services/employee_visibility.dart';
 import '../../auto_extend/auto_extend_section.dart';
+import '../../../api/auto_extend_api.dart';
+import '../../../models/merged_company.dart' show MergedProvider;
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Extend-subscription sheet — direct port of v1's _extendSubscription.
@@ -588,14 +590,34 @@ class _ExtendSheetState extends State<_ExtendSheet> {
           ),
         ],
       ],
-      // «التمديد التلقائي» (١٤ ديسمبر — المالك على الصور: «تمام ابدي باقتراحك»): حين تمدّد شركته بالنقاط (باقةٌ بنقاط)، للصفحة المفتوحة
-      // وحدها (مساراته لا تُوجَّه في «كل الشركات»). القسم يقرأ حاله ويختفي حين الميزة غير مفتوحة لصفحتك.
+      // «التمديد التلقائي» (١٤ ديسمبر — المالك على الصور: «تمام ابدي باقتراحك»): حين تمدّد شركته بالنقاط (باقةٌ بنقاط). القسم يقرأ حاله
+      // ويختفي حين الميزة غير مفتوحة لصفحتك.
       // آخر النافذة (١٤ ديسمبر مساءً — المالك: «التمديد التلقائي الكارت مال باقه لازم يكون بلاعلى»): بطاقة الباقة والدفع فوقه.
-      if (_autoExtendPkg case final ax? when widget.sub.companyKey == null && widget.sub.idx != null && !_freeMode) ...[
+      // «كل الشركات» (١٧ ديسمبر): صفّ شركة ساس أو ايرث لنك ⇒ قراءته وحفظه وإيقافه لشركته نفسها ([MergedOps] بمرجع نافذته)، وكتابتها
+      // الموجَّهة غير مُعلَنة ⇒ لا قسم. الوضع العاديّ كما كان حرفاً.
+      if (_autoExtendPkg case final ax? when _axRowOk && widget.sub.idx != null && !_freeMode) ...[
         const SizedBox(height: 14),
-        AutoExtendSection(idx: widget.sub.idx!, points: ax.points, profileId: ax.id),
+        AutoExtendSection(
+          idx: widget.sub.idx!,
+          points: ax.points,
+          profileId: ax.id,
+          load: widget.sub.companyKey == null ? null : (i) => MergedOps.run(widget.sub, () => AutoExtendApi.list(idx: i)),
+          save: widget.sub.companyKey == null
+              ? null
+              : (i, {required hour, times, until, profileId}) => MergedOps.write(
+                  widget.sub, () => AutoExtendApi.save(i, hour: hour, times: times, until: until, profileId: profileId)),
+          stop: widget.sub.companyKey == null ? null : (i) => MergedOps.write(widget.sub, () => AutoExtendApi.stop(i)),
+        ),
       ],
     ];
+  }
+
+  /// «التمديد التلقائي» لصفّ «كل الشركات»: شركته ساس أو ايرث لنك (الخادم auto-extend-* لهما وحدهما)؛ الوضع العاديّ ⇒ true.
+  bool get _axRowOk {
+    final k = widget.sub.companyKey;
+    if (k == null) return true;
+    final p = MergedMode.companyOf(k)?.provider;
+    return p == MergedProvider.sas4 || p == MergedProvider.earthlink;
   }
 
   /// حقل باقة ايرث لنك. الاختيار بالمعرّف (ما يُرسَل للخادم) لا بهويّة

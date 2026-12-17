@@ -125,7 +125,9 @@ class CompanyRoute {
       r'|portal/renew-requests/\d{1,16}/(?:accept|reject|done)'
       r'|portal/store/orders/\d{1,16}/(?:accept|reject|done)'
       // «إيقاف بتاريخ» برقمه (١٧ ديسمبر — dc-manual-cancel/postpone): الإلغاء والتأجيل في جدولنا
-      r'|debt-cutoff/manual/\d{1,16}(?:/postpone)?)$');
+      r'|debt-cutoff/manual/\d{1,16}(?:/postpone)?'
+      // «التفعيل التلقائي» و«التمديد التلقائي» لمشترك (١٧ ديسمبر — auto-activate-*/auto-extend-*): قاعدته في جدولنا
+      r'|auto-activate/\d{1,12}(?:/skip)?|auto-extend/\d{1,12}(?:/stop)?)$');
 
   /// طلبٌ غير GET لا يُسقط قائمة مشتركي شركته ([keepsList] أو إجراء مهمّة صيانة أو تذكرة).
   static bool keeps(String path) => keepsList.contains(path) || _keepsRe.hasMatch(path);
@@ -483,6 +485,11 @@ class CompanyRefs {
   /// (POST …/resume) ⇒ مرجع نافذته، كبقيّة كتابات المشترك الواحد. القراءات (القائمة/الحال/النتيجة) بلا مرجع.
   static final RegExp _schedWrite = RegExp(r'^/api/v2/(conn-refresh|disable-schedules)/(\d{1,12})(?:/(run|resume))?/?$');
 
+  /// «التفعيل التلقائي» و«التمديد التلقائي» من «كل الشركات» (١٧ ديسمبر — companyRoutingAllow auto-activate-save/delete/skip،
+  /// auto-extend-save/stop/delete): الحفظ والحذف (PUT/DELETE على رقم المشترك) و«ألغِ هالمرّة» (POST …/skip) وإيقاف التمديد
+  /// (POST …/stop) ⇒ مرجع نافذته، كبقيّة كتابات المشترك الواحد. القراءات (القائمة/العلامات/النتائج) بلا مرجع.
+  static final RegExp _autoWrite = RegExp(r'^/api/v2/(auto-activate|auto-extend)/(\d{1,12})(?:/(skip|stop))?/?$');
+
   static String _k(String key, String idx, CompanyRefKind kind) => '$key|$idx|${kind.name}';
 
   /// كتاباتٌ مفتاحها **يوزر** المشترك (الدفعة ب، ٢١ نوفمبر — الخادم 342c96b: subscriber-device-set/reset بـ:username مفكوكاً،
@@ -597,6 +604,12 @@ class CompanyRefs {
       final tail = sw.group(3);
       final ok = tail == null ? (m == 'PUT' || m == 'DELETE') : (m == 'POST' && tail == (sw.group(1) == 'conn-refresh' ? 'run' : 'resume'));
       return ok ? (idx: sw.group(2)!, kind: CompanyRefKind.subject) : null;
+    }
+    final aw = _autoWrite.firstMatch(path);
+    if (aw != null) {
+      final tail = aw.group(3);
+      final ok = tail == null ? (m == 'PUT' || m == 'DELETE') : (m == 'POST' && tail == (aw.group(1) == 'auto-activate' ? 'skip' : 'stop'));
+      return ok ? (idx: aw.group(2)!, kind: CompanyRefKind.subject) : null;
     }
     final p = _parse(path);
     if (p == null) return null;

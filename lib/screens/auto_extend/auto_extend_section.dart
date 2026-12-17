@@ -148,7 +148,8 @@ class _AutoExtendSectionState extends State<AutoExtendSection> {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final info = _info;
-    if (info == null || !info.enabled || !info.supported) return const SizedBox.shrink();
+    // «كل الشركات»: كتابة شركة الصفّ الموجَّهة غير مُعلَنة (routed_writes false) ⇒ لا قسم — كـ«موعد التسديد» بنافذة التجديد
+    if (info == null || !info.enabled || !info.supported || info.routedWrites == false) return const SizedBox.shrink();
     final rule = _rule;
     final status = _on
         ? axHeadline(rule!).text

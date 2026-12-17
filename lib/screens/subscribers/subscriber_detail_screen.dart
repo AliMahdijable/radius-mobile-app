@@ -8,6 +8,7 @@ import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../api/auto_activate_api.dart';
+import '../../api/debt_due_api.dart';
 import '../../api/disable_schedule_api.dart';
 import '../../api/conn_refresh_api.dart';
 import '../../api/device_probe_api.dart';
@@ -867,24 +868,35 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   AaList? _aaList;
   bool get _aaLocked => !_has(kAaPerm);
 
-  /// لصفحة الجلسة وحدها (لا «كل الشركات»). الموظّف بلا الصلاحيّة: هل الميزة مفتوحة (علامات القائمة) ⇒ الزرّ مقفلٌ بمكانه.
+  /// «كل الشركات» (١٧ ديسمبر — المالك: «تمام اكمل بعد تعميم الميزات الاخرى بوضع الشركتين»): صفّ شركة ساس ⇒ قراءته وكتابته لشركته
+  /// نفسها ([MergedOps]؛ والخادم يربط كلّ كتابةٍ بنافذة المشترك)؛ صفّ شركةٍ لا تخدمها (ايرث لنك، المُضافة…) ⇒ لا زرّ. كتابتها الموجَّهة
+  /// غير مُعلَنة (routed_writes ليس true) ⇒ الزرّ مقفلٌ بمكانه بسببها ([_aaRouteLock]). الوضع العاديّ كما كان حرفاً.
+  bool get _aaRowOk {
+    final k = sub.companyKey;
+    return k == null || MergedMode.companyOf(k)?.provider == MergedProvider.sas4;
+  }
+
+  String? _aaRouteLock;
+
+  /// الموظّف بلا الصلاحيّة: هل الميزة مفتوحة (علامات القائمة) ⇒ الزرّ مقفلٌ بمكانه.
   Future<void> _loadAutoActivate() async {
-    if (sub.companyKey != null) return;
+    if (!_aaRowOk) return;
     if (_aaLocked) {
-      final on = await AutoActivateApi.featureOn();
+      final on = await MergedOps.run(sub, AutoActivateApi.featureOn);
       if (!mounted || on != true) return;
       setState(() => _aaOn = true);
       return;
     }
     final idx = sub.idx;
     if (idx == null || idx.isEmpty) return;
-    final r = await AutoActivateApi.list(idx: idx);
+    final r = await MergedOps.run(sub, () => AutoActivateApi.list(idx: idx));
     if (!mounted || !r.ok || r.data == null) return;
     final l = r.data!;
     setState(() {
       _aaList = l;
       _aaOn = l.enabled && l.supported;
       _aaRule = [for (final x in l.rules) if (x.idx == idx) x].firstOrNull;
+      _aaRouteLock = _dcRoutedLock(l.routedWrites);
     });
   }
 
@@ -892,8 +904,33 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     final name = sub.fullName.trim().isNotEmpty ? sub.fullName.trim() : sub.username;
     final idx = sub.idx;
     if (idx == null) return;
-    final out = await showAutoActivateSheet(context,
-        idx: idx, title: name, username: sub.username, current: _aaRule, notifyDaysMax: _aaList?.notifyDaysMax ?? 30, frozen: _aaList?.frozen ?? false);
+    final s = sub;
+    final out = await showAutoActivateSheet(
+      context,
+      idx: idx,
+      title: MergedOps.withCompany(name, s.companyKey),
+      username: sub.username,
+      current: _aaRule,
+      notifyDaysMax: _aaList?.notifyDaysMax ?? 30,
+      frozen: _aaList?.frozen ?? false,
+      // شركة الصفّ صراحةً (وفي الوضع العاديّ النداء كما هو): الحفظ و«ألغِ هالمرّة» والإيقاف بمرجع نافذته، واقتراح «موعد التسديد» من شركته
+      save: (i, {required mode, required repeat, runAt, required payment, partialAmount, required notifyDays, dueDays, dueMode, maxDebt}) =>
+          MergedOps.write(
+              s,
+              () => AutoActivateApi.save(i,
+                  mode: mode,
+                  repeat: repeat,
+                  runAt: runAt,
+                  payment: payment,
+                  partialAmount: partialAmount,
+                  notifyDays: notifyDays,
+                  dueDays: dueDays,
+                  dueMode: dueMode,
+                  maxDebt: maxDebt)),
+      skip: (i, on) => MergedOps.write(s, () => AutoActivateApi.skip(i, on)),
+      remove: (i) => MergedOps.write(s, () => AutoActivateApi.remove(i)),
+      dueFetch: s.companyKey == null ? null : () => MergedOps.run(s, () => DebtDueApi.forSub(idx: s.idx, username: s.username)),
+    );
     if (out == null || !mounted) return;
     setState(() => _aaRule = out.removed ? null : out.rule);
     unawaited(showSheetSnack(context, out.removed ? tl('توقّف التفعيل التلقائي') : tl('حُفظ التفعيل التلقائي')));
@@ -2057,7 +2094,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
             color: _aaRule != null && _aaRule!.enabled && _aaRule!.nextAt != null && !_aaRule!.skipped ? AppColors.successFill : null,
             meta: _aaLocked ? null : _aaMeta,
             locked: _aaLocked,
-            unavailable: _pageLock,
+            unavailable: _pageLock ?? _aaRouteLock,
             onTap: _aaLocked ? null : _openAutoActivate,
           ),
         // 2026-08-29 وسّع الشرط إلى `balanceAmount != 0` ليصل المدخلُ
