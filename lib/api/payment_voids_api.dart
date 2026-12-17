@@ -270,6 +270,11 @@ typedef PaymentVoidResult = ({bool ok, bool duplicate, bool corrected, String? m
 class PaymentVoidsApi {
   PaymentVoidsApi._();
 
+  /// «كل الشركات» (١٧ ديسمبر — الخادم voids_routed): [company] مفتاح شركة صفّ المشترك — كلّ نداءٍ بها صراحةً (null ⇒ المفتوحة كما
+  /// كان). مفتاحٌ غير صالح ⇒ لا طلب (CompanyRoute.explicit كان سيردّه للمفتوحة).
+  static bool _bad(String? company) => company != null && !CompanyRoute.keyRe.hasMatch(company);
+  static const _badText = 'تعذّر تحديد شركة المشترك — أغلق النافذة وافتحها من جديد';
+
   /// سقف الخادم لأرقام طلب الحال الواحد (STATUS_MAX_IDS).
   static const maxIds = 300;
 
@@ -300,13 +305,13 @@ class PaymentVoidsApi {
 
   /// GET /api/v2/payment-voids/status?ids= — حال التسديدات المعروضة. تعذّرها ⇒ [PaymentVoidStatus.off] (لا زرّ ولا شارة).
   /// الأحدث أوّلاً، وما زاد على سقف الخادم بطلبٍ ثانٍ.
-  static Future<PaymentVoidStatus> status(Iterable<int> ids) async {
+  static Future<PaymentVoidStatus> status(Iterable<int> ids, {String? company}) async {
     final list = ids.where((n) => n > 0).toSet().toList()..sort((a, b) => b.compareTo(a));
-    if (list.isEmpty) return PaymentVoidStatus.off;
+    if (list.isEmpty || _bad(company)) return PaymentVoidStatus.off;
     PaymentVoidStatus? out;
     for (var i = 0; i < list.length; i += maxIds) {
       final part = list.sublist(i, min(i + maxIds, list.length));
-      final r = await _statusOnce(part);
+      final r = await _statusOnce(part, company);
       if (r == null) return PaymentVoidStatus.off;
       out = out == null ? r : out._merge(r);
       if (!r.enabled) break;
@@ -314,13 +319,15 @@ class PaymentVoidsApi {
     return out ?? PaymentVoidStatus.off;
   }
 
-  static Future<PaymentVoidStatus?> _statusOnce(List<int> ids) async {
+  static Future<PaymentVoidStatus?> _statusOnce(List<int> ids, [String? company]) async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/v2/payment-voids/status',
         queryParameters: {'ids': ids.join(',')},
-        options: CompanyRoute.explicit(null),
+        options: CompanyRoute.explicit(company),
       );
+      // «كل الشركات»: حال شركةٍ أخرى تُقبل حين تُعلن قبول كتابتها الموجَّهة (routed_writes — voids_routed)، وإلّا مطفأة (لا زرّ)
+      if (company != null && (r.data ?? const {})['routed_writes'] != true) return PaymentVoidStatus.off;
       return PaymentVoidStatus.fromJson(r.data ?? const {});
     } on DioException catch (e) {
       _log('payment-voids/status', e);
@@ -332,11 +339,12 @@ class PaymentVoidsApi {
   }
 
   /// GET /api/v2/payment-voids/preview/:id — قراءةٌ بلا كتابة.
-  static Future<({PaymentVoidPreview? data, String? message, String? code})> preview(int paymentId) async {
+  static Future<({PaymentVoidPreview? data, String? message, String? code})> preview(int paymentId, {String? company}) async {
+    if (_bad(company)) return (data: null, message: _badText, code: null);
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/v2/payment-voids/preview/$paymentId',
-        options: CompanyRoute.explicit(null),
+        options: CompanyRoute.explicit(company),
       );
       final body = r.data ?? const {};
       // ⚠️ الرفض يصل ردّاً لا رميةً (`validateStatus: s < 500`) — رسالة الخادم العربيّة في الجسم.
@@ -369,6 +377,7 @@ class PaymentVoidsApi {
     required String expectSubscriber,
     int? linkAddId,
     String? reason,
+    String? company,
   }) {
     final why = (reason ?? '').trim();
     return _post('/api/v2/payment-voids', {
@@ -377,20 +386,21 @@ class PaymentVoidsApi {
       'expect_subscriber': expectSubscriber,
       if (linkAddId != null) ...{'mode': 'link', 'add_id': linkAddId},
       if (why.isNotEmpty) 'reason': why,
-    }, 'تعذّر إلغاء التسديد');
+    }, 'تعذّر إلغاء التسديد', company);
   }
 
   /// POST /api/v2/payment-voids/:id/resolve — حسم إلغاءٍ لم تتأكّد نتيجته: [applied] true «الدين رجع» (يُسجَّل الإلغاء بلا
   /// إرجاعٍ ثانٍ) · false «ما رجع» (يُسقط القيد والتسديد كما كان).
-  static Future<PaymentVoidResult> resolve(int voidId, {required bool applied}) =>
-      _post('/api/v2/payment-voids/$voidId/resolve', {'applied': applied}, 'تعذّر الحسم');
+  static Future<PaymentVoidResult> resolve(int voidId, {required bool applied, String? company}) =>
+      _post('/api/v2/payment-voids/$voidId/resolve', {'applied': applied}, 'تعذّر الحسم', company);
 
-  static Future<PaymentVoidResult> _post(String path, Map<String, dynamic> data, String fallback) async {
+  static Future<PaymentVoidResult> _post(String path, Map<String, dynamic> data, String fallback, [String? company]) async {
+    if (_bad(company)) return (ok: false, duplicate: false, corrected: false, message: _badText, code: null, voidId: null);
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
         path,
         data: data,
-        options: CompanyRoute.explicit(null),
+        options: CompanyRoute.explicit(company),
       );
       final body = r.data ?? const {};
       final ok = body['success'] == true;

@@ -269,6 +269,11 @@ typedef PayFixResult = ({bool ok, bool duplicate, bool corrected, String? messag
 class PayFixesApi {
   PayFixesApi._();
 
+  /// «كل الشركات» (١٧ ديسمبر — الخادم voids_routed): [company] مفتاح شركة صفّ المشترك — كلّ نداءٍ بها صراحةً (null ⇒ المفتوحة كما
+  /// كان). مفتاحٌ غير صالح ⇒ لا طلب (CompanyRoute.explicit كان سيردّه للمفتوحة).
+  static bool _bad(String? company) => company != null && !CompanyRoute.keyRe.hasMatch(company);
+  static const _badText = 'تعذّر تحديد شركة المشترك — أغلق النافذة وافتحها من جديد';
+
   /// سقف الخادم لأرقام طلب الحال الواحد (STATUS_MAX_IDS).
   static const maxIds = 300;
 
@@ -325,13 +330,13 @@ class PayFixesApi {
 
   /// GET /api/v2/pay-fixes/status?ids= — حال التفعيلات المعروضة. تعذّرها ⇒ [PayFixStatus.off] (لا زرّ ولا شارة).
   /// الأحدث أوّلاً، وما زاد على سقف الخادم بطلبٍ ثانٍ.
-  static Future<PayFixStatus> status(Iterable<int> ids) async {
+  static Future<PayFixStatus> status(Iterable<int> ids, {String? company}) async {
     final list = ids.where((n) => n > 0).toSet().toList()..sort((a, b) => b.compareTo(a));
-    if (list.isEmpty) return PayFixStatus.off;
+    if (list.isEmpty || _bad(company)) return PayFixStatus.off;
     PayFixStatus? out;
     for (var i = 0; i < list.length; i += maxIds) {
       final part = list.sublist(i, min(i + maxIds, list.length));
-      final r = await _statusOnce(part);
+      final r = await _statusOnce(part, company);
       if (r == null) return PayFixStatus.off;
       out = out == null ? r : out._merge(r);
       if (!r.enabled) break;
@@ -339,13 +344,15 @@ class PayFixesApi {
     return out ?? PayFixStatus.off;
   }
 
-  static Future<PayFixStatus?> _statusOnce(List<int> ids) async {
+  static Future<PayFixStatus?> _statusOnce(List<int> ids, [String? company]) async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/v2/pay-fixes/status',
         queryParameters: {'ids': ids.join(',')},
-        options: CompanyRoute.explicit(null),
+        options: CompanyRoute.explicit(company),
       );
+      // «كل الشركات»: حال شركةٍ أخرى تُقبل حين تُعلن قبول كتابتها الموجَّهة (routed_writes — voids_routed)، وإلّا مطفأة (لا زرّ)
+      if (company != null && (r.data ?? const {})['routed_writes'] != true) return PayFixStatus.off;
       return PayFixStatus.fromJson(r.data ?? const {});
     } catch (e) {
       _log('pay-fixes/status', e);
@@ -354,11 +361,12 @@ class PayFixesApi {
   }
 
   /// GET /api/v2/pay-fixes/preview/:id — قراءةٌ بلا كتابة.
-  static Future<({PayFixPreview? data, String? message, String? code})> preview(int activationId) async {
+  static Future<({PayFixPreview? data, String? message, String? code})> preview(int activationId, {String? company}) async {
+    if (_bad(company)) return (data: null, message: _badText, code: null);
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/v2/pay-fixes/preview/$activationId',
-        options: CompanyRoute.explicit(null),
+        options: CompanyRoute.explicit(company),
       );
       final body = r.data ?? const {};
       // ⚠️ الرفض يصل ردّاً لا رميةً (`validateStatus: s < 500`) — رسالة الخادم العربيّة في الجسم.
@@ -387,6 +395,7 @@ class PayFixesApi {
     required num expectCash,
     required String expectSubscriber,
     String? reason,
+    String? company,
   }) {
     final why = (reason ?? '').trim();
     return _post('/api/v2/pay-fixes', {
@@ -396,20 +405,21 @@ class PayFixesApi {
       'expect_cash': expectCash == expectCash.roundToDouble() ? expectCash.round() : expectCash,
       'expect_subscriber': expectSubscriber,
       if (why.isNotEmpty) 'reason': why,
-    }, 'تعذّر تصحيح الدفع');
+    }, 'تعذّر تصحيح الدفع', company);
   }
 
   /// POST /api/v2/pay-fixes/:id/resolve — حسم تصحيحٍ لم تتأكّد نتيجته: [applied] true «انضاف الدين» (يُسجَّل التصحيح بلا إضافةٍ
   /// ثانية) · false «ما انضاف» (يُسقط القيد والتفعيل كما كان).
-  static Future<PayFixResult> resolve(int fixId, {required bool applied}) =>
-      _post('/api/v2/pay-fixes/$fixId/resolve', {'applied': applied}, 'تعذّر الحسم');
+  static Future<PayFixResult> resolve(int fixId, {required bool applied, String? company}) =>
+      _post('/api/v2/pay-fixes/$fixId/resolve', {'applied': applied}, 'تعذّر الحسم', company);
 
-  static Future<PayFixResult> _post(String path, Map<String, dynamic> data, String fallback) async {
+  static Future<PayFixResult> _post(String path, Map<String, dynamic> data, String fallback, [String? company]) async {
+    if (_bad(company)) return (ok: false, duplicate: false, corrected: false, message: _badText, code: null, fixId: null);
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
         path,
         data: data,
-        options: CompanyRoute.explicit(null),
+        options: CompanyRoute.explicit(company),
       );
       final body = r.data ?? const {};
       final ok = body['success'] == true;

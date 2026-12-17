@@ -32,6 +32,8 @@ Future<bool?> showPaymentVoidSheet(
   required String subscriber,
   // «ما يراه الموظّف»: اسمه العربيّ — لموظّفٍ أُخفي عنه اليوزر العنوان به (أو «بلا اسم»)؛ ومن يرى اليوزرات كما كان
   String? name,
+  // «كل الشركات» (١٧ ديسمبر): مفتاح شركة صفّ المشترك — المعاينة والتنفيذ والحسم لها صراحةً (null ⇒ المفتوحة)
+  String? company,
 }) {
   return showAppSheet<bool>(
     context: context,
@@ -39,7 +41,7 @@ Future<bool?> showPaymentVoidSheet(
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.scrim,
-    builder: (_) => _PaymentVoidSheet(paymentId: paymentId, amount: amount, subscriber: subscriber, name: name),
+    builder: (_) => _PaymentVoidSheet(paymentId: paymentId, amount: amount, subscriber: subscriber, name: name, company: company),
   );
 }
 
@@ -53,11 +55,12 @@ String _when(DateTime? d) {
 }
 
 class _PaymentVoidSheet extends StatefulWidget {
-  const _PaymentVoidSheet({required this.paymentId, required this.amount, required this.subscriber, this.name});
+  const _PaymentVoidSheet({required this.paymentId, required this.amount, required this.subscriber, this.name, this.company});
   final int paymentId;
   final num amount;
   final String subscriber;
   final String? name;
+  final String? company;
 
   @override
   State<_PaymentVoidSheet> createState() => _PaymentVoidSheetState();
@@ -100,7 +103,7 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
       _loading = true;
       _error = null;
     });
-    final r = await PaymentVoidsApi.preview(widget.paymentId);
+    final r = await PaymentVoidsApi.preview(widget.paymentId, company: widget.company);
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -150,6 +153,7 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
       expectSubscriber: widget.subscriber,
       linkAddId: choice == _restore ? null : choice,
       reason: _reason.text,
+      company: widget.company,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -187,7 +191,7 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
     final id = _resolveId;
     if (id == null || _busy) return;
     setState(() => _busy = true);
-    final r = await PaymentVoidsApi.resolve(id, applied: applied);
+    final r = await PaymentVoidsApi.resolve(id, applied: applied, company: widget.company);
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
