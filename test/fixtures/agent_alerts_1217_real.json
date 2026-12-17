@@ -1,0 +1,305 @@
+{
+ "status": {
+  "success": true,
+  "data": {
+   "available": true,
+   "dry_run": false,
+   "enabled": true,
+   "notify_up": true,
+   "is_default": true,
+   "can_use": true,
+   "can_edit": true,
+   "remote": null,
+   "watch": {
+    "mode": "app",
+    "ok": true
+   },
+   "phones": 3,
+   "devices": 8,
+   "monitored": 8,
+   "down": [],
+   "down_stale": [],
+   "quiet": [],
+   "network_down": false,
+   "last_app_ms": 1797537728850,
+   "last_vpn_ms": null,
+   "last_mt_ms": null
+  }
+ },
+ "devices": {
+  "success": true,
+  "data": {
+   "available": true,
+   "can_edit": true,
+   "items": [
+    {
+     "id": 9001,
+     "name": "راوتر البرج",
+     "type": "router",
+     "place": null,
+     "level": "important",
+     "level_default": "important",
+     "level_set": false,
+     "state": "up",
+     "since_ms": null,
+     "checked_ms": 1797537728850
+    },
+    {
+     "id": 9002,
+     "name": "سويج البرج",
+     "type": "switch",
+     "place": null,
+     "level": "important",
+     "level_default": "important",
+     "level_set": false,
+     "state": "up",
+     "since_ms": null,
+     "checked_ms": 1797537728850
+    },
+    {
+     "id": 9003,
+     "name": "سكتر الشمال",
+     "type": "sector",
+     "place": null,
+     "level": "normal",
+     "level_default": "normal",
+     "level_set": false,
+     "state": "up",
+     "since_ms": null,
+     "checked_ms": 1797537728850
+    },
+    {
+     "id": 9004,
+     "name": "سكتر الجنوب",
+     "type": "sector",
+     "place": null,
+     "level": "normal",
+     "level_default": "normal",
+     "level_set": false,
+     "state": "up",
+     "since_ms": null,
+     "checked_ms": 1797537728850
+    },
+    {
+     "id": 9005,
+     "name": "لنك الحيّ",
+     "type": "link",
+     "place": null,
+     "level": "normal",
+     "level_default": "normal",
+     "level_set": false,
+     "state": "up",
+     "since_ms": null,
+     "checked_ms": 1797537728850
+    },
+    {
+     "id": 9006,
+     "name": "سكتر الكاميرات",
+     "type": "sector",
+     "place": null,
+     "level": "mute",
+     "level_default": "normal",
+     "level_set": true,
+     "state": "up",
+     "since_ms": null,
+     "checked_ms": 1797537728850
+    },
+    {
+     "id": 9007,
+     "name": "سكتر 7",
+     "type": "sector",
+     "place": null,
+     "level": "normal",
+     "level_default": "normal",
+     "level_set": false,
+     "state": "up",
+     "since_ms": null,
+     "checked_ms": 1797537728850
+    },
+    {
+     "id": 9008,
+     "name": "سكتر 8",
+     "type": "sector",
+     "place": null,
+     "level": "normal",
+     "level_default": "normal",
+     "level_set": false,
+     "state": "up",
+     "since_ms": null,
+     "checked_ms": 1797537728850
+    }
+   ]
+  }
+ },
+ "log": {
+  "success": true,
+  "data": {
+   "available": true,
+   "items": [
+    {
+     "id": 9,
+     "kind": "up",
+     "title": "🟢 رجع «سكتر الكاميرات»",
+     "detail": "بعد 2 د انقطاع",
+     "devices": [
+      9006
+     ],
+     "source": "app",
+     "push": "off",
+     "at_ms": 1797537747081
+    },
+    {
+     "id": 8,
+     "kind": "down",
+     "title": "🔴 انقطع «سكتر الكاميرات»",
+     "detail": "لا يستجيب منذ 2 د",
+     "devices": [
+      9006
+     ],
+     "source": "app",
+     "push": "off",
+     "at_ms": 1797537707069
+    },
+    {
+     "id": 7,
+     "kind": "up",
+     "title": "🟢 رجع جهازان",
+     "detail": "سكتر الشمال (3 د)، لنك الحيّ (4 د) — كلّ ما انقطع يعمل الآن",
+     "devices": [
+      9003,
+      9005
+     ],
+     "source": "app",
+     "push": "sent",
+     "at_ms": 1797537587031
+    },
+    {
+     "id": 6,
+     "kind": "up",
+     "title": "🟢 رجع «سكتر الشمال»",
+     "detail": "بعد 3 د انقطاع · ما زال منقطعاً: لنك الحيّ",
+     "devices": [
+      9003
+     ],
+     "source": "app",
+     "push": "off",
+     "at_ms": 1797537557014
+    },
+    {
+     "id": 5,
+     "kind": "up",
+     "title": "🟢 رجع «راوتر البرج»",
+     "detail": "بعد 2 د انقطاع",
+     "devices": [
+      9001
+     ],
+     "source": "app",
+     "push": "sent",
+     "at_ms": 1797537436982
+    },
+    {
+     "id": 4,
+     "kind": "down",
+     "title": "🔴 جهازان لا يستجيبان",
+     "detail": "سكتر الشمال، لنك الحيّ — منذ 1 د",
+     "devices": [
+      9003,
+      9005
+     ],
+     "source": "app",
+     "push": "sent",
+     "at_ms": 1797537436982
+    },
+    {
+     "id": 2,
+     "kind": "down",
+     "title": "🔴 انقطع «راوتر البرج»",
+     "detail": "لا يستجيب منذ 1 د",
+     "devices": [
+      9001
+     ],
+     "source": "app",
+     "push": "sent",
+     "at_ms": 1797537316943
+    }
+   ]
+  }
+ },
+ "vitals": {
+  "success": true,
+  "data": {
+   "available": true,
+   "dry_run": false,
+   "settings": {
+    "enabled": true,
+    "volt_on": true,
+    "cpu_max": 80,
+    "temp_max": 70,
+    "volt_drop_pct": 10,
+    "signal_drop_db": 5,
+    "signal_min": -70,
+    "ccq_min": 70
+   },
+   "is_default": false,
+   "limits": {
+    "cpu_max": [
+     50,
+     100
+    ],
+    "temp_max": [
+     50,
+     110
+    ],
+    "volt_drop_pct": [
+     5,
+     50
+    ],
+    "signal_drop_db": [
+     3,
+     30
+    ],
+    "signal_min": [
+     -95,
+     -40
+    ],
+    "ccq_min": [
+     10,
+     95
+    ]
+   },
+   "preset": "sensitive",
+   "presets": {
+    "quiet": {
+     "cpu_max": 95,
+     "temp_max": 85,
+     "volt_drop_pct": 20,
+     "signal_drop_db": 10,
+     "signal_min": -85,
+     "ccq_min": 40
+    },
+    "medium": {
+     "cpu_max": 90,
+     "temp_max": 80,
+     "volt_drop_pct": 15,
+     "signal_drop_db": 8,
+     "signal_min": -80,
+     "ccq_min": 50
+    },
+    "sensitive": {
+     "cpu_max": 80,
+     "temp_max": 70,
+     "volt_drop_pct": 10,
+     "signal_drop_db": 5,
+     "signal_min": -70,
+     "ccq_min": 70
+    }
+   },
+   "can_use": true,
+   "can_edit": true,
+   "watched": 0,
+   "alerts": [],
+   "power": [],
+   "power_learning": 0
+  }
+ }
+}
