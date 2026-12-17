@@ -251,6 +251,24 @@ void main() {
 
     test('رسالة الراوتر ⇒ السبب بكلماتٍ يفهمها الوكيل', () {
       expect(MtWatchInstaller.reachWhy('failure: could not resolve dns name'), contains('DNS'));
+      // رسائل RouterOS الحقيقيّة (CHR 7.25.3 و6.49.24 — ١٧ ديسمبر)
+      expect(MtWatchInstaller.reachWhy('failure: resolving error'), contains('DNS'), reason: 'v7');
+      expect(MtWatchInstaller.reachWhy('failure: unable to resolve hostname'), contains('DNS'), reason: 'v6');
+      // حمايتنا رفضت (كلاودفلير) ⇒ العطل عندنا لا عند الراوتر
+      expect(MtWatchInstaller.reachWhy('failure: closing connection: <403 Forbidden "https://pro.mysvcs.net/api/health"> 104.21.1.1:443'), contains('الحماية'));
+      expect(MtWatchInstaller.reachWhy('failure: Fetch failed with status 403'), contains('الحماية'));
+      expect(MtWatchInstaller.reachWhy('failure: Fetch failed with status 522'), contains('الحماية'));
+      expect(MtWatchInstaller.reachWhy('failure: connection timeout'), contains('لا يصل الإنترنت'), reason: 'لا رمز ⇒ ليس حمايتنا');
+      // ردّ خادمٍ برمز خطأ — الرسائل الحقيقيّة من CHR 7.25.3 و6.49.24
+      for (final raw in [
+        'failure: Status 403, Forbidden',
+        'failure: Status 503, Service Unavailable',
+        'failure: closing connection: <403 Forbidden> 10.0.2.2:39183 (4)',
+        'failure: closing connection: <503 Service Unavailable> 10.0.2.2:39183 (4)',
+      ]) {
+        expect(MtWatchInstaller.reachWhy(raw), contains('الحماية'), reason: raw);
+      }
+      expect(MtWatchInstaller.reachWhy('failure: timeout connecting'), contains('لا يصل الإنترنت'), reason: 'v7 حين يُمنع الخروج');
       expect(MtWatchInstaller.reachWhy('failure: SSL: handshake failed (6)'), contains('ساعة الراوتر'));
       expect(MtWatchInstaller.reachWhy('failure: connection timeout'), contains('لا يصل الإنترنت'));
       expect(MtWatchInstaller.reachWhy('failure: connection refused'), contains('IP ← Routes'));
