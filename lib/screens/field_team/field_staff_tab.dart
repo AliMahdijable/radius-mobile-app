@@ -30,10 +30,18 @@ class FieldStaffTab extends StatefulWidget {
     this.canAdmin = true,
     this.team,
     this.ownCount = 0,
+    this.company,
+    this.lockReason,
   });
   final int tick;
   final VoidCallback onChanged;
   final Future<void> Function() onRefresh;
+
+  /// شركة القسم في «كل الشركات» (null ⇒ المفتوحة) — كلّ نداءٍ بها صراحةً، ومشاركة الفريق للمفتوحة وحدها (لا تُعرض لغيرها).
+  final String? company;
+
+  /// سبب قفل إدارة الفريق لشركة القسم («كل الشركات») — يتقدّم على سبب الصفحة؛ null: سببها كما كان.
+  final String? lockReason;
 
   /// إدارة الفريق (الإضافة والتعديل وكلمات المرور والحذف والإيقاف) — مدير الصفحة وحده (٢٦ نوفمبر: الموظّف يرى ويقرأ الحركات)،
   /// وفي صفحةٍ لها فريقها (١١ ديسمبر: التي تستخدم فريق غيرها تُدار من صفحة الفريق).
@@ -50,6 +58,9 @@ class FieldStaffTab extends StatefulWidget {
 }
 
 class _FieldStaffTabState extends State<FieldStaffTab> {
+  /// سبب قفل الإدارة المعروض: شركة القسم أوّلاً، ثمّ فريق الصفحة الأخرى أو «للمدير وحده».
+  String get _reason => widget.lockReason ?? fieldAdminReason(widget.team);
+
   List<FieldStaff>? _items;
   String? _error;
   bool _loading = true;
@@ -82,7 +93,7 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
   Future<void> _load({bool quiet = false}) async {
     final seq = ++_seq;
     if (!quiet && _items == null) setState(() => _loading = true);
-    final r = await FieldTeamApi.staff();
+    final r = await FieldTeamApi.staff(company: widget.company);
     if (!mounted || seq != _seq) return;
     setState(() {
       _loading = false;
@@ -98,7 +109,7 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
   Future<void> _toggle(FieldStaff s, bool on) async {
     if (_toggling != null) return;
     setState(() => _toggling = s.id);
-    final r = await FieldTeamApi.updateStaff(s.id, {'is_active': on});
+    final r = await FieldTeamApi.updateStaff(s.id, {'is_active': on}, company: widget.company);
     if (!mounted) return;
     setState(() => _toggling = null);
     if (!r.ok) {
@@ -112,20 +123,21 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
     widget.onChanged();
   }
 
-  Future<void> _moves(int id, String name) => showFieldSheet<void>(context, FieldActivitySheet(staffId: id, name: name));
+  Future<void> _moves(int id, String name) =>
+      showFieldSheet<void>(context, FieldActivitySheet(staffId: id, name: name, company: widget.company));
 
   Future<void> _add() async {
-    final done = await showFieldSheet<bool>(context, FieldStaffSheet(existing: _items ?? const []));
+    final done = await showFieldSheet<bool>(context, FieldStaffSheet(existing: _items ?? const [], company: widget.company));
     if (mounted && done == true) widget.onChanged();
   }
 
   Future<void> _edit(FieldStaff s) async {
-    final done = await showFieldSheet<bool>(context, FieldStaffSheet(existing: _items ?? const [], edit: s));
+    final done = await showFieldSheet<bool>(context, FieldStaffSheet(existing: _items ?? const [], edit: s, company: widget.company));
     if (mounted && done == true) widget.onChanged();
   }
 
   Future<void> _password(FieldStaff s) async {
-    final done = await showFieldSheet<bool>(context, FieldPasswordSheet(staff: s));
+    final done = await showFieldSheet<bool>(context, FieldPasswordSheet(staff: s, company: widget.company));
     if (mounted && done == true) widget.onChanged();
   }
 
@@ -141,7 +153,7 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
       tone: AppTone.danger,
     );
     if (ok != true || !mounted) return;
-    final r = await FieldTeamApi.deleteStaff(s.id);
+    final r = await FieldTeamApi.deleteStaff(s.id, company: widget.company);
     if (!mounted) return;
     if (!r.ok) {
       showSheetSnack(context, r.error ?? tl('تعذّر الحذف'), isError: true);
@@ -161,10 +173,15 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, Sp.huge),
         children: [
-          FieldTeamShareCard(tick: widget.tick, ownCount: widget.ownCount, onChanged: widget.onChanged),
+          // «فريق واحد لكلّ صفحاتك» يُقرأ ويُغيَّر للمفتوحة وحدها (الخادم لا يوجّهه) — لا يُعرض لشركة قسمٍ غيرها
+          if (widget.company == null) FieldTeamShareCard(tick: widget.tick, ownCount: widget.ownCount, onChanged: widget.onChanged),
           const FieldTeamLinkCard(),
           const SizedBox(height: Sp.md),
-          FieldTeamMovesCard(key: ValueKey('field-moves-${widget.tick}'), onOpen: (id, name) => unawaited(_moves(id, name))),
+          FieldTeamMovesCard(
+            key: ValueKey('field-moves-${widget.tick}'),
+            company: widget.company,
+            onOpen: (id, name) => unawaited(_moves(id, name)),
+          ),
           const SizedBox(height: Sp.lg),
           Row(children: [
             Expanded(
@@ -187,7 +204,7 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
                 key: const ValueKey('field-staff-add-locked'),
                 icon: LucideIcons.lock300,
                 label: tl('إضافة للفريق'),
-                onTap: () => fieldLockedTap(context, fieldAdminReason(widget.team)),
+                onTap: () => fieldLockedTap(context, _reason),
               ),
           ]),
           const SizedBox(height: Sp.md),
@@ -217,7 +234,7 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
                 now: now,
                 toggling: _toggling == s.id,
                 canAdmin: widget.canAdmin,
-                lockReason: fieldAdminReason(widget.team),
+                lockReason: _reason,
                 onToggle: _toggling != null || !widget.canAdmin ? null : (v) => unawaited(_toggle(s, v)),
                 onEdit: () => unawaited(_edit(s)),
                 onPassword: () => unawaited(_password(s)),
@@ -532,9 +549,12 @@ class FieldCredentialsView extends StatelessWidget {
 /// «إضافة للفريق» / «تعديل»: حسابٌ جديد (الاسم، اسم الدخول، كلمة المرور) أو موظّفٌ موجود — ثمّ نوع العمل والهاتف والعنوان.
 /// بعد إنشاء الحساب المستقلّ: بيانات الدخول للنسخ أو الواتساب. تُرجع true إن تغيّر شيء.
 class FieldStaffSheet extends StatefulWidget {
-  const FieldStaffSheet({super.key, required this.existing, this.edit});
+  const FieldStaffSheet({super.key, required this.existing, this.edit, this.company});
   final List<FieldStaff> existing;
   final FieldStaff? edit;
+
+  /// شركة القسم في «كل الشركات» (null ⇒ المفتوحة) — تُلتقط لحظة فتح الورقة.
+  final String? company;
 
   @override
   State<FieldStaffSheet> createState() => _FieldStaffSheetState();
@@ -568,7 +588,7 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
 
   Future<void> _loadEmployees() async {
     if (_employees != null) return;
-    final r = await FieldTeamApi.employees();
+    final r = await FieldTeamApi.employees(company: widget.company);
     if (!mounted) return;
     final linked = {
       for (final s in widget.existing)
@@ -598,7 +618,7 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
         'phone': phone,
         'address': address,
         'role': _role,
-      });
+      }, company: widget.company);
       if (!mounted) return;
       setState(() => _busy = false);
       if (!r.ok) {
@@ -610,7 +630,8 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
       return;
     }
     if (_mode == 1) {
-      final r = await FieldTeamApi.linkEmployee(employeeId: _empId!, role: _role, phone: phone, address: address);
+      final r = await FieldTeamApi.linkEmployee(
+          employeeId: _empId!, role: _role, phone: phone, address: address, company: widget.company);
       if (!mounted) return;
       setState(() => _busy = false);
       if (r.error != null) {
@@ -628,6 +649,7 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
       role: _role,
       phone: phone,
       address: address,
+      company: widget.company,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -847,8 +869,11 @@ class _SuggestButton extends StatelessWidget {
 
 /// كلمة مرور حسابٍ ميدانيّ: يخرج من كلّ أجهزته ويدخل بالجديدة — ثمّ بياناته للنسخ أو الواتساب.
 class FieldPasswordSheet extends StatefulWidget {
-  const FieldPasswordSheet({super.key, required this.staff});
+  const FieldPasswordSheet({super.key, required this.staff, this.company});
   final FieldStaff staff;
+
+  /// شركة القسم في «كل الشركات» (null ⇒ المفتوحة).
+  final String? company;
 
   @override
   State<FieldPasswordSheet> createState() => _FieldPasswordSheetState();
@@ -868,7 +893,7 @@ class _FieldPasswordSheetState extends State<FieldPasswordSheet> {
   Future<void> _save() async {
     if (_busy || _password.text.length < 6) return;
     setState(() => _busy = true);
-    final r = await FieldTeamApi.updateStaff(widget.staff.id, {'password': _password.text});
+    final r = await FieldTeamApi.updateStaff(widget.staff.id, {'password': _password.text}, company: widget.company);
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
@@ -963,8 +988,11 @@ class _MovePills extends StatelessWidget {
 
 /// «حركات الفريق»: لكلّ شخصٍ عدد حركاته بنوعها في الفترة (الأكثر أوّلاً) — والنقر يفتح حركاته.
 class FieldTeamMovesCard extends StatefulWidget {
-  const FieldTeamMovesCard({super.key, required this.onOpen});
+  const FieldTeamMovesCard({super.key, required this.onOpen, this.company});
   final void Function(int id, String name) onOpen;
+
+  /// شركة القسم في «كل الشركات» (null ⇒ المفتوحة).
+  final String? company;
 
   @override
   State<FieldTeamMovesCard> createState() => _FieldTeamMovesCardState();
@@ -984,7 +1012,7 @@ class _FieldTeamMovesCardState extends State<FieldTeamMovesCard> {
 
   Future<void> _load() async {
     final seq = ++_seq;
-    final r = await FieldTeamApi.teamActivity(_period);
+    final r = await FieldTeamApi.teamActivity(_period, company: widget.company);
     if (!mounted || seq != _seq) return;
     setState(() {
       _items = r.items ?? _items;
@@ -1053,9 +1081,12 @@ class _FieldTeamMovesCardState extends State<FieldTeamMovesCard> {
 
 /// حركات شخص: بنوع الحركة وبنوع المهمّة، ثمّ القائمة بالوقت (صفحاتٌ من ٣٠).
 class FieldActivitySheet extends StatefulWidget {
-  const FieldActivitySheet({super.key, required this.staffId, required this.name});
+  const FieldActivitySheet({super.key, required this.staffId, required this.name, this.company});
   final int staffId;
   final String name;
+
+  /// شركة القسم في «كل الشركات» (null ⇒ المفتوحة).
+  final String? company;
 
   @override
   State<FieldActivitySheet> createState() => _FieldActivitySheetState();
@@ -1084,7 +1115,7 @@ class _FieldActivitySheetState extends State<FieldActivitySheet> {
       _loading = true;
       _error = null;
     });
-    final r = await FieldTeamApi.staffActivity(widget.staffId, _period);
+    final r = await FieldTeamApi.staffActivity(widget.staffId, _period, company: widget.company);
     if (!mounted || seq != _seq) return;
     setState(() {
       _loading = false;
@@ -1104,7 +1135,7 @@ class _FieldActivitySheetState extends State<FieldActivitySheet> {
     if (_more || !_hasMore) return;
     setState(() => _more = true);
     final seq = _seq;
-    final r = await FieldTeamApi.staffActivity(widget.staffId, _period, offset: _next);
+    final r = await FieldTeamApi.staffActivity(widget.staffId, _period, offset: _next, company: widget.company);
     if (!mounted || seq != _seq) return;
     setState(() {
       _more = false;

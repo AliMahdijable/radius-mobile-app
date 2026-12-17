@@ -20,10 +20,25 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// يربط أنواعاً من تذاكر المشتركين فتصير كلّ تذكرةٍ منها مهمّة — تُسند فوراً لشخصه (تلقائيّ) أو تنتظر إسنادك (يدويّ). كلّ نوع تذكرةٍ
 /// يُربط بنوعٍ واحد: المأخوذ بنوعٍ آخر يظهر مقفلاً باسم صاحبه.
 class FieldTypesTab extends StatefulWidget {
-  const FieldTypesTab({super.key, required this.tick, required this.onChanged, required this.onRefresh, this.canAdmin = true, this.team});
+  const FieldTypesTab({
+    super.key,
+    required this.tick,
+    required this.onChanged,
+    required this.onRefresh,
+    this.canAdmin = true,
+    this.team,
+    this.company,
+    this.lockReason,
+  });
   final int tick;
   final VoidCallback onChanged;
   final Future<void> Function() onRefresh;
+
+  /// شركة القسم في «كل الشركات» (null ⇒ المفتوحة) — كلّ نداءٍ بها صراحةً.
+  final String? company;
+
+  /// سبب قفل الأنواع والإعدادات لشركة القسم («كل الشركات») — يتقدّم على سبب الصفحة؛ null: سببها كما كان.
+  final String? lockReason;
 
   /// إضافة الأنواع وتعديلها وحذفها — مدير الصفحة وحده (٢٦ نوفمبر: الموظّف يراها مقفلةً بمكانها)، وفي صفحةٍ لها فريقها.
   final bool canAdmin;
@@ -36,6 +51,9 @@ class FieldTypesTab extends StatefulWidget {
 }
 
 class _FieldTypesTabState extends State<FieldTypesTab> {
+  /// سبب قفل الإدارة المعروض: شركة القسم أوّلاً، ثمّ فريق الصفحة الأخرى أو «للمدير وحده».
+  String get _reason => widget.lockReason ?? fieldAdminReason(widget.team);
+
   List<FieldType>? _types;
   List<FieldTicketCategory> _cats = const [];
   List<FieldStaff> _staff = const [];
@@ -58,7 +76,7 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
   Future<void> _load({bool quiet = false}) async {
     final seq = ++_seq;
     if (!quiet && _types == null) setState(() => _loading = true);
-    final (types, staff) = await (FieldTeamApi.types(), FieldTeamApi.staff()).wait;
+    final (types, staff) = await (FieldTeamApi.types(company: widget.company), FieldTeamApi.staff(company: widget.company)).wait;
     if (!mounted || seq != _seq) return;
     setState(() {
       _loading = false;
@@ -91,7 +109,7 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
     final all = _types ?? const <FieldType>[];
     final done = await showFieldSheet<bool>(
       context,
-      FieldTypeSheet(edit: t, categories: _cats, staff: _staff, others: [
+      FieldTypeSheet(edit: t, categories: _cats, staff: _staff, company: widget.company, others: [
         for (final x in all)
           if (t == null || x.id != t.id) x
       ]),
@@ -109,7 +127,7 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
       tone: AppTone.danger,
     );
     if (ok != true || !mounted) return;
-    final r = await FieldTeamApi.deleteType(t.id);
+    final r = await FieldTeamApi.deleteType(t.id, company: widget.company);
     if (!mounted) return;
     if (!r.ok) {
       showSheetSnack(context, r.error ?? tl('تعذّر الحذف'), isError: true);
@@ -162,7 +180,7 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
             ]),
           ),
           const SizedBox(height: Sp.md),
-          FieldCheckSettingsCard(tick: widget.tick),
+          FieldCheckSettingsCard(tick: widget.tick, company: widget.company, lockReason: widget.lockReason),
           const SizedBox(height: Sp.lg),
           Row(children: [
             Expanded(
@@ -183,7 +201,7 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
                 key: const ValueKey('field-type-add-locked'),
                 icon: LucideIcons.lock300,
                 label: tl('نوع جديد'),
-                onTap: () => fieldLockedTap(context, fieldAdminReason(widget.team)),
+                onTap: () => fieldLockedTap(context, _reason),
               ),
           ]),
           const SizedBox(height: Sp.md),
@@ -211,7 +229,7 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
                 catLabel: _catLabel,
                 person: t.isAuto ? _staffById(t.defaultStaffId) : null,
                 canAdmin: widget.canAdmin,
-                lockReason: fieldAdminReason(widget.team),
+                lockReason: _reason,
                 onEdit: () => unawaited(_edit(t)),
                 onDelete: () => unawaited(_delete(t)),
               ),
@@ -338,11 +356,14 @@ class _TypeCard extends StatelessWidget {
 /// «نوع جديد» / «تعديل»: الاسم، وتذاكر المشتركين المربوطة (المأخوذ بنوعٍ آخر مقفلٌ باسم صاحبه)، والإسناد تلقائيّاً لشخصٍ أو يدويّاً،
 /// وفعّال/موقوف. تُرجع true إن حُفظ.
 class FieldTypeSheet extends StatefulWidget {
-  const FieldTypeSheet({super.key, this.edit, required this.categories, required this.staff, required this.others});
+  const FieldTypeSheet({super.key, this.edit, required this.categories, required this.staff, required this.others, this.company});
   final FieldType? edit;
   final List<FieldTicketCategory> categories;
   final List<FieldStaff> staff;
   final List<FieldType> others;
+
+  /// شركة القسم في «كل الشركات» (null ⇒ المفتوحة) — تُلتقط لحظة فتح الورقة.
+  final String? company;
 
   @override
   State<FieldTypeSheet> createState() => _FieldTypeSheetState();
@@ -399,6 +420,7 @@ class _FieldTypeSheetState extends State<FieldTypeSheet> {
           if (_kinds.contains(k)) k
       ],
       assignStrategy: _strategy,
+      company: widget.company,
     );
     if (!mounted) return;
     setState(() => _busy = false);

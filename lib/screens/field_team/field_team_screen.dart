@@ -5,6 +5,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/field_team_api.dart';
 import '../../core/util/bidi.dart';
+import '../../models/merged_company.dart';
+import '../../services/merged_mode.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
@@ -13,6 +15,7 @@ import '../../theme/typography.dart';
 import '../../widgets/merged_section.dart';
 import '../desktop/desk_widgets.dart';
 import 'field_new_task_sheet.dart';
+import 'field_row_gate.dart';
 import 'field_staff_tab.dart';
 import 'field_task_screen.dart';
 import 'field_team_widgets.dart';
@@ -30,10 +33,16 @@ class FieldTeamScreen extends StatefulWidget {
   /// مهمّةٌ تُفتح مباشرةً (من تذكرةٍ صارت مهمّة).
   final int? openTaskId;
 
-  /// «كل الشركات»: فريق كلّ صفحةٍ ومهامّها لها وحدها (الموقع لا يسأل عنه في الوضع المدموج) ⇒ للمفتوحة وحدها.
-  static Widget mergedPage() => MergedSection.openOnly(
-        title: kFieldTeamTitle,
-        reason: tl('فريق كلّ صفحةٍ ومهامّها لها وحدها'),
+  /// «كل الشركات» (١٧ ديسمبر — المالك: «اكمل بعد تعميم الميزات الاخرى بوضع الشركتين»؛ الخادم 4ab5ad38): القسم كاملاً لشركة
+  /// الشريط بمكانه — مهامّها وفريقها وأنواعها وإعدادات الفحص وحركات الفريق، وكلّ نداءٍ صريحٌ بمفتاحها ([MergedSection.routeKeyOf])
+  /// فلا يذهب للمفتوحة. كتاباتها مقفلةٌ بسببها ما لم يقبلها الخادم موجَّهةً (routed_writes). مشاركة الفريق وبيانات الدخول للفنّي
+  /// ومهمّة المشترك من البحث للمفتوحة وحدها (لا يوجّهها الخادم).
+  static Widget mergedPage() => MergedSection(
+        prefixes: const ['/api/v2/field'],
+        perms: const ['field.view'],
+        lockTitle: kFieldTeamTitle,
+        serves: (c) => c.provider == MergedProvider.sas4 || c.provider == MergedProvider.earthlink || c.provider == MergedProvider.kit,
+        servesNote: tl('هذه الشركة لا تعطي «الصيانة والمبيعات» من هنا'),
         child: FieldTeamScreen(),
       );
 
@@ -54,6 +63,18 @@ class _FieldTeamScreenState extends State<FieldTeamScreen> {
   int _tick = 0;
   Timer? _poll;
   int _seq = 0;
+
+  /// شركة القسم في «كل الشركات» (null ⇒ المفتوحة) — تُلتقط مرّةً: القسم يبني الشاشة من جديد لكلّ شركة.
+  late final String? _co = MergedSection.routeKeyOf(context);
+
+  /// «كل الشركات»: سبب قفل كتابات القسم لشركته — الخادم لا يقبلها موجَّهةً الآن (أو لم يُقرأ ملخّصها بعد)، أو موظّفٌ على صفحةٍ
+  /// ليست صفحته. null: مفتوحة، والمفتوحة دائماً null.
+  String? get _routedLock {
+    final co = _co;
+    if (co == null) return null;
+    if (_summary?.routedWrites != true) return FieldRowGate.openCompanyOnlyText();
+    return MergedMode.writeLockFor(co);
+  }
 
   @override
   void initState() {
@@ -78,9 +99,11 @@ class _FieldTeamScreenState extends State<FieldTeamScreen> {
   Future<void> _loadSummary({bool quiet = false}) async {
     final seq = ++_seq;
     if (!quiet && _summary == null) setState(() => _loading = true);
-    final s = await FieldTeamApi.summary();
+    // شركة القسم: ملخّصها بطلبها الموجَّه، ويبقى لصفوفها ونافذة مهمّتها ([FieldTeamCompanies]) — حال المفتوحة العامّة لها وحدها
+    final co = _co;
+    final s = co == null ? await FieldTeamApi.summary() : await FieldTeamCompanies.ensure(co, force: true);
     if (!mounted || seq != _seq) return;
-    if (s != null) FieldTeamState.remember(s);
+    if (s != null && co == null) FieldTeamState.remember(s);
     setState(() {
       _loading = false;
       if (s != null || _summary == null) _summary = s;
@@ -100,13 +123,18 @@ class _FieldTeamScreenState extends State<FieldTeamScreen> {
 
   Future<void> _openTask(int id) async {
     final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => FieldTaskScreen(taskId: id)),
+      MaterialPageRoute(builder: (_) => FieldTaskScreen(taskId: id, companyKey: _co)),
     );
     if (mounted && changed == true) _changed();
   }
 
   Future<void> _newTask() async {
-    final created = await showFieldSheet<bool>(context, const FieldNewTaskSheet());
+    final lock = _routedLock;
+    if (lock != null) {
+      fieldLockedTap(context, lock);
+      return;
+    }
+    final created = await showFieldSheet<bool>(context, FieldNewTaskSheet(company: _co));
     if (mounted && created == true) _changed();
   }
 
@@ -162,6 +190,7 @@ class _FieldTeamScreenState extends State<FieldTeamScreen> {
         sub: tl('مديرك يفتحها لك من صلاحيّات الموظّف — والقسم كلّه يظهر لك بعدها'),
       ));
     }
+    final lock = _routedLock;
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.xs),
@@ -182,6 +211,8 @@ class _FieldTeamScreenState extends State<FieldTeamScreen> {
               onRefresh: _refresh,
               onOpen: _openTask,
               onNew: _newTask,
+              company: _co,
+              writeLock: lock,
             ),
           // «فريق واحد لكلّ صفحاتك»: صفحةٌ تستخدم فريق غيرها لا تدير الفريق ولا الأنواع هنا (canAdminHere) — وسببها اسم صفحة الفريق
           _Tab.staff => FieldStaffTab(
@@ -189,17 +220,21 @@ class _FieldTeamScreenState extends State<FieldTeamScreen> {
               tick: _tick,
               onChanged: _changed,
               onRefresh: _refresh,
-              canAdmin: s.canAdminHere,
+              canAdmin: s.canAdminHere && lock == null,
               team: s.team,
               ownCount: s.team == null ? s.staffCount : 0,
+              company: _co,
+              lockReason: lock,
             ),
           _Tab.types => FieldTypesTab(
               key: const ValueKey('field-tab-types'),
               tick: _tick,
               onChanged: _changed,
               onRefresh: _refresh,
-              canAdmin: s.canAdminHere,
+              canAdmin: s.canAdminHere && lock == null,
               team: s.team,
+              company: _co,
+              lockReason: lock,
             ),
         },
       ),
@@ -217,12 +252,20 @@ class FieldTasksTab extends StatefulWidget {
     required this.onRefresh,
     required this.onOpen,
     required this.onNew,
+    this.company,
+    this.writeLock,
   });
   final FieldSummary summary;
   final int tick;
   final Future<void> Function() onRefresh;
   final Future<void> Function(int id) onOpen;
   final Future<void> Function() onNew;
+
+  /// شركة القسم في «كل الشركات» (null ⇒ المفتوحة).
+  final String? company;
+
+  /// سبب قفل «مهمّة جديدة» لشركة القسم — null: مفتوح.
+  final String? writeLock;
 
   @override
   State<FieldTasksTab> createState() => _FieldTasksTabState();
@@ -273,7 +316,7 @@ class _FieldTasksTabState extends State<FieldTasksTab> {
   }
 
   Future<void> _loadPickers() async {
-    final (staff, types) = await (FieldTeamApi.staff(), FieldTeamApi.types()).wait;
+    final (staff, types) = await (FieldTeamApi.staff(company: widget.company), FieldTeamApi.types(company: widget.company)).wait;
     if (!mounted) return;
     setState(() {
       _staffList = staff.items ?? _staffList;
@@ -337,7 +380,8 @@ class _FieldTasksTabState extends State<FieldTasksTab> {
     var hasMore = false;
     String? error;
     while (true) {
-      final r = await FieldTeamApi.tasks(filter: _filter, query: _query, offset: offset, staffId: _staffF?.id, typeId: _typeF?.id);
+      final r = await FieldTeamApi.tasks(
+          filter: _filter, query: _query, offset: offset, staffId: _staffF?.id, typeId: _typeF?.id, company: widget.company);
       if (!mounted || seq != _seq) return;
       final p = r.page;
       if (p == null) {
@@ -367,7 +411,8 @@ class _FieldTasksTabState extends State<FieldTasksTab> {
     if (_more || !_hasMore) return;
     setState(() => _more = true);
     final seq = _seq;
-    final r = await FieldTeamApi.tasks(filter: _filter, query: _query, offset: _next, staffId: _staffF?.id, typeId: _typeF?.id);
+    final r = await FieldTeamApi.tasks(
+        filter: _filter, query: _query, offset: _next, staffId: _staffF?.id, typeId: _typeF?.id, company: widget.company);
     if (!mounted || seq != _seq) return;
     setState(() {
       _more = false;
@@ -435,12 +480,21 @@ class _FieldTasksTabState extends State<FieldTasksTab> {
                   hint: tl('ابحث في المهامّ'),
                   onChanged: _onTerm,
                 );
-                final add = FieldFilledButton(
-                  key: const ValueKey('field-new-task'),
-                  icon: LucideIcons.plus300,
-                  label: tl('مهمّة جديدة'),
-                  onTap: () => unawaited(widget.onNew()),
-                );
+                final lock = widget.writeLock;
+                final add = lock != null
+                    // شركة القسم وكتابتها لا تُقبل من هنا الآن ⇒ الزرّ بمكانه مقفلٌ بسببه
+                    ? FieldOutlineButton(
+                        key: const ValueKey('field-new-task-locked'),
+                        icon: LucideIcons.lock300,
+                        label: tl('مهمّة جديدة'),
+                        onTap: () => fieldLockedTap(context, lock),
+                      )
+                    : FieldFilledButton(
+                        key: const ValueKey('field-new-task'),
+                        icon: LucideIcons.plus300,
+                        label: tl('مهمّة جديدة'),
+                        onTap: () => unawaited(widget.onNew()),
+                      );
                 final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
                 if (c.maxWidth >= 300 * scale) {
                   return Row(children: [Expanded(child: search), const SizedBox(width: Sp.sm), add]);

@@ -48,10 +48,16 @@ String? fieldCheckAlertsWarning(FieldCheckSettingsData d) {
 
 /// بطاقة «مهامّ الفحص التلقائيّة» في «الأنواع»: حالها، و«الإعدادات» (مدير الصفحة وحده — الموظّف يراها مقفلة بمكانها).
 class FieldCheckSettingsCard extends StatefulWidget {
-  const FieldCheckSettingsCard({super.key, required this.tick});
+  const FieldCheckSettingsCard({super.key, required this.tick, this.company, this.lockReason});
 
   /// يتغيّر مع تحديث القسم ⇒ تُعاد القراءة.
   final int tick;
+
+  /// شركة القسم في «كل الشركات» (null ⇒ المفتوحة).
+  final String? company;
+
+  /// سبب قفل الحفظ لشركة القسم («كل الشركات») — null: يحكم canEdit من الخادم كما كان.
+  final String? lockReason;
 
   @override
   State<FieldCheckSettingsCard> createState() => _FieldCheckSettingsCardState();
@@ -76,7 +82,7 @@ class _FieldCheckSettingsCardState extends State<FieldCheckSettingsCard> {
 
   Future<void> _load() async {
     final seq = ++_seq;
-    final r = await FieldTeamApi.checkSettings();
+    final r = await FieldTeamApi.checkSettings(company: widget.company);
     if (!mounted || seq != _seq) return;
     setState(() {
       if (r.data != null) {
@@ -91,12 +97,17 @@ class _FieldCheckSettingsCardState extends State<FieldCheckSettingsCard> {
   Future<void> _edit() async {
     final d = _data;
     if (d == null) return;
+    final lock = widget.lockReason;
+    if (lock != null) {
+      fieldLockedTap(context, lock);
+      return;
+    }
     if (!d.canEdit) {
       // الإعدادات من صفحة الفريق (الصفحة تستخدم فريق غيرها) ⇒ سببها اسم تلك الصفحة، وإلّا «للمدير وحده»
       fieldLockedTap(context, fieldAdminReason(d.team));
       return;
     }
-    final saved = await showFieldSheet<FieldCheckSettingsData>(context, FieldCheckSettingsSheet(data: d));
+    final saved = await showFieldSheet<FieldCheckSettingsData>(context, FieldCheckSettingsSheet(data: d, company: widget.company));
     if (saved != null && mounted) setState(() => _data = saved);
   }
 
@@ -127,7 +138,7 @@ class _FieldCheckSettingsCardState extends State<FieldCheckSettingsCard> {
           alignment: AlignmentDirectional.centerStart,
           child: FieldOutlineButton(
             key: const ValueKey('field-check-settings-edit'),
-            icon: d == null || d.canEdit ? LucideIcons.settings2300 : LucideIcons.lock300,
+            icon: d == null || (d.canEdit && widget.lockReason == null) ? LucideIcons.settings2300 : LucideIcons.lock300,
             label: tl('الإعدادات'),
             onTap: d == null ? null : () => unawaited(_edit()),
           ),
@@ -140,8 +151,11 @@ class _FieldCheckSettingsCardState extends State<FieldCheckSettingsCard> {
 /// «مهامّ الفحص التلقائيّة»: بعد تأكيد المشكلة (قراءتان سيّئتان — محرّك «تنبيه المشترك») تُنشأ مهمّة صيانةٍ بنوعها وتُسند بتوزيعه،
 /// والمشترك لا يُبلَّغ بها، ورسالة تنبيهه التلقائيّة تتوقّف ما دامت مفتوحة. تُرجع الإعدادات بعد الحفظ.
 class FieldCheckSettingsSheet extends StatefulWidget {
-  const FieldCheckSettingsSheet({super.key, required this.data});
+  const FieldCheckSettingsSheet({super.key, required this.data, this.company});
   final FieldCheckSettingsData data;
+
+  /// شركة القسم في «كل الشركات» (null ⇒ المفتوحة).
+  final String? company;
 
   @override
   State<FieldCheckSettingsSheet> createState() => _FieldCheckSettingsSheetState();
@@ -159,7 +173,7 @@ class _FieldCheckSettingsSheetState extends State<FieldCheckSettingsSheet> {
   Future<void> _save() async {
     if (!_ok) return;
     setState(() => _busy = true);
-    final r = await FieldTeamApi.saveCheckSettings(_s);
+    final r = await FieldTeamApi.saveCheckSettings(_s, company: widget.company);
     if (!mounted) return;
     setState(() => _busy = false);
     if (r.data == null) {

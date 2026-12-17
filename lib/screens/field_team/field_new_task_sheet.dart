@@ -7,6 +7,7 @@ import '../../api/field_team_api.dart';
 import '../../core/util/bidi.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/sheet_scaffold.dart';
+import '../../services/merged_mode.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
@@ -22,7 +23,11 @@ typedef _Picked = FieldSearchHit;
 /// (المالك ٢٣ نوفمبر: «اختيار المشترك يكدر الوكيل يختار من ضمن مشتركينه مو يكتبه كتابه، الافتراضي من مشتركينه او يعطي تفاصيل اخرى»)،
 /// والمختار بلا هاتف ⇒ «هاتفه للتواصل». تُرجع true إن أُنشئت.
 class FieldNewTaskSheet extends StatefulWidget {
-  const FieldNewTaskSheet({super.key});
+  const FieldNewTaskSheet({super.key, this.company});
+
+  /// شركة القسم في «كل الشركات» (null ⇒ المفتوحة) — تُلتقط لحظة فتح الورقة. لها: مهمّةٌ عامّة بلا مشترك (البحث في مشتركي
+  /// المفتوحة لا يُوجَّه، والخادم يرفض كائن المشترك موجَّهاً) — مهمّة مشتركها من صفحته بـ«أرسل للصيانة».
+  final String? company;
 
   @override
   State<FieldNewTaskSheet> createState() => _FieldNewTaskSheetState();
@@ -73,7 +78,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
   }
 
   Future<void> _loadLists() async {
-    final (types, staff) = await (FieldTeamApi.types(), FieldTeamApi.staff()).wait;
+    final (types, staff) = await (FieldTeamApi.types(company: widget.company), FieldTeamApi.staff(company: widget.company)).wait;
     if (!mounted) return;
     setState(() {
       _types = (types.items ?? const <FieldType>[]).where((t) => t.isActive).toList();
@@ -134,7 +139,8 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
     if (!_ready) return;
     setState(() => _busy = true);
     final staffId = _staffId;
-    final picked = _subMode == 0 ? _picked : null;
+    final routed = widget.company != null;
+    final picked = !routed && _subMode == 0 ? _picked : null;
     String? password;
     if (picked != null && _sendCreds && (picked.idx ?? '').isNotEmpty) {
       password = await FieldTeamApi.subscriberPassword(picked.idx!);
@@ -149,11 +155,12 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
       title: _title.text,
       typeId: _typeId,
       staffId: staffId,
-      subscriber: _subscriber(),
+      subscriber: routed ? null : _subscriber(),
       address: _address.text,
       details: _details.text,
       location: picked?.location,
       password: password,
+      company: widget.company,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -215,7 +222,8 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.clipboardPlus300,
-        title: tl('مهمّة جديدة'),
+        // شركة القسم باسمها في الرأس — لا تُنشأ لشركةٍ وهو يظنّها غيرها
+        title: MergedOps.withCompany(tl('مهمّة جديدة'), widget.company),
         subtitle: tl('صيانة، تركيب، أو زيارة مشترك — تُسند لشخصٍ الآن أو لاحقاً'),
         subtitleMaxLines: 2,
         onClose: () => Navigator.of(context).pop(),
@@ -263,7 +271,14 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
           ),
         ),
         const SizedBox(height: Sp.lg),
-        _subscriberSection(),
+        if (widget.company == null)
+          _subscriberSection()
+        else
+          FieldNote(
+            key: const ValueKey('field-new-routed-sub'),
+            icon: LucideIcons.userRound300,
+            text: tl('مهمّة المشترك لهذه الشركة من صفحته ← «أرسل للصيانة»'),
+          ),
         const SizedBox(height: Sp.lg),
         SheetSection(
           label: tl('العنوان السكنيّ'),

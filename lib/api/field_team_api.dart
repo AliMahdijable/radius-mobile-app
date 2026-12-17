@@ -22,6 +22,9 @@ import '../services/employee_visibility.dart';
 /// ([CompanyRoute.explicit]) — «كل الشركات» لا تمرّرها، فالقسم لكلّ صفحةٍ وحدها كالموقع.
 const kFieldTeamAppUrl = 'https://pro.mysvcs.net/team/';
 
+/// «كل الشركات» (١٧ ديسمبر): مهمّة مشتركٍ لشركةٍ موجَّهة من صفحته بنافذته — قسم الصيانة الموجَّه ينشئ المهمّة العامّة وحدها.
+const kFieldRoutedSubscriberText = 'مهمّة المشترك لهذه الشركة من صفحته ← «أرسل للصيانة»';
+
 /// حالات المهمّة كما يرسلها الخادم (core.STATUSES). paused (٢٦ نوفمبر): علّقها الفنّي (أو أجّلها لموعد — [FieldTask.holdUntil])،
 /// والمدير يستأنفها لنفسه أو لغيره.
 const kFieldStatuses = ['new', 'assigned', 'on_way', 'working', 'done', 'failed', 'cancelled', 'paused'];
@@ -745,6 +748,8 @@ class FieldTeamApi {
 
   /// للشركة المفتوحة صراحةً — لا قسمٌ موجَّه يمرّرها لغيرها. و[company] (١١ ديسمبر — «كل الشركات»): شركة صفّ المشترك صراحةً
   /// (مفتاحها) لما يوجّهه الخادم: الملخّص والفريق والأنواع والمهمّة وصورتها وشارتها، و«أرسل للصيانة» وإجراءات المهمّة الأربعة.
+  /// والقسم كاملاً (١٧ ديسمبر — الخادم 4ab5ad38): قائمة المهامّ وإنشاؤها (بلا مشترك) والفريق والأنواع وإعدادات الفحص والحركات
+  /// بشركة القسم صراحةً. مشاركة الفريق وبيانات الدخول والدفعة للمفتوحة وحدها.
   static Options _opts([Options? o, String? company]) => CompanyRoute.explicit(company, o);
 
   /// مفتاحٌ ليس مفتاح شركة ⇒ لا يُرسل شيء (وإلّا ذهب النداء للمفتوحة باسم شركةٍ أخرى).
@@ -823,6 +828,7 @@ class FieldTeamApi {
     required String role,
     String? phone,
     String? address,
+    String? company,
   }) =>
       _createStaff({
         'full_name': fullName,
@@ -831,7 +837,7 @@ class FieldTeamApi {
         'role': role,
         if (phone != null && phone.isNotEmpty) 'phone': phone,
         if (address != null && address.isNotEmpty) 'address': address,
-      });
+      }, company: company);
 
   /// موظّفٌ موجود يدخل تطبيق الفريق بحسابه نفسه — بلا مقعدٍ جديد.
   static Future<({FieldStaff? staff, String? error})> linkEmployee({
@@ -839,17 +845,19 @@ class FieldTeamApi {
     required String role,
     String? phone,
     String? address,
+    String? company,
   }) =>
       _createStaff({
         'employee_id': employeeId,
         'role': role,
         if (phone != null && phone.isNotEmpty) 'phone': phone,
         if (address != null && address.isNotEmpty) 'address': address,
-      });
+      }, company: company);
 
-  static Future<({FieldStaff? staff, String? error})> _createStaff(Map<String, Object?> body) async {
+  static Future<({FieldStaff? staff, String? error})> _createStaff(Map<String, Object?> body, {String? company}) async {
+    if (_badKey(company)) return (staff: null, error: _badKeyText);
     try {
-      final r = await ApiClient.dio.post<Object?>('$base/staff', data: body, options: _opts());
+      final r = await ApiClient.dio.post<Object?>('$base/staff', data: body, options: _opts(null, company));
       if (!_ok(r)) return (staff: null, error: _msg(r.data, 'تعذّرت الإضافة'));
       final s = FieldStaff.fromJson(_map(_map(r.data)['staff']));
       return (staff: s, error: s == null ? 'تعذّرت الإضافة' : null);
@@ -860,9 +868,10 @@ class FieldTeamApi {
   }
 
   /// تعديلٌ جزئيّ: {full_name, phone, address, role, is_active, password}. [released] = مهامّ رجعت «بانتظار الإسناد» (الإيقاف).
-  static Future<({bool ok, int released, String? error})> updateStaff(int id, Map<String, Object?> body) async {
+  static Future<({bool ok, int released, String? error})> updateStaff(int id, Map<String, Object?> body, {String? company}) async {
+    if (_badKey(company)) return (ok: false, released: 0, error: _badKeyText);
     try {
-      final r = await ApiClient.dio.put<Object?>('$base/staff/$id', data: body, options: _opts());
+      final r = await ApiClient.dio.put<Object?>('$base/staff/$id', data: body, options: _opts(null, company));
       if (!_ok(r)) return (ok: false, released: 0, error: _msg(r.data, 'تعذّر الحفظ'));
       return (ok: true, released: _int(_map(r.data)['released_tasks']) ?? 0, error: null);
     } catch (e) {
@@ -871,9 +880,10 @@ class FieldTeamApi {
     }
   }
 
-  static Future<({bool ok, int released, String? error})> deleteStaff(int id) async {
+  static Future<({bool ok, int released, String? error})> deleteStaff(int id, {String? company}) async {
+    if (_badKey(company)) return (ok: false, released: 0, error: _badKeyText);
     try {
-      final r = await ApiClient.dio.delete<Object?>('$base/staff/$id', options: _opts());
+      final r = await ApiClient.dio.delete<Object?>('$base/staff/$id', options: _opts(null, company));
       if (!_ok(r)) return (ok: false, released: 0, error: _msg(r.data, 'تعذّر الحذف'));
       return (ok: true, released: _int(_map(r.data)['released_tasks']) ?? 0, error: null);
     } catch (e) {
@@ -975,7 +985,9 @@ class FieldTeamApi {
     required bool isActive,
     List<String>? checkKinds,
     String? assignStrategy,
+    String? company,
   }) async {
+    if (_badKey(company)) return (ok: false, error: _badKeyText);
     final least = assignMode == 'auto' && assignStrategy == 'least';
     final body = {
       'name': name,
@@ -988,8 +1000,8 @@ class FieldTeamApi {
     };
     try {
       final r = id == null
-          ? await ApiClient.dio.post<Object?>('$base/types', data: body, options: _opts())
-          : await ApiClient.dio.put<Object?>('$base/types/$id', data: body, options: _opts());
+          ? await ApiClient.dio.post<Object?>('$base/types', data: body, options: _opts(null, company))
+          : await ApiClient.dio.put<Object?>('$base/types/$id', data: body, options: _opts(null, company));
       if (!_ok(r)) return (ok: false, error: _msg(r.data, 'تعذّر حفظ النوع'));
       return (ok: true, error: null);
     } catch (e) {
@@ -998,9 +1010,10 @@ class FieldTeamApi {
     }
   }
 
-  static Future<FieldResult> deleteType(int id) async {
+  static Future<FieldResult> deleteType(int id, {String? company}) async {
+    if (_badKey(company)) return (ok: false, error: _badKeyText);
     try {
-      final r = await ApiClient.dio.delete<Object?>('$base/types/$id', options: _opts());
+      final r = await ApiClient.dio.delete<Object?>('$base/types/$id', options: _opts(null, company));
       if (!_ok(r)) return (ok: false, error: _msg(r.data, 'تعذّر الحذف'));
       return (ok: true, error: null);
     } catch (e) {
@@ -1017,7 +1030,9 @@ class FieldTeamApi {
     int offset = 0,
     int? staffId,
     int? typeId,
+    String? company,
   }) async {
+    if (_badKey(company)) return (page: null, error: _badKeyText);
     try {
       final r = await ApiClient.dio.get<Object?>(
         '$base/tasks',
@@ -1029,7 +1044,7 @@ class FieldTeamApi {
           if (staffId != null) 'staff_id': staffId,
           if (typeId != null) 'type_id': typeId,
         },
-        options: _opts(),
+        options: _opts(null, company),
       );
       if (!_ok(r)) return (page: null, error: _msg(r.data, 'تعذّر جلب المهامّ'));
       final body = _map(r.data);
@@ -1081,7 +1096,9 @@ class FieldTeamApi {
     String? details,
     ({double lat, double lng})? location,
     String? password,
+    String? company,
   }) async {
+    if (_badKey(company)) return (task: null, error: _badKeyText);
     final sub = subscriber == null
         ? null
         : {
@@ -1102,8 +1119,10 @@ class FieldTeamApi {
       if (location != null) 'lat': location.lat,
       if (location != null) 'lng': location.lng,
     };
+    // شركةٌ موجَّهة (١٧ ديسمبر): مهمّةٌ عامّة بلا كائن المشترك (الخادم يرفضه قبل الجلسة) — مهمّة المشترك من صفحته بنافذته
+    if (company != null && body.containsKey('subscriber')) return (task: null, error: kFieldRoutedSubscriberText);
     try {
-      final r = await ApiClient.dio.post<Object?>('$base/tasks', data: body, options: _opts());
+      final r = await ApiClient.dio.post<Object?>('$base/tasks', data: body, options: _opts(null, company));
       if (!_ok(r)) return (task: null, error: _msg(r.data, 'تعذّر إنشاء المهمّة'));
       return (task: FieldTask.fromJson(_map(_map(r.data)['task'])), error: null);
     } catch (e) {
@@ -1168,12 +1187,13 @@ class FieldTeamApi {
   }
 
   /// حركات شخص ([FieldPeriod]) بصفحاتٍ من ٣٠ — العدّ مع الأولى.
-  static Future<({FieldStaffActivity? data, String? error})> staffActivity(int id, FieldPeriod period, {int offset = 0}) async {
+  static Future<({FieldStaffActivity? data, String? error})> staffActivity(int id, FieldPeriod period, {int offset = 0, String? company}) async {
+    if (_badKey(company)) return (data: null, error: _badKeyText);
     try {
       final r = await ApiClient.dio.get<Object?>(
         '$base/staff/$id/activity',
         queryParameters: {'period': period.wire, 'offset': offset, 'limit': pageSize},
-        options: _opts(),
+        options: _opts(null, company),
       );
       if (!_ok(r)) return (data: null, error: _msg(r.data, 'تعذّر جلب الحركات'));
       final b = _map(r.data);
@@ -1203,9 +1223,10 @@ class FieldTeamApi {
   }
 
   /// حركات الفريق مجمّعةً لكلّ شخص (الأكثر أوّلاً، ومن حُذف وله حركاتٌ موسوماً).
-  static Future<({List<FieldTeamMoves>? items, String? error})> teamActivity(FieldPeriod period) async {
+  static Future<({List<FieldTeamMoves>? items, String? error})> teamActivity(FieldPeriod period, {String? company}) async {
+    if (_badKey(company)) return (items: null, error: _badKeyText);
     try {
-      final r = await ApiClient.dio.get<Object?>('$base/activity', queryParameters: {'period': period.wire}, options: _opts());
+      final r = await ApiClient.dio.get<Object?>('$base/activity', queryParameters: {'period': period.wire}, options: _opts(null, company));
       if (!_ok(r)) return (items: null, error: _msg(r.data, 'تعذّر جلب الحركات'));
       final raw = _map(r.data)['items'];
       return (
@@ -1234,10 +1255,12 @@ class FieldTeamApi {
   static Future<FieldResult> note(int id, String note, {String? company}) =>
       _post('$base/tasks/$id/note', {'note': note.trim()}, 'تعذّر إرسال الملاحظة', company: company);
 
-  /// موظّفو الصفحة الفعّالون لـ«موظّف موجود» (`GET /api/v2/employees` — قائمة قسم الموظّفين نفسها، للمفتوحة صراحةً).
-  static Future<({List<({int id, String username, String name})>? items, String? error})> employees() async {
+  /// موظّفو الصفحة الفعّالون لـ«موظّف موجود» (`GET /api/v2/employees` — قائمة قسم الموظّفين نفسها، للمفتوحة صراحةً؛ و[company]
+  /// لشركة القسم — قراءةٌ موجَّهة «employees»، والإضافة نفسها يتحقّق خادمها أنّ الموظّف موظّفها).
+  static Future<({List<({int id, String username, String name})>? items, String? error})> employees({String? company}) async {
+    if (_badKey(company)) return (items: null, error: _badKeyText);
     try {
-      final r = await ApiClient.dio.get<Object?>('/api/v2/employees', options: _opts());
+      final r = await ApiClient.dio.get<Object?>('/api/v2/employees', options: _opts(null, company));
       final body = _map(r.data);
       if ((r.statusCode ?? 0) >= 300 || body['success'] != true) return (items: null, error: _msg(r.data, 'تعذّر جلب الموظّفين'));
       final raw = body['data'];
@@ -1443,9 +1466,10 @@ class FieldTeamApi {
   }
 
   /// إعدادات المهامّ التلقائيّة من الفحص (وحال «تنبيه المشترك»، ومن يعدّلها).
-  static Future<({FieldCheckSettingsData? data, String? error})> checkSettings() async {
+  static Future<({FieldCheckSettingsData? data, String? error})> checkSettings({String? company}) async {
+    if (_badKey(company)) return (data: null, error: _badKeyText);
     try {
-      final r = await ApiClient.dio.get<Object?>('$base/check-settings', options: _opts());
+      final r = await ApiClient.dio.get<Object?>('$base/check-settings', options: _opts(null, company));
       if (!_ok(r)) return (data: null, error: _msg(r.data, 'تعذّر جلب الإعدادات'));
       return (data: FieldCheckSettingsData.fromJson(_map(r.data)), error: null);
     } catch (e) {
@@ -1454,9 +1478,10 @@ class FieldTeamApi {
     }
   }
 
-  static Future<({FieldCheckSettingsData? data, String? error})> saveCheckSettings(FieldCheckSettings s) async {
+  static Future<({FieldCheckSettingsData? data, String? error})> saveCheckSettings(FieldCheckSettings s, {String? company}) async {
+    if (_badKey(company)) return (data: null, error: _badKeyText);
     try {
-      final r = await ApiClient.dio.put<Object?>('$base/check-settings', data: s.toJson(), options: _opts());
+      final r = await ApiClient.dio.put<Object?>('$base/check-settings', data: s.toJson(), options: _opts(null, company));
       if (!_ok(r)) return (data: null, error: _msg(r.data, 'تعذّر حفظ الإعدادات'));
       return (data: FieldCheckSettingsData.fromJson(_map(r.data)), error: null);
     } catch (e) {
