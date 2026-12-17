@@ -509,10 +509,23 @@ void main() {
       await close(t);
     });
 
-    testWidgets('ايرث لنك والمُضافة وفايبر اكس: لا سؤال ولا زرّ (الخادم للساس وحدها)', (t) async {
+    testWidgets('صفّ ايرث لنك (١٧ ديسمبر — «لكل الشركات»): القراءة بمفتاحه وحده والزرّ بمكانه — والتخطّي بنافذته ومرجعها', (t) async {
       await enterMerged(t);
       srv.routedWrites = true;
-      for (final k in [_kE, _kK, _kF]) {
+      await openDetail(t, _kE);
+      final l = srv.of('GET', '/api/v2/auto-activate');
+      expect(keysOf(l), [_kE]);
+      expect(l.single.queryParameters, {'idx': '1520'});
+      expect(server.calls('GET', '/api/v2/auto-activate'), isEmpty, reason: 'لا قراءة للمفتوحة');
+      await openMore(t, const ValueKey('sub-auto-activate'));
+      expect(find.byKey(const ValueKey('sub-auto-activate')), findsOneWidget);
+      await close(t);
+    });
+
+    testWidgets('المُضافة وفايبر اكس: لا سؤال ولا زرّ (الخادم للساس وايرث لنك)', (t) async {
+      await enterMerged(t);
+      srv.routedWrites = true;
+      for (final k in [_kK, _kF]) {
         await openDetail(t, k);
         expect(srv.of('GET', '/api/v2/auto-activate'), isEmpty, reason: k);
         expect(srv.of('GET', '/api/v2/auto-activate/marks'), isEmpty, reason: k);
@@ -688,12 +701,19 @@ void main() {
       await close(t);
     });
 
-    testWidgets('«التفعيل التلقائي»: ايرث لنك والمُضافة ⇒ «غير متاح» بلا طلب', (t) async {
+    testWidgets('«التفعيل التلقائي»: ايرث لنك يخدمه (١٧ ديسمبر) — قواعدها بمفتاحها؛ والمُضافة ⇒ «غير متاح» بلا طلب', (t) async {
       await enterMerged(t);
-      for (final k in [_kE, _kK]) {
+      srv.routedWrites = true;
+      await openAa(t, _kE);
+      expect(keysOf(srv.of('GET', '/api/v2/auto-activate')), [_kE]);
+      expect(find.byKey(const ValueKey('merged-not-served-$_kE')), findsNothing);
+      expect(find.byKey(const ValueKey('aa-row-1520')), findsOneWidget);
+      await close(t);
+      srv.requests.clear();
+      for (final k in [_kK]) {
         await openAa(t, k);
         expect(find.byKey(ValueKey('merged-not-served-$k')), findsOneWidget, reason: k);
-        expect(find.textContaining('للساس وحدها'), findsWidgets, reason: k);
+        expect(find.textContaining('للساس وايرث لنك'), findsWidgets, reason: k);
         await close(t);
       }
       expect(srv.of('GET', '/api/v2/auto-activate'), isEmpty);

@@ -868,12 +868,15 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   AaList? _aaList;
   bool get _aaLocked => !_has(kAaPerm);
 
-  /// «كل الشركات» (١٧ ديسمبر — المالك: «تمام اكمل بعد تعميم الميزات الاخرى بوضع الشركتين»): صفّ شركة ساس ⇒ قراءته وكتابته لشركته
-  /// نفسها ([MergedOps]؛ والخادم يربط كلّ كتابةٍ بنافذة المشترك)؛ صفّ شركةٍ لا تخدمها (ايرث لنك، المُضافة…) ⇒ لا زرّ. كتابتها الموجَّهة
-  /// غير مُعلَنة (routed_writes ليس true) ⇒ الزرّ مقفلٌ بمكانه بسببها ([_aaRouteLock]). الوضع العاديّ كما كان حرفاً.
+  /// «كل الشركات» (١٧ ديسمبر — المالك: «تمام اكمل بعد تعميم الميزات الاخرى بوضع الشركتين»): صفّ شركة ساس أو ايرث لنك (المالك: «الميزات
+  /// بوضع الشركتين لكل الشركات كون تشتغل» — الخادم b864bb7c وممرّ ايرث لنك e8bbf70e) ⇒ قراءته وكتابته لشركته نفسها ([MergedOps]؛ والخادم
+  /// يربط كلّ كتابةٍ بنافذة المشترك)؛ صفّ شركةٍ لا تخدمها (المُضافة، فايبر اكس…) ⇒ لا زرّ. كتابتها الموجَّهة غير مُعلَنة (routed_writes ليس
+  /// true) ⇒ الزرّ مقفلٌ بمكانه بسببها ([_aaRouteLock]). الوضع العاديّ كما كان حرفاً.
   bool get _aaRowOk {
     final k = sub.companyKey;
-    return k == null || MergedMode.companyOf(k)?.provider == MergedProvider.sas4;
+    if (k == null) return true;
+    final p = MergedMode.companyOf(k)?.provider;
+    return p == MergedProvider.sas4 || p == MergedProvider.earthlink;
   }
 
   String? _aaRouteLock;
