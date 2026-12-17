@@ -21,6 +21,8 @@ import '../../../widgets/app_status.dart';
 import '../../../widgets/company_tag.dart';
 import 'debt_age.dart';
 import 'dc_timer_pill.dart';
+import 'subscriber_sched_marks.dart';
+import '../../../services/subscriber_marks.dart';
 import '../../../api/debt_cutoff_manual_api.dart';
 import 'device_chip_micro.dart' show DeviceProbeBus;
 import 'split_fit_row.dart';
@@ -282,6 +284,11 @@ class SubscriberCardV3 extends StatelessWidget {
                             ),
                           )
                         : const SizedBox.shrink(),
+                  ),
+                  // علامات الجدولة والتلقائيّ (١٧ ديسمبر) — نقرتها تشرحها؛ تُرسم حين تصل مصادرها
+                  ListenableBuilder(
+                    listenable: SubscriberMarks.changes,
+                    builder: (context, _) => SubMarksRow(sub: sub, marks: SubscriberMarks.of(sub), onOpen: onTap),
                   ),
                 ],
               ),
@@ -1132,9 +1139,9 @@ class SubscriberCardV3 extends StatelessWidget {
                     const SizedBox(width: 11),
                     Expanded(
                       // «رقم الإرسال» الثاني يُعرف بعد تحميل الفهرس ⇒ يُعاد الرسم معه كالكارت
-                      child: ValueListenableBuilder<int>(
-                        valueListenable: SubscriberContactsIndex.version,
-                        builder: (context, _, __) => LayoutBuilder(
+                      child: ListenableBuilder(
+                        listenable: Listenable.merge([SubscriberContactsIndex.version, SubscriberMarks.changes]),
+                        builder: (context, _) => LayoutBuilder(
                           builder: (context, c) => _compactBody(context, c.maxWidth, name, debt),
                         ),
                       ),
@@ -1174,10 +1181,12 @@ class SubscriberCardV3 extends StatelessWidget {
             color: AppColors.textLabel,
             semanticLabel: tl('الرسائل للرقم الثاني')),
     ];
+    final sched = SubscriberMarks.of(sub);
     final nameRow = Row(
       children: [
         Flexible(child: Text(name, style: nameStyle, maxLines: 2, overflow: TextOverflow.ellipsis)),
         for (final m in marks) ...[const SizedBox(width: 5), m],
+        if (sched.isNotEmpty) SubMarksRow(sub: sub, marks: sched, onOpen: onTap, gap: 5),
       ],
     );
     final company = sub.companyKey == null ? null : CompanyTag(companyKey: sub.companyKey!);
@@ -1191,7 +1200,7 @@ class SubscriberCardV3 extends StatelessWidget {
     if (debt <= 0) return withCompany(nameRow);
     final pill = _DebtPill(amount: debt, dense: true);
     // بجانب الاسم ما اتّسع الاسم كاملاً سطراً واحداً والشارة كاملةً؛ وإلّا تحته
-    final need = _textWidth(context, name, nameStyle) + marks.length * 18 + 8 + _DebtPill.widthOf(context, debt, dense: true);
+    final need = _textWidth(context, name, nameStyle) + marks.length * 18 + SubMarksRow.widthOf(sched.length, gap: 5) + 8 + _DebtPill.widthOf(context, debt, dense: true);
     if (need <= maxWidth - 1) {
       return withCompany(Row(children: [Expanded(child: nameRow), const SizedBox(width: 8), pill]));
     }

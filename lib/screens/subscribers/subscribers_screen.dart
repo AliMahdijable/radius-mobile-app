@@ -92,6 +92,7 @@ import 'subscriber_order.dart';
 import 'subscriber_sort_prefs.dart';
 import '../../services/merged_text.dart';
 import '../../services/employee_visibility.dart';
+import '../../services/subscriber_marks.dart';
 import '../../widgets/skeleton.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -1324,6 +1325,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   Future<void> _refresh({bool pull = false}) async {
     // قائمة المستثنين مع القائمة (السحب للتحديث يقرؤها الآن؛ وإلّا بمدّتها)
     unawaited(MessageExclusionsState.ensureFresh(force: pull));
+    // علامات الجدولة والتلقائيّ بجانب الأسماء (١٧ ديسمبر) — بمدّتها، والسحب يقرؤها الآن
+    unawaited(SubscriberMarks.warm(force: pull));
     unawaited(SubscriberContactsIndex.ensure(fresh: pull));
     if (_mergedOn) {
       setState(() => _refreshing = true);

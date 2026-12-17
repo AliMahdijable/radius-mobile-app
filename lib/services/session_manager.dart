@@ -73,6 +73,7 @@ import 'transfer_pay.dart';
 import 'op_date.dart';
 import 'pay_discount.dart';
 import 'subscriber_contacts_index.dart';
+import 'subscriber_marks.dart';
 
 /// Central place that wipes every in-memory + persistent cache tied to
 /// a user session. Called from:
@@ -149,6 +150,7 @@ class SessionManager {
     // «تقارير الأرصدة» — هل فُتحت لصفحة المدير السابق (كرتها في «التقارير»).
     _guardSync('BalanceReportsState.reset', () => BalanceReportsState.reset());
     _guardSync('DebtCutoffState.reset', () => DebtCutoffState.reset());
+    _guardSync('DcUpcomingMarks.reset', () => DcUpcomingMarks.reset());
     _guardSync('SetupGuideState.clear', () => SetupGuideState.clear());
     // «شرح الأقسام»: المفتاح لكلّ صفحة ⇒ لا «؟» صفحةٍ سابقة ولو لحظة
     _guardSync('SectionHelpState.clear', () => SectionHelpState.clear());
