@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/agent_alerts_api.dart';
+import '../../core/util/bidi.dart';
 import '../../core/util/server_time.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
@@ -520,6 +521,34 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         _ => tl('مخصّص'),
       };
 
+  /// حبّةٌ هادئة (لا لون مشبع — «هادئ لا مشبع»): المختارة بحدّ العلامة وخلفيّتها الخفيفة وعلامة ✓.
+  Widget _presetPill(String p, bool selected, VoidCallback? onTap) => Semantics(
+        button: true,
+        selected: selected,
+        child: GestureDetector(
+          key: ValueKey('aa-preset-$p'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.x6),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.brandSoftBg : AppColors.surface,
+              borderRadius: BorderRadius.circular(R.pill),
+              border: Border.all(color: selected ? AppColors.brand : AppColors.border),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (selected) ...[
+                Icon(LucideIcons.check300, key: ValueKey('aa-preset-check-$p'), size: 14, color: AppColors.brand),
+                const SizedBox(width: Sp.xs),
+              ],
+              Text(_presetName(p),
+                  style: AppType.body(color: selected ? AppColors.brand : (onTap == null ? AppColors.textLow : AppColors.textMid))
+                      .copyWith(fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+            ]),
+          ),
+        ),
+      );
+
   /// حدود القراءات الحسّاسة بدرجة (١٧ ديسمبر): هادئ · متوسّط · حسّاس — وما يعنيه كلٌّ بكلماتٍ مفهومة؛ «مخصّص» للحدود رقماً رقماً.
   Widget _presetCard(AgentVitalsStatus v) {
     final cur = v.preset ?? 'custom';
@@ -538,19 +567,19 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         if (v.presets.isNotEmpty)
           Wrap(spacing: Sp.sm, runSpacing: Sp.xs, children: [
             for (final p in [..._presetOrder, 'custom'])
-              ChoiceChip(
-                key: ValueKey('aa-preset-$p'),
-                label: Text(_presetName(p)),
-                selected: cur == p,
-                onSelected: !v.canEdit || _busy != null
+              _presetPill(
+                p,
+                cur == p,
+                !v.canEdit || _busy != null
                     ? null
-                    : (_) => p == 'custom' ? _editVitals(v.settings) : (p != cur ? _setPreset(p) : null),
+                    : () => p == 'custom' ? _editVitals(v.settings) : (p != cur ? _setPreset(p) : null),
               ),
           ]),
         const SizedBox(height: Sp.xs),
         Text(
+          // الإشارة بوحدتها ومعزولةً (bidi.iso): «-80» وحدها كانت تظهر «80-» داخل الجملة العربيّة
           tl('المعالج فوق {0}٪ لعشر دقائق · الحرارة {1}° · الإشارة دون {2} · جودة الوصلة دون {3}٪',
-              [s.cpuMax, s.tempMax, '\u2066${s.signalMin}\u2069', s.ccqMin]),
+              [s.cpuMax, s.tempMax, iso(vitalValueText('signal', s.signalMin.toDouble())), s.ccqMin]),
           key: const ValueKey('aa-preset-desc'),
           style: AppType.micro(color: AppColors.textMid),
         ),

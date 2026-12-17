@@ -198,7 +198,9 @@ void main() {
       await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey(), initialTab: 2));
       await t.pumpAndSettle();
       await t.scrollUntilVisible(find.byKey(const ValueKey('aa-preset-card')), 300, scrollable: find.byType(Scrollable).first);
-      expect(t.widget<ChoiceChip>(find.byKey(const ValueKey('aa-preset-medium'))).selected, true);
+      expect(find.byKey(const ValueKey('aa-preset-check-medium')), findsOneWidget, reason: '«متوسّط» مختارة');
+      expect(find.byKey(const ValueKey('aa-preset-check-sensitive')), findsNothing);
+      expect(find.textContaining('الإشارة دون \u2068-80 dBm\u2069'), findsOneWidget, reason: 'معزولةً بوحدتها');
       expect(find.text('متوسّط: يناسب أغلب الشبكات'), findsOneWidget);
       expect(find.textContaining('المعالج فوق 90٪ لعشر دقائق'), findsOneWidget);
       await t.tap(find.byKey(const ValueKey('aa-preset-sensitive')));

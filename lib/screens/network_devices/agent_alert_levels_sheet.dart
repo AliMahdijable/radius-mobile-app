@@ -84,11 +84,17 @@ class _AgentAlertLevelsSheetState extends State<AgentAlertLevelsSheet> {
     return SegmentedButton<String>(
       key: ValueKey('lv-seg-${d.id}'),
       showSelectedIcon: false,
+      // هادئ لا مشبع: المختار بخلفيّة العلامة الخفيفة ونصّها، والحدود خفيفة (لا لون Material الافتراضيّ)
       style: SegmentedButton.styleFrom(
         visualDensity: VisualDensity.compact,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         textStyle: AppType.micro(),
         padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.textMid,
+        selectedBackgroundColor: AppColors.brandSoftBg,
+        selectedForegroundColor: AppColors.brand,
+        side: BorderSide(color: AppColors.border),
       ),
       segments: [
         for (final l in AgentAlertDeviceLevel.levels) ButtonSegment<String>(value: l, label: Text(_levelName(l), maxLines: 1)),
