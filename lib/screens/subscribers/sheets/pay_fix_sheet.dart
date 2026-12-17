@@ -33,6 +33,8 @@ Future<bool?> showPayFixSheet(
   required String subscriber,
   // «ما يراه الموظّف»: اسمه العربيّ — لموظّفٍ أُخفي عنه اليوزر العنوان به (أو «بلا اسم»)؛ ومن يرى اليوزرات كما كان
   String? name,
+  // «كل الشركات» (١٧ ديسمبر): مفتاح شركة صفّ المشترك — المعاينة والتنفيذ والحسم لها صراحةً (null ⇒ المفتوحة)
+  String? company,
 }) {
   return showAppSheet<bool>(
     context: context,
@@ -40,7 +42,7 @@ Future<bool?> showPayFixSheet(
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.scrim,
-    builder: (_) => _PayFixSheet(activationId: activationId, cash: cash, subscriber: subscriber, name: name),
+    builder: (_) => _PayFixSheet(activationId: activationId, cash: cash, subscriber: subscriber, name: name, company: company),
   );
 }
 
@@ -54,11 +56,12 @@ String _when(DateTime? d) {
 }
 
 class _PayFixSheet extends StatefulWidget {
-  const _PayFixSheet({required this.activationId, required this.cash, required this.subscriber, this.name});
+  const _PayFixSheet({required this.activationId, required this.cash, required this.subscriber, this.name, this.company});
   final int activationId;
   final num cash;
   final String subscriber;
   final String? name;
+  final String? company;
 
   @override
   State<_PayFixSheet> createState() => _PayFixSheetState();
@@ -107,7 +110,7 @@ class _PayFixSheetState extends State<_PayFixSheet> {
       _loading = true;
       _error = null;
     });
-    final r = await PayFixesApi.preview(widget.activationId);
+    final r = await PayFixesApi.preview(widget.activationId, company: widget.company);
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -169,6 +172,7 @@ class _PayFixSheetState extends State<_PayFixSheet> {
       expectCash: p.cash!,
       expectSubscriber: widget.subscriber,
       reason: _reason.text,
+      company: widget.company,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -203,7 +207,7 @@ class _PayFixSheetState extends State<_PayFixSheet> {
     final id = _resolveId;
     if (id == null || _busy) return;
     setState(() => _busy = true);
-    final r = await PayFixesApi.resolve(id, applied: applied);
+    final r = await PayFixesApi.resolve(id, applied: applied, company: widget.company);
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {

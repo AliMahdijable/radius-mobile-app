@@ -258,6 +258,11 @@ typedef OpVoidResult = ({bool ok, bool duplicate, bool corrected, String? messag
 class OpVoidsApi {
   OpVoidsApi._();
 
+  /// «كل الشركات» (١٧ ديسمبر — الخادم voids_routed): [company] مفتاح شركة صفّ المشترك — كلّ نداءٍ بها صراحةً (null ⇒ المفتوحة كما
+  /// كان). مفتاحٌ غير صالح ⇒ لا طلب (CompanyRoute.explicit كان سيردّه للمفتوحة).
+  static bool _bad(String? company) => company != null && !CompanyRoute.keyRe.hasMatch(company);
+  static const _badText = 'تعذّر تحديد شركة المشترك — أغلق النافذة وافتحها من جديد';
+
   /// سقف الخادم لأرقام طلب الحال الواحد (STATUS_MAX_IDS).
   static const maxIds = 300;
 
@@ -281,13 +286,13 @@ class OpVoidsApi {
   static String? voidKindOf(Map<String, dynamic> txn) => _str(txn['void_kind']);
 
   /// GET /api/v2/op-voids/status?ids= — تعذّرها ⇒ [OpVoidStatus.off] (لا زرّ ولا شارة).
-  static Future<OpVoidStatus> status(Iterable<int> ids) async {
+  static Future<OpVoidStatus> status(Iterable<int> ids, {String? company}) async {
     final list = ids.where((n) => n > 0).toSet().toList()..sort((a, b) => b.compareTo(a));
-    if (list.isEmpty) return OpVoidStatus.off;
+    if (list.isEmpty || _bad(company)) return OpVoidStatus.off;
     OpVoidStatus? out;
     for (var i = 0; i < list.length; i += maxIds) {
       final part = list.sublist(i, min(i + maxIds, list.length));
-      final r = await _statusOnce(part);
+      final r = await _statusOnce(part, company);
       if (r == null) return OpVoidStatus.off;
       out = out == null ? r : out._merge(r);
       if (!r.enabled) break;
@@ -295,13 +300,15 @@ class OpVoidsApi {
     return out ?? OpVoidStatus.off;
   }
 
-  static Future<OpVoidStatus?> _statusOnce(List<int> ids) async {
+  static Future<OpVoidStatus?> _statusOnce(List<int> ids, [String? company]) async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/v2/op-voids/status',
         queryParameters: {'ids': ids.join(',')},
-        options: CompanyRoute.explicit(null),
+        options: CompanyRoute.explicit(company),
       );
+      // «كل الشركات»: حال شركةٍ أخرى تُقبل حين تُعلن قبول كتابتها الموجَّهة (routed_writes — voids_routed)، وإلّا مطفأة (لا زرّ)
+      if (company != null && (r.data ?? const {})['routed_writes'] != true) return OpVoidStatus.off;
       return OpVoidStatus.fromJson(r.data ?? const {});
     } catch (e) {
       _log('op-voids/status', e);
@@ -310,11 +317,12 @@ class OpVoidsApi {
   }
 
   /// GET /api/v2/op-voids/preview/:id — قراءةٌ بلا كتابة.
-  static Future<({OpVoidPreview? data, String? message, String? code})> preview(int opId) async {
+  static Future<({OpVoidPreview? data, String? message, String? code})> preview(int opId, {String? company}) async {
+    if (_bad(company)) return (data: null, message: _badText, code: null);
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/v2/op-voids/preview/$opId',
-        options: CompanyRoute.explicit(null),
+        options: CompanyRoute.explicit(company),
       );
       final body = r.data ?? const {};
       final data = body['success'] == true ? OpVoidPreview.fromJson(body['data']) : null;
@@ -339,6 +347,7 @@ class OpVoidsApi {
     required num expectAmount,
     required String expectSubscriber,
     String? reason,
+    String? company,
   }) {
     final why = (reason ?? '').trim();
     return _post('/api/v2/op-voids', {
@@ -347,16 +356,17 @@ class OpVoidsApi {
       'expect_amount': expectAmount == expectAmount.roundToDouble() ? expectAmount.round() : expectAmount,
       'expect_subscriber': expectSubscriber,
       if (why.isNotEmpty) 'reason': why,
-    }, 'تعذّر الإلغاء');
+    }, 'تعذّر الإلغاء', company);
   }
 
   /// POST /api/v2/op-voids/:id/resolve — [applied] true «تعدّل الرصيد» · false «ما تعدّل».
-  static Future<OpVoidResult> resolve(int voidId, {required bool applied}) =>
-      _post('/api/v2/op-voids/$voidId/resolve', {'applied': applied}, 'تعذّر الحسم');
+  static Future<OpVoidResult> resolve(int voidId, {required bool applied, String? company}) =>
+      _post('/api/v2/op-voids/$voidId/resolve', {'applied': applied}, 'تعذّر الحسم', company);
 
-  static Future<OpVoidResult> _post(String path, Map<String, dynamic> data, String fallback) async {
+  static Future<OpVoidResult> _post(String path, Map<String, dynamic> data, String fallback, [String? company]) async {
+    if (_bad(company)) return (ok: false, duplicate: false, corrected: false, message: _badText, code: null, voidId: null, newBalance: null);
     try {
-      final r = await ApiClient.dio.post<Map<String, dynamic>>(path, data: data, options: CompanyRoute.explicit(null));
+      final r = await ApiClient.dio.post<Map<String, dynamic>>(path, data: data, options: CompanyRoute.explicit(company));
       final body = r.data ?? const {};
       final ok = body['success'] == true;
       final d = _map(body['data']);

@@ -36,6 +36,8 @@ Future<bool?> showOpVoidSheet(
   num? currentBalance,
   // «ما يراه الموظّف»: اسمه العربيّ — لموظّفٍ أُخفي عنه اليوزر العنوان به (أو «بلا اسم»)؛ ومن يرى اليوزرات كما كان
   String? name,
+  // «كل الشركات» (١٧ ديسمبر): مفتاح شركة صفّ المشترك — المعاينة والتنفيذ والحسم لها صراحةً (null ⇒ المفتوحة)
+  String? company,
 }) {
   return showAppSheet<bool>(
     context: context,
@@ -51,6 +53,7 @@ Future<bool?> showOpVoidSheet(
       subscriber: subscriber,
       name: name,
       currentBalance: currentBalance,
+      company: company,
     ),
   );
 }
@@ -79,6 +82,7 @@ class _OpVoidSheet extends StatefulWidget {
     required this.subscriber,
     this.name,
     required this.currentBalance,
+    this.company,
   });
   final int opId;
   final OpKind kind;
@@ -87,6 +91,7 @@ class _OpVoidSheet extends StatefulWidget {
   final String subscriber;
   final String? name;
   final num? currentBalance;
+  final String? company;
 
   @override
   State<_OpVoidSheet> createState() => _OpVoidSheetState();
@@ -118,7 +123,7 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
       _loading = true;
       _error = null;
     });
-    final r = await OpVoidsApi.preview(widget.opId);
+    final r = await OpVoidsApi.preview(widget.opId, company: widget.company);
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -159,6 +164,7 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
       expectAmount: widget.amount,
       expectSubscriber: widget.subscriber,
       reason: _reason.text,
+      company: widget.company,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -192,7 +198,7 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
     final id = _resolveId;
     if (id == null || _busy) return;
     setState(() => _busy = true);
-    final r = await OpVoidsApi.resolve(id, applied: applied);
+    final r = await OpVoidsApi.resolve(id, applied: applied, company: widget.company);
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {

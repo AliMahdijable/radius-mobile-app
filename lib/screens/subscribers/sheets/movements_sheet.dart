@@ -83,8 +83,15 @@ class _MovementsSheetState extends State<_MovementsSheet> {
   PayFixStatus _fixes = PayFixStatus.off;
   int _fixGen = 0;
 
-  /// الإلغاء للشركة المفتوحة وحدها: صفٌّ بمفتاح شركة («كل الشركات») كشفه موجَّهٌ لها، والخادم لا يوجّه الإلغاء.
+  /// إلغاء البيع للشركة المفتوحة وحدها: صفٌّ بمفتاح شركة («كل الشركات») — بيعه من «المبيعات» بشركته.
   bool get _voidHere => widget.sub.companyKey == null;
+
+  /// شركة الصفّ في «كل الشركات» (null ⇒ المفتوحة).
+  String? get _co => widget.sub.companyKey;
+
+  /// «كل الشركات» (١٧ ديسمبر — الخادم voids_routed): «إلغاء تسديد» و«إلغاء إضافة دين/رصيد» و«تصحيح الدفع» لصفّ شركةٍ أخرى بمفتاحها —
+  /// حالها من شركته (لا routed_writes ⇒ مطفأة، لا زرّ)، وموظّفٌ على صفحةٍ ليست صفحته بلا زرّ ([MergedOps.writeLock]). المفتوحة كما كانت.
+  bool get _fixesHere => _co == null || MergedOps.writeLock(widget.sub) == null;
 
   @override
   void initState() {
@@ -122,24 +129,25 @@ class _MovementsSheetState extends State<_MovementsSheet> {
   Future<void> _loadFixes(List<Map<String, dynamic>> txs) async {
     final gen = ++_fixGen;
     final ids = <int>[
-      if (_voidHere)
+      if (_fixesHere)
         for (final t in txs)
           if (PayFixesApi.activationIdOf(t) != null) PayFixesApi.activationIdOf(t)!,
     ];
-    final st = ids.isEmpty ? PayFixStatus.off : await PayFixesApi.status(ids);
+    final st = ids.isEmpty ? PayFixStatus.off : await PayFixesApi.status(ids, company: _co);
     if (!mounted || gen != _fixGen) return;
     setState(() => _fixes = st);
   }
 
   Future<void> _openFix(Map<String, dynamic> txn) async {
     final id = PayFixesApi.activationIdOf(txn);
-    if (id == null || !_voidHere) return;
+    if (id == null || !_fixesHere) return;
     final changed = await showPayFixSheet(
       context,
       activationId: id,
       cash: _MovementTile.readAmount(txn['amount']),
       subscriber: widget.sub.username,
       name: widget.sub.fullName,
+      company: _co,
     );
     if (!mounted) return;
     // صُحّح أو حُسم ⇒ الكشف من جديد (سطر التصحيح والدين بعده)؛ وإلّا الحال وحده
@@ -153,11 +161,11 @@ class _MovementsSheetState extends State<_MovementsSheet> {
   Future<void> _loadOpVoids(List<Map<String, dynamic>> txs) async {
     final gen = ++_opGen;
     final ids = <int>[
-      if (_voidHere)
+      if (_fixesHere)
         for (final t in txs)
           if (OpVoidsApi.opIdOf(t) != null) OpVoidsApi.opIdOf(t)!,
     ];
-    final st = ids.isEmpty ? OpVoidStatus.off : await OpVoidsApi.status(ids);
+    final st = ids.isEmpty ? OpVoidStatus.off : await OpVoidsApi.status(ids, company: _co);
     if (!mounted || gen != _opGen) return;
     setState(() => _opVoids = st);
   }
@@ -198,7 +206,7 @@ class _MovementsSheetState extends State<_MovementsSheet> {
   Future<void> _openOpVoid(Map<String, dynamic> txn) async {
     final id = OpVoidsApi.opIdOf(txn);
     final kind = OpVoidsApi.opKindOf(txn);
-    if (id == null || kind == null || !_voidHere) return;
+    if (id == null || kind == null || !_fixesHere) return;
     final changed = await showOpVoidSheet(
       context,
       opId: id,
@@ -208,6 +216,7 @@ class _MovementsSheetState extends State<_MovementsSheet> {
       subscriber: widget.sub.username,
       name: widget.sub.fullName,
       currentBalance: _currentBalance,
+      company: _co,
     );
     if (!mounted) return;
     if (changed == true) {
@@ -220,24 +229,25 @@ class _MovementsSheetState extends State<_MovementsSheet> {
   Future<void> _loadVoids(List<Map<String, dynamic>> txs) async {
     final gen = ++_voidsGen;
     final ids = <int>[
-      if (_voidHere)
+      if (_fixesHere)
         for (final t in txs)
           if (PaymentVoidsApi.paymentIdOf(t) != null) PaymentVoidsApi.paymentIdOf(t)!,
     ];
-    final st = ids.isEmpty ? PaymentVoidStatus.off : await PaymentVoidsApi.status(ids);
+    final st = ids.isEmpty ? PaymentVoidStatus.off : await PaymentVoidsApi.status(ids, company: _co);
     if (!mounted || gen != _voidsGen) return;
     setState(() => _voids = st);
   }
 
   Future<void> _openVoid(Map<String, dynamic> txn) async {
     final id = PaymentVoidsApi.paymentIdOf(txn);
-    if (id == null || !_voidHere) return;
+    if (id == null || !_fixesHere) return;
     final changed = await showPaymentVoidSheet(
       context,
       paymentId: id,
       amount: _MovementTile.readAmount(txn['amount']),
       subscriber: widget.sub.username,
       name: widget.sub.fullName,
+      company: _co,
     );
     if (!mounted) return;
     // أُلغي أو حُسم ⇒ الكشف من جديد (سطر الإلغاء والدين بعده)؛ وإلّا الحال وحده
@@ -387,9 +397,9 @@ class _MovementsSheetState extends State<_MovementsSheet> {
           final group = grouped[key]!;
           if (i < group.length) {
             final t = group[i];
-            final pid = _voidHere ? PaymentVoidsApi.paymentIdOf(t) : null;
-            final oid = _voidHere ? OpVoidsApi.opIdOf(t) : null;
-            final aid = _voidHere ? PayFixesApi.activationIdOf(t) : null;
+            final pid = _fixesHere ? PaymentVoidsApi.paymentIdOf(t) : null;
+            final oid = _fixesHere ? OpVoidsApi.opIdOf(t) : null;
+            final aid = _fixesHere ? PayFixesApi.activationIdOf(t) : null;
             return _MovementTile(
               key: ValueKey('movement-${t['id']}'),
               txn: t,
