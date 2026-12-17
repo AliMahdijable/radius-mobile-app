@@ -466,6 +466,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     WidgetsBinding.instance.addObserver(this);
     _filter = widget.filterCmd?.value ?? SubscriberFilter.all;
     _applySortFor(_filter);
+    // أعمدة الحاسبة لكلّ تبويب (١٧ ديسمبر) — قبل أن يُرسم شيء، فلا مستمع يُبلَّغ بعد.
+    SubscriberColumnPrefs.useCard(_filter);
     widget.filterCmd?.addListener(_onFilterCmd);
     // Re-fetch whenever any operation anywhere in the app mutates a
     // subscriber (activate / extend / disconnect / toggle / delete /
@@ -835,6 +837,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       _applySortFor(next);
       _visibleCount = _kPageStep;
     });
+    SubscriberColumnPrefs.useCard(next);
     if (_big) _bigReload();
   }
 
@@ -2974,6 +2977,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       _applySortFor(f);
       _visibleCount = _kPageStep;
     });
+    // أعمدة الحاسبة: لكلّ تبويبٍ أعمدته المحفوظة أو افتراضه (١٧ ديسمبر — المالك: «يظهر العمود المهم حسب الكارت»).
+    SubscriberColumnPrefs.useCard(f);
     if (_big) _bigReload();
   }
 

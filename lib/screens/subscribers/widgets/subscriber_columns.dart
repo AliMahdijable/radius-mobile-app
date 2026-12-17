@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../../services/provider_service.dart';
+import 'filter_chips_bar.dart' show SubscriberFilter;
 import 'sort_sheet.dart';
 import '../../../services/employee_visibility.dart';
 
@@ -91,15 +92,69 @@ extension SubColInfo on SubCol {
       };
 }
 
-/// ترتيب الأعمدة وظهورها — على هذا الجهاز وحده (كالموقع: v2_subs_hidden_cols).
+/// ترتيب الأعمدة وظهورها — لكلّ تبويبٍ ([SubscriberFilter]) على هذا الجهاز وحده (كالموقع: v2_subs_hidden_cols).
+///
+/// ١٧ ديسمبر (المالك: «عند النقر على كارت كل حاله … يظهر العمود المهم حسب الكارت والبقيه يخفيهن … من يعدل ع قسم معين مفروض
+/// بقية الاقسام ماتتاثر … يحفظ حسب تعديلهم»، ثمّ «اهم شي المدينيون الدين ( الرصيد)»): لكلّ تبويبٍ أعمدته الافتراضيّة
+/// ([defaultsFor]) وحفظه وحده. «الكل» يبقى كلّ الأعمدة بمفتاحه القديم نفسه (ما حفظه الوكيل قبل اليوم يبقى له). [layout] =
+/// أعمدة التبويب المفتوح ([card])؛ وعروض الأعمدة بالسحب ([widths]) مشتركةٌ بين التبويبات.
 class SubscriberColumnPrefs {
   SubscriberColumnPrefs._();
 
   static const _storage = FlutterSecureStorage();
   // v2 (٢٤ أكتوبر): كلّ الأعمدة ظاهرة افتراضيّاً والجدول يتمرّر — المالك: «يعرض كل الاعمده». v1 المحفوظ (يُخفي
-  // بعضها) يُترك فيبدأ الجميع بالجدول كاملاً، والإخفاء من زرّ «الأعمدة» كما كان.
+  // بعضها) يُترك فيبدأ الجميع بالجدول كاملاً، والإخفاء من زرّ «الأعمدة» كما كان. وهو مفتاح «الكل» منذ ١٧ ديسمبر.
   static const _kLayout = 'desk.subs.columns.v2';
   static const _kWidths = 'desk.subs.colwidths.v1';
+
+  /// مفتاح حفظ أعمدة التبويب: «الكل» بمفتاحه القديم، وكلّ تبويبٍ غيره بمفتاحه.
+  @visibleForTesting
+  static String storageKeyFor(SubscriberFilter f) =>
+      f == SubscriberFilter.all ? _kLayout : 'desk.subs.columns.card.${f.name}.v1';
+
+  /// ما يظهر افتراضيّاً في كلّ تبويبٍ بترتيبه (المقترح الذي وافق عليه المالك ١٧ ديسمبر) — والباقي مخفيٌّ بعده بترتيبه
+  /// الافتراضيّ، يُضاف من «الأعمدة». «الكل» ليس هنا: أعمدته [defaults] كلّها.
+  static const Map<SubscriberFilter, List<SubCol>> cardShown = {
+    SubscriberFilter.active: [
+      SubCol.package, SubCol.expiration, SubCol.remaining, SubCol.phone, SubCol.manager, SubCol.usage, //
+    ],
+    SubscriberFilter.online: [
+      SubCol.session, SubCol.mac, SubCol.device, SubCol.sector, SubCol.usage, SubCol.package, SubCol.remaining, //
+    ],
+    SubscriberFilter.offline: [
+      SubCol.session, SubCol.phone, SubCol.device, SubCol.sector, SubCol.expiration, SubCol.remaining, //
+    ],
+    SubscriberFilter.onlineNoPlan: [
+      SubCol.session, SubCol.mac, SubCol.expiration, SubCol.remaining, SubCol.phone, SubCol.balance, //
+    ],
+    // «المدينون»: الدين (الرصيد) أوّلاً — كلمة المالك.
+    SubscriberFilter.debtors: [
+      SubCol.balance, SubCol.debtAge, SubCol.phone, SubCol.manager, SubCol.expiration, SubCol.package, //
+    ],
+    SubscriberFilter.nearExpiry: [
+      SubCol.expiration, SubCol.remaining, SubCol.phone, SubCol.package, SubCol.manager, SubCol.balance, //
+    ],
+    SubscriberFilter.expired: [
+      SubCol.expiration, SubCol.remaining, SubCol.phone, SubCol.balance, SubCol.manager, SubCol.package, //
+    ],
+    SubscriberFilter.disabled: [
+      SubCol.phone, SubCol.manager, SubCol.balance, SubCol.debtAge, SubCol.expiration, //
+    ],
+    SubscriberFilter.neglected: [
+      SubCol.expiration, SubCol.remaining, SubCol.phone, SubCol.balance, SubCol.manager, //
+    ],
+  };
+
+  /// أعمدة التبويب الافتراضيّة: الظاهرة بترتيبها ثمّ الباقي مخفيّاً بترتيب [defaults].
+  static List<(SubCol, bool)> defaultsFor(SubscriberFilter f) {
+    final shown = cardShown[f];
+    if (shown == null) return defaults;
+    return List<(SubCol, bool)>.unmodifiable([
+      for (final c in shown) (c, true),
+      for (final d in defaults)
+        if (!shown.contains(d.$1)) (d.$1, false),
+    ]);
+  }
 
   static const List<(SubCol, bool)> defaults = [
     (SubCol.phone, true),
@@ -118,22 +173,71 @@ class SubscriberColumnPrefs {
     (SubCol.debtAge, true),
   ];
 
+  /// التبويب المفتوح — أعمدته في [layout]، وزرّ «الأعمدة» يعدّلها وحدها.
+  static final ValueNotifier<SubscriberFilter> card = ValueNotifier<SubscriberFilter>(SubscriberFilter.all);
+
+  /// أعمدة التبويب المفتوح ([card]) بترتيبها وظهورها — يقرؤها الجدول ورأسه.
   static final ValueNotifier<List<(SubCol, bool)>> layout = ValueNotifier<List<(SubCol, bool)>>(defaults);
 
-  static bool _loaded = false;
+  /// ما حفظه الوكيل لكلّ تبويب؛ الغائب على افتراضه ([defaultsFor]).
+  static final Map<SubscriberFilter, List<(SubCol, bool)>> _saved = {};
 
-  /// مرّةً عند أوّل جدول — صامتٌ إن تعذّرت الخزنة (الافتراضيّ يبقى).
-  static Future<void> ensureLoaded() async {
-    if (_loaded) return;
+  /// تبويباتٌ عدّلها الوكيل (أو أرجعها للافتراضيّ) قبل أن تصل القراءة من الخزنة — تعديله أحدث منها فلا تُكتب فوقه.
+  static final Set<SubscriberFilter> _touched = {};
+
+  static List<(SubCol, bool)> layoutFor(SubscriberFilter f) => _saved[f] ?? defaultsFor(f);
+
+  /// فُتح تبويبٌ (أو فُتحت القائمة عليه): أعمدته هو. لا يُبلَّغ أحدٌ إن لم يتغيّر شيء.
+  static void useCard(SubscriberFilter f) {
+    if (card.value != f) card.value = f;
+    final next = layoutFor(f);
+    if (!listEquals(layout.value, next)) layout.value = next;
+  }
+
+  static bool _loaded = false;
+  static Future<void>? _loading;
+
+  /// مرّةً عند أوّل جدول — صامتٌ إن تعذّرت الخزنة (الافتراضيّ يبقى). يقرأ أعمدة كلّ التبويبات ثمّ يعرض أعمدة المفتوح منها.
+  static Future<void> ensureLoaded() {
+    if (_loaded) return _loading ?? Future<void>.value();
     _loaded = true;
-    try {
-      final raw = await _storage.read(key: _kLayout);
-      if (raw != null && raw.isNotEmpty) layout.value = decode(raw);
-    } catch (_) {}
+    return _loading = _load();
+  }
+
+  /// المفتوح أوّلاً فيُعرض بأعمدته بعد قراءةٍ واحدة كما كان، ثمّ العروض، ثمّ بقيّة التبويبات.
+  static Future<void> _load() async {
+    final first = card.value;
+    await _read(first);
+    useCard(card.value);
     try {
       final raw = await _storage.read(key: _kWidths);
       if (raw != null && raw.isNotEmpty) widths.value = decodeWidths(raw);
     } catch (_) {}
+    for (final f in SubscriberFilter.values) {
+      if (f != first) await _read(f);
+    }
+    useCard(card.value);
+  }
+
+  static Future<void> _read(SubscriberFilter f) async {
+    try {
+      final raw = await _storage.read(key: storageKeyFor(f));
+      if (raw != null && raw.isNotEmpty && !_touched.contains(f)) {
+        _saved[f] = List<(SubCol, bool)>.unmodifiable(decode(raw, defaultsFor(f)));
+      }
+    } catch (_) {}
+  }
+
+  /// للاختبارات: كأنّ التطبيق فُتح الآن (لا شيء مقروء ولا محفوظ بالذاكرة).
+  @visibleForTesting
+  static void debugReset() {
+    _loaded = false;
+    _loading = null;
+    _saved.clear();
+    _touched.clear();
+    card.value = SubscriberFilter.all;
+    layout.value = defaults;
+    widths.value = const {};
   }
 
   // ───────── عروض الأعمدة (السحب من حافّة رأس العمود) ─────────
@@ -188,27 +292,43 @@ class SubscriberColumnPrefs {
     return out;
   }
 
+  /// أعمدة التبويب المفتوح وحده — تُعرض فوراً وتُحفظ له.
   static Future<void> set(List<(SubCol, bool)> next) async {
-    layout.value = List.unmodifiable(next);
+    final f = card.value;
+    final v = List<(SubCol, bool)>.unmodifiable(next);
+    _saved[f] = v;
+    _touched.add(f);
+    layout.value = v;
     try {
-      await _storage.write(key: _kLayout, value: encode(next));
+      await _storage.write(key: storageKeyFor(f), value: encode(v));
     } catch (_) {}
   }
 
-  /// «الافتراضيّ»: الأعمدة وترتيبها وعروضها.
+  /// «الافتراضيّ»: أعمدة التبويب المفتوح وحده وترتيبها — وبقيّة التبويبات كما حفظها الوكيل. وفي «الكل» العروض معها كما كانت
+  /// قبل ١٧ ديسمبر (العروض مشتركة بين التبويبات، وفي غيره تُرجَع بالنقر المزدوج على حافّة العمود).
   static Future<void> reset() async {
-    await set(defaults);
-    await resetWidths();
+    final f = card.value;
+    _saved.remove(f);
+    _touched.add(f);
+    layout.value = defaultsFor(f);
+    try {
+      await _storage.delete(key: storageKeyFor(f));
+    } catch (_) {}
+    if (f == SubscriberFilter.all) await resetWidths();
   }
 
-  static bool get isDefault => listEquals(layout.value, defaults) && widths.value.isEmpty;
+  /// التبويب المفتوح على افتراضه؟ («الكل»: والعروض معها.)
+  static bool get isDefault {
+    final f = card.value;
+    return listEquals(layout.value, defaultsFor(f)) && (f != SubscriberFilter.all || widths.value.isEmpty);
+  }
 
-  /// «phone:1,package:1,…» — عمودٌ جديد (لم يكن يوم الحفظ) يُلحق بمكانه الافتراضيّ.
+  /// «phone:1,package:1,…» — عمودٌ جديد (لم يكن يوم الحفظ) يُلحق بمكانه وظهوره في [base] (افتراض التبويب).
   @visibleForTesting
   static String encode(List<(SubCol, bool)> l) => l.map((e) => '${e.$1.name}:${e.$2 ? 1 : 0}').join(',');
 
   @visibleForTesting
-  static List<(SubCol, bool)> decode(String raw) {
+  static List<(SubCol, bool)> decode(String raw, [List<(SubCol, bool)> base = defaults]) {
     final out = <(SubCol, bool)>[];
     for (final part in raw.split(',')) {
       final kv = part.split(':');
@@ -217,8 +337,8 @@ class SubscriberColumnPrefs {
       if (col == null || out.any((e) => e.$1 == col)) continue;
       out.add((col, kv[1] == '1'));
     }
-    for (var i = 0; i < defaults.length; i++) {
-      final d = defaults[i];
+    for (var i = 0; i < base.length; i++) {
+      final d = base[i];
       if (!out.any((e) => e.$1 == d.$1)) out.insert(i.clamp(0, out.length), d);
     }
     return out;

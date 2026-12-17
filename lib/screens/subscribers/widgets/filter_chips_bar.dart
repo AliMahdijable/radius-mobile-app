@@ -28,6 +28,10 @@ enum SubscriberFilter {
   neglected
 }
 
+/// اسم التبويب كما على شريحته، مترجَماً («معطّل» يصير «موقوف» للمشروع الوطنيّ) — لعنوان «الأعمدة» على الحاسبة (١٧ ديسمبر).
+String subscriberFilterLabel(SubscriberFilter f) =>
+    _FilterChipsBarState._labelOf(_FilterChipsBarState._defs.firstWhere((d) => d.key == f)).tr();
+
 class FilterChipsBar extends StatefulWidget {
   const FilterChipsBar({
     super.key,

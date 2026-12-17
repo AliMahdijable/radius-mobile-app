@@ -1,15 +1,24 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'filter_chips_bar.dart';
 import 'subscriber_columns.dart';
+
+/// التبويب المفتوح أو أعمدته تغيّرت — يُعاد رسم الزرّ والقائمة.
+final Listenable _columnsOrCard = Listenable.merge([SubscriberColumnPrefs.layout, SubscriberColumnPrefs.card]);
 
 /// زرّ «الأعمدة» في رأس قائمة المشتركين على الحاسبة: قائمةٌ تحته يُظهَر فيها كلّ عمودٍ ويُخفى
 /// بمربّع، ويُسحب من مقبضه لأعلى أو أسفل فيتغيّر مكانه في الجدول فوراً — ويُحفظ على هذا الجهاز.
+///
+/// ١٧ ديسمبر: لكلّ تبويبٍ أعمدته ([SubscriberColumnPrefs.defaultsFor]) والقائمة تعدّل أعمدة التبويب المفتوح وحده. والعدّاد على
+/// الزرّ = ما أخفاه الوكيل بنفسه: يظهر حين تختلف أعمدة التبويب عن افتراضه فقط (ما يخفيه التبويب بطبعه ليس تنبيهاً).
 class SubscriberColumnsButton extends StatelessWidget {
   const SubscriberColumnsButton({super.key});
 
@@ -28,10 +37,12 @@ class SubscriberColumnsButton extends StatelessWidget {
         )),
       ),
       menuChildren: const [SubscriberColumnsEditor()],
-      builder: (context, controller, _) => ValueListenableBuilder<List<(SubCol, bool)>>(
-        valueListenable: SubscriberColumnPrefs.layout,
-        builder: (context, layout, _) {
-          final hidden = layout.where((e) => !e.$2 && e.$1.available).length;
+      builder: (context, controller, _) => ListenableBuilder(
+        listenable: _columnsOrCard,
+        builder: (context, _) {
+          final layout = SubscriberColumnPrefs.layout.value;
+          final custom = !listEquals(layout, SubscriberColumnPrefs.defaultsFor(SubscriberColumnPrefs.card.value));
+          final hidden = custom ? layout.where((e) => !e.$2 && e.$1.available).length : 0;
           return SizedBox(
             height: 44,
             child: OutlinedButton.icon(
@@ -84,7 +95,7 @@ class _Count extends StatelessWidget {
   }
 }
 
-/// محتوى القائمة: الأعمدة بترتيبها، كلٌّ بمقبض سحبٍ ومربّع إظهار.
+/// محتوى القائمة: أعمدة التبويب المفتوح بترتيبها، كلٌّ بمقبض سحبٍ ومربّع إظهار — والعنوان يسمّي التبويب.
 class SubscriberColumnsEditor extends StatelessWidget {
   const SubscriberColumnsEditor({super.key});
 
@@ -93,9 +104,11 @@ class SubscriberColumnsEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    return ValueListenableBuilder<List<(SubCol, bool)>>(
-      valueListenable: SubscriberColumnPrefs.layout,
-      builder: (context, layout, _) {
+    return ListenableBuilder(
+      listenable: _columnsOrCard,
+      builder: (context, _) {
+        final layout = SubscriberColumnPrefs.layout.value;
+        final card = SubscriberColumnPrefs.card.value;
         final cols = layout.where((e) => e.$1.available).toList();
         return SizedBox(
           width: 290,
@@ -108,10 +121,13 @@ class SubscriberColumnsEditor extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('desktop.columns_title'.tr(),
+                    Text(tl('الأعمدة الظاهرة في «{0}»', [subscriberFilterLabel(card)]),
+                        key: const ValueKey('subs-columns-title'),
                         style: AppType.label(color: AppColors.textHi)
                             .copyWith(fontSize: 14, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
+                    Text(tl('لكلّ تبويبٍ أعمدته، والتعديل هنا لا يمسّ غيره.'),
+                        style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5)),
                     Text('desktop.columns_hint'.tr(),
                         style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5)),
                   ],
@@ -122,6 +138,8 @@ class SubscriberColumnsEditor extends StatelessWidget {
                 child: ReorderableListView(
                   buildDefaultDragHandles: false,
                   padding: EdgeInsets.zero,
+                  // قائمةٌ بطولها لا تتمرّر — لا تأخذ متحكّم التمرير الأوّل من الجدول تحتها (على المنصّات التي تورّثه).
+                  primary: false,
                   physics: const NeverScrollableScrollPhysics(),
                   proxyDecorator: (child, _, __) => Look.shadowed(radius: R.sm, child: Material(
                     color: AppColors.card,
