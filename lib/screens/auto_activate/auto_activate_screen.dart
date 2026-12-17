@@ -36,8 +36,9 @@ class AutoActivateScreen extends StatefulWidget {
       prefixes: const ['/api/v2/auto-activate'],
       perms: const [kAaPerm],
       lockTitle: title,
-      serves: (c) => c.provider == MergedProvider.sas4,
-      servesNote: tl('هذه الشركة لا تعطي التفعيل التلقائي من هنا — للساس وحدها'),
+      // الساس وايرث لنك (١٧ ديسمبر — الخادم b864bb7c وممرّ ايرث لنك e8bbf70e) — المُضافة وفايبر اكس لا تعطيه
+      serves: (c) => c.provider == MergedProvider.sas4 || c.provider == MergedProvider.earthlink,
+      servesNote: tl('هذه الشركة لا تعطي التفعيل التلقائي من هنا — للساس وايرث لنك'),
       child: const AutoActivateScreen());
 
   @override
