@@ -335,7 +335,8 @@ class ConnectionAutoApi {
   }
 
   /// حالة الشركة [companyKey] لرفع القراءات: null ⇒ الشركة المفتوحة ([load])؛ وإلّا طلبٌ موجَّه (x-company-key) يُحفظ [_ttl]،
-  /// وفشلُه أو شركةٌ لا يُوجَّه لها المسار (FTTH والشركات المُضافة) ⇒ off حتى المهلة. مفتاحٌ غير صالح ⇒ off (لا طلب بلا توجيه).
+  /// وفشلُه أو شركةٌ لا يُوجَّه لها المسار (FTTH وفايبر اكس؛ المُضافة موجَّهةٌ منذ ١٧ ديسمبر — الخادم `c87fb13d`) ⇒ off حتى المهلة.
+  /// مفتاحٌ غير صالح ⇒ off (لا طلب بلا توجيه).
   static Future<ConnAutoStatus> statusOf(String? companyKey) async {
     if (companyKey == null) return load();
     if (!CompanyRoute.keyRe.hasMatch(companyKey)) return ConnAutoStatus.off;

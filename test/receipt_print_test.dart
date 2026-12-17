@@ -390,10 +390,16 @@ void main() {
       }
     });
 
-    test('«كل الشركات»: الخادم يوجّه generate-link للساس وحده ⇒ صفّ ايرث لنك بلا رمز كما كان', () {
-      ProviderService.debugSet('earthlink');
-      expect(ReceiptService.noQrFor(co(MergedProvider.earthlink)), isTrue);
-      expect(ReceiptService.noQrFor(co(MergedProvider.sas4)), isFalse);
+    test('«كل الشركات»: الخادم يوجّه generate-link للساس ولايرث لنك (١٧ ديسمبر) ⇒ صفّاهما برمز؛ المُضافة وفايبر اكس والوطنيّ القديم بلا رمز', () {
+      // الجلسة المفتوحة لا تحكم صفّ شركةٍ أخرى — بأيّ مزوّدٍ كانت
+      for (final open in [null, 'earthlink', 'nabd', 'fiberx']) {
+        ProviderService.debugSet(open);
+        expect(ReceiptService.noQrFor(co(MergedProvider.earthlink)), isFalse, reason: 'ايرث لنك — المفتوحة $open');
+        expect(ReceiptService.noQrFor(co(MergedProvider.sas4)), isFalse, reason: 'ساس — المفتوحة $open');
+        for (final p in [MergedProvider.kit, MergedProvider.fiberx, MergedProvider.ftth]) {
+          expect(ReceiptService.noQrFor(co(p)), isTrue, reason: '${p.name} — المفتوحة $open');
+        }
+      }
     });
   });
 

@@ -77,6 +77,14 @@ class _Srv implements HttpClientAdapter {
       },
     }),
     _kSas2: (409, {'success': false, 'code': 'PROVIDER_UNSUPPORTED', 'message': 'قراءة الليف والموقع غير متاحة لهذه الشركة'}),
+    // المُضافة (١٧ ديسمبر): الوطنيّ يقرأ الضوء بمحوّله
+    _kKit: (200, {
+      'success': true,
+      'data': {
+        'rxDbm': -19.2, 'ontStatus': 'Up', 'ontDown': false, 'serial': 'HWTC0BEEF002', 'fdt': 'FDT-1', 'fat': 'FAT-9', 'fatPort': 5,
+        'location': {'lat': 33.3, 'lng': 44.4, 'text': 'بغداد — الكرادة', 'nearestPoint': null, 'zone': null},
+      },
+    }),
   };
 
   int count(String part, [String? key]) => asked.where((a) => a.contains(part) && (key == null || a.endsWith(' $key'))).length;
@@ -356,14 +364,15 @@ void main() {
 
   // ───────────────────────── «الليف والموقع» ─────────────────────────
   group('الليف والموقع', () {
-    testWidgets('٧ shownFor: صفّ شركة ساسٍ بمفتاحها يُعرض (الخادم يحكم) — لا ايرث لنك ولا المُضافة ولا الوطنيّ القديم ولا مفتاحٌ مجهول', (t) async {
+    testWidgets('٧ shownFor: صفّ شركة ساسٍ أو مُضافةٍ بمفتاحها يُعرض (الخادم يحكم) — لا ايرث لنك ولا فايبر اكس ولا الوطنيّ القديم ولا مفتاحٌ مجهول', (t) async {
       await up(t);
       // صلاحيّة ساس المفتوحة لا تحكم صفّ شركةٍ أخرى
       PermissionsService.debugSet(isEmployee: false, managerRestricted: true, managerCaps: const {'subscribers.fiber_info': false});
       addTearDown(PermissionsService.debugReset);
       expect(KitFiberCard.shownFor(_sub(key: _kSas)), isTrue);
       expect(KitFiberCard.shownFor(_sub(key: _kOpen)), isTrue, reason: 'صفّ المفتوحة بمفتاحها (ساس) — الخادم يحكم');
-      for (final k in [_kEl, _kKit, _kFtth, _kFx, 'c00000000dead']) {
+      expect(KitFiberCard.shownFor(_sub(key: _kKit)), isTrue, reason: 'المُضافة (١٧ ديسمبر) — الخادم يحكم');
+      for (final k in [_kEl, _kFtth, _kFx, 'c00000000dead']) {
         expect(KitFiberCard.shownFor(_sub(key: k)), isFalse, reason: k);
       }
       expect(KitFiberCard.shownFor(_sub(key: _kSas, idx: '')), isFalse, reason: 'بلا رقم');
@@ -431,6 +440,34 @@ void main() {
       // جلسةٌ جديدة لا ترث ما حُفظ
       KitFiberCard.resetSession();
       expect(KitFiberCard.shownFor(_sub(key: _kSas2)), isTrue);
+      expect(t.takeException(), isNull);
+      await down(t);
+    });
+
+    testWidgets('٩ب صفّ المُضافة بمفتاحها: القراءة موجَّهةٌ لشركته والكرت بضوئه ومساره؛ ومُضافةٌ لا تقرأ الضوء ⇒ لا كرت ولا يُسأل ثانيةً', (t) async {
+      await up(t);
+      // المفتوحة ساس: «تعديل الجهاز» للوطنيّ المفتوح وحده — لا لصفّ وطنيٍّ من صفحةٍ أخرى
+      var betaAsked = 0;
+      KitFiberCard.beta = () async {
+        betaAsked++;
+        return null;
+      };
+      await host(t, () => KitFiberCard(sub: _sub(key: _kKit)));
+      expect(srv.asked.where((a) => a.contains('/fiber')).toList(), ['GET /api/v2/subscribers/900/fiber $_kKit']);
+      expect(find.text('الليف والموقع'), findsOneWidget);
+      expect(find.textContaining('-19.2 dBm'), findsOneWidget, reason: 'الضوء بقيمته من شركة الصفّ');
+      await t.tap(find.text('الليف والموقع'));
+      await settleReal(t, 4);
+      expect(find.textContaining('FDT-1 ← FAT-9 (منفذ 5)'), findsOneWidget, reason: 'المسار من شركة الصفّ');
+      expect(betaAsked, 0, reason: 'نافذة الجهاز للمفتوحة وحدها');
+      // مُضافةٌ لا تقرأ الضوء (PROVIDER_UNSUPPORTED من محوّلها) ⇒ لا كرت، وتُحفظ لصفوفها بالجلسة
+      srv.fiber[_kKit] = (409, {'success': false, 'code': 'PROVIDER_UNSUPPORTED', 'message': 'قراءة الضوء والموقع غير متاحة لدى الشركة'});
+      KitFiberCard.resetSession();
+      await host(t, () => KitFiberCard(key: const ValueKey('nofiber'), sub: _sub(key: _kKit, idx: '901')));
+      expect(srv.count('/fiber', _kKit), 2);
+      expect(find.text('الليف والموقع'), findsNothing, reason: 'لا كرت');
+      expect(KitFiberCard.shownFor(_sub(key: _kKit)), isFalse, reason: 'حُفظت لشركتها');
+      expect(KitFiberCard.shownFor(_sub(key: _kSas)), isTrue, reason: 'شركةٌ أخرى لا تتأثّر');
       expect(t.takeException(), isNull);
       await down(t);
     });

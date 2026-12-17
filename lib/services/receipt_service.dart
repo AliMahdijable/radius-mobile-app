@@ -213,11 +213,12 @@ class ReceiptService {
 
   /// بلا رمز QR على الوصل (`generate-link`)؟ الساس وايرث لنك يطبعانه — ايرث لنك منذ ٢ ديسمبر (المالك: «ماعده امكانيه يخرج qr
   /// للمشترك… وعممه تطبيق كان ام ويب»؛ الخادم `971e1d0` مرّر المسار لها، وهو معالج رمز الدخول نفسه). فايبر اكس والشركات المُضافة
-  /// بلا مسار (رابطهما رمز QR البوّابة من نافذة المشترك). «كل الشركات» ([merged]): الخادم يوجّه generate-link للساس وحده ⇒ صفّ
-  /// ايرث لنك هناك بلا رمز كما كان.
+  /// بلا مسار (رابطهما رمز QR البوّابة من نافذة المشترك). «كل الشركات» ([merged]): الخادم يوجّه generate-link للساس ولايرث لنك
+  /// (١٧ ديسمبر، `c87fb13d`) ⇒ صفّاهما برمزٍ كالوضع العاديّ؛ وصفوف المُضافة وفايبر اكس والوطنيّ القديم بلا رمز (لا مسار لها).
   @visibleForTesting
-  static bool noQrFor(MergedCompany? merged) =>
-      merged != null ? merged.provider == MergedProvider.earthlink : (ProviderService.isFiberx || ProviderService.isKit);
+  static bool noQrFor(MergedCompany? merged) => merged != null
+      ? merged.provider != MergedProvider.sas4 && merged.provider != MergedProvider.earthlink
+      : (ProviderService.isFiberx || ProviderService.isKit);
 
   /// اسم المحلّ الاحتياطيّ (بلا اسمٍ في المصمّم) و«أصدره».
   ///

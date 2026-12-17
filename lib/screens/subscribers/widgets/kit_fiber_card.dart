@@ -158,9 +158,9 @@ class KitFiberCard extends StatefulWidget {
     }
   }
 
-  /// «كل الشركات» (١١ ديسمبر — الدفعة هـ): قراءة صفّ شركة ساسٍ بمفتاحها — موجَّهةٌ لساسه صراحةً (companyRoutingAllow
-  /// subscriber-fiber). ساسٌ بلا حقول FTTH (409 PROVIDER_UNSUPPORTED — الخادم يحفظها لشركته ٦ ساعات) ⇒ لا يُسأل لها ثانيةً بهذه
-  /// الجلسة ([_unsupported]) فلا كرت لصفوفها. للاختبار: [fetchKeyed].
+  /// «كل الشركات» (١١ ديسمبر — الدفعة هـ؛ والمُضافة ١٧ ديسمبر): قراءة صفّ شركة ساسٍ أو مُضافةٍ بمفتاحها — موجَّهةٌ لشركته صراحةً
+  /// (companyRoutingAllow subscriber-fiber). ساسٌ بلا حقول FTTH أو مُضافةٌ لا تقرأ الضوء (409 PROVIDER_UNSUPPORTED) ⇒ لا يُسأل لها
+  /// ثانيةً بهذه الجلسة ([_unsupported]) فلا كرت لصفوفها. للاختبار: [fetchKeyed].
   @visibleForTesting
   static Future<KitFiberInfo?> Function(String companyKey, String idx) fetchKeyed = _fetchKeyed;
 
@@ -217,14 +217,15 @@ class KitFiberCard extends StatefulWidget {
   ///
   /// «كل الشركات» (١١ ديسمبر — الدفعة هـ): صفّ شركة **ساسٍ** بمفتاحها ⇒ القراءة موجَّهةٌ لساسه والخادم يحكم (ساسٌ بلا حقول FTTH أو
   /// مديرٌ بلا الصلاحيّة ⇒ لا كرت)؛ صلاحيّة ساس المدير هناك لا تُعرف هنا (Perms للمفتوحة وحدها) فلا تُسأل، والموظّف بعرض المشتركين
-  /// في صفحتها. صفوف غير الساس (ايرث لنك، والمُضافة — «الليف والموقع» لها من صفحتها) بلا كرت كما كانت.
+  /// في صفحتها. و**المُضافة** أيضاً (١٧ ديسمبر، الخادم `c87fb13d`): قراءتها موجَّهةٌ لشركتها، ومُضافةٌ لا تقرأ الضوء
+  /// (PROVIDER_UNSUPPORTED) ⇒ لا كرت لصفوفها بالجلسة ([_unsupported]). ايرث لنك وفايبر اكس والوطنيّ القديم بلا كرت كما كانت.
   static bool shownFor(Subscriber sub) {
     if ((sub.idx ?? '').isEmpty) return false;
     final key = sub.companyKey;
     if (key != null) {
       if (_unsupported.contains(key)) return false;
       final c = MergedMode.companyOf(key);
-      if (c == null || c.provider != MergedProvider.sas4) return false;
+      if (c == null || (c.provider != MergedProvider.sas4 && c.provider != MergedProvider.kit)) return false;
       return !Perms.isEmployee || MergedMode.can(key, 'subscribers.view');
     }
     return (ProviderService.isKit || _sas4) && (Perms.isEmployee ? Perms.has('subscribers.view') : Perms.has('subscribers.fiber_info'));
