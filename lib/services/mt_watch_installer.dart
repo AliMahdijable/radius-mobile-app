@@ -193,6 +193,56 @@ class MtWatchInstaller {
     return false;
   }
 
+  /// «افحص الربط» (١٧ ديسمبر — من ١٢ راوتراً ثُبّت عليها الإنذار لم يصل خادمَنا إلّا واحد): جلبٌ واحد من الراوتر نفسه لصفحة صحّة
+  /// خادمنا (كما تفعل نبضته، لكن بلا on-error فيظهر سببه). ok ⇒ الراوتر يصلنا؛ وإلّا [reason] بكلماتٍ يفهمها الوكيل و[raw] رسالة الراوتر.
+  static const reachUrl = 'https://pro.mysvcs.net/api/health';
+  static Future<({bool ok, String? reason, String? raw})> checkReach({
+    required String ip,
+    String? protocol,
+    int? apiPort,
+    required Map<String, dynamic> creds,
+  }) async {
+    final ch = await _open(ip: ip, protocol: protocol, apiPort: apiPort, creds: creds);
+    try {
+      final res = await ch.query(['/system/resource/print', '=.proplist=version']);
+      final ros = res.isEmpty ? '' : (res.first['version'] ?? '');
+      final major = int.tryParse(ros.split('.').first) ?? 7;
+      await ch.query(['/tool/fetch', '=url=$reachUrl', major >= 7 ? '=output=none' : '=keep-result=no']);
+      return (ok: true, reason: null, raw: null);
+    } catch (e) {
+      final raw = e is MikrotikException
+          ? e.message
+          : e is MikrotikBinaryException
+              ? e.message
+              : '$e';
+      return (ok: false, reason: reachWhy(raw), raw: raw);
+    } finally {
+      await ch.close();
+    }
+  }
+
+  /// رسالة الراوتر عن الجلب ⇒ السبب وما يُفعل، بكلماتٍ يفهمها الوكيل.
+  @visibleForTesting
+  static String reachWhy(String raw) {
+    final m = raw.toLowerCase();
+    if (m.contains('resolve') || m.contains('dns')) {
+      return 'الراوتر لا يعرف عنوان خادمنا: أضف خادم DNS في IP ← DNS (مثلاً 8.8.8.8) ثمّ افحص من جديد';
+    }
+    if (m.contains('ssl') || m.contains('tls') || m.contains('certificate') || m.contains('handshake')) {
+      return 'الاتّصال الآمن فشل: اضبط ساعة الراوتر (System ← SNTP Client) أو حدّث RouterOS ثمّ افحص من جديد';
+    }
+    if (m.contains('timeout') || m.contains('timed out')) {
+      return 'الراوتر نفسه لا يصل الإنترنت: الطريق أو الجدار الناريّ يمنع خروجه — تأكّد أنّ للراوتر طريقاً للإنترنت';
+    }
+    if (m.contains('refused') || m.contains('unreachable') || m.contains('no route')) {
+      return 'لا طريق من الراوتر إلى الإنترنت: راجع الطريق الافتراضيّ في IP ← Routes';
+    }
+    if (m.contains('permission') || m.contains('not enough')) {
+      return 'حساب الراوتر لا يملك صلاحيّة الجلب: استعمل حساباً من مجموعة full';
+    }
+    return 'الراوتر لم يصل خادمنا';
+  }
+
   /// الإطفاء: عندنا أوّلاً (الرمز يُبطل فوراً — لا إشعار بعده ولو بقيت المداخل)، ثمّ الحذف من الراوتر. تعذّر الراوتر ⇒ الرسالة تقول
   /// ما يُحذف يدويّاً، والإطفاء عندنا تمّ.
   static Future<({bool ok, String? routerError})> uninstall({

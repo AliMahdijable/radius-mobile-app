@@ -39,6 +39,12 @@ Map<String, dynamic> _status({
 
 Map<String, dynamic> _log(List<Map<String, dynamic>> items) => {'success': true, 'data': {'available': true, 'items': items}};
 
+/// تبويبٌ من الثلاثة (١٧ ديسمبر): 0 الآن · 1 السجلّ · 2 الإعدادات
+Future<void> _tab(WidgetTester t, int i) async {
+  await t.tap(find.byKey(ValueKey('aa-tab-$i')));
+  await t.pumpAndSettle();
+}
+
 void main() {
   test('النماذج: الحال والفحص عن بُعد والسجلّ، والعدد بصيغته', () {
     final st = AgentAlertsStatus.fromJson(Map<String, dynamic>.from(_status(
@@ -135,10 +141,19 @@ void main() {
       expect(find.text('برج «النصر»'), findsOneWidget);
       expect(find.text('منذ 12 د'), findsOneWidget);
       expect(find.text('سويتش 1'), findsOneWidget);
-      await t.scrollUntilVisible(find.text('طفى برج «النصر»'), 300, scrollable: find.byType(Scrollable).first);
+      // ١٧ ديسمبر: سطر المراقبة أعلاها — الخادم لا يفحص (الاتصال العكسي مطفأ) ⇒ «فقط وهاتفك على شبكتك» وزرّ المراقبة الدائمة
+      expect(find.text('تُراقَب فقط وهاتفك على شبكتك وقسم الأجهزة مفتوح'), findsOneWidget);
+      expect(find.byKey(const ValueKey('aa-watch-always')), findsOneWidget);
+      expect(find.text('طفى برج «النصر»'), findsNothing, reason: 'السجلّ في تبويبه');
+      await _tab(t, 1);
       expect(find.text('طفى برج «النصر»'), findsOneWidget, reason: 'العنوان بلا رمزه الملوّن');
       expect(find.text('تجربة'), findsOneWidget);
       expect(find.text('بلا إشعار'), findsOneWidget);
+      expect(find.text('سكتر 2'), findsNothing, reason: 'الطافية في «الآن»');
+      // «شغّل المراقبة الدائمة» ⇒ «الإعدادات»
+      await t.tap(find.byKey(const ValueKey('aa-watch-always')));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.text('ربط VPN'), 300, scrollable: find.byType(Scrollable).first);
       expect(find.text('ربط VPN'), findsOneWidget, reason: 'الإجراء ظاهرٌ والقسم مطويّ');
       // «كيف تُراقَب» تنطوي (٦ نوفمبر) — تُفتح أوّلاً
       await t.scrollUntilVisible(find.byKey(const ValueKey('aa-how-head')), 300, scrollable: find.byType(Scrollable).first);
@@ -150,6 +165,8 @@ void main() {
       await t.tap(find.byType(Switch).first);
       await t.pumpAndSettle();
       expect(server.bodies('PUT', '/api/v2/agent-alerts/settings').single, {'enabled': false});
+      await t.scrollUntilVisible(find.byKey(const ValueKey('aa-tab-0')), -300, scrollable: find.byType(Scrollable).first);
+      await _tab(t, 0);
       expect(find.text('التنبيه مطفأ — لا يُقال لك شيء'), findsOneWidget);
       await simDrain(t);
     });
@@ -168,7 +185,7 @@ void main() {
       await pumpSim(t, _v, home: (_) => const AgentAlertsScreen());
       await t.pumpAndSettle();
       expect(find.text('منقطعة الآن'), findsNothing, reason: 'لا دعوى عن «الآن» بلا فحصٍ حديث');
-      expect(find.text('كانت منقطعة عند آخر فحص'), findsOneWidget);
+      expect(find.text('لم تُفحص منذ مدّة'), findsOneWidget);
       expect(find.textContaining('افتح قسم الأجهزة وأنت على شبكتك لتُعرف حالها الآن'), findsOneWidget);
       expect(find.text('خادم التوزيع'), findsOneWidget);
       expect(find.textContaining('آخر فحص'), findsWidgets);
@@ -188,7 +205,7 @@ void main() {
       await t.pump(AgentAlertsScreen.refreshEvery + const Duration(seconds: 1));
       await t.pumpAndSettle();
       expect(find.text('كلّ أجهزتك تعمل'), findsOneWidget);
-      expect(find.text('كانت منقطعة عند آخر فحص'), findsNothing);
+      expect(find.text('لم تُفحص منذ مدّة'), findsNothing);
       // تحديثٌ فاشل لا يمسح المعروض
       server.reply('GET', '/api/v2/agent-alerts/status', 500, {'success': false});
       await t.pump(AgentAlertsScreen.refreshEvery + const Duration(seconds: 1));
@@ -203,16 +220,20 @@ void main() {
       await pumpSim(t, _v, home: (_) => const AgentAlertsScreen());
       await t.pumpAndSettle();
       expect(find.text('كلّ أجهزتك تعمل'), findsOneWidget);
+      expect(find.text('تُراقَب على مدار الساعة من الخادم عبر الـVPN — ولو كان التطبيق مغلقاً'), findsOneWidget);
+      expect(find.byKey(const ValueKey('aa-watch-always')), findsNothing);
+      await _tab(t, 1);
+      expect(find.textContaining('لا شيء بعد'), findsOneWidget);
+      await _tab(t, 2);
       final sw = t.widget<Switch>(find.byType(Switch).first);
       expect(sw.onChanged, isNull);
-      expect(find.textContaining('التعديل للمدير'), findsOneWidget);
+      expect(find.textContaining('التعديل للمدير'), findsWidgets);
       // «كيف تُراقَب» تنطوي (٦ نوفمبر) — تُفتح أوّلاً
       await t.scrollUntilVisible(find.byKey(const ValueKey('aa-how-head')), 300, scrollable: find.byType(Scrollable).first);
       await t.tap(find.byKey(const ValueKey('aa-how-head')));
       await t.pumpAndSettle();
       expect(find.textContaining('والخادم يفحصها عبر الـVPN كلّ دقيقة'), findsOneWidget);
       expect(find.text('ربط VPN'), findsNothing);
-      expect(find.textContaining('لا شيء بعد'), findsOneWidget);
       await simDrain(t);
     });
 
@@ -228,9 +249,25 @@ void main() {
           {'id': 2, 'kind': 'network_down', 'title': '🔴 شبكتك لا تستجيب', 'detail': 'لا نصل 10 من 12 جهازاً منذ 3 د — كهرباء أو إنترنت أو الـVPN عندك؟', 'push': 'failed', 'at_ms': _ago(const Duration(minutes: 5))},
           {'id': 1, 'kind': 'flap', 'title': '🟠 «سكتر 2» يطفي ويشتغل', 'detail': 'طفى 3 مرّات بنصف ساعة — نسكت عنه ساعة ونخبرك إن بقي طافياً', 'push': 'sent', 'at_ms': _ago(const Duration(minutes: 50))},
         ]));
+        server.reply('GET', '/api/v2/agent-alerts/devices', 200, {
+          'success': true,
+          'data': {'available': true, 'can_edit': true, 'items': [
+            {'id': 1, 'name': 'راوتر البرج الرئيسيّ الطويل', 'type': 'router', 'level': 'important', 'level_default': 'important', 'state': 'up'},
+            {'id': 3, 'name': 'سكتر الحيّ الشرقيّ الطويل جدّاً جدّاً', 'type': 'sector', 'level': 'mute', 'level_default': 'normal', 'level_set': true, 'state': 'down'},
+          ]},
+        });
         await pumpSim(t, v, home: (_) => const AgentAlertsScreen());
         await t.pumpAndSettle();
         expect(find.text('جهازٌ واحد منقطع الآن'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        await _tab(t, 1);
+        expect(t.takeException(), isNull);
+        await _tab(t, 2);
+        expect(find.byKey(const ValueKey('aa-levels-card')), findsOneWidget);
+        expect(t.takeException(), isNull);
+        await t.tap(find.byKey(const ValueKey('aa-levels-edit')));
+        await t.pumpAndSettle();
+        expect(find.byKey(const ValueKey('lv-seg-3')), findsOneWidget);
         expect(t.takeException(), isNull);
         await simDrain(t);
       });

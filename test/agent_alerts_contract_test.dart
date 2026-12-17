@@ -40,6 +40,13 @@ Map<String, dynamic> _real() {
 
 Map<String, dynamic> _data(Object? body) => Map<String, dynamic>.from((body as Map)['data'] as Map);
 
+/// تبويبٌ من الثلاثة (١٧ ديسمبر): 0 الآن · 1 السجلّ · 2 الإعدادات
+Future<void> _tab(WidgetTester t, int i) async {
+  await t.scrollUntilVisible(find.byKey(ValueKey('aa-tab-$i')), -300, scrollable: find.byType(Scrollable).first);
+  await t.tap(find.byKey(ValueKey('aa-tab-$i')));
+  await t.pumpAndSettle();
+}
+
 void main() {
   final real = _real();
 
@@ -110,6 +117,7 @@ void main() {
         expect(find.textContaining('←'), findsNothing);
         // السجلّ عشرةٌ أوّلاً (٢٠ سطراً بالخادم) — «تحميل المزيد» يجلب ما قبل آخرها
         expect(server.calls('GET', '/api/v2/agent-alerts/log').single.queryParameters['limit'], 11);
+        await _tab(t, 1);
         await t.scrollUntilVisible(find.byKey(const ValueKey('aa-more-log')), 300, scrollable: find.byType(Scrollable).first);
         await t.tap(find.byKey(const ValueKey('aa-more-log')));
         await t.pumpAndSettle();

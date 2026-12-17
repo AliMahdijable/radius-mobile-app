@@ -41,6 +41,11 @@ class MtWatchCard extends StatefulWidget {
   static Future<({bool ok, String? routerError})> Function(MtCandidate c, Map<String, dynamic> creds) runUninstall =
       (c, creds) => MtWatchInstaller.uninstall(ip: c.ip, protocol: c.protocol, apiPort: c.apiPort, creds: creds);
 
+  /// «افحص الربط» (١٧ ديسمبر): هل يصل الراوتر نفسه خادمَنا؟
+  @visibleForTesting
+  static Future<({bool ok, String? reason, String? raw})> Function(MtCandidate c, Map<String, dynamic> creds) runReach =
+      (c, creds) => MtWatchInstaller.checkReach(ip: c.ip, protocol: c.protocol, apiPort: c.apiPort, creds: creds);
+
   @override
   State<MtWatchCard> createState() => _MtWatchCardState();
 }
@@ -48,8 +53,11 @@ class MtWatchCard extends StatefulWidget {
 class _MtWatchCardState extends State<MtWatchCard> {
   MtStatus? _st;
   int? _pick;
-  String? _busy; // install · off
+  String? _busy; // install · off · reach
   MtInstallStep? _step;
+
+  /// نتيجة «افحص الربط» الأخيرة (تُمحى حين يتّصل الراوتر)
+  ({bool ok, String? reason, String? raw})? _reach;
   Timer? _timer;
 
   @override
@@ -70,7 +78,25 @@ class _MtWatchCardState extends State<MtWatchCard> {
   Future<void> _reload() async {
     final st = await MtWatchCard.loadStatus();
     if (!mounted || st == null) return;
-    setState(() => _st = st);
+    setState(() {
+      _st = st;
+      if (st.router != null && !st.router!.pending && !st.router!.silent) _reach = null;
+    });
+  }
+
+  Future<void> _checkReach(MtCandidate c) async {
+    setState(() => _busy = 'reach');
+    try {
+      final creds = await MtWatchCard.loadCreds(c.id);
+      final r = await MtWatchCard.runReach(c, creds);
+      if (mounted) setState(() => _reach = r);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _reach = (ok: false, reason: tl(e is MtInstallException ? e.message : 'تعذّر الدخول إلى الراوتر الآن'), raw: null));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
   }
 
   MtCandidate? get _chosen {
@@ -316,8 +342,45 @@ class _MtWatchCardState extends State<MtWatchCard> {
         : r.pending
             ? tl('«{0}» — ينتظر أوّل اتّصال من الراوتر', [name])
             : tl('«{0}» يفحص {1} · آخر اتّصال {2}', [name, _count(r.entries), ago ?? '—']);
+    final stuck = r.pending || r.silent;
+    final reach = _reach;
     return [
       Text(line, key: const ValueKey('mt-line'), style: AppType.body(color: r.silent ? AppColors.error : AppColors.textHi)),
+      // ١٧ ديسمبر: ثُبّت ولم يتّصل (أو سكت) — السبب غالباً عند الراوتر نفسه (لا DNS، أو لا طريق له للإنترنت)؛ «افحص الربط» يقوله بالضبط
+      if (stuck && reach == null) ...[
+        const SizedBox(height: 2),
+        Text(
+          r.pending
+              ? tl('الراوتر ثُبّت عليه الفحص لكنّه لم يتّصل بنا بعد — غالباً لا يصل الإنترنت بنفسه أو بلا DNS')
+              : tl('قد يكون انقطع عنه الإنترنت أو الكهرباء — أو تغيّر شيءٌ في إعداده'),
+          key: const ValueKey('mt-stuck-why'),
+          style: AppType.micro(color: AppColors.textMid),
+        ),
+      ],
+      if (reach != null) ...[
+        const SizedBox(height: Sp.xs),
+        Container(
+          key: const ValueKey('mt-reach'),
+          padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xs),
+          decoration: BoxDecoration(
+            color: reach.ok ? AppColors.successSoftBg : AppColors.dangerSoftBg,
+            borderRadius: BorderRadius.circular(R.md),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(
+              reach.ok
+                  ? tl('الراوتر يصل خادمنا ✓ — اضغط «تحديث» ليُعاد التثبيت ويتّصل')
+                  : (reach.reason ?? tl('الراوتر لم يصل خادمنا')),
+              style: AppType.body(color: reach.ok ? AppColors.success : AppColors.dangerOnSoft),
+            ),
+            if (!reach.ok && (reach.raw ?? '').isNotEmpty)
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(reach.raw!, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+              ),
+          ]),
+        ),
+      ],
       if (r.missing > 0) ...[
         const SizedBox(height: 2),
         Text(tl('{0} أُضيفت بعد التفعيل ولا يفحصها — اضغط «تحديث»', [_count(r.missing)]),
@@ -331,6 +394,15 @@ class _MtWatchCardState extends State<MtWatchCard> {
           icon: const Icon(LucideIcons.refreshCw300, size: 16),
           label: Text(tl('تحديث')),
         ),
+        if (stuck)
+          OutlinedButton.icon(
+            key: const ValueKey('mt-reach-check'),
+            onPressed: st.canEdit && _busy == null && cand != null ? () => _checkReach(cand!) : null,
+            icon: _busy == 'reach'
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(LucideIcons.stethoscope300, size: 16),
+            label: Text(tl('افحص الربط')),
+          ),
         TextButton.icon(
           key: const ValueKey('mt-off'),
           onPressed: st.canEdit && _busy == null && cand != null ? () => _off(cand!) : null,

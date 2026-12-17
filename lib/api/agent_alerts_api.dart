@@ -101,6 +101,9 @@ class AgentAlertsStatus {
     this.lastAppMs,
     this.lastVpnMs,
     this.lastMtMs,
+    this.watchMode,
+    this.watchOk = false,
+    this.phones,
   });
 
   final bool available;
@@ -126,6 +129,23 @@ class AgentAlertsStatus {
   /// آخر بلاغٍ من راوتر الوكيل («الإنذار الفوريّ من المايكروتك» — ١٢ ديسمبر)
   final int? lastMtMs;
 
+  /// سطر المراقبة أعلى الشاشة (١٧ ديسمبر): router (راوترك ٢٤ ساعة) · server (الخادم عبر VPN) · app (تطبيقك وحده) — null: خادمٌ أقدم
+  final String? watchMode;
+
+  /// router: نبضته حديثة · server: النفق قائم · app: تطبيقك يقيس الآن
+  final bool watchOk;
+
+  /// كم هاتفاً يستلم هذه التنبيهات (المدير + الموظّف بمفتاحه + هواتف الحساب) — null: لا يُعرف (خادمٌ أقدم أو تعذّر)
+  final int? phones;
+
+  /// المراقبة الدائمة (والتطبيق مغلق): راوترك أو الخادم — من الحقل الجديد، وإلّا ممّا عرفناه قبله
+  bool get alwaysWatched {
+    final m = watchMode;
+    if (m != null) return m == 'router' || m == 'server';
+    return (remote?.on ?? false) ||
+        (lastMtMs != null && DateTime.now().millisecondsSinceEpoch - lastMtMs! < const Duration(minutes: 3).inMilliseconds);
+  }
+
   static const off = AgentAlertsStatus(available: false);
 
   factory AgentAlertsStatus.fromJson(Map<String, dynamic> j) {
@@ -149,8 +169,63 @@ class AgentAlertsStatus {
       lastAppMs: (j['last_app_ms'] as num?)?.toInt(),
       lastVpnMs: (j['last_vpn_ms'] as num?)?.toInt(),
       lastMtMs: (j['last_mt_ms'] as num?)?.toInt(),
+      watchMode: j['watch'] is Map ? (j['watch'] as Map)['mode']?.toString() : null,
+      watchOk: j['watch'] is Map && (j['watch'] as Map)['ok'] == true,
+      phones: (j['phones'] as num?)?.toInt(),
     );
   }
+}
+
+/// جهازٌ بأهمّيّته («الإعدادات» ⇐ أهمّيّة الأجهزة — ١٧ ديسمبر): important (يُقال انقطاعه بعد ٥ث ورجوعه وحده) · normal (رجوعه يُجمع
+/// حتى يرجع كلّ ما انقطع) · mute (يُقاس ويُسجَّل بلا إشعار). state: up · down · stale (لم يُفحص منذ checkedMs) · never.
+class AgentAlertDeviceLevel {
+  const AgentAlertDeviceLevel({
+    required this.id,
+    required this.name,
+    required this.level,
+    required this.levelDefault,
+    this.type,
+    this.place,
+    this.levelSet = false,
+    this.state = 'never',
+    this.sinceMs,
+    this.checkedMs,
+  });
+  final int id;
+  final String name;
+  final String? type;
+  final String? place;
+  final String level;
+  final String levelDefault;
+  final bool levelSet;
+  final String state;
+  final int? sinceMs;
+  final int? checkedMs;
+
+  static const levels = ['important', 'normal', 'mute'];
+
+  static AgentAlertDeviceLevel? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final id = (j['id'] as num?)?.toInt();
+    if (id == null) return null;
+    String lv(Object? v, String d) => levels.contains('$v') ? '$v' : d;
+    return AgentAlertDeviceLevel(
+      id: id,
+      name: '${j['name'] ?? '#$id'}',
+      type: j['type']?.toString(),
+      place: j['place']?.toString(),
+      level: lv(j['level'], 'normal'),
+      levelDefault: lv(j['level_default'], 'normal'),
+      levelSet: j['level_set'] == true,
+      state: '${j['state'] ?? 'never'}',
+      sinceMs: (j['since_ms'] as num?)?.toInt(),
+      checkedMs: (j['checked_ms'] as num?)?.toInt(),
+    );
+  }
+
+  AgentAlertDeviceLevel withLevel(String l) => AgentAlertDeviceLevel(
+        id: id, name: name, type: type, place: place, level: l, levelDefault: levelDefault, levelSet: l != levelDefault,
+        state: state, sinceMs: sinceMs, checkedMs: checkedMs);
 }
 
 class AgentAlertEvent {
@@ -248,7 +323,8 @@ class AgentVitalSettings {
 
 /// مقياسٌ في الإنذار الآن: volt · temp · cpu · signal · ccq.
 class AgentVitalAlert {
-  const AgentVitalAlert({required this.id, required this.name, required this.metric, this.place, this.value, this.base, this.sinceMs});
+  const AgentVitalAlert(
+      {required this.id, required this.name, required this.metric, this.place, this.value, this.base, this.sinceMs, this.lastMs, this.stale = false});
   final int id;
   final String name;
   final String metric;
@@ -256,6 +332,12 @@ class AgentVitalAlert {
   final double? value;
   final double? base;
   final int? sinceMs;
+
+  /// آخر قراءةٍ وصلت (١٧ ديسمبر) — null: لا تُعرف (الخادم أُعيد تشغيله بعدها)
+  final int? lastMs;
+
+  /// بلا قراءةٍ منذ ٣٠ د ⇒ «لم يُقرأ منذ…» لا «الآن»
+  final bool stale;
 
   static AgentVitalAlert? fromJson(Object? j) {
     if (j is! Map) return null;
@@ -269,6 +351,8 @@ class AgentVitalAlert {
       value: (j['value'] as num?)?.toDouble(),
       base: (j['base'] as num?)?.toDouble(),
       sinceMs: (j['since_ms'] as num?)?.toInt(),
+      lastMs: (j['last_ms'] as num?)?.toInt(),
+      stale: j['stale'] == true,
     );
   }
 }
@@ -313,10 +397,18 @@ class AgentVitalsStatus {
     this.alerts = const [],
     this.power = const [],
     this.powerLearning = 0,
+    this.preset,
+    this.presets = const {},
   });
   final bool available;
   final bool dryRun;
   final AgentVitalSettings settings;
+
+  /// درجة الحدود (١٧ ديسمبر): quiet · medium · sensitive · custom — null: خادمٌ أقدم
+  final String? preset;
+
+  /// حدود كلّ درجة كما يحفظها الخادم
+  final Map<String, AgentVitalSettings> presets;
 
   /// الكهرباء بالفولت لكلّ جهازٍ له معدّل، وكم جهازاً يتعلّم معدّله بعد
   final List<AgentVitalPower> power;
@@ -343,6 +435,13 @@ class AgentVitalsStatus {
       alerts: a is List ? a.map(AgentVitalAlert.fromJson).whereType<AgentVitalAlert>().toList() : const [],
       power: p is List ? p.map(AgentVitalPower.fromJson).whereType<AgentVitalPower>().toList() : const [],
       powerLearning: (j['power_learning'] as num?)?.toInt() ?? 0,
+      preset: j['preset']?.toString(),
+      presets: j['presets'] is Map
+          ? {
+              for (final e in (j['presets'] as Map).entries)
+                if (e.value is Map) '${e.key}': AgentVitalSettings.fromJson(e.value),
+            }
+          : const {},
     );
   }
 }
@@ -432,6 +531,47 @@ class AgentAlertsApi {
   static Future<({bool ok, String? message})> saveVitals(AgentVitalSettings s) async {
     try {
       final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/agent-alerts/vitals/settings', data: s.toJson());
+      return (ok: r.data?['success'] == true, message: r.data?['message']?.toString());
+    } catch (e) {
+      return (ok: false, message: _msg(e, 'تعذّر الحفظ'));
+    }
+  }
+
+  /// درجةٌ للحدود (هادئ · متوسّط · حسّاس) — الحدود الستّة معاً، والتشغيل والكهرباء كما هما.
+  static Future<({bool ok, String? message})> saveVitalsPreset(String preset) async {
+    try {
+      final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/agent-alerts/vitals/settings', data: {'preset': preset});
+      return (ok: r.data?['success'] == true, message: r.data?['message']?.toString());
+    } catch (e) {
+      return (ok: false, message: _msg(e, 'تعذّر الحفظ'));
+    }
+  }
+
+  /// الأجهزة بأهمّيّتها وحالها — null: تعذّر (أو خادمٌ أقدم بلا المسار).
+  static Future<({List<AgentAlertDeviceLevel> items, bool canEdit})?> devices() async {
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/agent-alerts/devices');
+      final d = r.data?['data'];
+      if (r.data?['success'] == true && d is Map) {
+        final items = d['items'];
+        return (
+          items: items is List ? items.map(AgentAlertDeviceLevel.fromJson).whereType<AgentAlertDeviceLevel>().toList() : <AgentAlertDeviceLevel>[],
+          canEdit: d['can_edit'] == true,
+        );
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('⚠️ agent-alerts devices: $e');
+    }
+    return null;
+  }
+
+  /// {id ⇒ important|normal|mute|default} — default يعيد ما يناسب نوعه.
+  static Future<({bool ok, String? message})> setLevels(Map<int, String> levels) async {
+    if (levels.isEmpty) return (ok: true, message: null);
+    try {
+      final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/agent-alerts/levels', data: {
+        'levels': {for (final e in levels.entries) '${e.key}': e.value},
+      });
       return (ok: r.data?['success'] == true, message: r.data?['message']?.toString());
     } catch (e) {
       return (ok: false, message: _msg(e, 'تعذّر الحفظ'));

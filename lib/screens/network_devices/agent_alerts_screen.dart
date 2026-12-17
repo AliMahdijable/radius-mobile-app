@@ -7,6 +7,7 @@ import '../../api/agent_alerts_api.dart';
 import '../../core/util/server_time.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
+import '../../services/notif_sound_engine.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
@@ -14,6 +15,7 @@ import '../../theme/typography.dart';
 import '../../widgets/alerts_pager.dart';
 import '../desktop/desk_widgets.dart';
 import '../whatsapp/conn_vpn_screen.dart';
+import 'agent_alert_levels_sheet.dart';
 import 'device_alerts_screen.dart';
 import 'mt_watch_card.dart';
 import '../../widgets/skeleton.dart';
@@ -30,8 +32,19 @@ Future<bool> openAgentAlertPush(NavigatorState nav, Map<String, String> data) as
 /// «تنبيهات أجهزتي» (٤ نوفمبر — الخادم server/agentAlerts.js): ما طفى الآن من أجهزة الشبكة، والسجلّ (ما قيل لك: طفى/رجع، البرج،
 /// الشبكة كلّها، المتذبذب)، والإعداد (التنبيه + «أخبرني حين يرجع»)، وكيف تُراقَب (موبايلك على شبكتك، والخادم عبر VPN لمن ربطه).
 /// الإشعار يصل حتى بساعات الهدوء (المالك: «اي نعم لان هذا شي حساس»). الموظّف بلا «تنبيهات أجهزة الشبكة» يراها مقفلةً لا مخفيّة.
+///
+/// ١٧ ديسمبر (المالك: «يحتاج يترتب القسم دوخة صاير، والعالم ما جاي تعرف شلون تستخدمه»): سطرٌ واحد أعلاها يقول كيف تُراقَب أجهزتك
+/// (٢٤ ساعة من راوترك أو من الخادم، أو فقط والتطبيق مفتوح)، و«لا هاتف يستلم تنبيهاتك» إن صحّ؛ ثمّ ثلاثة تبويبات: «الآن» (ما يحتاج
+/// انتباهك) · «السجلّ» · «الإعدادات» (التنبيه، أهمّيّة كلّ جهاز، درجة الحدود، الإنذار الفوريّ). ما لم يُفحص منذ مدّة رماديٌّ لا يُعدّ منقطعاً.
 class AgentAlertsScreen extends StatefulWidget {
-  const AgentAlertsScreen({super.key});
+  const AgentAlertsScreen({super.key, this.initialTab = 0});
+
+  /// 0 الآن · 1 السجلّ · 2 الإعدادات
+  final int initialTab;
+
+  /// حال إشعارات هذا الهاتف (الإذن) — بذرةٌ للاختبار
+  @visibleForTesting
+  static Future<bool?> Function() phoneNotificationsOn = () async => (await NotifSoundEngine.instance.status())?.notificationsOn;
 
   /// الحال تتحدّث وحدها والشاشة مفتوحة — بإيقاع جولة قسم الأجهزة.
   static const refreshEvery = Duration(seconds: 20);
@@ -45,7 +58,16 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
   AgentVitalsStatus? _vit;
   bool _loading = true;
   bool _failed = false;
-  String? _busy; // enabled | notify_up | v_enabled | v_volt
+  String? _busy; // enabled | notify_up | v_enabled | v_volt | preset
+  late int _tab = widget.initialTab.clamp(0, 2);
+
+  /// إشعارات التطبيق على هذا الهاتف: false ⇒ «مطفأة على هذا الهاتف» (null: لا يُعرف — الحاسبة أو تعذّر)
+  bool? _phoneOn;
+
+  /// أهمّيّة الأجهزة — تُقرأ حين يُفتح تبويب «الإعدادات»
+  List<AgentAlertDeviceLevel>? _levels;
+  bool _levelsCanEdit = false;
+  bool _levelsFailed = false;
 
   /// كلّ قائمةٍ هنا عشرةٌ أوّلاً و«تحميل المزيد» (٩ نوفمبر — المالك: «تنبيهات المشتركين والأجهزة — خلّي بيها ١٠ قراءات وتحميل
   /// المزيد»): السجلّ صفحاتٌ من الخادم (كان ٥٠ دفعةً واحدة و«الأقدم»)، والطافية/المتذبذبة/القراءات الحسّاسة/الكهرباء من الحال نفسه.
@@ -109,13 +131,58 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       final r = await Future.wait<Object?>([_log.reload(keepDepth: keepLog), AgentAlertsApi.vitalsStatus()]);
       vit = r[1] as AgentVitalsStatus?;
     }
+    bool? phoneOn;
+    try {
+      phoneOn = await AgentAlertsScreen.phoneNotificationsOn();
+    } catch (_) {
+      phoneOn = null;
+    }
     if (!mounted) return;
     setState(() {
       _st = st;
       _vit = vit;
+      _phoneOn = phoneOn;
       _failed = st == null;
       _loading = false;
     });
+    if (_tab == 2 && st != null && st.available && st.canUse) unawaited(_loadLevels());
+  }
+
+  Future<void> _loadLevels() async {
+    final r = await AgentAlertsApi.devices();
+    if (!mounted) return;
+    setState(() {
+      _levels = r?.items;
+      _levelsCanEdit = r?.canEdit ?? false;
+      _levelsFailed = r == null;
+    });
+  }
+
+  void _selectTab(int i) {
+    setState(() => _tab = i);
+    if (i == 2 && _levels == null) unawaited(_loadLevels());
+  }
+
+  Future<void> _setPreset(String preset) async {
+    setState(() => _busy = 'preset');
+    final r = await AgentAlertsApi.saveVitalsPreset(preset);
+    if (!mounted) return;
+    if (!r.ok) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? tl('تعذّر الحفظ'))));
+    await _load(keepLog: true);
+    if (mounted) setState(() => _busy = null);
+  }
+
+  Future<void> _editLevels() async {
+    final list = _levels;
+    if (list == null) return;
+    final saved = await showAppSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: AppColors.scrim,
+      builder: (_) => AgentAlertLevelsSheet(devices: list, canEdit: _levelsCanEdit),
+    );
+    if (saved == true && mounted) await _loadLevels();
   }
 
   /// مفتاحا «القراءات الحسّاسة» والكهرباء على الشاشة نفسها (كانا داخل «الحدود» وحدها).
@@ -211,60 +278,297 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         ),
         const SizedBox(height: Sp.sm),
       ],
-      _stateCard(st),
-      if (st.down.isNotEmpty) ...[
-        const SizedBox(height: Sp.lg),
-        _section(tl('منقطعة الآن')),
-        for (final d in _downMore.take(st.down)) _deviceRow(d, quiet: false),
-        if (_downMore.hasMore(st.down)) _revealMore('aa-more-down', _downMore),
-      ],
-      // لم يقسها أحدٌ منذ مدّة: ليست «الآن» — تُقال بوقت آخر فحصها، وتُحسم أوّل ما يُفتح قسم الأجهزة على شبكته
-      if (st.downStale.isNotEmpty) ...[
-        const SizedBox(height: Sp.lg),
-        _section(tl('كانت منقطعة عند آخر فحص')),
-        Padding(
-          padding: const EdgeInsets.only(bottom: Sp.xs),
-          child: Text(tl('لم تُفحص بعدها — افتح قسم الأجهزة وأنت على شبكتك لتُعرف حالها الآن'),
-              style: AppType.micro(color: AppColors.textMid)),
-        ),
-        for (final d in _staleMore.take(st.downStale)) _deviceRow(d, quiet: false, stale: true),
-        if (_staleMore.hasMore(st.downStale)) _revealMore('aa-more-stale', _staleMore),
-      ],
-      if (st.quiet.isNotEmpty) ...[
-        const SizedBox(height: Sp.lg),
-        _section(tl('تنقطع وتعود — تنبيهاتها مكتومة ساعة')),
-        for (final d in _quietMore.take(st.quiet)) _deviceRow(d, quiet: true),
-        if (_quietMore.hasMore(st.quiet)) _revealMore('aa-more-quiet', _quietMore),
-      ],
-      if (_vit != null && _vit!.available && _vit!.canUse) ...[
-        const SizedBox(height: Sp.lg),
-        _vitalsSection(_vit!),
-      ],
-      const SizedBox(height: Sp.lg),
-      _settings(st),
-      // «الإنذار الفوريّ من راوترك» (١٢ ديسمبر) — تختفي وحدها حين لا تكون مفتوحةً للحساب (المسافة داخلها)
-      MtWatchCard(gapBefore: Sp.lg, onChanged: () => _load(keepLog: true)),
-      const SizedBox(height: Sp.lg),
-      _howCard(st),
-      const SizedBox(height: Sp.lg),
-      _section(tl('السجلّ')),
-      if (_log.items.isEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: Sp.md),
-          child: _log.failed
-              ? Text(tl('تعذّر تحميل السجلّ — اسحب للأسفل لإعادة المحاولة'), style: AppType.muted(color: AppColors.error))
-              : Text(tl('لا شيء بعد — يظهر هنا كلّ ما انقطع أو عاد'), style: AppType.muted(color: AppColors.textMid)),
-        )
-      else ...[
-        for (final e in _log.items) _eventRow(e),
-        if (_log.hasMore)
-          Padding(
-            padding: const EdgeInsets.only(top: Sp.sm),
-            child: AlertsMoreButton(
-                key: const ValueKey('aa-more-log'), busy: _log.loadingMore, failed: _log.moreFailed, onTap: _log.loadMore),
-          ),
-      ],
+      _watchLine(st),
+      ..._phoneLines(st),
+      const SizedBox(height: Sp.md),
+      _tabsBar(),
+      const SizedBox(height: Sp.md),
+      ...switch (_tab) {
+        0 => _nowTab(st),
+        1 => _logTab(),
+        _ => _settingsTab(st),
+      },
     ];
+  }
+
+  /// سطر المراقبة (١٧ ديسمبر): كيف تُراقَب أجهزتك الآن بكلمةٍ واحدة — ٢٤ ساعة (راوترك أو الخادم) أو فقط والتطبيق مفتوح على شبكتك.
+  Widget _watchLine(AgentAlertsStatus st) {
+    final mode = st.watchMode ?? (st.lastMtMs != null && st.alwaysWatched ? 'router' : (st.remote?.on ?? false) ? 'server' : 'app');
+    final ok = st.watchMode != null ? st.watchOk : (mode == 'server' ? (st.remote?.healthy ?? false) : mode == 'router');
+    final (IconData icon, Color fg, Color bg, Color border, String text) = switch ((mode, ok)) {
+      ('router', _) => (LucideIcons.zap300, AppColors.success, AppColors.successSoftBg, AppColors.successSoftBorder,
+          tl('تُراقَب على مدار الساعة من راوترك — ولو كان التطبيق مغلقاً')),
+      ('server', true) => (LucideIcons.shieldCheck300, AppColors.success, AppColors.successSoftBg, AppColors.successSoftBorder,
+          tl('تُراقَب على مدار الساعة من الخادم عبر الـVPN — ولو كان التطبيق مغلقاً')),
+      ('server', false) => (LucideIcons.cloudOff300, AppColors.warningOnSoft, AppColors.warningSoftBg, AppColors.warningSoftBorder,
+          tl('الخادم لا يصل شبكتك الآن عبر الـVPN — يعيد الاتّصال وحده')),
+      _ => (LucideIcons.smartphone300, AppColors.warningOnSoft, AppColors.warningSoftBg, AppColors.warningSoftBorder,
+          tl('تُراقَب فقط وهاتفك على شبكتك وقسم الأجهزة مفتوح')),
+    };
+    return _box(
+      key: const ValueKey('aa-watch-line'),
+      color: bg,
+      border: border,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(icon, size: 18, color: fg),
+          const SizedBox(width: Sp.sm),
+          Expanded(child: Text(text, style: AppType.body(color: fg))),
+        ]),
+        if (mode == 'app')
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const ValueKey('aa-watch-always'),
+              onPressed: () => _selectTab(2),
+              icon: const Icon(LucideIcons.zap300, size: 16),
+              label: Text(tl('شغّل المراقبة الدائمة')),
+            ),
+          ),
+      ]),
+    );
+  }
+
+  /// «لا هاتف يستلم تنبيهاتك» (الخادم يعدّ الهواتف) و«الإشعارات مطفأة على هذا الهاتف» (إذن الهاتف نفسه).
+  List<Widget> _phoneLines(AgentAlertsStatus st) {
+    Widget warn(String key, String text, {VoidCallback? fix}) => Padding(
+          padding: const EdgeInsets.only(top: Sp.sm),
+          child: _box(
+            key: ValueKey(key),
+            color: AppColors.dangerSoftBg,
+            border: AppColors.dangerSoftBorder,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Icon(LucideIcons.bellOff300, size: 18, color: AppColors.dangerOnSoft),
+                const SizedBox(width: Sp.sm),
+                Expanded(child: Text(text, style: AppType.body(color: AppColors.dangerOnSoft))),
+              ]),
+              if (fix != null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(key: ValueKey('$key-fix'), onPressed: fix, child: Text(tl('افتح الإعدادات'))),
+                ),
+            ]),
+          ),
+        );
+    return [
+      if (st.enabled && st.phones == 0)
+        warn('aa-no-phone', tl('لا هاتف يستلم تنبيهاتك — افتح التطبيق على هاتفك بحسابك واسمح بالإشعارات')),
+      if (st.enabled && _phoneOn == false)
+        warn('aa-phone-off', tl('إشعارات التطبيق مطفأة على هذا الهاتف — لن تظهر التنبيهات عليه'),
+            fix: () => unawaited(NotifSoundEngine.instance.openPhoneSettings())),
+    ];
+  }
+
+  Widget _tabsBar() {
+    final tabs = [tl('الآن'), tl('السجلّ'), tl('الإعدادات')];
+    return Container(
+      key: const ValueKey('aa-tabs'),
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: AppColors.surfaceInput, borderRadius: BorderRadius.circular(R.pill)),
+      child: Row(children: [
+        for (var i = 0; i < tabs.length; i++)
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: _tab == i,
+              child: GestureDetector(
+                key: ValueKey('aa-tab-$i'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _selectTab(i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(vertical: Sp.sm),
+                  decoration: BoxDecoration(
+                    color: _tab == i ? AppColors.brand : Colors.transparent,
+                    borderRadius: BorderRadius.circular(R.pill),
+                  ),
+                  child: Text(
+                    tabs[i],
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.body(color: _tab == i ? AppColors.onBrand : AppColors.textMid)
+                        .copyWith(fontWeight: _tab == i ? FontWeight.w700 : FontWeight.w600),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+
+  /// «الآن»: ما يحتاج انتباهك — المنقطع الآن، وما لم يُفحص منذ مدّة (رماديّاً، لا يُعدّ منقطعاً)، والمتقطّع، والقراءات الحسّاسة.
+  List<Widget> _nowTab(AgentAlertsStatus st) => [
+        _stateCard(st),
+        if (st.down.isNotEmpty) ...[
+          const SizedBox(height: Sp.lg),
+          _section(tl('منقطعة الآن')),
+          for (final d in _downMore.take(st.down)) _deviceRow(d, quiet: false),
+          if (_downMore.hasMore(st.down)) _revealMore('aa-more-down', _downMore),
+        ],
+        if (st.quiet.isNotEmpty) ...[
+          const SizedBox(height: Sp.lg),
+          _section(tl('تنقطع وتعود — لا تنبيه عنها حتى تستقرّ')),
+          for (final d in _quietMore.take(st.quiet)) _deviceRow(d, quiet: true),
+          if (_quietMore.hasMore(st.quiet)) _revealMore('aa-more-quiet', _quietMore),
+        ],
+        if (_vit != null && _vit!.available && _vit!.canUse) ...[
+          const SizedBox(height: Sp.lg),
+          _vitalsSection(_vit!),
+        ],
+        // لم يقسها أحدٌ منذ مدّة: ليست «الآن» ولا تُعدّ منقطعة — تُقال بوقت آخر فحصها، وتُحسم أوّل ما تُفحص
+        if (st.downStale.isNotEmpty) ...[
+          const SizedBox(height: Sp.lg),
+          _section(tl('لم تُفحص منذ مدّة')),
+          Padding(
+            padding: const EdgeInsets.only(bottom: Sp.xs),
+            child: Text(
+                st.alwaysWatched
+                    ? tl('لا يصلها الفحص الآن — آخر ما عُرف عنها أنّها كانت منقطعة')
+                    : tl('افتح قسم الأجهزة وأنت على شبكتك لتُعرف حالها الآن'),
+                style: AppType.micro(color: AppColors.textMid)),
+          ),
+          for (final d in _staleMore.take(st.downStale)) _deviceRow(d, quiet: false, stale: true),
+          if (_staleMore.hasMore(st.downStale)) _revealMore('aa-more-stale', _staleMore),
+        ],
+      ];
+
+  List<Widget> _logTab() => [
+        if (_log.items.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Sp.md),
+            child: _log.failed
+                ? Text(tl('تعذّر تحميل السجلّ — اسحب للأسفل لإعادة المحاولة'), style: AppType.muted(color: AppColors.error))
+                : Text(tl('لا شيء بعد — يظهر هنا كلّ ما انقطع أو عاد'), style: AppType.muted(color: AppColors.textMid)),
+          )
+        else ...[
+          for (final e in _log.items) _eventRow(e),
+          if (_log.hasMore)
+            Padding(
+              padding: const EdgeInsets.only(top: Sp.sm),
+              child: AlertsMoreButton(
+                  key: const ValueKey('aa-more-log'), busy: _log.loadingMore, failed: _log.moreFailed, onTap: _log.loadMore),
+            ),
+        ],
+      ];
+
+  /// «الإعدادات»: التنبيه، وأهمّيّة كلّ جهاز، ودرجة حدود القراءات الحسّاسة، والإنذار الفوريّ من راوترك، وكيف تُراقَب.
+  List<Widget> _settingsTab(AgentAlertsStatus st) => [
+        _settings(st),
+        const SizedBox(height: Sp.lg),
+        _levelsCard(),
+        if (_vit != null && _vit!.available && _vit!.canUse) ...[
+          const SizedBox(height: Sp.lg),
+          _presetCard(_vit!),
+        ],
+        // «الإنذار الفوريّ من راوترك» (١٢ ديسمبر) — تختفي وحدها حين لا تكون مفتوحةً للحساب (المسافة داخلها)
+        MtWatchCard(gapBefore: Sp.lg, onChanged: () => _load(keepLog: true)),
+        const SizedBox(height: Sp.lg),
+        _howCard(st),
+      ];
+
+  static String _levelName(String l) => switch (l) {
+        'important' => tl('مهمّ'),
+        'mute' => tl('بلا تنبيه'),
+        _ => tl('عاديّ'),
+      };
+
+  Widget _levelsCard() {
+    final list = _levels;
+    final counts = <String, int>{};
+    for (final d in list ?? const <AgentAlertDeviceLevel>[]) {
+      counts[d.level] = (counts[d.level] ?? 0) + 1;
+    }
+    final sub = list == null
+        ? (_levelsFailed ? tl('تعذّر جلب الأجهزة الآن') : tl('يحمّل…'))
+        : list.isEmpty
+            ? tl('لا أجهزة بعد — أضفها في قسم الأجهزة')
+            : [for (final l in AgentAlertDeviceLevel.levels) if ((counts[l] ?? 0) > 0) '${_levelName(l)} ${counts[l]}'].join(' · ');
+    return _box(
+      key: const ValueKey('aa-levels-card'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(LucideIcons.listChecks300, size: 18, color: AppColors.brand),
+          const SizedBox(width: Sp.sm),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tl('أهمّيّة الأجهزة'), style: AppType.body(color: AppColors.textHi)),
+              Text(sub, key: const ValueKey('aa-levels-sub'), style: AppType.micro(color: AppColors.textMid)),
+            ]),
+          ),
+          TextButton(
+            key: const ValueKey('aa-levels-edit'),
+            onPressed: list != null && list.isNotEmpty ? _editLevels : (_levelsFailed ? _loadLevels : null),
+            child: Text(_levelsFailed && list == null ? tl('أعد المحاولة') : (_levelsCanEdit ? tl('تعديل') : tl('عرض'))),
+          ),
+        ]),
+        const SizedBox(height: Sp.xs),
+        _line(LucideIcons.siren300, tl('مهمّ: ننبّهك بانقطاعه خلال ثوانٍ، وبرجوعه وحده — الراوتر والسويج افتراضاً')),
+        _line(LucideIcons.bell300, tl('عاديّ: ننبّهك بانقطاعه، وبرجوعه مرّةً حين يرجع كلّ ما انقطع — السكتر واللنك افتراضاً')),
+        _line(LucideIcons.bellOff300, tl('بلا تنبيه: يُفحص ويُسجَّل ولا يصلك عنه إشعار')),
+      ]),
+    );
+  }
+
+  static const _presetOrder = ['quiet', 'medium', 'sensitive'];
+  static String _presetName(String p) => switch (p) {
+        'quiet' => tl('هادئ'),
+        'medium' => tl('متوسّط'),
+        'sensitive' => tl('حسّاس'),
+        _ => tl('مخصّص'),
+      };
+
+  /// حدود القراءات الحسّاسة بدرجة (١٧ ديسمبر): هادئ · متوسّط · حسّاس — وما يعنيه كلٌّ بكلماتٍ مفهومة؛ «مخصّص» للحدود رقماً رقماً.
+  Widget _presetCard(AgentVitalsStatus v) {
+    final cur = v.preset ?? 'custom';
+    final s = v.settings;
+    final busy = _busy == 'preset';
+    return _box(
+      key: const ValueKey('aa-preset-card'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(LucideIcons.gauge300, size: 18, color: AppColors.brand),
+          const SizedBox(width: Sp.sm),
+          Expanded(child: Text(tl('متى ننبّهك بالقراءات الحسّاسة'), style: AppType.body(color: AppColors.textHi))),
+          if (busy) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        ]),
+        const SizedBox(height: Sp.sm),
+        if (v.presets.isNotEmpty)
+          Wrap(spacing: Sp.sm, runSpacing: Sp.xs, children: [
+            for (final p in [..._presetOrder, 'custom'])
+              ChoiceChip(
+                key: ValueKey('aa-preset-$p'),
+                label: Text(_presetName(p)),
+                selected: cur == p,
+                onSelected: !v.canEdit || _busy != null
+                    ? null
+                    : (_) => p == 'custom' ? _editVitals(v.settings) : (p != cur ? _setPreset(p) : null),
+              ),
+          ]),
+        const SizedBox(height: Sp.xs),
+        Text(
+          tl('المعالج فوق {0}٪ لعشر دقائق · الحرارة {1}° · الإشارة دون {2} · جودة الوصلة دون {3}٪',
+              [s.cpuMax, s.tempMax, '\u2066${s.signalMin}\u2069', s.ccqMin]),
+          key: const ValueKey('aa-preset-desc'),
+          style: AppType.micro(color: AppColors.textMid),
+        ),
+        Text(
+          switch (cur) {
+            'quiet' => tl('هادئ: أقلّ الإشعارات — للأعطال الواضحة وحدها'),
+            'sensitive' => tl('حسّاس: ينبّهك مبكّراً بأيّ ضعفٍ في الوصلات — إشعاراتٌ أكثر'),
+            'medium' => tl('متوسّط: يناسب أغلب الشبكات'),
+            _ => tl('مخصّص: حدودٌ اخترتها بنفسك'),
+          },
+          style: AppType.micro(color: AppColors.textMid),
+        ),
+        if (!v.canEdit) ...[
+          const SizedBox(height: Sp.xs),
+          Text(tl('التعديل للمدير أو لمن يملك «إدارة الأجهزة»'), style: AppType.micro(color: AppColors.textMid)),
+        ],
+      ]),
+    );
   }
 
   Widget _stateCard(AgentAlertsStatus st) {
@@ -671,7 +975,8 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       'cpu' => LucideIcons.cpu300,
       _ => LucideIcons.signalLow300,
     };
-    final color = a.metric == 'volt' ? AppColors.error : AppColors.warning;
+    // ١٧ ديسمبر: بلا قراءةٍ منذ ٣٠ د ⇒ رماديّ «لم يُقرأ منذ…» — ليس دعوى عن الآن
+    final color = a.stale ? AppColors.textMid : (a.metric == 'volt' ? AppColors.error : AppColors.warning);
     // القيمة الآن وتحتها طبيعيّ الجهاز — لا سهم: «24.0V ← 19.9V» كان يُقرأ صعوداً من 19.9 إلى 24.0 (٤ نوفمبر)
     final ref = a.base == null
         ? null
@@ -680,7 +985,13 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
             'signal' => tl('معدّلها \u2066{0}\u2069', [vitalValueText('signal', a.base)]),
             _ => null,
           };
-    final since = a.sinceMs != null ? tl('منذ {0}', [_dur(DateTime.now().millisecondsSinceEpoch - a.sinceMs!)]) : null;
+    final since = a.stale
+        ? (a.lastMs != null
+            ? tl('لم يُقرأ منذ {0}', [_dur(DateTime.now().millisecondsSinceEpoch - a.lastMs!)])
+            : tl('لم يُقرأ منذ مدّة'))
+        : a.sinceMs != null
+            ? tl('منذ {0}', [_dur(DateTime.now().millisecondsSinceEpoch - a.sinceMs!)])
+            : null;
     return Padding(
       padding: const EdgeInsets.only(bottom: Sp.xs),
       child: _box(
@@ -750,7 +1061,8 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         ]),
       );
 
-  Widget _box({required Widget child, Color? color, Color? border}) => Container(
+  Widget _box({required Widget child, Color? color, Color? border, Key? key}) => Container(
+        key: key,
         padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
         decoration: Look.decor(BoxDecoration(
           color: color ?? AppColors.surface,

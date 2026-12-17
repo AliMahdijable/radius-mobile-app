@@ -388,7 +388,7 @@ void main() {
       var fail = false;
       server.reply('GET', '/api/v2/agent-alerts/status', 200, _agentStatus());
       server.on('GET', '/api/v2/agent-alerts/log', _agentLogServer(events, fail: (o) => fail));
-      await pumpSim(t, _v, home: (_) => const AgentAlertsScreen());
+      await pumpSim(t, _v, home: (_) => const AgentAlertsScreen(initialTab: 1)); // السجلّ في تبويبه (١٧ ديسمبر)
       await t.pumpAndSettle();
       List<RequestOptions> calls() => server.calls('GET', '/api/v2/agent-alerts/log');
       expect(calls().single.queryParameters['limit'], 11);
@@ -447,7 +447,7 @@ void main() {
         final events = [for (var id = 30; id >= 1; id--) _event(id)];
         server.reply('GET', '/api/v2/agent-alerts/status', 200, _agentStatus());
         server.on('GET', '/api/v2/agent-alerts/log', _agentLogServer(events, fail: (o) => o.queryParameters['before'] != null));
-        await pumpSim(t, v, home: (_) => const AgentAlertsScreen());
+        await pumpSim(t, v, home: (_) => const AgentAlertsScreen(initialTab: 1)); // السجلّ في تبويبه (١٧ ديسمبر)
         await t.pumpAndSettle();
         final more = find.byKey(const ValueKey('aa-more-log'));
         await _reach(t, more);

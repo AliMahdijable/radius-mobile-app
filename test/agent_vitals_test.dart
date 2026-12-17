@@ -35,6 +35,13 @@ Map<String, dynamic> _vitals({bool available = true, bool canEdit = true, List<M
 
 NetworkDevice _dev(int id) => NetworkDevice.fromJson({'id': id, 'admin_id': '2', 'name': 'd$id', 'type': 'router', 'brand': 'mikrotik', 'ip': '10.0.0.$id'});
 
+/// تبويبٌ من الثلاثة (١٧ ديسمبر): 0 الآن · 1 السجلّ · 2 الإعدادات
+Future<void> _tab(WidgetTester t, int i) async {
+  await t.scrollUntilVisible(find.byKey(ValueKey('aa-tab-$i')), -300, scrollable: find.byType(Scrollable).first);
+  await t.tap(find.byKey(ValueKey('aa-tab-$i')));
+  await t.pumpAndSettle();
+}
+
 void main() {
   test('النماذج: الحدود والإنذارات ونسخ الإعداد', () {
     final st = AgentVitalsStatus.fromJson(Map<String, dynamic>.from(_vitals(alerts: [
@@ -179,6 +186,7 @@ void main() {
       await t.tap(find.text('حفظ'));
       await t.pumpAndSettle();
       expect(server.bodies('PUT', '/api/v2/agent-alerts/vitals/settings').single['cpu_max'], 95);
+      await _tab(t, 1);
       await t.scrollUntilVisible(find.text('الكهرباء — برج «النصر»'), 300, scrollable: find.byType(Scrollable).first);
       expect(find.text('الكهرباء — برج «النصر»'), findsOneWidget, reason: 'العنوان بلا رمزه');
       await simDrain(t);
@@ -191,6 +199,7 @@ void main() {
       server.reply('PUT', '/api/v2/agent-alerts/vitals/settings', 200, {'success': true, 'data': {}});
       await pumpSim(t, _v, home: (_) => const AgentAlertsScreen());
       await t.pumpAndSettle();
+      await _tab(t, 2);
       final vOn = find.byKey(const ValueKey('aa-switch-v_enabled'));
       final volt = find.byKey(const ValueKey('aa-switch-v_volt'));
       await t.scrollUntilVisible(volt, 300, scrollable: find.byType(Scrollable).first);
