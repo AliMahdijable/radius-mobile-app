@@ -1,4 +1,5 @@
 import '../../api/company_account_api.dart';
+import '../../api/dashboard_design_api.dart';
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
@@ -149,6 +150,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// نداءان من خمسة عند كلّ إقلاع.
   Set<String> _hiddenSections = <String>{};
 
+  /// «تصميم الرئيسيّة» (١٧ ديسمبر — الإعدادات ← «تصميم الرئيسيّة»): ترتيب الأقسام وحالات المشتركين وشكل الدائرة ونصفا الرصيد والديون
+  /// وفترة الإيرادات. null = خادمٌ أقدم بلا التصميم ⇒ الرئيسيّة كما كانت («نطاق العرض» وحده).
+  DashDesign? _design;
+
+  /// اختار الوكيل تصميماً (لا الافتراض) — الحاسبة تتبع حالاته حينها وإلّا بقيت كما كانت.
+  bool _designCustom = false;
+
   /// أقسام الرئيسيّة كما ردّها الخادم (٦ مع «الباقات») — «كلّها مخفيّة» بعددها لا برقمٍ ثابت.
   int _sectionCount = 0;
   bool _sectionsLoaded = false;
@@ -281,6 +289,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// وإضافته كانت تُنتج جولتَي جلب لكلّ فتح (بلاغ 2026-09-01: أربع
   /// موجات نداءات متتالية في السجلّ).
   Future<void> _loadSections() async {
+    // «تصميم الرئيسيّة»: الظهور من الخادم نفسه («نطاق العرض» مصدره) + الترتيب والحالات والشكل؛ خادمٌ أقدم ⇒ «نطاق العرض» كما كان
+    final st = await DashDesignStore.refresh();
+    if (!mounted) return;
+    if (st != null) {
+      setState(() => _applyDesign(st));
+      return;
+    }
     final r = await ViewScopeApi.load();
     if (!mounted) return;
     setState(() {
@@ -292,6 +307,83 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _sectionsLoaded = true;
     });
   }
+
+  void _applyDesign(DashDesignState st) {
+    _design = st.design;
+    _designCustom = st.source != 'default';
+    _hiddenSections = {
+      for (final s in st.design.sections)
+        if (!s.$2) s.$1
+    };
+    _sectionCount = st.design.sections.length;
+    _sectionsLoaded = true;
+  }
+
+  /// حُفظ تصميمٌ من الإعدادات ⇒ يُرسم الآن، ويُجلب ما ظهر من الأقسام (المخفيّ لم يُجلب).
+  void _onDesignChanged() {
+    final st = DashDesignStore.state.value;
+    if (!mounted || st == null || !_sectionsLoaded || st.design == _design) return;
+    setState(() => _applyDesign(st));
+    _refreshLive(silent: true);
+  }
+
+  /// أقسام الهاتف بترتيب التصميم. الافتراض (المشتركون · الرصيد · الإيرادات والباقات · النشاطات) = اليوم بالبكسل: موظّفٌ بلا مفتاح
+  /// قسمٍ يرى إطاره مقفلاً بمكانه، و«قصص الميزات» بعد الرصيد والمدينين، والإيرادات والباقات بطاقةٌ واحدة بتبويبين حين يظهران معاً.
+  List<Widget> _phoneOrdered({
+    Widget? subs,
+    Widget? wallet,
+    Widget? moneyTabs,
+    Widget? revenue,
+    Widget? packages,
+    Widget? activities,
+  }) {
+    final keys = _design == null ? DashDesign.sectionKeys : [for (final s in _design!.sections) s.$1];
+    final out = <Widget>[];
+    // بين بطاقتين متتاليتين بترتيبٍ غير الافتراض: الفراغ نفسه — و«القصص» والفراغ فاصلان أصلاً.
+    void gap() {
+      if (out.isNotEmpty && out.last is! SizedBox && out.last is! FeatureStoriesRow) out.add(const SizedBox(height: Sp.md));
+    }
+
+    var moneyDone = false;
+    for (final k in keys) {
+      switch (k) {
+        case 'subscribers':
+          gap();
+          // أعلى كلّ شيء افتراضاً: انقطاع الجلسة يوقف كلّ تنبيهات المشتركين وفواتيرهم، فلا يجوز أن يُقرأ بعد الأرقام.
+          if (subs != null) out.add(subs);
+          // ⚠️ الفراغ خارج الشرط كما كان: المالك الذي أخفى القسم يرى المسافات نفسها.
+          out.add(const SizedBox(height: Sp.md));
+        case 'wallet':
+          gap();
+          if (wallet != null) out.add(wallet);
+          out.add(const SizedBox(height: Sp.md));
+          // «قصص الميزات» (٧ ديسمبر — المالك اختار «القصص»): بعد الرصيد والمدينين — لا شيء ولا مساحة بلا قصص
+          if (!MergedMode.active.value) out.add(const FeatureStoriesRow());
+        case 'revenue' || 'packages':
+          if (moneyTabs != null) {
+            if (moneyDone) continue;
+            moneyDone = true;
+            gap();
+            out.add(moneyTabs);
+          } else if (k == 'revenue') {
+            if (revenue == null) continue;
+            gap();
+            out.add(revenue);
+          } else if (packages != null) {
+            out.addAll([const SizedBox(height: Sp.md), packages]);
+          }
+        case 'activities':
+          if (activities != null) out.add(activities);
+      }
+    }
+    return out;
+  }
+
+  RevenuePeriod get _revenuePeriod => switch (_design?.revenuePeriod) {
+        DashPeriod.week => RevenuePeriod.week,
+        DashPeriod.month => RevenuePeriod.month,
+        _ => RevenuePeriod.day,
+      };
 
   /// تبدّل نطاق العرض في شاشة الإعدادات — أعِد قراءة الأقسام ثمّ اجلب.
   ///
@@ -352,6 +444,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // IndexedStack يحتفظ بالـDashboard مركّبة وinitState ما ينطلق ثانية.
     AppResumedSignal.tick.addListener(_onAppResumed);
     ViewScopeEvents.changed.addListener(_onScopeChanged);
+    DashDesignStore.state.addListener(_onDesignChanged);
     widget.isActive?.addListener(_onActiveChanged);
     FreeUsersState.gate.addListener(_onFreeDates);
   }
@@ -419,6 +512,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     AppResumedSignal.tick.removeListener(_onAppResumed);
     widget.isActive?.removeListener(_onActiveChanged);
     ViewScopeEvents.changed.removeListener(_onScopeChanged);
+    DashDesignStore.state.removeListener(_onDesignChanged);
     FreeUsersState.gate.removeListener(_onFreeDates);
     PermissionsService.changes.removeListener(_onAccessChanged);
     ProviderService.changes.removeListener(_onAccessChanged);
@@ -925,6 +1019,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       nearExpiry: d.nearExpiry,
       onlineNoPlan: d.onlineNoPlan,
       disabled: d.disabled,
+      // «تصميم الرئيسيّة»: القائمة الكاملة تعدّ المهمَلين؛ والمدينون ما دامت الديون مقروءة
+      neglected: d.source == null ? null : d.abandoned,
+      debtors: d.debtsUnknown || d.debtsPending ? null : d.count,
     );
   }
 
@@ -1013,6 +1110,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     onOpen: widget.onOpenSubscribers,
                     failed: _debtorsLoaded && _debtorsFailed && _debtorsLive == null,
                     onRetry: _retrySubscribers,
+                    statuses: _design?.shownStatuses ?? SubscribersCard.defaultStatuses,
+                    shape: _design?.shape ?? DashShape.subRing,
                   )
                 : LockedCard(
                     title: 'nav.subscribers'.tr(),
@@ -1029,7 +1128,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // الرصيد يتبع reports.financial والمدينون subscribers.view — كلٌّ نصفٌ مستقلّ، والمحجوب منهما يبقى
     // مكانه مقفلاً.
     // «ما يراه الموظّف»: الرصيد والمدينون نصفان — المخفيّ منهما لا يُرسم، والاثنان مخفيّان ⇒ لا قسم
-    final walletSection = !_shown('wallet') || (!Sees.balance && !Sees.debts)
+    final showBalance = Sees.balance && (_design?.walletBalance ?? true);
+    final showDebts = Sees.debts && (_design?.walletDebts ?? true);
+    final walletSection = !_shown('wallet') || (!showBalance && !showDebts)
         ? null
         : StatsGrid(
             wallet: _walletLoaded ? _walletLive : null,
@@ -1038,8 +1139,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             debtSplit: _debtorsLoaded && MergedMode.active.value ? _debtSplit : null,
             balanceLocked: !_canMoney,
             debtLocked: !_canSubs,
-            balanceHidden: !Sees.balance,
-            debtHidden: !Sees.debts,
+            balanceHidden: !showBalance,
+            debtHidden: !showDebts,
             debtFailed: _debtorsLoaded && _debtorsFailed && _debtorsLive == null,
             onOpenDebtors: () => widget.onOpenSubscribers?.call(SubscriberFilter.debtors),
           )
@@ -1053,7 +1154,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // `HeroRevenueCard` أصلاً — `initState` فيه يُطلق النداء.
     final revenueSection = !_shown('revenue')
         ? null
-        : (_canMoney ? const HeroRevenueCard() : LockedCard(title: 'dashboard.revenue'.tr()))
+        : (_canMoney ? HeroRevenueCard(initialPeriod: _revenuePeriod) : LockedCard(title: 'dashboard.revenue'.tr()))
             .animate()
             .fadeIn(
               delay: const Duration(milliseconds: 160),
@@ -1076,7 +1177,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // الهاتف وحده (المالك ٢٥ أكتوبر: «هلشي فقط للهاتف، الحاسبة والويب خليهن منفصلات»): الإيرادات والباقات في بطاقةٍ واحدة
     // بتبويبين — حين يُعرض القسمان ويملك صلاحيّتيهما معاً؛ وإلّا بطاقتان كما كانتا (المقفلة بمكانها).
     final moneyTabs = revenueSection != null && packagesSection != null && _canMoney && _canPackages
-        ? const MoneyTabsCard()
+        ? MoneyTabsCard(revenuePeriod: _revenuePeriod)
             .animate()
             .fadeIn(
               delay: const Duration(milliseconds: 160),
@@ -1307,6 +1408,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               child: DeskStatusBars(
                                 stats: _subscribersStats!,
                                 onOpen: widget.onOpenSubscribers,
+                                // صمّم الوكيل رئيسيّته ⇒ حالاته بترتيبها؛ وإلّا أشرطة الحاسبة كما كانت
+                                statuses: _designCustom ? _design!.shownStatuses : null,
                               ),
                             ),
                           ],
@@ -1348,25 +1451,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       ),
                     if (packagesSection != null) ...[const SizedBox(height: Sp.md), packagesSection],
-                  ] else ...[
-                    // أعلى كلّ شيء عمداً: انقطاع الجلسة يوقف كلّ تنبيهات المشتركين وفواتيرهم، فلا يجوز أن
-                    // يُقرأ بعد الأرقام. موظّفٌ بلا مفتاح القسم: إطار البطاقة نفسه مقفلاً — لا اختفاء يترك
-                    // فراغاً، ولا نداء.
-                    if (subscribersSection != null) subscribersSection,
-                    // ⚠️ الفراغ خارج الشرط كما كان: المالك الذي أخفى القسم من «نطاق العرض» يرى المسافات نفسها.
-                    const SizedBox(height: Sp.md),
-                    if (walletSection != null) walletSection,
-                    const SizedBox(height: Sp.md),
-                    // «قصص الميزات» (٧ ديسمبر — المالك اختار «القصص»): بعد الرصيد والمدينين — لا شيء ولا مساحة بلا قصص
-                    if (!MergedMode.active.value) const FeatureStoriesRow(),
-                    if (moneyTabs != null)
-                      moneyTabs
-                    else ...[
-                      if (revenueSection != null) revenueSection,
-                      if (packagesSection != null) ...[const SizedBox(height: Sp.md), packagesSection],
-                    ],
-                  ],
-                  if (!wide && activitiesSection != null) activitiesSection,
+                  ] else
+                    // الهاتف: الأقسام بترتيب «تصميم الرئيسيّة» (الافتراض = ترتيب اليوم بالبكسل).
+                    ..._phoneOrdered(
+                      subs: subscribersSection,
+                      wallet: walletSection,
+                      moneyTabs: moneyTabs,
+                      revenue: revenueSection,
+                      packages: packagesSection,
+                      activities: activitiesSection,
+                    ),
                   // ⚠️ لو أُخفي كلّ شيء لا تُترك الشاشة بيضاء: المدير
                   // لن يعرف أنّه هو من أخفاها، وسيظنّها معطوبة.
                   // (والموظّف بلا مفاتيح لا يصل هنا: أقسامه مقفلةٌ في أماكنها.)

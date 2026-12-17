@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../api/dashboard_api.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
@@ -17,7 +18,10 @@ import 'packages_summary_card.dart';
 /// - آخر تبويبٍ يُحفظ على الجهاز.
 /// - يبنيها المتّصل حين يُعرض القسمان ويملك صلاحيّتيهما معاً فقط؛ وإلّا بطاقتان كما كانتا (المقفلة بمكانها).
 class MoneyTabsCard extends StatefulWidget {
-  const MoneyTabsCard({super.key});
+  const MoneyTabsCard({super.key, this.revenuePeriod = RevenuePeriod.day});
+
+  /// «تصميم الرئيسيّة»: الفترة الأولى لتبويب الإيرادات.
+  final RevenuePeriod revenuePeriod;
 
   static const prefKey = 'dash.money_tab';
   static const tabs = ['revenue', 'packages'];
@@ -72,7 +76,7 @@ class _MoneyTabsCardState extends State<MoneyTabsCard> {
           Visibility(
             visible: _tab == 'revenue',
             maintainState: true,
-            child: const HeroRevenueCard(embedded: true),
+            child: HeroRevenueCard(embedded: true, initialPeriod: widget.revenuePeriod),
           ),
           Visibility(
             visible: _tab == 'packages',

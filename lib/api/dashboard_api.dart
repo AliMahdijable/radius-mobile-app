@@ -74,6 +74,7 @@ class DebtorsResult {
     required this.totalSubs,
     required this.onlineNoPlan,
     required this.disabled,
+    this.abandoned = 0,
     this.debtsUnknown = false,
     this.debtsPending = false,
     this.expiringByDay,
@@ -117,6 +118,10 @@ class DebtorsResult {
   /// المشتركون الموقوفون بيد المدير (`isDisabled`) — يختلفون عن
   /// المنتهين: هؤلاء انتهت باقتهم، وأولئك أوقفهم المدير عمداً.
   final int disabled;
+
+  /// «مهمَل» — حساباتٌ لم تُفعَّل قطّ (خارج كلّ العدّادات أعلاه) — لصفّها في بطاقة المشتركين حين يختاره الوكيل («تصميم
+  /// الرئيسيّة»، ١٧ ديسمبر).
+  final int abandoned;
 }
 
 enum RevenuePeriod { day, week, month }
@@ -338,13 +343,17 @@ class DashboardApi {
     var expired = 0;
     var onlineNoPlan = 0;
     var disabled = 0;
+    var abandoned = 0;
     final now = DateTime.now();
     final byDay = List<int>.filled(14, 0);
     for (final s in list) {
       // 2026-10-12: الحسابات المهمَلة (لم تُفعَّل قطّ) تُستثنى من كلّ
       // عدّادات اللوحة — ليست متّصلة ولا منتهية ولا مدينة، بل بطاقات
-      // فارغة أنشأها الخادم. لها فلتر «مهمَل» في شاشة المشتركين وحده.
-      if (s.isAbandoned) continue;
+      // فارغة أنشأها الخادم. لها فلتر «مهمَل» في شاشة المشتركين، وصفٌّ في البطاقة لمن يختاره («تصميم الرئيسيّة»).
+      if (s.isAbandoned) {
+        abandoned++;
+        continue;
+      }
       if (s.hasDebt) {
         debtCount++;
         debtTotal += s.debtAbs.round();
@@ -377,6 +386,7 @@ class DashboardApi {
       totalSubs: list.where((s) => !s.isAbandoned).length,
       onlineNoPlan: onlineNoPlan,
       disabled: disabled,
+      abandoned: abandoned,
       expiringByDay: byDay,
       source: list,
     );

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../models/dashboard.dart';
+import '../../../services/employee_visibility.dart';
 import '../../../services/provider_service.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
@@ -14,17 +15,41 @@ import '../../desktop/desk_widgets.dart';
 /// أكتوبر: الكارتات بلا ألوان «كأنها كتابة نصّيّة جامدة») — وكلّ صفٍّ يحمل أيقونة حالته في مربّعٍ بلونها
 /// وتسميتها والعدد والنسبة، فالحالة لا تُقرأ من اللون وحده. والصفّ يفتح المشتركين بفلتره.
 class DeskStatusBars extends StatelessWidget {
-  const DeskStatusBars({super.key, required this.stats, this.onOpen});
+  const DeskStatusBars({super.key, required this.stats, this.onOpen, this.statuses});
 
   final SubscribersStats stats;
   final ValueChanged<SubscriberFilter?>? onOpen;
+
+  /// «تصميم الرئيسيّة» (١٧ ديسمبر): حالات الوكيل بترتيبها حين صمّم رئيسيّته — null = أشرطة اليوم كما كانت.
+  final List<String>? statuses;
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final s = stats;
     final total = s.total;
-    final rows = <(IconData, Color, String, int, SubscriberFilter)>[
+    final disabledLabel = (ProviderService.togglesAsSuspend ? 'subscribers.filter_suspended' : 'subscribers.filter_disabled').tr();
+    // الحالات المختارة بترتيبها (المجهول منها لا يُرسم شريطاً — «مهمَل»/«مدينون» بلا عددٍ معروف تسقط)
+    (IconData, Color, String, int, SubscriberFilter)? bar(String k) => switch (k) {
+          'active' => (LucideIcons.circleCheck300, AppColors.success, 'subscribers.filter_active'.tr(), s.active, SubscriberFilter.active),
+          'online' => (LucideIcons.wifi300, AppColors.info, 'subscribers.filter_online'.tr(), s.online, SubscriberFilter.online),
+          'offline' => (LucideIcons.wifiOff300, AppColors.warning, 'subscribers.filter_offline'.tr(), s.offline, SubscriberFilter.offline),
+          'expired' => (LucideIcons.timerOff300, AppColors.error, 'subscribers.filter_expired'.tr(), s.expired, SubscriberFilter.expired),
+          'near' => (LucideIcons.triangleAlert300, AppColors.warning, 'subscribers.filter_near_expiry'.tr(), s.nearExpiry, SubscriberFilter.nearExpiry),
+          'nonet' => (LucideIcons.triangleAlert300, AppColors.anomaly, 'subscribers.filter_online_no_plan'.tr(), s.onlineNoPlan, SubscriberFilter.onlineNoPlan),
+          'disabled' => (LucideIcons.ban300, AppColors.textLabel, disabledLabel, s.disabled, SubscriberFilter.disabled),
+          'neglected' => s.neglected == null
+              ? null
+              : (LucideIcons.powerOff300, AppColors.textMid, 'subscribers.filter_neglected'.tr(), s.neglected!, SubscriberFilter.neglected),
+          'debtors' => s.debtors == null || !Sees.debts
+              ? null
+              : (LucideIcons.creditCard300, AppColors.warning, 'subscribers.filter_debtors'.tr(), s.debtors!, SubscriberFilter.debtors),
+          _ => null,
+        };
+    final chosen = statuses;
+    final rows = chosen != null
+        ? [for (final k in chosen) if (bar(k) case final b?) b]
+        : <(IconData, Color, String, int, SubscriberFilter)>[
       (LucideIcons.wifi300, AppColors.info, 'subscribers.filter_online'.tr(), s.online, SubscriberFilter.online),
       (LucideIcons.wifiOff300, AppColors.warning, 'subscribers.filter_offline'.tr(), s.offline, SubscriberFilter.offline),
       (LucideIcons.timerOff300, AppColors.error, 'subscribers.filter_expired'.tr(), s.expired, SubscriberFilter.expired),

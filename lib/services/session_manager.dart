@@ -74,6 +74,7 @@ import 'op_date.dart';
 import 'pay_discount.dart';
 import 'subscriber_contacts_index.dart';
 import 'subscriber_marks.dart';
+import '../api/dashboard_design_api.dart';
 
 /// Central place that wipes every in-memory + persistent cache tied to
 /// a user session. Called from:
@@ -178,6 +179,8 @@ class SessionManager {
     _guardSync('MessageExclusionsState.reset', () => MessageExclusionsState.reset());
     // «الرقم الثاني» لمشتركي صفحة المدير السابق (البحث به وعمود الهاتف بالجدول).
     _guardSync('SubscriberContactsIndex.reset', () => SubscriberContactsIndex.reset());
+    // «تصميم الرئيسيّة» (١٧ ديسمبر): تصميم الصفحة السابقة لا يُرسم على التالية
+    _guardSync('DashDesignStore.reset', () => DashDesignStore.reset());
     // المشروع الوطنيّ: المفتاح التجريبيّ وقدرات مستخدم البوّابة لحساب المدير السابق.
     _guardSync('NationalMoreState.reset', () => NationalMoreState.reset());
     _guardSync('NationalSheetApi.reset', () => NationalSheetApi.reset());

@@ -25,6 +25,8 @@ class SubscribersStats {
     required this.nearExpiry,
     required this.onlineNoPlan,
     required this.disabled,
+    this.neglected,
+    this.debtors,
   });
 
   final int total;
@@ -43,6 +45,11 @@ class SubscribersStats {
   /// موقوفون بيد المدير — لا منتهون. الفرق مقصود: المنتهي يُجدَّد،
   /// والموقوف يُفعَّل.
   final int disabled;
+
+  /// «تصميم الرئيسيّة» (١٧ ديسمبر): صفّان يختارهما الوكيل — «مهمَل» (لم يُفعَّل قطّ) و«مدينون». null = غير معروف («—» لا 0 كاذب:
+  /// الحسابات الكبيرة لا تعدّ المهمَلين، والديون قد لا تُقرأ).
+  final int? neglected;
+  final int? debtors;
 }
 
 class WhatsAppStatus {

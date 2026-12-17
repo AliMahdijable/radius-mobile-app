@@ -42,6 +42,7 @@ import 'notifications_settings_screen.dart';
 import 'print_templates/print_templates_screen.dart';
 import '../api/message_exclusions_api.dart';
 import '../services/merged_mode.dart';
+import 'dashboard_design_screen.dart';
 import 'view_scope_screen.dart';
 import 'more_modules_screen.dart' show MorePanel;
 import '../widgets/list_kit.dart';
@@ -304,6 +305,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               onTap: () => showManagerAliasSheet(context),
                             ),
                           ),
+                        // «تصميم الرئيسيّة» (١٧ ديسمبر — المالك: «تخليه بالاعدادات هو يسويها»): المدير يصمّم صفحته وموظّفيه، والموظّف لنفسه
+                        // حين يسمح مديره — وإلّا يفتح رئيسيّته مقفلةً بسببها (مقفلٌ لا مخفيّ).
+                        (
+                          tl('تصميم الرئيسيّة'),
+                          _Row(
+                            key: const ValueKey('settings-dash-design'),
+                            icon: LucideIcons.layoutDashboard300,
+                            tone: AppTone.neutral,
+                            label: tl('تصميم الرئيسيّة'),
+                            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DashboardDesignScreen())),
+                          ),
+                        ),
                         // «نطاق العرض» — تفضيل عرضٍ يغيّر ما يراه كلّ موظّفي الحساب، فيُقفل بـsettings.edit كنظائره.
                         if (permShown(const ['settings.edit']))
                           (

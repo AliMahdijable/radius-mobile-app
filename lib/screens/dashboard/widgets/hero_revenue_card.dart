@@ -32,17 +32,20 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// is wired (it was previously rendering mock points, which the user
 /// noticed and asked us to drop).
 class HeroRevenueCard extends StatefulWidget {
-  const HeroRevenueCard({super.key, this.embedded = false});
+  const HeroRevenueCard({super.key, this.embedded = false, this.initialPeriod = RevenuePeriod.day});
 
   /// داخل بطاقة الهاتف المدموجة ([MoneyTabsCard]): المحتوى وحده بلا إطاره — الإطار والحشوة للبطاقة الحاوية.
   final bool embedded;
+
+  /// «تصميم الرئيسيّة» (١٧ ديسمبر): الفترة التي تُفتح عليها البطاقة — اليوم افتراضاً كما كانت.
+  final RevenuePeriod initialPeriod;
 
   @override
   State<HeroRevenueCard> createState() => _HeroRevenueCardState();
 }
 
 class _HeroRevenueCardState extends State<HeroRevenueCard> {
-  RevenuePeriod _period = RevenuePeriod.day;
+  late RevenuePeriod _period = widget.initialPeriod;
 
   // null = not loaded yet; -1 = fetch failed; else = live total.
   // Using a sentinel keeps the cache shape simple without a parallel set.

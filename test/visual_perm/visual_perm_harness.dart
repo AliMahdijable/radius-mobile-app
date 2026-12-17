@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/cards_api.dart' show CardsState;
+import 'package:rad_mysvcs/api/dashboard_design_api.dart' show DashDesignStore;
 import 'package:rad_mysvcs/api/subscribers_api.dart';
 import 'package:rad_mysvcs/services/active_company.dart';
 import 'package:rad_mysvcs/services/app_version.dart';
@@ -299,6 +300,8 @@ Future<VisualServer> visualSetUp(Scenario s) async {
 }
 
 Future<void> visualTearDown() async {
+  VisualServer.dashDesign = null;
+  DashDesignStore.reset();
   await ActiveCompany.clear();
   await EmployeeSession.clear(newSession: true);
   PermissionsService.debugReset();
@@ -410,6 +413,9 @@ Future<void> shoot(
 class VisualServer implements HttpClientAdapter {
   VisualServer(this.s);
   final Scenario s;
+
+  /// «تصميم الرئيسيّة»: ردّ GET /api/v2/dashboard-design — null ⇒ ٤٠٤ (خادمٌ أقدم). يُصفَّر في [visualTearDown].
+  static Map<String, dynamic>? dashDesign;
 
   /// كلّ طلبٍ وصل: «METHOD path → status».
   final log = <String>[];
@@ -570,6 +576,13 @@ class VisualServer implements HttpClientAdapter {
         'status': 'connected',
         'phone': '9647701234567',
       });
+    }
+
+    // ── «تصميم الرئيسيّة» (١٧ ديسمبر): null = خادمٌ أقدم بلا المسار (٤٠٤) — الاختبار يضبط ردّه ──
+    if (p == '/api/v2/dashboard-design') {
+      final d = VisualServer.dashDesign;
+      if (d == null) return _json(404, {'success': false, 'message': 'غير موجود'});
+      if (get) return _json(200, d);
     }
 
     // ── نطاق العرض: لا أقسام مخفيّة ──
