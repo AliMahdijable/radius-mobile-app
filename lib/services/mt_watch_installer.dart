@@ -6,6 +6,7 @@ import '../api/agent_alerts_mt_api.dart';
 import '../api/mikrotik_api.dart';
 import '../api/mikrotik_binary_api.dart';
 import '../api/routeros_channel.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// مرحلة التثبيت للشاشة: «يقرأ الراوتر…» · «يضيف المراقبة 12/40» · «ينتظر أوّل اتّصال…»
 class MtInstallStep {
@@ -228,25 +229,25 @@ class MtWatchInstaller {
     // جُرّبت على RouterOS حقيقيّ (١٧ ديسمبر): v7 «failure: resolving error» · v6 «failure: unable to resolve hostname»
     // · كلاهما «failure: connection timeout» حين يُمنع الخروج
     if (m.contains('resolv') || m.contains('dns')) {
-      return 'الراوتر لا يعرف عنوان خادمنا: أضف خادم DNS في IP ← DNS (مثلاً 8.8.8.8) ثمّ افحص من جديد';
+      return tl('الراوتر لا يعرف عنوان خادمنا: أضف خادم DNS في IP ← DNS (مثلاً 8.8.8.8) ثمّ افحص من جديد');
     }
     if (m.contains('ssl') || m.contains('tls') || m.contains('certificate') || m.contains('handshake')) {
-      return 'الاتّصال الآمن فشل: اضبط ساعة الراوتر (System ← SNTP Client) أو حدّث RouterOS ثمّ افحص من جديد';
+      return tl('الاتّصال الآمن فشل: اضبط ساعة الراوتر (System ← SNTP Client) أو حدّث RouterOS ثمّ افحص من جديد');
     }
     if (m.contains('timeout') || m.contains('timed out')) {
-      return 'الراوتر نفسه لا يصل الإنترنت: الطريق أو الجدار الناريّ يمنع خروجه — تأكّد أنّ للراوتر طريقاً للإنترنت';
+      return tl('الراوتر نفسه لا يصل الإنترنت: الطريق أو الجدار الناريّ يمنع خروجه — تأكّد أنّ للراوتر طريقاً للإنترنت');
     }
     if (m.contains('refused') || m.contains('unreachable') || m.contains('no route')) {
-      return 'لا طريق من الراوتر إلى الإنترنت: راجع الطريق الافتراضيّ في IP ← Routes';
+      return tl('لا طريق من الراوتر إلى الإنترنت: راجع الطريق الافتراضيّ في IP ← Routes');
     }
     // ردٌّ من خادمنا أو من حمايته (كلاودفلير) برمز خطأ: الراوتر وصل — العطل عندنا لا عنده
     if (m.contains('forbidden') || RegExp(r'(status|<)\s*(4\d\d|5\d\d)\b').hasMatch(m) || RegExp(r'\b(403|429|502|503|520|521|522|523|524)\b').hasMatch(m)) {
-      return 'الراوتر وصل خادمَنا لكنّ الحماية رفضت طلبه — أخبر الدعم ليُصلحها من عندنا';
+      return tl('الراوتر وصل خادمَنا لكنّ الحماية رفضت طلبه — أخبر الدعم ليُصلحها من عندنا');
     }
     if (m.contains('permission') || m.contains('not enough')) {
-      return 'حساب الراوتر لا يملك صلاحيّة الجلب: استعمل حساباً من مجموعة full';
+      return tl('حساب الراوتر لا يملك صلاحيّة الجلب: استعمل حساباً من مجموعة full');
     }
-    return 'الراوتر لم يصل خادمنا';
+    return tl('الراوتر لم يصل خادمنا');
   }
 
   /// الإطفاء: عندنا أوّلاً (الرمز يُبطل فوراً — لا إشعار بعده ولو بقيت المداخل)، ثمّ الحذف من الراوتر. تعذّر الراوتر ⇒ الرسالة تقول
