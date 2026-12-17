@@ -737,6 +737,100 @@ void main() {
     await simDrain(t);
   });
 
+  // ── البطاقة بباقةٍ أخرى (١٧ ديسمبر — المالك: «باالتعديل واخيتار باقة جديده مجاي يغير يبقى ع لابقة القديمه»): كان طلب البطاقة بلا
+  //    profile_id فينشئ الخادم رابط دفع الباقة الحاليّة — والوكيل اختار غيرها من «تعديل» أو من المبدّل ──
+
+  Map<String, dynamic> twoPlans() {
+    final d = activationData();
+    final data = d['data'] as Map;
+    data['package_change_allowed'] = true;
+    data['packages'] = [
+      {'id': 11, 'name': 'BASIC', 'price': 40000, 'cost': 35000, 'days': 30},
+      {'id': 12, 'name': 'PLUS', 'price': 55000, 'cost': 48000, 'days': 30},
+    ];
+    return d;
+  }
+
+  Future<Map<String, dynamic>> cardBody(WidgetTester t, {String? preset, String? pick}) async {
+    kitCardLauncher = (u) async => true;
+    server.reply('GET', '/api/v2/subscribers/$_idx/activation-data', 200, twoPlans());
+    server.reply('POST', '/api/v2/subscribers/$_idx/activate', 200, {
+      'success': true, 'outcome': 'payment_required', 'payment_url': payUrl, 'order_number': 'ORD5', 'amount': 55000, 'cost': 48000,
+    });
+    server.on('GET', '/api/v2/ftth/card-orders/ORD5', (_) => const SimReply(200, {
+          'success': true, 'data': {'order_number': 'ORD5', 'status': 'link', 'amount': 48000, 'price': 55000, 'payment_url': payUrl},
+        }));
+    final sub = Subscriber.fromJson({'idx': _idx, 'username': 'dev-user', 'firstname': 'مشترك', 'profile_id': 11, 'profile_name': 'BASIC'});
+    await pumpSim(t, _v, home: (_) => Scaffold(
+          body: Builder(builder: (c) => Center(child: TextButton(
+              onPressed: () => showActivateSheet(c, sub, presetPackageId: preset), child: const Text('open')))),
+        ));
+    await t.tap(find.text('open'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pumpAndSettle();
+    if (pick != null) {
+      final picker = find.byType(PackagePickerField);
+      await t.ensureVisible(picker);
+      await t.pumpAndSettle();
+      await t.tap(picker);
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining(pick).last);
+      await t.pumpAndSettle();
+    }
+    await t.tap(find.text('بطاقة'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('إنشاء رابط الدفع'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    final body = server.bodies('POST', '/api/v2/subscribers/$_idx/activate').single;
+    await simDrain(t);
+    return body;
+  }
+
+  testWidgets('بطاقة بالباقة المختارة في «تعديل» («تفعيل بهذه الباقة») ⇒ الطلب يحمل profile_id وchange_type now', (t) async {
+    final body = await cardBody(t, preset: '12');
+    expect((body['method'], body['profile_id'], body['change_type']), ('card', 12, 'now'));
+  });
+
+  testWidgets('بطاقة بباقةٍ أخرى من المبدّل ⇒ الطلب يحمل profile_id وchange_type now', (t) async {
+    final body = await cardBody(t, pick: 'PLUS');
+    expect((body['method'], body['profile_id'], body['change_type']), ('card', 12, 'now'));
+  });
+
+  testWidgets('بطاقة: الخادم يرفض لأنّ رابطاً مفتوحاً لباقةٍ أخرى ⇒ جملته تُعرض وتبقى ليقرأها (أكثر من ٣ث)', (t) async {
+    const msg = 'رابط دفعٍ بالبطاقة مفتوحٌ لهذا المشترك بباقة «BASIC» منذ 16:33 — لا يتغيّر لباقةٍ أخرى: ادفعه إن أردتَ تلك الباقة، '
+        'أو انتظر انتهاءه الساعة 17:33 ثمّ فعّل بالباقة الأخرى (لم يُنشأ طلب)';
+    server.reply('GET', '/api/v2/subscribers/$_idx/activation-data', 200, twoPlans());
+    server.reply('POST', '/api/v2/subscribers/$_idx/activate', 409, {'success': false, 'code': 'PROVIDER_REJECTED', 'message': msg});
+    final sub = Subscriber.fromJson({'idx': _idx, 'username': 'dev-user', 'firstname': 'مشترك', 'profile_id': 11, 'profile_name': 'BASIC'});
+    await pumpSim(t, _v, home: (_) => Scaffold(
+          body: Builder(builder: (c) => Center(child: TextButton(
+              onPressed: () => showActivateSheet(c, sub, presetPackageId: '12'), child: const Text('open')))),
+        ));
+    await t.tap(find.text('open'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pumpAndSettle();
+    await t.tap(find.text('بطاقة'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('إنشاء رابط الدفع'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('لا يتغيّر لباقةٍ أخرى'), findsOneWidget);
+    await t.pump(const Duration(seconds: 4));
+    expect(find.textContaining('لا يتغيّر لباقةٍ أخرى'), findsOneWidget, reason: 'جملةٌ طويلة لا تختفي بعد ٣ث');
+    expect(find.text('إنشاء رابط الدفع'), findsOneWidget, reason: 'النموذج باقٍ — لم تُفتح لوحة طلب');
+    await simDrain(t);
+  });
+
+  testWidgets('بطاقة بالباقة الحاليّة ⇒ الطلب كما كان بلا profile_id ولا change_type', (t) async {
+    final body = await cardBody(t);
+    expect(body['method'], 'card');
+    expect(body.containsKey('profile_id'), isFalse);
+    expect(body.containsKey('change_type'), isFalse);
+  });
+
   testWidgets('خطأٌ غير مقصود (500) ⇒ الرسالة العامّة كما كانت', (t) async {
     server.reply('GET', '/api/v2/subscribers/$_idx/activation-data', 500, {'success': false, 'message': 'Internal'});
     await open(t);

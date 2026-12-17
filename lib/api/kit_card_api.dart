@@ -65,6 +65,10 @@ class KitCardApi {
     int? partialAmount,
     // «الإرسال اليدويّ» (٣٠ نوفمبر): الحسم بعد الدفع لا يرسل رسالة التفعيل تلقائيّاً بل يجهّزها للوكيل (حالة الطلب wa_preview)
     bool skipAutoWa = false,
+    // باقةٌ غير الحاليّة (١٧ ديسمبر — المالك: «باالتعديل واخيتار باقة جديده مجاي يغير يبقى ع لابقة القديمه»): كان الطلب بلا
+    // profile_id فيأخذ الخادم الباقة الحاليّة ويُنشئ رابط دفعها هي — كمسار «محفظتي» (SubscribersApi.activate) الآن.
+    int? profileId,
+    String? changeType,
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
@@ -75,6 +79,8 @@ class KitCardApi {
           if (paymentType == 'partial-cash' && partialAmount != null) 'partialAmount': partialAmount,
           'method': 'card',
           if (skipAutoWa) 'skipAutoWa': true,
+          if (profileId != null) 'profile_id': profileId,
+          if (changeType != null && changeType.isNotEmpty) 'change_type': changeType,
         },
         options: Options(receiveTimeout: const Duration(seconds: 120)),
       );

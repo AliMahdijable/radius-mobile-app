@@ -2462,12 +2462,16 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     // يُحسم بعد الدفع بالخلفيّة — كان بلا skipAutoWa فلا رسالة تظهر للوكيل؛ الآن الخادم يجهّزها ويعطيها مع «تفعّل».
     final manual = ManualWaPrefs.enabled.value;
     _cardManual = manual;
+    // الباقة المختارة (من المبدّل أو من «تفعيل بهذه الباقة» في «تعديل») تُرسل كمسار «محفظتي» — بلاها رابط الدفع للباقة الحاليّة.
+    final otherPid = _elIsCurrentPkg ? null : int.tryParse(_selectedPackageId);
     final r = await MergedOps.run(widget.sub, () => KitCardApi.start(
           idx: idx,
           paymentType: paymentType,
           activationData: _data!,
           partialAmount: _pay == _PayType.partial ? _partialAmount : null,
           skipAutoWa: manual,
+          profileId: otherPid,
+          changeType: otherPid != null ? 'now' : null,
         ));
     if (!mounted) return;
     setState(() => _submitting = false);
@@ -2476,7 +2480,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       final msg = r.noReply
           ? tl('انقطع الاتّصال قبل الردّ — أعد المحاولة: إن كان الرابط أُنشئ يعود نفسه (لا خصم بلا دفع)')
           : (r.message ?? _failureText(r.code, null));
-      showSheetSnack(context, msg, isError: !r.open, duration: Duration(seconds: r.open ? 6 : 3));
+      // جملة الخادم الطويلة (رابطٌ مفتوح لباقةٍ أخرى: باقته ووقته — ١٧ ديسمبر) تُقرأ قبل أن تختفي
+      showSheetSnack(context, msg, isError: !r.open, duration: Duration(seconds: r.open || msg.length > 90 ? 6 : 3));
       return;
     }
     // طلبٌ مفتوح (CARD_ORDER_OPEN) ⇒ لوحته نفسها تقول حاله وجملة الخادم فيها — لا تنبيهٌ فوقها يغطّي «إغلاق»، ولا تُفتح صفحة
