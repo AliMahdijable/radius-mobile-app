@@ -78,7 +78,19 @@ String latinDigits(String s) => s
 /// | `0781218074` (ناقص) | كما هو أرقاماً — لا يُخترع له رقم |
 ///
 /// القواعد نفسها في الخادم (`whatsapp/phoneNorm.js` waDigits) والموقع (`lib/wa-phone.ts` waPhone).
+///
+/// «رقمان بحقلٍ واحد» (١٧ ديسمبر — المالك: «عندك جدولات وتذكير الديون مادز للشخص اذا عده رقمين البقية هم تاكد منهم»): وكلاءٌ
+/// يكتبون رقمَي المشترك بحقل الهاتف نفسه («0780… 0770…»، «…/…»، أو ملصوقين) فكانا يُلصقان رقماً من ٢٢–٢٤ خانة لا يفتح محادثة
+/// ⇒ ما لم يكن الحقل رقماً واحداً صالحاً: أوّل رقمٍ عراقيٍّ تامٍّ فيه ([waPhones]). لا يُخترع رقم.
 String waPhone(String raw) {
+  final d = _waPhoneOne(raw);
+  if (d.isEmpty || _iraqMobile.hasMatch(d)) return d;
+  final many = waPhones(raw);
+  return many.isNotEmpty ? many.first : d;
+}
+
+/// القاعدة كما كانت حرفاً (حتى ١٧ ديسمبر).
+String _waPhoneOne(String raw) {
   var d = latinDigits(raw).replaceAll(RegExp(r'[^0-9]'), '');
   if (d.isEmpty) return '';
   if (d.startsWith('00')) d = d.substring(2);
@@ -86,4 +98,91 @@ String waPhone(String raw) {
   if (RegExp(r'^07\d{9}$').hasMatch(d)) return '964${d.substring(1)}';
   if (RegExp(r'^7\d{9}$').hasMatch(d)) return '964$d';
   return d;
+}
+
+final RegExp _iraqMobile = RegExp(r'^9647\d{9}$');
+
+/// أرقامٌ لاتينيّة متّصلة ⇒ 9647XXXXXXXXX إن كانت رقماً عراقيّاً تامّاً بأيّ صيغة، وإلّا ''.
+String _iraqOf(String digits) {
+  var d = digits;
+  if (d.startsWith('00')) d = d.substring(2);
+  if (RegExp(r'^96407\d{9}$').hasMatch(d)) d = '964${d.substring(4)}';
+  if (_iraqMobile.hasMatch(d)) return d;
+  if (RegExp(r'^07\d{9}$').hasMatch(d)) return '964${d.substring(1)}';
+  if (RegExp(r'^7\d{9}$').hasMatch(d)) return '964$d';
+  return '';
+}
+
+/// أرقامٌ ملصوقة بلا فاصل ⇒ أرقامها إن انقسمت كلّها أرقاماً عراقيّة تامّة، وإلّا null.
+List<String>? _gluedOf(String g, int depth) {
+  if (g.isEmpty) return const <String>[];
+  if (depth > 3) return null;
+  for (final len in const [15, 14, 13, 11, 10]) {
+    if (g.length < len) continue;
+    final n = _iraqOf(g.substring(0, len));
+    if (n.isEmpty) continue;
+    final rest = _gluedOf(g.substring(len), depth + 1);
+    if (rest != null) return [n, ...rest];
+  }
+  return null;
+}
+
+/// مجموعات أرقامٍ متتالية ⇒ تقسيمها كلّها أرقاماً عراقيّة تامّة (المتجاورة تكوّن رقماً واحداً: «0780 123 4567»)، أو null.
+List<String>? _partition(List<String> groups) {
+  final n = groups.length;
+  if (n == 0 || n > 40) return null;
+  final memo = <int, List<String>?>{};
+  List<String>? go(int i) {
+    if (i == n) return const <String>[];
+    if (memo.containsKey(i)) return memo[i];
+    List<String>? out;
+    var acc = '';
+    for (var j = i; j < n; j++) {
+      acc += groups[j];
+      if (j > i && acc.length > 15) break;
+      final num = _iraqOf(acc);
+      if (num.isNotEmpty) {
+        final rest = go(j + 1);
+        if (rest != null) {
+          out = [num, ...rest];
+          break;
+        }
+      } else if (j == i && acc.length >= 20) {
+        final glued = _gluedOf(acc, 0);
+        if (glued != null && glued.length >= 2) {
+          final rest = go(j + 1);
+          if (rest != null) {
+            out = [...glued, ...rest];
+            break;
+          }
+        }
+      }
+      if (acc.length > 15) break;
+    }
+    memo[i] = out;
+    return out;
+  }
+
+  return go(0);
+}
+
+// داخل الرقم الواحد: مسافات و- و. و() و+ وعلامات الاتّجاه والمسافة الثابتة. ما سواها (/ \ , ، ; | حروفٌ مثل «و») يفصل رقماً عن رقم.
+final RegExp _strongSep = RegExp('[^0-9\\s+\\-.()\u00a0\u200e\u200f\u202a-\u202e\u2066-\u2069]+');
+
+/// كلّ الأرقام العراقيّة التامّة في الحقل بالترتيب وبلا تكرار: «0780… 0770…» ⇒ [9647…, 9647…]. مقطعٌ (بين فواصل قويّة) لا
+/// ينقسم كلّه أرقاماً تامّة يُترك — لا يُخترع رقم. الأجنبيّ ليس هنا (يبقى لـ[waPhone] كما هو). (= الخادم phoneNorm.phonesIn)
+List<String> waPhones(String raw) {
+  final out = <String>[];
+  final s = latinDigits(raw);
+  if (!RegExp(r'[0-9]').hasMatch(s)) return out;
+  for (final chunk in s.split(_strongSep)) {
+    final groups = RegExp(r'[0-9]+').allMatches(chunk).map((m) => m[0]!).toList();
+    if (groups.isEmpty) continue;
+    final nums = _partition(groups);
+    if (nums == null) continue;
+    for (final x in nums) {
+      if (!out.contains(x)) out.add(x);
+    }
+  }
+  return out;
 }

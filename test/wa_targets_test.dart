@@ -208,6 +208,34 @@ void main() {
     });
   });
 
+  group('«رقمان بحقلٍ واحد» (١٧ ديسمبر — المالك: «لازم يرسلون للاثنين … يدوي تلقائي مجدولات أي شيء»)', () {
+    testWidgets('حقل الهاتف فيه رقمان ⇒ كلٌّ هدفٌ (الأوّل والثاني) ثمّ «الواتساب الثاني» الثالث', (t) async {
+      contacts(_second);
+      final s = _sub(phone: '07812180744 / 07701234567');
+      final got = await real(t, () => WaTargets.of(s, s.displayPhone));
+      expect(got, const [WaTarget('07812180744'), WaTarget('07701234567'), WaTarget(_second, second: true)]);
+      expect(got.map((x) => x.label).toList(), ['الرقم الأوّل', 'الرقم الثاني', 'الرقم الثالث']);
+    });
+
+    testWidgets('رقمان ملصوقان بلا ثانٍ ⇒ رقماه؛ رقمٌ واحد ⇒ كما كان حرفاً (والتسمية)', (t) async {
+      contacts(null);
+      final glued = await real(t, () => WaTargets.of(_sub(phone: '0781218074407701234567'), '0781218074407701234567'));
+      expect(glued, const [WaTarget('07812180744'), WaTarget('07701234567')]);
+      WaTargets.reset();
+      contacts(_second);
+      final one = await real(t, () => WaTargets.of(_sub(), _first));
+      expect(one, const [WaTarget(_first), WaTarget(_second, second: true)]);
+      expect(one.map((x) => x.label).toList(), ['الرقم الأوّل', 'الرقم الثاني']);
+    });
+
+    testWidgets('رسالة العمليّة: الخادم اختار أحد رقميه ⇒ المختار أوّلاً ثمّ الآخر ثمّ الثاني', (t) async {
+      contacts(_second);
+      final s = _sub(phone: '07812180744 07701234567');
+      final got = await real(t, () => WaTargets.forPreview(s, '9647701234567'));
+      expect(got, const [WaTarget('9647701234567'), WaTarget('07812180744'), WaTarget(_second, second: true)]);
+    });
+  });
+
   group('ورقة المعاينة — «أرسل إلى» (الاثنين معاً أو واحد)', () {
     Future<void> show(WidgetTester t, void Function(ManualWaChoice?) done,
         {required String phone, List<WaTarget> targets = const [], String message = 'مرحباً علي حسن، عليك دين'}) async {
