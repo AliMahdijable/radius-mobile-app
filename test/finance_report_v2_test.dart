@@ -1291,18 +1291,20 @@ void main() {
     });
 
     // تصميم الـPDF (٢٦ نوفمبر — المالك: «معلومات اوضح»): رأس الملفّ يحمل بطاقات الشاشة نفسها — عناوينها وقيمها حرفاً.
-    testWidgets('PDF بلا بحث: بطاقات الشاشة في رأسه بقيمها كما على الشاشة', (t) async {
+    testWidgets('PDF بلا بحث: البطاقة الكبرى ثمّ بطاقات الشاشة في رأسه بقيمها كما على الشاشة', (t) async {
       await up();
       final got = <ReportExportRequest>[];
       ReportExportActions.debugSink = (r) async => got.add(r);
       try {
         await open(t);
-        final onScreen = t.widget<RpKpiGrid>(find.byType(RpKpiGrid).first).kpis;
+        // «احسب كلفة الباقات» (١٨ ديسمبر): الرقم الكبير الذي يراه يخرج أوّلاً بالملفّ
+        final onScreen = [t.widget<RpHeroKpi>(find.byType(RpHeroKpi)).kpi, ...t.widget<RpKpiGrid>(find.byType(RpKpiGrid).first).kpis];
         await tapExport(t, 'PDF');
         final r = got.single;
         expect(r.how, 'pdf');
         expect([for (final s in r.summary) s.label], [for (final k in onScreen) k.label]);
         expect([for (final s in r.summary) s.value], [for (final k in onScreen) k.text]);
+        expect(r.summary.first.label, 'الصافي');
         expect(r.summary.firstWhere((s) => s.label == 'المصاريف').tone, PdfTone.bad);
         expect(t.takeException(), isNull);
       } finally {

@@ -74,6 +74,7 @@ import 'op_date.dart';
 import 'pay_discount.dart';
 import 'subscriber_contacts_index.dart';
 import 'subscriber_marks.dart';
+import 'report_net_basis.dart';
 import '../api/dashboard_design_api.dart';
 
 /// Central place that wipes every in-memory + persistent cache tied to
@@ -150,6 +151,8 @@ class SessionManager {
     _guardSync('ManagerMoneyState.reset', () => ManagerMoneyState.reset());
     // «تقارير الأرصدة» — هل فُتحت لصفحة المدير السابق (كرتها في «التقارير»).
     _guardSync('BalanceReportsState.reset', () => BalanceReportsState.reset());
+    // «احسب كلفة الباقات» (١٨ ديسمبر): اختيار الحساب السابق لا يبقى لغيره.
+    _guardSync('ReportNetBasis.reset', () => ReportNetBasis.reset());
     _guardSync('DebtCutoffState.reset', () => DebtCutoffState.reset());
     _guardSync('DcUpcomingMarks.reset', () => DcUpcomingMarks.reset());
     _guardSync('SetupGuideState.clear', () => SetupGuideState.clear());

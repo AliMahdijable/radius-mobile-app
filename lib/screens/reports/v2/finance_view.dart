@@ -41,17 +41,26 @@ class FinanceKpiIds {
 class FinanceView {
   FinanceView._();
 
+  /// الكلفة معروفةٌ لهذا المشاهد فيُختار أساس «الصافي» («احسب كلفة الباقات»، ١٨ ديسمبر): صاحب الحساب على ساسٍ بعيد/ايرث لنك.
+  /// الموظّف («ما يراه الموظّف»: الكلفة مخفيّة) وسوبرنت (بلا كلفة) ⇒ لا اختيار — «الصافي» النقديّ كما كان.
+  static bool costKnown(FinanceKPIs k) => Sees.prices && k.packageCost != null && k.profitAfterCost != null;
+
   /// البطاقة الكبرى: «صافي الربح بعد كلفة الباقات» حين يعرف الخادم الكلفة (المالك على ساسٍ بعيد/ايرث لنك)، وإلّا «الصافي»
-  /// النقديّ — قاعدة الشاشة الحاليّة نفسها.
-  static RpKpi hero(FinanceKPIs k, FinanceKPIs? prev) {
-    final profit = k.profitAfterCost;
+  /// النقديّ — قاعدة الشاشة الحاليّة نفسها. [cash] («احسب كلفة الباقات» مطفأ — اختيار صاحب الحساب، ١٨ ديسمبر): «الصافي
+  /// النقدي» ولو عُرفت الكلفة — القاعدة النقديّة نفسها ([FinanceKPIs.netCash]) بلا رقمٍ جديد، وبها تُقارن الفترة السابقة.
+  static RpKpi hero(FinanceKPIs k, FinanceKPIs? prev, {bool cash = false}) {
     // «ما يراه الموظّف» (٣٠ نوفمبر): كلفة الباقات مخفيّة عن الموظّف ⇒ «الصافي» النقديّ كمن لا تُعرف كلفته
-    final withCost = Sees.prices && k.packageCost != null && profit != null;
+    final known = costKnown(k);
+    final withCost = known && !cash;
     num of(FinanceKPIs x) => withCost ? (x.profitAfterCost ?? x.netCash) : x.netCash;
     final v = of(k);
     return RpKpi(
       id: FinanceKpiIds.hero,
-      label: withCost ? tl('صافي الربح بعد كلفة الباقات') : tl('الصافي'),
+      label: withCost
+          ? tl('صافي الربح بعد كلفة الباقات')
+          : known
+              ? tl('الصافي النقدي')
+              : tl('الصافي'),
       value: v,
       icon: v < 0 ? LucideIcons.trendingDown300 : LucideIcons.trendingUp300,
       tone: v < 0 ? RpTone.loss : RpTone.brand,
@@ -59,8 +68,9 @@ class FinanceView {
     );
   }
 
-  /// سطر الحساب تحت البطاقة الكبرى — الصيغة الحاليّة نفسها (مفاتيح الترجمة نفسها).
-  static String heroNote(FinanceKPIs k, {bool mergedRule = false}) {
+  /// سطر الحساب تحت البطاقة الكبرى — الصيغة الحاليّة نفسها (مفاتيح الترجمة نفسها). [cash]: الصيغة النقديّة بأرقامها.
+  static String heroNote(FinanceKPIs k, {bool mergedRule = false, bool cash = false}) {
+    if (cash && costKnown(k)) return cashNote(k);
     final cost = Sees.prices ? k.packageCost : null; // «ما يراه الموظّف»: الكلفة مخفيّة ⇒ صيغة الصافي
     if (cost == null || k.profitAfterCost == null) {
       // «الحوالات» (٢٦ نوفمبر — كالموقع): البطاقة صارت «المال المستلم» (بلا الحوالة لم تُسحب) والصافي كما هو ⇒ يسمّي ما فيه
@@ -83,6 +93,23 @@ class FinanceView {
     return base + (k.creditCompSum > 0 ? tl(' − تعويضات {0}', [formatIQD(k.creditCompSum)]) : '') + creditFeeLine(k);
   }
 
+  /// «احسب كلفة الباقات» مطفأ (١٨ ديسمبر): ما يصنع [FinanceKPIs.netCash] حرفاً بأرقامه — المستلم − المصاريف − إضافة الدين
+  /// اليدويّة − كلفة المواد المباعة − التالف (كلّ حدٍّ صفرٍ لا يُكتب)؛ الكلفة لا تُطرح، وبطاقتها تبقى للعلم.
+  static String cashNote(FinanceKPIs k) {
+    String sm(num v) => v < 0 ? iso('-${formatIQD(v)}') : formatIQD(v); // السالب معزولاً داخل الجملة
+    // إضافة الدين ما بقي من الصافي نفسه: للشركة الواحدة = [FinanceKPIs.manualDebtAddSum] حرفاً، وبـ«كل الشركات» مجموع ما
+    // طرحته كلّ شركة (مقصوصاً عند الصفر لكلٍّ منها) — فالسطر يساوي الرقم الكبير دائماً
+    final manual = k.totalCashRevenue - k.expensesSum - k.goodsCostSum - k.goodsLossSum - k.netCash;
+    final parts = <String>[
+      tl('{0} {1}', [k.cashByVia != null ? tl('نقد + حوالات') : tl('المال المستلم'), sm(k.totalCashRevenue)]),
+      tl('المصاريف {0}', [sm(k.expensesSum)]),
+      if (manual.abs() >= 0.5) tl('إضافة الدين {0}', [sm(manual)]),
+      if (k.goodsCostSum != 0) tl('كلفة المواد {0}', [sm(k.goodsCostSum)]),
+      if (k.goodsLossSum != 0) tl('التالف والمعطّل {0}', [sm(k.goodsLossSum)]),
+    ];
+    return parts.join(' − ') + creditFeeLine(k);
+  }
+
   /// «زيادة الآجل» (٩ ديسمبر): داخل المبيعات (والديون الجديدة حتى تُحصَّل) أصلاً — سطرٌ يسمّيها بصيغة التقرير، لا يُضاف لشيء.
   static String creditFeeLine(FinanceKPIs k) {
     if (k.creditFeeSum <= 0 || !Sees.prices) return ''; // «ما يراه الموظّف»: الأرباح من السعر المخفيّ
@@ -100,10 +127,11 @@ class FinanceView {
         : tl(' • منها أرباح الآجل {0}', [formatIQD(k.creditFeeSum)]);
   }
 
-  /// تنبيهات الكلفة (ناقصة، تقديريّة، أو لا تُحسب تحت فلتر النوع) — كالشاشة الحاليّة.
-  static List<String> heroNotes(FinanceKPIs k, {bool costNeedsAllTypes = false}) {
+  /// تنبيهات الكلفة (ناقصة، تقديريّة، أو لا تُحسب تحت فلتر النوع) — كالشاشة الحاليّة. [cash]: الكلفة لا تُطرح ⇒ لا تنبيه لها.
+  static List<String> heroNotes(FinanceKPIs k, {bool costNeedsAllTypes = false, bool cash = false}) {
     final cost = k.packageCost;
     if (!Sees.prices) return const []; // «ما يراه الموظّف»: تنبيهات كلفةٍ مخفيّة
+    if (cash && costKnown(k)) return const [];
     return [
       if (cost != null && cost.missingRows > 0)
         'reports.package_cost_missing'.tr(namedArgs: {'missing': '${cost.missingRows}', 'rows': '${cost.rows}'}),
@@ -116,10 +144,10 @@ class FinanceView {
   }
 
   /// البطاقات بعمودين — ما يُعرض اليوم نفسه بالترتيب، والمشروطة حين يوجد ما تعرضه.
-  static List<RpKpi> kpis(FinanceKPIs k, FinanceKPIs? prev) {
+  static List<RpKpi> kpis(FinanceKPIs k, FinanceKPIs? prev, {bool cash = false}) {
     double? d(num Function(FinanceKPIs) f) => prev == null ? null : rpDelta(f(k), f(prev));
-    RpKpi m(String id, String label, num Function(FinanceKPIs) f, dynamic icon, RpTone tone, {bool upIsGood = true}) =>
-        RpKpi(id: id, label: label, value: f(k), icon: icon, tone: tone, delta: d(f), upIsGood: upIsGood);
+    RpKpi m(String id, String label, num Function(FinanceKPIs) f, dynamic icon, RpTone tone, {bool upIsGood = true, String? hint}) =>
+        RpKpi(id: id, label: label, value: f(k), icon: icon, tone: tone, delta: d(f), upIsGood: upIsGood, hint: hint);
     final cost = k.packageCost;
     final inHand = cashInHandOf(k.totalCashRevenue, k.cashByVia, k.tw);
     String sm(num v) => v < 0 ? iso('-${formatIQD(v)}') : formatIQD(v); // السالب معزولاً: الناقص يسار الرقم داخل الجملة
@@ -165,7 +193,9 @@ class FinanceView {
       ],
       if (cost != null && Sees.prices) // «ما يراه الموظّف»: كلفة الباقات مخفيّة
         m(FinanceKpiIds.packageCost, 'reports.package_cost'.tr(), (x) => x.packageCost?.sum ?? 0, LucideIcons.package300, RpTone.loss,
-            upIsGood: false),
+            upIsGood: false,
+            // «احسب كلفة الباقات» مطفأ: البطاقة للعلم وحده
+            hint: cash && costKnown(k) ? tl('لا تُطرح من الصافي') : null),
       // «حركات الموظف» (١٣ نوفمبر) — للعرض: رواتبهم داخلةٌ أصلاً في المصاريف، والسلف ليست مصروفاً.
       if (k.hasEmployeeMoves && k.empSalariesSum > 0)
         m(FinanceKpiIds.salaries, tl('منها رواتب ومكافآت'), (x) => x.empSalariesSum, LucideIcons.users300, RpTone.loss, upIsGood: false),

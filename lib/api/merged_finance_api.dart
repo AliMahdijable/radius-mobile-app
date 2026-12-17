@@ -229,6 +229,8 @@ class MergedFinanceApi {
       packageCost: cost,
       partialUnpaidFromLogs: n((k) => k.partialUnpaidFromLogs),
       profitAfterCostOverride: cost == null ? null : n((k) => k.profitAfterCost ?? k.netCash),
+      // الصافي النقديّ مجموع صافي كلّ شركة (لا قصٌّ على المجموع) — يطابق صفّ «حسب الشركة» والموقع
+      netCashOverride: n((k) => k.netCash),
       goodsCashSum: n((k) => k.goodsCashSum),
       goodsRevenueSum: n((k) => k.goodsRevenueSum),
       goodsCostSum: n((k) => k.goodsCostSum),

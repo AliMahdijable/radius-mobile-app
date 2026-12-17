@@ -40,6 +40,8 @@ import 'report_period.dart';
 import 'report_prefs.dart';
 import 'report_sheets.dart';
 import 'cash_by_via_card.dart';
+import 'net_basis_toggle.dart';
+import '../../../services/report_net_basis.dart';
 import '../../../core/util/format.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../api/employee_ledger_api.dart';
@@ -183,7 +185,14 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     // «طريقة الدفع» (٢٤ نوفمبر): الورقة تعرضها حين تُفتح «الحوالات» للصفحة
     TransferPay.available.addListener(_onTp);
     unawaited(TransferPay.refresh());
+    // «احسب كلفة الباقات» (١٨ ديسمبر): اختيار صاحب الحساب لأساس «الصافي» — يُرسم به الرقم وحده، بلا طلبٍ جديد
+    ReportNetBasis.cash.addListener(_onBasis);
+    unawaited(ReportNetBasis.ensure());
     unawaited(_start());
+  }
+
+  void _onBasis() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -191,6 +200,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     PermissionsService.changes.removeListener(_onPerms);
     MergedMode.active.removeListener(_onMerged);
     TransferPay.available.removeListener(_onTp);
+    ReportNetBasis.cash.removeListener(_onBasis);
     super.dispose();
   }
 
@@ -957,7 +967,11 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     final rows = _exportRows(logs, v.showCost, companyOf);
     final details = _exportDetails(count: rows.length, drill: drill, withSearch: withSearch, gaps: gaps, sorted: main && _rowSort != rpDateDesc);
     // بطاقات الشاشة في رأس الـPDF — حين تصف هذه الصفوف نفسها (لا بحث يحصرها ولا حركات بطاقة)
-    final summary = pick == null && (!withSearch || _q.trim().isEmpty) ? rpPdfSummary(FinanceView.kpis(v.kpis, null)) : const <PdfStat>[];
+    // البطاقة الكبرى أوّلاً بأساس صاحب الحساب («احسب كلفة الباقات»، ١٨ ديسمبر) — الرقم الذي يراه يخرج بالملفّ
+    final cash = ReportNetBasis.cash.value;
+    final summary = pick == null && (!withSearch || _q.trim().isEmpty)
+        ? rpPdfSummary([FinanceView.hero(v.kpis, null, cash: cash), ...FinanceView.kpis(v.kpis, null, cash: cash)])
+        : const <PdfStat>[];
     switch (how) {
       case 'pdf':
         return ReportExportActions.pdf(context,
@@ -1363,21 +1377,25 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
       }
       return _gapped(parts);
     }
-    final hero = FinanceView.hero(v.kpis, v.prev);
+    final cash = ReportNetBasis.cash.value;
+    final hero = FinanceView.hero(v.kpis, v.prev, cash: cash);
     final spark = [for (final p in FinanceView.trend(v.series, f.range)) p.a];
     parts.add(RpHeroKpi(
       kpi: hero,
       compareWith: f.range.vsText,
       spark: spark,
-      note: FinanceView.heroNote(v.kpis, mergedRule: v.mixedRules),
+      // النقديّ قاعدةٌ واحدة لكلّ الشركات ⇒ لا «بقاعدتين» بـ«كل الشركات»
+      note: FinanceView.heroNote(v.kpis, mergedRule: v.mixedRules && !cash, cash: cash),
       notes: [
-        ...FinanceView.heroNotes(v.kpis, costNeedsAllTypes: v.costNeedsAllTypes),
+        ...FinanceView.heroNotes(v.kpis, costNeedsAllTypes: v.costNeedsAllTypes, cash: cash),
         ...v.typeNotes,
         if (_elEmployeesNote != null) _elEmployeesNote!,
       ],
       onTap: () => _drill(hero, v),
     ));
-    parts.add(RpKpiGrid(kpis: FinanceView.kpis(v.kpis, v.prev), compareWith: f.range.vsText, onTap: (k) => _drill(k, v), tappable: FinanceView.tappable));
+    // «احسب كلفة الباقات» (١٨ ديسمبر): لصاحب الحساب حين تُعرف الكلفة — الموظّف وسوبرنت بلا كلفةٍ أصلاً
+    if (FinanceView.costKnown(v.kpis) && !PermissionsService.isEmployee) parts.add(const NetBasisToggle());
+    parts.add(RpKpiGrid(kpis: FinanceView.kpis(v.kpis, v.prev, cash: cash), compareWith: f.range.vsText, onTap: (k) => _drill(k, v), tappable: FinanceView.tappable));
     // «رواتب مستحقّة» (٢٦ نوفمبر): لا تدخل أرقام الفترة — تُحسب صرفيّةً يوم صرفها ⇒ «صرف» يعيد التقرير
     if (!_merged && (_due?.any ?? false)) {
       parts.add(SalaryDueCard(
@@ -1508,7 +1526,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
         outside.add('${co.c.name} (${co.reason ?? 'تعذّرت'})');
       } else {
         final k = co.cur!.kpis;
-        final h = FinanceView.hero(k, null);
+        final h = FinanceView.hero(k, null, cash: ReportNetBasis.cash.value);
         lines.add(RpCompanyLine(company: _rp(co.c), a: k.totalCashRevenue, b: k.activateNonCashSum + k.manualDebtAddSum, c: h.value));
       }
     }

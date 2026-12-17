@@ -267,6 +267,24 @@ class AccountApi {
         : const [];
   }
 
+  /// «احسب كلفة الباقات» (١٨ ديسمبر): أساس «الصافي» بالتقارير لحساب صاحبها — `true` = النقديّ (المال المستلم − المصاريف، بلا
+  /// طرح كلفة الباقات)، `false` = بعد كلفة الباقات (الافتراضيّ، كما كان). خادمٌ أقدم (404) ⇒ الافتراضيّ.
+  static Future<bool> reportCashBasis() async {
+    final res = await _send('GET', '/api/account/report-prefs');
+    if (res.statusCode == 404) return false;
+    if (res.statusCode != 200 || res.data?['success'] != true) throw _fail(res);
+    final d = res.data?['data'];
+    return d is Map && d['net_basis'] == 'cash';
+  }
+
+  /// يحفظ أساس «الصافي» لحساب صاحبه ويعيد ما حفظه الخادم.
+  static Future<bool> setReportCashBasis(bool cash) async {
+    final res = await _send('PUT', '/api/account/report-prefs', data: {'net_basis': cash ? 'cash' : 'cost'});
+    if (res.statusCode != 200 || res.data?['success'] != true) throw _fail(res);
+    final d = res.data?['data'];
+    return d is Map && d['net_basis'] == 'cash';
+  }
+
   static Future<void> removeCompany(LinkedCompany c) async {
     final res = await _send('POST', '/api/account/companies/remove',
         data: {'sasCode': c.sasCode, 'username': c.username});

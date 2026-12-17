@@ -169,6 +169,7 @@ class FinanceKPIs {
     this.packageCost,
     this.partialUnpaidFromLogs = 0,
     this.profitAfterCostOverride,
+    this.netCashOverride,
     this.goodsCashSum = 0,
     this.goodsRevenueSum = 0,
     this.goodsCostSum = 0,
@@ -312,7 +313,12 @@ class FinanceKPIs {
   /// بيع المواد: نقدها داخلٌ في [totalCashRevenue] فتُطرح كلفة ما بيع منها (ما بيع
   /// على الدين يدخل «النقد» حين يُسدَّد — فلا يُعدّ ربحه مرّتين)، و«إضافة الدين»
   /// اليدويّة وحدها تُطرح ([manualDebtAddSum]).
-  num get netCash => totalCashRevenue - expensesSum - manualDebtAddSum - goodsCostSum - goodsLossSum;
+  num get netCash => netCashOverride ?? (totalCashRevenue - expensesSum - manualDebtAddSum - goodsCostSum - goodsLossSum);
+
+  /// «كل الشركات»: مجموع الصافي النقديّ لكلّ شركةٍ بقاعدتها (١٨ ديسمبر — «احسب كلفة الباقات» مطفأٌ يجعله الرقم الكبير):
+  /// «إضافة الدين» اليدويّة تُقصّ عند الصفر لكلّ شركة، فجمع الحقول ثمّ القصّ قد يخالف جمع صوافي الشركات وصفّ «حسب الشركة».
+  /// كقاعدة الموقع (sumFigures: net مجموع net). null خارجه.
+  final num? netCashOverride;
 
   /// المبيعات: نقد التفعيلات + «الديون الجديدة» منها (غير النقديّ + غير
   /// المدفوع من الجزئيّ). أساس صافي الربح بعد الكلفة — كـ`sales_sum` الخادم.

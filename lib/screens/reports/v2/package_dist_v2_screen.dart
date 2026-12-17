@@ -24,6 +24,8 @@ import '../widgets/report_export.dart';
 import '../widgets/report_permission_gate.dart';
 import '../widgets/scope_helper.dart';
 import 'package_dist_view.dart';
+import 'net_basis_toggle.dart';
+import '../../../services/report_net_basis.dart';
 import 'report_kit.dart';
 import 'report_period.dart';
 import 'report_prefs.dart';
@@ -97,16 +99,30 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
     }));
     PermissionsService.changes.addListener(_onPerms);
     MergedMode.active.addListener(_onMerged);
+    // «احسب كلفة الباقات» (١٨ ديسمبر): مطفأٌ ⇒ لا «ربح» (بعد الكلفة) بهذا التقرير — الإيراد وحده
+    ReportNetBasis.cash.addListener(_onBasis);
+    unawaited(ReportNetBasis.ensure());
     unawaited(_start());
     unawaited(_loadDismissed());
+  }
+
+  void _onBasis() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     PermissionsService.changes.removeListener(_onPerms);
     MergedMode.active.removeListener(_onMerged);
+    ReportNetBasis.cash.removeListener(_onBasis);
     super.dispose();
   }
+
+  /// «احسب كلفة الباقات» يخصّ هذه الأرقام: صاحب الحساب يرى الكلفة وفيها شركةٌ تُطرح كلفتها (لا المعفاة وحدها — سوبرنت).
+  static bool _costChoice(PkgTotals t) => t.owner && Sees.prices && t.cost != null && !t.allExempt && !PermissionsService.isEmployee;
+
+  /// «الربح» (الإيراد − كلفة الباقات) معروضٌ: لصاحب الحساب، ما لم يطفئ «احسب كلفة الباقات» (لا ربح بلا طرح الكلفة).
+  static bool _profitOn(PkgTotals t) => t.owner && Sees.prices && !(_costChoice(t) && ReportNetBasis.cash.value);
 
   Future<void> _start() async {
     _openTag = await MergedMode.openAdminId();
@@ -320,7 +336,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
 
   /// «ما يراه الموظّف» (٣٠ نوفمبر): السعر مخفيّ ⇒ لا «الإيراد» ولا «الربح» (مجموع أسعار) — العدد والحركة يبقيان.
   List<PkgTab> _tabsOf(PkgTotals t) =>
-      [PkgTab.subscribers, PkgTab.moves, if (Sees.prices) PkgTab.revenue, if (t.owner && Sees.prices) PkgTab.profit];
+      [PkgTab.subscribers, PkgTab.moves, if (Sees.prices) PkgTab.revenue, if (_profitOn(t)) PkgTab.profit];
 
   static String _tabLabel(PkgTab t) => switch (t) {
         PkgTab.subscribers => tl('المشتركون'),
@@ -402,8 +418,10 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
       if (owner && Sees.prices) ...[
         (tl('كلفة الباقة'), money(row.unitCost), RpTone.neutral),
         (tl('الكلفة'), money(row.cost), RpTone.debt),
-        (tl('الربح المتحقّق'), money(row.profitTotal), (row.profitTotal ?? 0) < 0 ? RpTone.loss : RpTone.brand),
-        (tl('الربح المقدَّر'), money(row.profitEstimated), (row.profitEstimated ?? 0) < 0 ? RpTone.loss : RpTone.brand),
+        if (_profitOn(PackageDistView.totals(_parts, unread: _failed))) ...[
+          (tl('الربح المتحقّق'), money(row.profitTotal), (row.profitTotal ?? 0) < 0 ? RpTone.loss : RpTone.brand),
+          (tl('الربح المقدَّر'), money(row.profitEstimated), (row.profitEstimated ?? 0) < 0 ? RpTone.loss : RpTone.brand),
+        ],
       ],
     ];
     final co = _coOf(r.part);
@@ -476,6 +494,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
     final shown = PackageDistView.ordered(all, tab);
     final rest = [for (final r in all) if (!shown.contains(r)) r];
     final owner = t.owner;
+    final profitOn = _profitOn(t); // «احسب كلفة الباقات» مطفأ ⇒ عمودا الكلفة يبقيان وعمودا الربح لا
     String n(num? v) => v == null ? '' : '${v < 0 ? '-' : ''}${formatIQD(v)}';
     final rows = [
       for (final r in [...shown, ...rest])
@@ -490,8 +509,10 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
           if (owner && Sees.prices) ...[
             r.part.report.owner ? n(r.row.unitCost) : '',
             r.part.report.owner ? n(r.row.cost) : '',
-            r.part.report.owner ? n(r.row.profitTotal) : '',
-            r.part.report.owner ? n(r.row.profitEstimated) : '',
+            if (profitOn) ...[
+              r.part.report.owner ? n(r.row.profitTotal) : '',
+              r.part.report.owner ? n(r.row.profitEstimated) : '',
+            ],
           ],
         ],
     ];
@@ -503,7 +524,11 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
       'pkgdist.activations'.tr(),
       'pkgdist.extensions'.tr(),
       if (Sees.prices) ...['pkgdist.price'.tr(), 'pkgdist.revenue'.tr()],
-      if (owner && Sees.prices) ...['pkgdist.unit_cost'.tr(), 'pkgdist.cost'.tr(), 'pkgdist.profit_total'.tr(), 'pkgdist.profit_est'.tr()],
+      if (owner && Sees.prices) ...[
+        'pkgdist.unit_cost'.tr(),
+        'pkgdist.cost'.tr(),
+        if (profitOn) ...['pkgdist.profit_total'.tr(), 'pkgdist.profit_est'.tr()],
+      ],
     ];
     final f = _f!;
     final details = [
@@ -511,7 +536,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
       for (final c in _chips()) c.label,
       tl('الترتيب: {0}', [_tabLabel(tab)]),
       if (Sees.prices) tl('الإيراد: {0}{1}', [rpMoney(t.revenue), t.revenueOut.isEmpty ? '' : ' (${_notIn(t.revenueOut)})']),
-      if (owner && Sees.prices && t.profit != null) tl('الربح المتحقّق: {0} {1}{2}', [kCurrencyCode, n(t.profit), t.profitOut.isEmpty ? '' : ' (${_notIn(t.profitOut)})']),
+      if (profitOn && t.profit != null) tl('الربح المتحقّق: {0} {1}{2}', [kCurrencyCode, n(t.profit), t.profitOut.isEmpty ? '' : ' (${_notIn(t.profitOut)})']),
       tl('عدد الباقات: {0}', [rows.length]),
       for (final w in _warnings(parts)) tl('ناقص: {0}', [w]),
     ];
@@ -642,6 +667,13 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
         notes: _warnings(parts, screen: true),
       ));
     }
+    // «احسب كلفة الباقات» (١٨ ديسمبر): الاختيار نفسه الذي بالتقرير الماليّ — لحساب صاحبه
+    if (_costChoice(t)) {
+      out.add(NetBasisToggle(
+        onText: tl('الربح = الإيراد − كلفة الباقات'),
+        offText: tl('بلا طرح كلفة الباقات — يظهر الإيراد بلا «الربح»'),
+      ));
+    }
     // ── المشتركون والتفعيلات، ولصاحب الحساب الربحان ──
     final single = !_merged && parts.length == 1 ? parts.single.report : null;
     out.add(RpKpiGrid(compareWith: '', kpis: [
@@ -665,7 +697,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
         tone: RpTone.info,
         hint: t.movesOut.isNotEmpty ? _notIn(t.movesOut) : 'pkgdist.extensions_n'.tr(namedArgs: {'n': formatIQD(t.extensions)}),
       ),
-      if (t.owner && Sees.prices) ...[
+      if (_profitOn(t)) ...[
         RpKpi(
           id: 'profit',
           label: 'pkgdist.profit_total'.tr(),
@@ -788,12 +820,13 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
         ));
       }
     }
+    final profitOn = _profitOn(t) || !t.owner; // غير صاحب الحساب: العمود كما كان («—»)
     return RpCompanyTable(
       fold: _fold('companies'),
-      heads: [tl('التفعيلات'), tl('الإيراد'), tl('الربح')],
+      heads: [tl('التفعيلات'), tl('الإيراد'), if (profitOn) tl('الربح')],
       tones: const [RpTone.info, RpTone.money, RpTone.brand],
       lines: lines,
-      total: [t.activations, t.revenue, t.owner ? t.profit : null],
+      total: [t.activations, t.revenue, if (profitOn) t.owner ? t.profit : null],
       outside: outside.isEmpty ? null : tl('خارج المجموع الآن: {0}', [outside.join(' · ')]),
       onTap: (c) => _apply(_f!.copyWith(companies: {c.key})),
       onRetry: (c) => _retry(c.key),
