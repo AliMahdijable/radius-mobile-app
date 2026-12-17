@@ -3802,6 +3802,7 @@ const Map<String, String> kTlEn = <String, String>{
   'بهذا اليوم يجهز «كشف الراتب» في حسابه — لا يُصرف شيء تلقائيّاً.': 'On this day the “Payslip” is prepared in their account — nothing is paid automatically.',
   'بهذه الإعدادات الآن:': 'With these settings now:',
   'بواسطة': 'By',
+  'بواسطة (الموظف أو المدير)': 'Sent by (employee or manager)',
   'بواسطة {0}': 'by {0}',
   'بوت التلغرام يعمل': 'The Telegram bot is working',
   'بوصل': 'With a receipt',

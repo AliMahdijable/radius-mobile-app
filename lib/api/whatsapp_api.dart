@@ -1885,8 +1885,13 @@ class WhatsAppApi {
   static String manualText(String text) {
     var out = applyAgentInfoValues(text, const {});
     if (out.contains(kAgentCodeVariable)) out = out.split(kAgentCodeVariable).join('');
-    return out;
+    // «بواسطة» {sent_by} (١٨ ديسمبر): يملؤه الخادم لحظة الإرسال — ومن واتساب الوكيل نفسه لا خادم ⇒ سطره يُحذف
+    // (قاعدة _drop: «-» في سطرٍ يحمل متغيّراً آخر) — لا «{sent_by}» حرفيّاً للمشترك.
+    return dropUnknownLines(out, const [kSentByVariable]);
   }
+
+  /// «بواسطة» — اسم مَن نفّذ العمليّة كما في «أصدره» بالوصل (الخادم server/sentBy.js، ١٨ ديسمبر).
+  static const kSentByVariable = '{sent_by}';
 
   /// متغيّراتٌ بلا قيمة ([tokens]) — قاعدة `_drop` في `fillTemplate` بالخادم: سطرٌ لا يحمل غيرها يُحذف، وسطرٌ يحمل معها متغيّراً آخر
   /// يبقى وقيمتها «-»، وإن لم يبقَ شيء فالنصّ كلّه بـ«-» (لا رسالة فارغة). نصٌّ بلاها لا يُمسّ. دالّةٌ نقيّة.
