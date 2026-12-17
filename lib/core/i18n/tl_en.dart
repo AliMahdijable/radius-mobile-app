@@ -6525,6 +6525,7 @@ const Map<String, String> kTlEn = <String, String>{
   'عمليّات': 'Operations',
   'عمليّات الموظّفين': 'Employee operations',
   'عمليّات اليوم': 'Today\'s operations',
+  'عمليّات فايبر اكس من صفحتها الآن — افتحها وحدها من «شركاتي»': 'FiberX operations are on its own page for now — open it alone from «My companies»',
   'عمليّات كاملة': 'Full operations',
   'عمليّات من تصلك إشعاراً': 'Whose operations notify you',
   'عمليّة': 'operation',
