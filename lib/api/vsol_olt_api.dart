@@ -1119,6 +1119,7 @@ class VsolOnu {
   String get label => '${technology.prefix}$slot/$ponPort:$onuId';
 
   VsolOnu copyWith({
+    String? name,
     bool? online,
     String? mac,
     bool clearMac = false,
@@ -1143,7 +1144,7 @@ class VsolOnu {
         onuId: onuId,
         online: online ?? this.online,
         mac: clearMac ? null : (mac ?? this.mac),
-        name: name,
+        name: name ?? this.name,
         serial: serial ?? this.serial,
         learnedMacs: learnedMacs ?? this.learnedMacs,
         learnedMacsReadAt: learnedMacsReadAt ?? this.learnedMacsReadAt,

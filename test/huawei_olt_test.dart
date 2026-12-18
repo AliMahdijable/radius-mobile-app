@@ -316,6 +316,7 @@ void main() {
       expect(HuaweiOlt.downCauseFrom(_int('c', 9)), 'reset');
       expect(HuaweiOlt.downCauseFrom(_int('c', 31)), 'self_reset');
       expect(HuaweiOlt.downCauseFrom(_int('c', 8)), 'deactivated');
+      expect(HuaweiOlt.downCauseFrom(_int('c', 10)), 'reregister', reason: 'إعادة تسجيلٍ من الأولت — ثبت حيّاً');
       expect(HuaweiOlt.downCauseFrom(_int('c', -1)), isNull);
       expect(HuaweiOlt.downCauseFrom(_int('c', 7)), isNull);
       expect(HuaweiOlt.downCauseFrom(_absent('c')), isNull);

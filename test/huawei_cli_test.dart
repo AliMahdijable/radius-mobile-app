@@ -7,7 +7,12 @@ import 'package:rad_mysvcs/api/huawei_cli.dart';
 /// سطر أوامر MA5608T وهميّ بقواعده المقيسة حيّاً (١٨ ديسمبر): المؤشّر `MA5608T>`، ‏`enable` ⇒ `#`، ‏`config` ⇒ `(config)#`،
 /// ‏`interface gpon 0/S` ⇒ `(config-if-gpon-0/S)#`، و`ont reset` يسأل «(y/n)[n]:»، والخروج `quit` يسأل كذلك. يسجّل كلّ ما كُتب.
 class _FakeOlt implements HuaweiCliLink {
-  _FakeOlt({this.boards = const {0, 1}, this.onts = const {'0/1/5', '1/3/7'}, this.askOnReset = true, this.lateWarning = true}) {
+  _FakeOlt(
+      {this.boards = const {0, 1},
+      this.onts = const {'0/1/5', '1/3/7'},
+      this.askOnReset = true,
+      this.lateWarning = true,
+      this.writeCommunity = 'fixture-w'}) {
     scheduleMicrotask(() => _emit('\r\n  Huawei Integrated Access Software (MA5608T).\r\nMA5608T>'));
     // كما الجهاز حيّاً: تحذير «default user password» **ومؤشّرٌ ثانٍ متأخّر** بعد الدخول — كان يزحزح الأوامر خطوة.
     if (lateWarning) {
@@ -18,6 +23,9 @@ class _FakeOlt implements HuaweiCliLink {
   }
 
   final bool lateWarning;
+
+  /// ما يطبعه `display snmp-agent community write`.
+  final String writeCommunity;
 
   final Set<int> boards;
   final Set<String> onts;
@@ -103,7 +111,26 @@ class _FakeOlt implements HuaweiCliLink {
       default:
         final itf = RegExp(r'^interface gpon 0/(\d+)$').firstMatch(line);
         final reset = RegExp(r'^ont reset (\d+) (\d+)$').firstMatch(line);
-        final act = RegExp(r'^ont (activate|deactivate) (\d+) (\d+)$').firstMatch(line);
+        final act = RegExp(r'^ont (activate|deactivate|re-register) (\d+) (\d+)$').firstMatch(line);
+        // كما ثبت حيّاً ١٨ ديسمبر: هذه تُنفَّذ بلا سؤال.
+        final inItf = RegExp(r'^ont (port attribute|modify) ').hasMatch(line);
+        final undoMac = RegExp(r'^undo mac-address mac \S+ vlan \d+$').hasMatch(line);
+        if (line == 'display snmp-agent community write' && _mode == '#') {
+          _emit('$echo  ------------------------------------------\r\n  Community name : $writeCommunity\r\n'
+              '  Access type: write\r\n  View name: iso-view\r\n  ------------------------------------------\r\n'
+              '  Total communities is 1\r\n$_prompt');
+          return;
+        }
+        if (inItf && _mode.contains('/')) {
+          done.add('$_mode $line');
+          _emit('$echo$_prompt');
+          return;
+        }
+        if (undoMac && _mode == 'config') {
+          done.add('config $line');
+          _emit('$echo$_prompt');
+          return;
+        }
         if (itf != null && _mode == 'config') {
           if (boards.contains(int.parse(itf.group(1)!))) {
             _mode = '0/${itf.group(1)}';
@@ -190,6 +217,43 @@ void main() {
     await cli.close();
   });
 
+  test('منفذ الراوتر: إطفاء ثمّ تشغيل في واجهة المنفذ نفسها', () async {
+    await HuaweiOntCommand.lanPort(t, slot: 0, port: 1, ontId: 3, eth: 2, on: false);
+    expect(dev.done, ['0/0 ont port attribute 1 3 eth 2 operational-state off']);
+    expect(dev.closed, isTrue);
+    dev = _FakeOlt();
+    await HuaweiOntCommand.lanPort(t, slot: 1, port: 7, ontId: 12, eth: 4, on: true);
+    expect(dev.done, ['0/1 ont port attribute 7 12 eth 4 operational-state on']);
+    await expectLater(
+        HuaweiOntCommand.lanPort(t, slot: 0, port: 1, ontId: 3, eth: 0, on: true), throwsA(isA<HuaweiCliException>()));
+  });
+
+  test('مسح الماك: في الإعداد (لا واجهة منفذ) بصيغة الجهاز وVLAN', () async {
+    await HuaweiOntCommand.clearMac(t, mac: 'E4:FA:C4:00:00:01', vlan: 1);
+    expect(dev.done, ['config undo mac-address mac e4fa-c400-0001 vlan 1']);
+    expect(dev.written, isNot(contains(startsWith('interface'))));
+    expect(HuaweiOntCommand.normalizeMac('e4fa-c400-0001'), 'e4fa-c400-0001');
+    expect(HuaweiOntCommand.normalizeMac('nope'), isNull);
+    await expectLater(HuaweiOntCommand.clearMac(t, mac: 'x', vlan: 1), throwsA(isA<HuaweiCliException>()));
+    await expectLater(
+        HuaweiOntCommand.clearMac(t, mac: 'e4fa-c400-0001', vlan: 4095), throwsA(isA<HuaweiCliException>()));
+  });
+
+  test('إعادة التسجيل: الأمر الكامل في واجهة المنفذ', () async {
+    await HuaweiOntCommand.reRegister(t, slot: 0, port: 1, ontId: 3);
+    expect(dev.done, ['re-register 0/0 1 3']);
+    expect(dev.written, contains('ont re-register 1 3'));
+  });
+
+  test('الاسم من سطر الأوامر: إنجليزيٌّ بين علامتي تنصيص، والعربيّ والتنصيص يُرفضان قبل الاتّصال', () async {
+    await HuaweiOntCommand.renameCli(t, slot: 0, port: 1, ontId: 3, desc: 'Ali Hassan B2-1');
+    expect(dev.done, ['0/0 ont modify 1 3 desc "Ali Hassan B2-1"']);
+    for (final bad in ['علي', 'a"b', '']) {
+      await expectLater(
+          HuaweiOntCommand.renameCli(t, slot: 0, port: 1, ontId: 3, desc: bad), throwsA(isA<HuaweiCliException>()));
+    }
+  });
+
   test('القائمة البيضاء: لا save ولا delete ولا undo ولا نصٌّ حرّ', () async {
     for (final bad in [
       'save',
@@ -200,10 +264,30 @@ void main() {
       'ont reset 1 5; save',
       'interface gpon 0/0 ; display',
       'ont modify 1 5 desc x',
+      'ont modify 1 5 desc "علي"',
+      'ont modify 1 5 desc "a"b"',
+      'ont modify 1 5 sn 48575443A18D189A',
+      'ont port attribute 1 3 eth 2 operational-state maybe',
+      'ont port attribute 1 3 eth 2 speed 100',
+      'undo mac-address mac e4fa-c400-0001',
+      'undo mac-address mac E4FA-C400-0001 vlan 1',
+      'undo mac-address static',
+      'ont re-register 1 all',
     ]) {
       expect(HuaweiCli.allowed(bad), isFalse, reason: bad);
     }
-    for (final ok in ['enable', 'config', 'interface gpon 0/1', 'ont reset 7 127', 'ont deactivate 0 0', 'display board 0']) {
+    for (final ok in [
+      'enable',
+      'config',
+      'interface gpon 0/1',
+      'ont reset 7 127',
+      'ont deactivate 0 0',
+      'display board 0',
+      'ont re-register 1 3',
+      'ont port attribute 1 3 eth 2 operational-state off',
+      'undo mac-address mac e4fa-c400-0001 vlan 1',
+      'ont modify 1 3 desc "Ali B2-1"',
+    ]) {
       expect(HuaweiCli.allowed(ok), isTrue, reason: ok);
     }
     final cli = await HuaweiCli.open(host: 'x', user: 'u', pass: 'p');

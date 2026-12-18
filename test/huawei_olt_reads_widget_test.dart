@@ -8,6 +8,7 @@ import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/bdcom_epon.dart';
 import 'package:rad_mysvcs/api/huawei_cli.dart';
 import 'package:rad_mysvcs/api/huawei_cli_reads.dart';
+import 'package:rad_mysvcs/api/huawei_ont_rename.dart';
 import 'package:rad_mysvcs/api/network_devices_api.dart';
 import 'package:rad_mysvcs/api/olt_profile.dart';
 import 'package:rad_mysvcs/api/vsol_olt_api.dart';
@@ -51,6 +52,9 @@ void main() {
   tearDown(() {
     HuaweiOltReads.debugOltState = null;
     HuaweiOltReads.debugOntDetails = null;
+    HuaweiOntCommand.debugRun = null;
+    HuaweiOntCommand.debugCommand = null;
+    HuaweiOntRename.debugRename = null;
   });
 
   HuaweiOltCliState liveState() => HuaweiOltCliState(
@@ -288,7 +292,7 @@ void main() {
     expect(_txt('PPPoE · متّصل'), findsOneWidget);
     expect(_has('VLAN 10 · NAT'), findsOneWidget);
     expect(_txt('منفذ 1 · 100M'), findsOneWidget);
-    expect(_txt('منفذ 2 · مطفأ'), findsOneWidget);
+    expect(_txt('منفذ 2 · لا جهاز'), findsOneWidget);
     expect(_txt('الأجهزة خلفه (1)'), findsOneWidget);
     expect(_txt('A0:B1:C2:D3:00:02'), findsOneWidget);
     expect(_txt('EchoLife HG8342R'), findsOneWidget);
@@ -319,8 +323,154 @@ void main() {
     await finish(tester);
   });
 
+  HuaweiOntDetails fixtureDetails() {
+    final f = fx.cast<String, String>();
+    final dev = HuaweiCliParse.device(f['info'], f['version']);
+    return HuaweiOntDetails(
+      runState: dev.runState,
+      online: dev.online,
+      model: dev.model,
+      wans: HuaweiCliParse.wans(f['wan']!),
+      lanPorts: HuaweiCliParse.lanPorts(f['ports']!),
+      portSwitch: HuaweiCliParse.portSwitches(f['portattr']!),
+      macs: HuaweiCliParse.macs(f['macs']!),
+      oltMacs: HuaweiCliParse.portMacs(f['portmacs']!, ontId: 3),
+      history: HuaweiCliParse.history(f['history']!),
+    );
+  }
+
+  Future<void> openMenu(WidgetTester tester) async {
+    final btn = find.byKey(const ValueKey('ont-actions-GPON0/6:12'));
+    await tester.ensureVisible(btn);
+    await tester.tap(btn);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('التسمية: الاسم الحاليّ للتعديل، «حفظ» معطّلٌ بلا تغيير، ثمّ يظهر الاسم الجديد فوراً في الصفّ', (tester) async {
+    HuaweiOltReads.debugOltState = () async => HuaweiOltCliState(readAt: DateTime.now());
+    final renamed = <String>[];
+    HuaweiOntRename.debugRename = (slot, port, ont, name) async {
+      renamed.add('0/$slot/$port #$ont «$name»');
+      return HuaweiRenameVia.snmp;
+    };
+    await pumpPanel(tester, 99206, withCli: true);
+    await openMenu(tester);
+    expect(_txt('تسمية المشترك على البدالة'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ont-rename')));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byKey(const ValueKey('ont-rename-field')));
+    expect(field.controller!.text, 'مشترك تجريبي');
+    FilledButton save() => tester.widget<FilledButton>(find.byKey(const ValueKey('ont-rename-save')));
+    expect(save().onPressed, isNull, reason: 'الاسم نفسه');
+    await tester.enterText(find.byKey(const ValueKey('ont-rename-field')), 'ع' * 40);
+    await tester.pump();
+    expect(save().onPressed, isNull, reason: 'أطول من ٦٤ بايتاً');
+    expect(_has('أطول ممّا تقبله البدالة'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('ont-rename-field')), '  مشترك   جديد B2-1 ');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('ont-rename-save')));
+    await tester.pumpAndSettle();
+    expect(renamed, ['0/0/6 #12 «مشترك جديد B2-1»']);
+    expect(_has('سُمّي المشترك «مشترك جديد B2-1»'), findsOneWidget);
+    expect(_has('مشترك جديد B2-1'), findsWidgets, reason: 'الصفّ بالاسم الجديد بلا انتظار مسحٍ كامل');
+    await finish(tester);
+  });
+
+  testWidgets('إعادة التسجيل: تأكيدٌ ثمّ الأمر للـONT نفسها', (tester) async {
+    HuaweiOltReads.debugOltState = () async => HuaweiOltCliState(readAt: DateTime.now());
+    final sent = <String>[];
+    HuaweiOntCommand.debugRun = (action, slot, port, ont) async => sent.add('$action 0/$slot/$port #$ont');
+    await pumpPanel(tester, 99207, withCli: true);
+    await openMenu(tester);
+    await tester.tap(find.byKey(const ValueKey('ont-reregister')));
+    await tester.pumpAndSettle();
+    expect(_txt('إعادة تسجيل الـONT؟'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ont-confirm')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(sent, ['re-register 0/0/6 #12']);
+    expect(_has('أُعيد تسجيل الـONT'), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('التفاصيل لمدير الأجهزة: إطفاء منفذٍ ومسح ماكٍ — كلٌّ بتأكيد، ثمّ قراءةٌ جديدة تُبقي السابقة ظاهرة', (tester) async {
+    HuaweiOltReads.debugOltState = () async => HuaweiOltCliState(readAt: DateTime.now());
+    var reads = 0;
+    HuaweiOltReads.debugOntDetails = (slot, port, ont) async {
+      reads++;
+      return fixtureDetails();
+    };
+    final cmds = <String>[];
+    HuaweiOntCommand.debugCommand = (c) async => cmds.add(c);
+    await pumpPanel(tester, 99208, withCli: true);
+    await openMenu(tester);
+    await tester.tap(find.byKey(const ValueKey('ont-details')));
+    await tester.pumpAndSettle();
+    expect(reads, 1);
+    // منفذ 2 بلا جهاز ⇒ إطفاؤه لا يقطع أحداً — والتأكيد يقول ذلك.
+    await tester.tap(find.byKey(const ValueKey('ont-lan-2')));
+    await tester.pumpAndSettle();
+    expect(_txt('إطفاء المنفذ 2؟'), findsOneWidget);
+    expect(_has('لا جهاز عليه الآن'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ont-details-confirm')));
+    await tester.pumpAndSettle();
+    expect(cmds, ['ont port attribute 6 12 eth 2 operational-state off']);
+    expect(_txt('أُطفئ المنفذ 2'), findsOneWidget);
+    expect(reads, 2);
+    // منفذ 1 عليه جهازٌ يعمل ⇒ التأكيد يحذّر من قطع الإنترنت.
+    await tester.tap(find.byKey(const ValueKey('ont-lan-1')));
+    await tester.pumpAndSettle();
+    expect(_has('عليه جهازٌ يعمل الآن'), findsOneWidget);
+    await tester.tap(_txt('إلغاء').last);
+    await tester.pumpAndSettle();
+    expect(cmds, hasLength(1), reason: 'الإلغاء لا يرسل شيئاً');
+    // ماك البدالة لهذه الـONT.
+    expect(_txt('الماك على البدالة (1)'), findsOneWidget);
+    final clear = find.byKey(const ValueKey('oltmac-clear-a0b1-c2d3-000b'));
+    await tester.ensureVisible(clear);
+    await tester.tap(clear);
+    await tester.pumpAndSettle();
+    expect(_txt('مسح الماك من البدالة؟'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ont-details-confirm')));
+    await tester.pumpAndSettle();
+    expect(cmds.last, 'undo mac-address mac a0b1-c2d3-000b vlan 1');
+    expect(_has('مُسح الماك A0:B1:C2:D3:00:0B'), findsOneWidget);
+    expect(reads, 3);
+    await finish(tester);
+  });
+
+  testWidgets('التفاصيل بلا صلاحيّة التعديل: لا مفاتيح للمنافذ ولا «مسح»', (tester) async {
+    HuaweiOltReads.debugOntDetails = (slot, port, ont) async => fixtureDetails();
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData(fontFamily: AppType.family),
+      home: const Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          body: HuaweiOntDetailsSheet(
+            target: HuaweiCliTarget(host: 'h', user: 'u', pass: 'p'),
+            onu: VsolOnu(
+                ifIndex: 4194305536 * 256 + 12,
+                slot: 0,
+                ponPort: 6,
+                onuId: 12,
+                online: true,
+                technology: VsolPonTechnology.gpon,
+                name: 'مشترك تجريبي'),
+            who: 'مشترك تجريبي',
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ont-lan-2')), findsOneWidget);
+    expect(find.ancestor(of: find.byKey(const ValueKey('ont-lan-2')), matching: find.byType(InkWell)), findsNothing);
+    expect(find.byKey(const ValueKey('oltmac-clear-a0b1-c2d3-000b')), findsNothing);
+    expect(_has('A0:B1:C2:D3:00:0B'), findsOneWidget, reason: 'القراءة ظاهرة');
+  });
+
   test('سبب السقوط بكلمة الوكيل', () {
     expect(HuaweiOntDetailsSheet.causeText('ONT is deactivated'), 'عُطّل من البدالة');
+    expect(HuaweiOntDetailsSheet.causeText('ONT Re-register'), 'أُعيد تسجيله من البدالة');
     expect(HuaweiOntDetailsSheet.causeText('ONT reset'), 'أُعيد تشغيله من البدالة');
     expect(HuaweiOntDetailsSheet.causeText('ONT is reset by ONT command'), 'أُعيد تشغيله من جهازه');
     expect(HuaweiOntDetailsSheet.causeText('ONT dying-gasp'), 'انقطعت الكهرباء عنه');

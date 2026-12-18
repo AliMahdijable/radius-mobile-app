@@ -26,6 +26,7 @@ void main() {
     expect(VsolLivePanel.downText(o('reset', null)), 'أُعيد تشغيله من الأولت');
     expect(VsolLivePanel.downText(o('self_reset', null)), 'أُعيد تشغيله من جهازه');
     expect(VsolLivePanel.downText(o('deactivated', null)), 'عُطّل من الأولت');
+    expect(VsolLivePanel.downText(o('reregister', null)), 'أُعيد تسجيله من الأولت');
     expect(VsolLivePanel.downText(o(null, now.subtract(const Duration(minutes: 5)))), startsWith('انقطع منذ'));
     expect(VsolLivePanel.downText(o(null, null)), isNull);
   });

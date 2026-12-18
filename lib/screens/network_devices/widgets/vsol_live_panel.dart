@@ -9,6 +9,7 @@ import '../../../api/bridge_fdb.dart';
 import '../../../api/hsgq_web.dart';
 import '../../../api/huawei_cli.dart';
 import '../../../api/huawei_cli_reads.dart';
+import '../../../api/huawei_ont_rename.dart';
 import '../../../api/olt_get_tables.dart';
 import '../../../api/network_devices_api.dart';
 import '../../../api/olt_profile.dart';
@@ -59,6 +60,7 @@ class VsolLivePanel extends StatefulWidget {
       'reset' => tl('أُعيد تشغيله من الأولت'),
       'self_reset' => tl('أُعيد تشغيله من جهازه'),
       'deactivated' => tl('عُطّل من الأولت'),
+      'reregister' => tl('أُعيد تسجيله من الأولت'),
       _ => null,
     };
     final since = NetworkDeviceLabels.since(o.lastDownAt);
@@ -1069,11 +1071,25 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             onTap: () => Navigator.pop(ctx, 'details'),
           ),
           ListTile(
+            key: const ValueKey('ont-rename'),
+            leading: Icon(LucideIcons.pencilLine300, color: AppColors.brand),
+            title: Text(tl('تسمية المشترك على البدالة')),
+            subtitle: Text(tl('الاسم كما يظهر في البدالة وفي البرنامج')),
+            onTap: () => Navigator.pop(ctx, 'rename'),
+          ),
+          ListTile(
             key: const ValueKey('ont-reboot'),
             leading: Icon(LucideIcons.rotateCw300, color: AppColors.warning),
             title: Text(tl('إعادة تشغيل الـONT')),
             subtitle: Text(tl('ينقطع المشترك دقيقةً تقريباً ثمّ يعود')),
             onTap: () => Navigator.pop(ctx, 'reset'),
+          ),
+          ListTile(
+            key: const ValueKey('ont-reregister'),
+            leading: Icon(LucideIcons.refreshCcwDot300, color: AppColors.warning),
+            title: Text(tl('إعادة تسجيل الـONT')),
+            subtitle: Text(tl('ينقطع المشترك ثوانيَ ثمّ يعود — بلا إعادة تشغيل جهازه')),
+            onTap: () => Navigator.pop(ctx, 're-register'),
           ),
           ListTile(
             key: const ValueKey('ont-deactivate'),
@@ -1094,11 +1110,18 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     );
     if (action == null || !mounted) return;
     if (action == 'details') return _showOntDetails(o, who);
+    if (action == 'rename') return _renameOnt(o, who);
     final (title, body, label, color) = switch (action) {
       'reset' => (
           tl('إعادة تشغيل الـONT؟'),
           tl('«{0}» ({1}) سينقطع دقيقةً تقريباً ثمّ يعود.', [who, o.label]),
           tl('إعادة التشغيل'),
+          AppColors.warning,
+        ),
+      're-register' => (
+          tl('إعادة تسجيل الـONT؟'),
+          tl('«{0}» ({1}) سينقطع ثوانيَ ثمّ يعود.', [who, o.label]),
+          tl('إعادة التسجيل'),
           AppColors.warning,
         ),
       'deactivate' => (
@@ -1142,6 +1165,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       switch (action) {
         case 'reset':
           await HuaweiOntCommand.reboot(target, slot: o.slot, port: o.ponPort, ontId: o.onuId);
+        case 're-register':
+          await HuaweiOntCommand.reRegister(target, slot: o.slot, port: o.ponPort, ontId: o.onuId);
         case 'deactivate':
           await HuaweiOntCommand.deactivate(target, slot: o.slot, port: o.ponPort, ontId: o.onuId);
         default:
@@ -1150,6 +1175,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       messenger.showSnackBar(SnackBar(
         content: Text(switch (action) {
           'reset' => tl('أُرسل أمر إعادة التشغيل — يعود الـONT خلال دقيقةٍ تقريباً'),
+          're-register' => tl('أُعيد تسجيل الـONT — يعود خلال ثوانٍ'),
           'deactivate' => tl('عُطّل الـONT'),
           _ => tl('شُغّل الـONT'),
         }),
@@ -1157,6 +1183,50 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     } catch (e) {
       messenger.showSnackBar(SnackBar(
         content: Text(e is HuaweiCliException ? e.message : tl('تعذّر تنفيذ الأمر: {0}', [e])),
+      ));
+    } finally {
+      if (mounted) setState(() => _ontBusy.remove(o.ifIndex));
+    }
+  }
+
+  /// «تسمية المشترك على البدالة»: الاسم الحاليّ للتعديل ⇒ حفظٌ بالـSNMP (العربيّ) أو سطر الأوامر (الإنجليزيّ) ⇒ يظهر فوراً هنا.
+  Future<void> _renameOnt(VsolOnu o, String who) async {
+    // 🐛 (فحص ١٨ ديسمبر): حقلٌ يُتلف فور رجوع النافذة يُعاد رسمه أثناء حركة إغلاقها فينهار — فالنافذة تملك حقلها.
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => HuaweiRenameDialog(
+        current: o.name ?? '',
+        subtitle: '${o.label}${o.serial != null ? ' · SN ${o.serial}' : ''}',
+      ),
+    );
+    if (name == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _ontBusy.add(o.ifIndex));
+    try {
+      final creds = await NetworkDevicesApi.getCredentials(widget.device.id);
+      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds);
+      if (target == null) {
+        throw HuaweiCliException(tl('أضف يوزر وباسورد «دخول الأوامر» من تعديل الجهاز أوّلاً'));
+      }
+      final community = (creds['community'] ?? creds['pass'] ?? '').toString().trim();
+      await HuaweiOntRename.rename(target,
+          snmpPort: widget.device.apiPort ?? 161,
+          readCommunity: community,
+          slot: o.slot,
+          port: o.ponPort,
+          ontId: o.onuId,
+          ontKey: o.ifIndex,
+          name: name);
+      final st = _stats;
+      if (mounted && st != null) {
+        final next = st.copyWith(onus: [for (final x in st.onus) x.ifIndex == o.ifIndex ? x.copyWith(name: name) : x]);
+        setState(() => _stats = next);
+        DeviceStatsCache.instance.putRaw(widget.device.id, next);
+      }
+      messenger.showSnackBar(SnackBar(content: Text(tl('سُمّي المشترك «{0}»', [name]))));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(e is HuaweiCliException ? e.message : tl('تعذّرت التسمية: {0}', [e])),
       ));
     } finally {
       if (mounted) setState(() => _ontBusy.remove(o.ifIndex));
@@ -1173,7 +1243,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         messenger.showSnackBar(SnackBar(content: Text(tl('أضف يوزر وباسورد «دخول الأوامر» من تعديل الجهاز أوّلاً'))));
         return;
       }
-      await HuaweiOntDetailsSheet.show(context, target: target, onu: o, who: who);
+      await HuaweiOntDetailsSheet.show(context, target: target, onu: o, who: who, canControl: _canControlOnts);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(tl('تعذّر فتح التفاصيل: {0}', [e]))));
     }

@@ -75,6 +75,28 @@ class HuaweiMacEntry {
   }
 }
 
+/// ماكٌ في جدول البدالة نفسها لهذه الـONT (`display mac-address port 0/S/P`، عمود VPI = رقم الـONT) — ما يُمسح بـ«مسح الماك».
+/// لـONT راوتر (PPPoE على الجهاز) هو ماك جهة الإنترنت فيه؛ ولـONT جسر هو ماك راوتر المشترك خلفه.
+@immutable
+class HuaweiOltMac {
+  const HuaweiOltMac({required this.mac, required this.vlan, required this.ontId, this.type, this.servicePort, this.gem});
+
+  /// بصيغة الجهاز `aabb-ccdd-eeff`.
+  final String mac;
+  final int vlan;
+  final int ontId;
+
+  /// dynamic · static.
+  final String? type;
+  final int? servicePort, gem;
+
+  String get colon {
+    final h = mac.replaceAll('-', '').toUpperCase();
+    if (h.length != 12) return mac;
+    return [for (var i = 0; i < 12; i += 2) h.substring(i, i + 2)].join(':');
+  }
+}
+
 /// سطرٌ من سجلّ اتّصال الـONT (`display ont register-info`) — الأحدث أوّلاً.
 @immutable
 class HuaweiRegisterEntry {
@@ -109,6 +131,8 @@ class HuaweiOntDetails {
     this.lanPorts,
     this.macs,
     this.history,
+    this.oltMacs,
+    this.portSwitch,
     this.failures = const {},
   });
 
@@ -128,7 +152,13 @@ class HuaweiOntDetails {
   final List<HuaweiMacEntry>? macs;
   final List<HuaweiRegisterEntry>? history;
 
-  /// القسم (`info` · `version` · `wan` · `macs` · `ports` · `history`) ← رسالة الجهاز.
+  /// ماكات هذه الـONT في جدول البدالة (تُمسح من هنا).
+  final List<HuaweiOltMac>? oltMacs;
+
+  /// مفتاح كلّ منفذ LAN كما ضُبط (`Port switch`): ‏`false` = أُطفئ من البدالة — غير «لا رابط» (لا جهاز عليه).
+  final Map<int, bool>? portSwitch;
+
+  /// القسم (`info` · `version` · `wan` · `macs` · `oltMacs` · `ports` · `history`) ← رسالة الجهاز.
   final Map<String, String> failures;
 
   bool get isOnline => runState?.toLowerCase() == 'online';
@@ -351,6 +381,36 @@ class HuaweiCliParse {
             ),
       ];
 
+  static final _portMacRow = RegExp(
+      r'^\s*(\d+)\s+\S+\s+\w+\s+([0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4})\s+(\w+)\s+\d+\s*/\s*\d+\s*/\s*\d+\s+(\d+)\s+(\d+|-)\s+(\d+)\s*$');
+
+  /// `display mac-address port 0/S/P` — ماكات البدالة على المنفذ، ولـONT واحدة حين يُعطى [ontId] (عمود VPI).
+  static List<HuaweiOltMac> portMacs(String text, {int? ontId}) => [
+        for (final l in text.split('\n'))
+          if (_portMacRow.firstMatch(l) case final m?)
+            if (ontId == null || int.parse(m.group(4)!) == ontId)
+              HuaweiOltMac(
+                mac: m.group(2)!.toLowerCase(),
+                type: m.group(3)!.toLowerCase(),
+                ontId: int.parse(m.group(4)!),
+                gem: int.tryParse(m.group(5)!),
+                vlan: int.parse(m.group(6)!),
+                servicePort: int.tryParse(m.group(1)!),
+              ),
+      ];
+
+  static final _attrRow = RegExp(r'^\s*\d+\s+(\d+)\s+ETH\s+\S+\s+\S+\s+\S+\s+(on|off)\b', caseSensitive: false);
+
+  /// `display ont port attribute P ID eth` — مفتاح كلّ منفذ (on/off).
+  static Map<int, bool> portSwitches(String text) => {
+        for (final l in text.split('\n'))
+          if (_attrRow.firstMatch(l) case final m?) int.parse(m.group(1)!): m.group(2)!.toLowerCase() == 'on',
+      };
+
+  /// `display snmp-agent community write` ⇒ أوّل community كتابة، أو `null`. سرٌّ: لا يُطبع ولا يُحفظ.
+  static String? writeCommunity(String text) =>
+      RegExp(r'^\s*Community name\s*:\s*(\S+)\s*$', multiLine: true, caseSensitive: false).firstMatch(text)?.group(1);
+
   /// `display ont register-info P ID` — الأحدث أوّلاً (كما يطبعه الجهاز بالفهرس التنازليّ).
   static List<HuaweiRegisterEntry> history(String text) {
     final out = <({int index, HuaweiRegisterEntry e})>[];
@@ -503,7 +563,7 @@ class HuaweiOltReads {
     if (hook != null) return hook(slot, port, ontId);
     final cli = await HuaweiCli.open(host: t.host, port: t.port, user: t.user, pass: t.pass);
     final fails = <String, String>{};
-    String? info, version, wan, macs, ports, history;
+    String? info, version, wan, macs, portMacs, ports, attrs, history;
     HuaweiOntDetails build() {
       final d = HuaweiCliParse.device(info, version);
       return HuaweiOntDetails(
@@ -529,6 +589,8 @@ class HuaweiOltReads {
         lanPorts: switch (ports) { final p? => HuaweiCliParse.lanPorts(p), _ => null },
         macs: switch (macs) { final m? => HuaweiCliParse.macs(m), _ => null },
         history: switch (history) { final h? => HuaweiCliParse.history(h), _ => null },
+        oltMacs: switch (portMacs) { final m? => HuaweiCliParse.portMacs(m, ontId: ontId), _ => null },
+        portSwitch: switch (attrs) { final a? => HuaweiCliParse.portSwitches(a), _ => null },
         failures: Map.unmodifiable(fails),
       );
     }
@@ -554,11 +616,13 @@ class HuaweiOltReads {
       wan = await show('wan', 'display ont wan-info 0/$slot $port $ontId');
       onPartial?.call(build());
       macs = await show('macs', 'display mac-address ont 0/$slot/$port $ontId');
+      portMacs = await show('oltMacs', 'display mac-address port 0/$slot/$port');
       onPartial?.call(build());
       try {
         await cli.run('config');
         await cli.run('interface gpon 0/$slot');
         ports = await show('ports', 'display ont port state $port $ontId eth-port all');
+        attrs = await show('ports', 'display ont port attribute $port $ontId eth');
         onPartial?.call(build());
         history = await show('history', 'display ont register-info $port $ontId');
         await cli.run('quit');

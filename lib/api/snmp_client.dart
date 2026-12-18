@@ -62,6 +62,22 @@ class SnmpV2c {
     return hook == null ? vbs : hook(host, vbs);
   }
 
+  /// SET لقيمةٍ نصّيّة واحدة (OctetString) — يحتاج community الكتابة. يُرجع ما ردّه الجهاز (القيمة كما قبلها).
+  ///
+  /// أُضيف ١٨ ديسمبر لاسم الـONT على أولت هواوي: سطر أوامره يرفض الحروف العربيّة (يردّ بصفّارة BEL ويُسقطها)، والـSNMP
+  /// يكتب البايتات كما هي — فيعود الاسم الأصليّ بايتاً ببايت. الإعادة بعد ٤٥٪ من المهلة آمنة: القيمة نفسها.
+  Future<List<Varbind>> setOctets(String oid, List<int> value) async {
+    final requestId = _nextRequestId();
+    final packet = _buildRequest(
+      pduType: _pduSetRequest,
+      requestId: requestId,
+      oids: [oid],
+      octets: [value],
+    );
+    final response = await _send(packet);
+    return _parseResponse(response, expectedRequestId: requestId);
+  }
+
   /// GETBULK — لجلب صفوف الجدول (client table). يبدأ من baseOid ويرجع
   /// آخر [maxRepetitions] OIDs بعده. يُستخدم للـtables (خصوصاً Mimosa
   /// PtMP client info).
@@ -204,6 +220,7 @@ class SnmpV2c {
   // ═══════════════════════════════════════════════════════════
 
   static const int _pduGetRequest = 0xA0;
+  static const int _pduSetRequest = 0xA3;
   static const int _pduGetBulkRequest = 0xA5;
   static const int _pduGetResponse = 0xA2;
 
@@ -220,14 +237,15 @@ class SnmpV2c {
     required List<String> oids,
     int errorStatus = 0,
     int errorIndex = 0,
+    List<List<int>>? octets,
   }) {
-    // varbinds: SEQUENCE of SEQUENCE (OID, NULL)
+    // varbinds: SEQUENCE of SEQUENCE (OID, NULL) — وفي SET: ‏(OID, OctetString).
     final varbindsList = <int>[];
-    for (final oid in oids) {
-      final oidBytes = _encodeOid(oid);
+    for (var i = 0; i < oids.length; i++) {
+      final oidBytes = _encodeOid(oids[i]);
       final vb = <int>[
         ..._tlv(_tagOid, oidBytes),
-        ..._tlv(_tagNull, const []),
+        ...(octets != null ? _tlv(_tagOctetString, octets[i]) : _tlv(_tagNull, const [])),
       ];
       varbindsList.addAll(_tlv(_tagSequence, vb));
     }

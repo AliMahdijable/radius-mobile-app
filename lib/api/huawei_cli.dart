@@ -119,7 +119,11 @@ class HuaweiCli {
   static final _allowed = <RegExp>[
     RegExp(r'^(enable|undo smart|scroll|config|quit|return)$'),
     RegExp(r'^interface gpon 0/\d{1,2}$'),
-    RegExp(r'^ont (reset|activate|deactivate) \d{1,2} \d{1,3}$'),
+    RegExp(r'^ont (reset|activate|deactivate|re-register) \d{1,2} \d{1,3}$'),
+    RegExp(r'^ont port attribute \d{1,2} \d{1,3} eth \d{1,2} operational-state (on|off)$'),
+    RegExp(r'^undo mac-address mac [0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4} vlan \d{1,4}$'),
+    // الاسم من سطر الأوامر بالإنجليزيّ وحده (يرفض الجهاز ما فوق ASCII بصفّارة) وبلا علامة تنصيص — العربيّ بالـSNMP.
+    RegExp(r'^ont modify \d{1,2} \d{1,3} desc "[ !#-~]{1,64}"$'),
     RegExp(r'^display [ -~]{1,120}$'),
   ];
 
@@ -286,12 +290,19 @@ class HuaweiCli {
 }
 
 /// أوامر الـONT على أولت هواوي — كلٌّ في جلسةٍ قصيرة: الإعداد ⇒ واجهة المنفذ ⇒ الأمر ⇒ خروج.
+///
+/// الصيغ كلّها ثبتت حيّاً على MA5608T R017 (١٨ ديسمبر) باستعلام «?» ثمّ مسح السطر بـ0x08 قبل «Enter» (لا تنفيذ): ‏`ont re-register P ID`
+/// أمرٌ كامل، و`ont port attribute P ID eth N operational-state on|off`، و`undo mac-address mac H-H-H vlan V` (في الإعداد).
 class HuaweiOntCommand {
   HuaweiOntCommand._();
 
   /// الاختبارات: تسجيل الطلب بدل جلسةٍ حقيقيّة.
   @visibleForTesting
   static Future<void> Function(String action, int slot, int port, int ontId)? debugRun;
+
+  /// الاختبارات: ما بعد واجهة المنفذ أو الإعداد كما يُرسل (`ont port attribute …` · `undo mac-address …` · `ont modify …`).
+  @visibleForTesting
+  static Future<void> Function(String command)? debugCommand;
 
   static Future<void> reboot(HuaweiCliTarget t, {required int slot, required int port, required int ontId}) =>
       _run(t, 'reset', slot, port, ontId);
@@ -302,10 +313,18 @@ class HuaweiOntCommand {
   static Future<void> activate(HuaweiCliTarget t, {required int slot, required int port, required int ontId}) =>
       _run(t, 'activate', slot, port, ontId);
 
-  static Future<void> _run(HuaweiCliTarget t, String action, int slot, int port, int ontId) async {
+  /// يعيد تسجيل الـONT على المنفذ (انقطاعٌ قصير ثمّ يعود) — دون إعادة تشغيل جهاز المشترك.
+  static Future<void> reRegister(HuaweiCliTarget t, {required int slot, required int port, required int ontId}) =>
+      _run(t, 're-register', slot, port, ontId);
+
+  static void _check(int slot, int port, int ontId) {
     if (slot < 0 || slot > 99 || port < 0 || port > 99 || ontId < 0 || ontId > 255) {
       throw const HuaweiCliException('رقم المنفذ أو الـONT غير صالح');
     }
+  }
+
+  static Future<void> _run(HuaweiCliTarget t, String action, int slot, int port, int ontId) async {
+    _check(slot, port, ontId);
     final hook = debugRun;
     if (hook != null) return hook(action, slot, port, ontId);
     final cli = await HuaweiCli.open(host: t.host, port: t.port, user: t.user, pass: t.pass);
@@ -317,6 +336,64 @@ class HuaweiOntCommand {
     } finally {
       await cli.close();
     }
+  }
+
+  /// أمرٌ واحد داخل واجهة المنفذ (`interface gpon 0/S`).
+  static Future<void> _inInterface(HuaweiCliTarget t, int slot, String command, {RegExp? confirm}) async {
+    final hook = debugCommand;
+    if (hook != null) return hook(command);
+    final cli = await HuaweiCli.open(host: t.host, port: t.port, user: t.user, pass: t.pass);
+    try {
+      await cli.run('config');
+      await cli.run('interface gpon 0/$slot');
+      await cli.run(command, confirm: confirm);
+      await cli.run('quit');
+    } finally {
+      await cli.close();
+    }
+  }
+
+  /// يطفئ منفذ LAN في جهاز المشترك أو يشغّله (`operational-state off|on`).
+  static Future<void> lanPort(HuaweiCliTarget t,
+      {required int slot, required int port, required int ontId, required int eth, required bool on}) async {
+    _check(slot, port, ontId);
+    if (eth < 1 || eth > 24) throw const HuaweiCliException('رقم منفذ الراوتر غير صالح');
+    return _inInterface(t, slot, 'ont port attribute $port $ontId eth $eth operational-state ${on ? 'on' : 'off'}',
+        confirm: RegExp(r'port|service|interrupt', caseSensitive: false));
+  }
+
+  /// ماكٌ بصيغة الجهاز `aabb-ccdd-eeff` من أيّ صيغةٍ شائعة، أو `null`.
+  static String? normalizeMac(String mac) {
+    final h = mac.replaceAll(RegExp(r'[^0-9A-Fa-f]'), '').toLowerCase();
+    if (h.length != 12) return null;
+    return '${h.substring(0, 4)}-${h.substring(4, 8)}-${h.substring(8)}';
+  }
+
+  /// يمسح ماكاً من جدول البدالة (يُتعلَّم من جديد مع أوّل حركة) — لماكٍ عالقٍ بعد تبديل راوتر أو نقله.
+  static Future<void> clearMac(HuaweiCliTarget t, {required String mac, required int vlan}) async {
+    final m = normalizeMac(mac);
+    if (m == null) throw const HuaweiCliException('ماكٌ غير صالح');
+    if (vlan < 1 || vlan > 4093) throw const HuaweiCliException('VLAN غير صالح');
+    final command = 'undo mac-address mac $m vlan $vlan';
+    final hook = debugCommand;
+    if (hook != null) return hook(command);
+    final cli = await HuaweiCli.open(host: t.host, port: t.port, user: t.user, pass: t.pass);
+    try {
+      await cli.run('config');
+      await cli.run(command, confirm: RegExp(r'mac', caseSensitive: false));
+    } finally {
+      await cli.close();
+    }
+  }
+
+  /// الاسم من سطر الأوامر — للإنجليزيّ وحده (احتياطٌ حين لا كتابة SNMP في الجهاز؛ انظر [HuaweiOntRename]).
+  static Future<void> renameCli(HuaweiCliTarget t,
+      {required int slot, required int port, required int ontId, required String desc}) async {
+    _check(slot, port, ontId);
+    if (!RegExp(r'^[ !#-~]{1,64}$').hasMatch(desc)) {
+      throw const HuaweiCliException('سطر أوامر البدالة يقبل الحروف الإنجليزيّة وحدها');
+    }
+    return _inInterface(t, slot, 'ont modify $port $ontId desc "$desc"');
   }
 }
 

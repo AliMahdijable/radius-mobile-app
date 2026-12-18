@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../api/huawei_cli.dart';
 import '../../../api/huawei_cli_reads.dart';
+import '../../../api/huawei_ont_rename.dart';
 import '../../../api/vsol_olt_api.dart';
 import '../../../core/util/bidi.dart';
 import '../../../models/network_device.dart';
@@ -12,18 +13,21 @@ import '../../../theme/typography.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 import 'desk_device_kit.dart' show deskUptimeAr;
 
-/// «التفاصيل من البدالة» لمشتركٍ على أولت هواوي (١٨ ديسمبر): اتّصاله بالإنترنت، منافذ راوتره، الأجهزة خلفه، جهازه، وسجلّ
-/// اتّصاله — بجلسة أوامر عرضٍ واحدة (`display` وحدها، لا تعديل)، والأقسام تظهر أوّلاً بأوّل.
+/// «التفاصيل من البدالة» لمشتركٍ على أولت هواوي (١٨ ديسمبر): اتّصاله بالإنترنت، منافذ راوتره، الأجهزة خلفه، ماكاته على البدالة،
+/// جهازه، وسجلّ اتّصاله — بجلسة أوامر عرضٍ واحدة، والأقسام تظهر أوّلاً بأوّل. ولمن له «إدارة الأجهزة» ([canControl]): إطفاء
+/// منفذٍ وتشغيله، ومسح ماكٍ من جدول البدالة — كلٌّ بتأكيد، ثمّ تُعاد القراءة.
 class HuaweiOntDetailsSheet extends StatefulWidget {
-  const HuaweiOntDetailsSheet({super.key, required this.target, required this.onu, required this.who, this.scroll});
+  const HuaweiOntDetailsSheet(
+      {super.key, required this.target, required this.onu, required this.who, this.canControl = false, this.scroll});
 
   final HuaweiCliTarget target;
   final VsolOnu onu;
   final String who;
+  final bool canControl;
   final ScrollController? scroll;
 
   static Future<void> show(BuildContext context,
-          {required HuaweiCliTarget target, required VsolOnu onu, required String who}) =>
+          {required HuaweiCliTarget target, required VsolOnu onu, required String who, bool canControl = false}) =>
       showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
@@ -34,7 +38,8 @@ class HuaweiOntDetailsSheet extends StatefulWidget {
           initialChildSize: 0.85,
           minChildSize: 0.4,
           maxChildSize: 0.95,
-          builder: (ctx, sc) => HuaweiOntDetailsSheet(target: target, onu: onu, who: who, scroll: sc),
+          builder: (ctx, sc) =>
+              HuaweiOntDetailsSheet(target: target, onu: onu, who: who, canControl: canControl, scroll: sc),
         ),
       );
 
@@ -43,6 +48,7 @@ class HuaweiOntDetailsSheet extends StatefulWidget {
   static String causeText(String cause) {
     final c = cause.toLowerCase();
     if (c.contains('deactivated')) return tl('عُطّل من البدالة');
+    if (c.contains('re-register') || c.contains('reregister')) return tl('أُعيد تسجيله من البدالة');
     if (c.contains('reset by ont command')) return tl('أُعيد تشغيله من جهازه');
     if (c.contains('reset')) return tl('أُعيد تشغيله من البدالة');
     if (c.contains('dying-gasp') || c.contains('dying gasp')) return tl('انقطعت الكهرباء عنه');
@@ -68,16 +74,24 @@ class _HuaweiOntDetailsSheetState extends State<HuaweiOntDetailsSheet> {
   bool _done = false;
   int _gen = 0;
 
+  /// الأمر الجاري (`port-2` · `mac-…`) — لا أمرين معاً.
+  String? _busy;
+
+  /// نتيجة آخر أمر تحت سطر الحالة (رسائل الشريط السفليّ تختفي خلف الورقة).
+  String? _note;
+  bool _noteBad = false;
+
   @override
   void initState() {
     super.initState();
     _load();
   }
 
-  Future<void> _load() async {
+  /// [keep]: تبقى القراءة السابقة ظاهرةً حتى تصل الجديدة (بعد أمر) بدل ورقةٍ فارغة ١٣ ثانية.
+  Future<void> _load({bool keep = false}) async {
     final g = ++_gen;
     setState(() {
-      _d = null;
+      if (!keep) _d = null;
       _error = null;
       _done = false;
     });
@@ -124,6 +138,15 @@ class _HuaweiOntDetailsSheetState extends State<HuaweiOntDetailsSheet> {
         ),
         const SizedBox(height: 10),
         _statusLine(d),
+        if (_note != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(_note!,
+                key: const ValueKey('ont-details-note'),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.microBold(color: _noteBad ? AppColors.error : AppColors.success)),
+          ),
         if (_error != null) ...[
           const SizedBox(height: 10),
           _errorCard(_error!),
@@ -143,7 +166,7 @@ class _HuaweiOntDetailsSheetState extends State<HuaweiOntDetailsSheet> {
             title: tl('منافذ الراوتر'),
             failure: d.failures['ports'],
             loading: d.lanPorts == null,
-            child: d.lanPorts == null ? null : _ports(d.lanPorts!),
+            child: d.lanPorts == null ? null : _ports(d.lanPorts!, d.portSwitch),
           ),
           _section(
             key: const ValueKey('ont-details-macs'),
@@ -152,6 +175,14 @@ class _HuaweiOntDetailsSheetState extends State<HuaweiOntDetailsSheet> {
             failure: d.failures['macs'],
             loading: d.macs == null,
             child: d.macs == null ? null : _macs(d.macs!),
+          ),
+          _section(
+            key: const ValueKey('ont-details-oltmacs'),
+            icon: LucideIcons.listTree300,
+            title: d.oltMacs == null ? tl('الماك على البدالة') : tl('الماك على البدالة ({0})', [d.oltMacs!.length]),
+            failure: d.failures['oltMacs'],
+            loading: d.oltMacs == null,
+            child: d.oltMacs == null ? null : _oltMacs(d.oltMacs!),
           ),
           _section(
             key: const ValueKey('ont-details-device'),
@@ -324,26 +355,168 @@ class _HuaweiOntDetailsSheetState extends State<HuaweiOntDetailsSheet> {
     ]);
   }
 
-  Widget _ports(List<HuaweiLanPort> ports) {
+  Widget _ports(List<HuaweiLanPort> ports, Map<int, bool>? switches) {
     if (ports.isEmpty) return Text('—', style: AppType.micro(color: AppColors.textLow));
+    final live = widget.canControl && _done && _busy == null;
     return Wrap(spacing: 6, runSpacing: 6, children: [
       for (final p in ports)
-        Container(
-          key: ValueKey('ont-lan-${p.id}'),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: p.up ? AppColors.successSoftBg : AppColors.surface,
-            borderRadius: BorderRadius.circular(R.sm),
-            border: Border.all(color: p.up ? AppColors.successSoftBorder : AppColors.border),
-          ),
-          child: Text(
-            p.up
-                ? tl('منفذ {0} · {1}', [p.id, p.speedMbps != null ? '${p.speedMbps}M' : tl('يعمل')])
-                : tl('منفذ {0} · مطفأ', [p.id]),
-            style: AppType.microBold(color: p.up ? AppColors.success : AppColors.textMid),
-          ),
+        () {
+          final on = switches?[p.id] ?? true;
+          final (bg, border, fg) = !on
+              ? (AppColors.dangerSoftBg, AppColors.dangerSoftBorder, AppColors.error)
+              : p.up
+                  ? (AppColors.successSoftBg, AppColors.successSoftBorder, AppColors.success)
+                  : (AppColors.surface, AppColors.border, AppColors.textMid);
+          final label = !on
+              ? tl('منفذ {0} · أُطفئ من البدالة', [p.id])
+              : p.up
+                  ? tl('منفذ {0} · {1}', [p.id, p.speedMbps != null ? '${p.speedMbps}M' : tl('يعمل')])
+                  : tl('منفذ {0} · لا جهاز', [p.id]);
+          final chip = Container(
+            key: ValueKey('ont-lan-${p.id}'),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(R.sm),
+              border: Border.all(color: border),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (_busy == 'port-${p.id}') ...[
+                const SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 1.5)),
+                const SizedBox(width: 4),
+              ] else if (widget.canControl) ...[
+                Icon(on ? LucideIcons.power300 : LucideIcons.powerOff300, size: 12, color: fg),
+                const SizedBox(width: 4),
+              ],
+              Text(label, style: AppType.microBold(color: fg)),
+            ]),
+          );
+          if (!widget.canControl) return chip;
+          return Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(R.sm),
+              onTap: live ? () => _togglePort(p, on) : null,
+              child: chip,
+            ),
+          );
+        }(),
+    ]);
+  }
+
+  Widget _oltMacs(List<HuaweiOltMac> macs) {
+    if (macs.isEmpty) {
+      return Text(tl('لا ماك لهذا المشترك في جدول البدالة الآن'), style: AppType.micro(color: AppColors.textMid));
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final m in macs)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: Row(children: [
+            Expanded(
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: SelectableText(m.colon,
+                    textAlign: TextAlign.right, style: AppType.microBold(color: AppColors.textHi)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(isoJoin(['VLAN ${m.vlan}', if (m.type != null) m.type!], ' · '),
+                style: AppType.micro(color: AppColors.textMid)),
+            if (widget.canControl) ...[
+              const SizedBox(width: 4),
+              if (_busy == 'mac-${m.mac}')
+                const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              else
+                TextButton(
+                  key: ValueKey('oltmac-clear-${m.mac}'),
+                  onPressed: _done && _busy == null ? () => _clearMac(m) : null,
+                  child: Text(tl('مسح')),
+                ),
+            ],
+          ]),
         ),
     ]);
+  }
+
+  Future<bool> _confirm(String title, String body, String label, Color color) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tl('إلغاء'))),
+            FilledButton(
+              key: const ValueKey('ont-details-confirm'),
+              onPressed: () => Navigator.pop(ctx, true),
+              style: FilledButton.styleFrom(backgroundColor: color),
+              child: Text(label),
+            ),
+          ],
+        ),
+      ) ==
+      true;
+
+  /// أمرٌ ⇒ نتيجته تحت سطر الحالة ⇒ قراءةٌ جديدة تُبقي السابقة ظاهرة.
+  Future<void> _act(String key, Future<void> Function() run, String ok) async {
+    if (_busy != null) return;
+    setState(() {
+      _busy = key;
+      _note = null;
+    });
+    try {
+      await run();
+      if (!mounted) return;
+      setState(() {
+        _note = ok;
+        _noteBad = false;
+        _busy = null;
+      });
+      await _load(keep: true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _note = e is HuaweiCliException ? e.message : tl('تعذّر تنفيذ الأمر: {0}', [e]);
+        _noteBad = true;
+      });
+    } finally {
+      if (mounted && _busy == key) setState(() => _busy = null);
+    }
+  }
+
+  Future<void> _togglePort(HuaweiLanPort p, bool switchedOn) async {
+    final o = widget.onu;
+    final off = switchedOn;
+    final ok = await _confirm(
+      off ? tl('إطفاء المنفذ {0}؟', [p.id]) : tl('تشغيل المنفذ {0}؟', [p.id]),
+      off
+          ? (p.up
+              ? tl('عليه جهازٌ يعمل الآن — ينقطع ما عليه حتى تشغّله من هنا.')
+              : tl('لا جهاز عليه الآن — لن يعمل ما يُوصَل به حتى تشغّله من هنا.'))
+          : tl('يعود المنفذ للعمل.'),
+      off ? tl('إطفاء') : tl('تشغيل'),
+      off ? AppColors.error : AppColors.success,
+    );
+    if (!ok || !mounted) return;
+    await _act(
+      'port-${p.id}',
+      () => HuaweiOntCommand.lanPort(widget.target,
+          slot: o.slot, port: o.ponPort, ontId: o.onuId, eth: p.id, on: !off),
+      off ? tl('أُطفئ المنفذ {0}', [p.id]) : tl('شُغّل المنفذ {0}', [p.id]),
+    );
+  }
+
+  Future<void> _clearMac(HuaweiOltMac m) async {
+    final ok = await _confirm(
+      tl('مسح الماك من البدالة؟'),
+      tl('يُمسح من جدول البدالة ويُتعلَّم من جديد مع أوّل حركة — يفيد بعد تبديل الراوتر أو نقله.'),
+      tl('مسح'),
+      AppColors.warning,
+    );
+    if (!ok || !mounted) return;
+    await _act('mac-${m.mac}', () => HuaweiOntCommand.clearMac(widget.target, mac: m.mac, vlan: m.vlan),
+        tl('مُسح الماك {0}', [iso(m.colon)]));
   }
 
   Widget _macs(List<HuaweiMacEntry> macs) {
@@ -432,5 +605,57 @@ class _HuaweiOntDetailsSheetState extends State<HuaweiOntDetailsSheet> {
           ]),
         ),
     ]);
+  }
+}
+
+/// نافذة «تسمية المشترك على البدالة»: الاسم الحاليّ للتعديل، و«حفظ» معطّلٌ بلا تغيير أو لاسمٍ لا تقبله البدالة. تُرجع الاسم المطبَّع.
+class HuaweiRenameDialog extends StatefulWidget {
+  const HuaweiRenameDialog({super.key, required this.current, required this.subtitle});
+  final String current;
+  final String subtitle;
+
+  @override
+  State<HuaweiRenameDialog> createState() => _HuaweiRenameDialogState();
+}
+
+class _HuaweiRenameDialogState extends State<HuaweiRenameDialog> {
+  late final TextEditingController _c = TextEditingController(text: widget.current);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final why = HuaweiOntRename.problem(_c.text);
+    final same = HuaweiOntRename.normalize(_c.text) == HuaweiOntRename.normalize(widget.current);
+    return AlertDialog(
+      title: Text(tl('تسمية المشترك على البدالة')),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text(widget.subtitle, textAlign: TextAlign.right, style: AppType.micro(color: AppColors.textMid)),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          key: const ValueKey('ont-rename-field'),
+          controller: _c,
+          autofocus: true,
+          maxLines: 1,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(labelText: tl('الاسم'), errorText: _c.text.isEmpty ? null : why),
+        ),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tl('إلغاء'))),
+        FilledButton(
+          key: const ValueKey('ont-rename-save'),
+          onPressed: why != null || same ? null : () => Navigator.pop(context, HuaweiOntRename.normalize(_c.text)),
+          child: Text(tl('حفظ')),
+        ),
+      ],
+    );
   }
 }

@@ -85,6 +85,31 @@ void main() {
     });
   });
 
+  group('ما يُعدَّل من التفاصيل', () {
+    test('ماكات البدالة على المنفذ، ولـONT واحدة بعمود VPI', () {
+      final all = HuaweiCliParse.portMacs(f('portmacs'));
+      expect(all, hasLength(15));
+      final mine = HuaweiCliParse.portMacs(f('portmacs'), ontId: 3);
+      expect(mine, hasLength(1));
+      final m = mine.single;
+      expect((m.mac, m.vlan, m.type, m.servicePort, m.gem), ('a0b1-c2d3-000b', 1, 'dynamic', 46, 1));
+      expect(m.colon, 'A0:B1:C2:D3:00:0B');
+      expect(HuaweiCliParse.portMacs(f('portmacs'), ontId: 99), isEmpty);
+    });
+
+    test('مفتاح كلّ منفذ (Port switch) من جدول الخصائص', () {
+      final sw = HuaweiCliParse.portSwitches(f('portattr'));
+      expect(sw.keys, [1, 2, 3, 4, 5, 6, 7, 8]);
+      expect(sw.values.every((on) => on), isTrue);
+      expect(HuaweiCliParse.portSwitches('  3   2       ETH       enable   auto   auto   off    off     2      0'), {2: false});
+    });
+
+    test('community الكتابة من «display snmp-agent community write»، وغيابها null', () {
+      expect(HuaweiCliParse.writeCommunity(f('wcomm')), 'fixture-w');
+      expect(HuaweiCliParse.writeCommunity('  Total communities is 0'), isNull);
+    });
+  });
+
   group('حال البدالة', () {
     test('الإنذارات النشطة: ١٧ — كهرباء المشتركين والليف والإشارة، ومدخل كهرباء البدالة نفسها', () {
       final a = HuaweiCliParse.alarms(f('alarms'));

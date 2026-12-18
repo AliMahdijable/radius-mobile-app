@@ -8,7 +8,7 @@ import 'fake_snmp_agent.dart';
 
 /// طلب SNMP v2c كما يرسله [SnmpV2c] على السلك — مفكوكاً من BER: النوع، الرقم، max-repetitions، والـOIDs.
 class SnmpWireRequest {
-  SnmpWireRequest._(this.community, this.pdu, this.requestId, this.maxRepetitions, this.oids);
+  SnmpWireRequest._(this.community, this.pdu, this.requestId, this.maxRepetitions, this.oids, this.values);
 
   final List<int> community;
 
@@ -18,7 +18,11 @@ class SnmpWireRequest {
   final int maxRepetitions;
   final List<String> oids;
 
+  /// قيمة كلّ Varbind كما أُرسلت (النوع والبايتات) — NULL في القراءة، والقيمة المكتوبة في SET (0xA3).
+  final List<(int tag, Uint8List bytes)> values;
+
   bool get bulk => pdu == 0xA5;
+  bool get set => pdu == 0xA3;
 
   static SnmpWireRequest parse(Uint8List b) {
     var p = 0;
@@ -58,15 +62,20 @@ class SnmpWireRequest {
     p++; // SEQUENCE varbinds
     final end = len() + p;
     final oids = <String>[];
+    final values = <(int, Uint8List)>[];
     while (p < end) {
       p++; // SEQUENCE varbind
       final vbEnd = len() + p;
       p++; // OID
       final ol = len();
       oids.add(_decodeOid(b.sublist(p, p + ol)));
+      p += ol;
+      final vt = b[p++];
+      final vl = len();
+      values.add((vt, Uint8List.fromList(b.sublist(p, p + vl))));
       p = vbEnd;
     }
-    return SnmpWireRequest._(community, pdu, rid, maxRep, oids);
+    return SnmpWireRequest._(community, pdu, rid, maxRep, oids, values);
   }
 
   /// GetResponse بهذه القيم — أو بخطأٍ من الوكيل ([errorStatus]: 5 genErr) بلا قيم.
