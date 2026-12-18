@@ -178,7 +178,11 @@ class WaSendSettings {
     this.effWarmSeconds = (20, 40),
     this.sharedFrom,
     this.riskMode,
+    this.numberPages = 1,
   });
+
+  /// «الحدّ للرقم» و«واتساب واحد» (١٨ ديسمبر): صفحات هذا الرقم — أكثر من واحدة ⇒ «أُرسل اليوم» والحدّ يُعدّان للرقم كلّه.
+  final int numberPages;
 
   /// «واتساب واحد لكلّ صفحاتك» (١٨ ديسمبر): الصفحة ترسل من واتساب صفحةٍ أخرى (معرّفها) ⇒ هذه إعدادات ذلك الرقم، للقراءة هنا.
   final String? sharedFrom;
@@ -289,6 +293,7 @@ class WaSendSettings {
       effWarmSeconds: _pair(eff['warm_seconds'], (20, 40)),
       sharedFrom: (d['shared_from']?.toString() ?? '').isEmpty ? null : d['shared_from'].toString(),
       riskMode: WaRiskMode.fromJson(d['risk_mode']),
+      numberPages: _intOr(today['number_pages'], 1).clamp(1, 1000),
     );
   }
 }

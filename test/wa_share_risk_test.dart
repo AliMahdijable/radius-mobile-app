@@ -6,6 +6,7 @@ import 'package:rad_mysvcs/api/account_api.dart';
 import 'package:rad_mysvcs/api/wa_send_settings_api.dart';
 import 'package:rad_mysvcs/api/wa_share_models.dart';
 import 'package:rad_mysvcs/api/whatsapp_api.dart';
+import 'package:rad_mysvcs/screens/whatsapp/wa_send_settings_sheet.dart' show waSendPagesLabel;
 import 'package:rad_mysvcs/screens/whatsapp/whatsapp_status_screen.dart';
 import 'package:rad_mysvcs/screens/whatsapp/widgets/wa_send_settings_card.dart';
 import 'package:rad_mysvcs/screens/whatsapp/widgets/wa_share_card.dart';
@@ -47,7 +48,7 @@ List<Map<String, dynamic>> _hostPages({bool mansourShares = false}) => [
       _page('900005', 'صفحة غير مفعّلة', enabled: false, tail: '1234'),
     ];
 
-Map<String, dynamic> _view({bool riskAvailable = true, bool riskOn = false, int riskCap = 600, String? sharedFrom}) {
+Map<String, dynamic> _view({bool riskAvailable = true, bool riskOn = false, int riskCap = 600, String? sharedFrom, int? numberPages}) {
   final cap = riskOn ? riskCap : 50;
   return {
     'shared_from': sharedFrom,
@@ -96,7 +97,14 @@ Map<String, dynamic> _view({bool riskAvailable = true, bool riskOn = false, int 
       'batch_times': null,
       'warm_seconds': [20, 30]
     },
-    'today': {'safe_cap': 50, 'why': 'ladder', 'used': 7, 'left': cap - 7, 'brake_until': null},
+    'today': {
+      'safe_cap': 50,
+      'why': 'ladder',
+      'used': 7,
+      'left': cap - 7,
+      'brake_until': null,
+      if (numberPages != null) 'number_pages': numberPages,
+    },
     'bounds': {
       'cap': [5, 50],
       'meal': [1, 40],
@@ -473,6 +481,35 @@ void main() {
     expect(find.byKey(const ValueKey('wa-risk')), findsOneWidget);
     expect(find.byKey(const ValueKey('wa-risk-switch')), findsNothing);
     expect(find.text('لمدير الصفحة وحده'), findsOneWidget);
+    await simDrain(t);
+  });
+
+  test('م «الحدّ للرقم»: عدد صفحات الرقم من الخادم (غائبٌ ⇒ ١)، والعدد بتمييزه بعد «على»', () {
+    expect(WaSendSettings.fromJson(_view(numberPages: 3))!.numberPages, 3);
+    expect(WaSendSettings.fromJson(_view())!.numberPages, 1, reason: 'خادمٌ أقدم');
+    expect(waSendPagesLabel(1), 'صفحةٍ واحدة');
+    expect(waSendPagesLabel(2), 'صفحتين');
+    expect(waSendPagesLabel(3), '3 صفحات');
+    expect(waSendPagesLabel(11), '11 صفحةً');
+    expect(waSendPagesLabel(100), '100 صفحةٍ');
+  });
+
+  testWidgets('ن «الحدّ للرقم» بالبطاقة والنافذة: «هذا الرقم على 3 صفحات» و«للرقم كلّه»؛ والمشارِك وصفحةٌ واحدة بلا السطر', (t) async {
+    await phone(t);
+    api.reply('GET', '/api/whatsapp/send-settings/900001', 200, {'success': true, 'data': _view(numberPages: 3)});
+    await t.pumpWidget(app(const WaSendSettingsCard()));
+    await settle(t);
+    expect(textOf(t, 'wa-send-card-number'), 'هذا الرقم على 3 صفحات — «أُرسل اليوم» والحدّ يُعدّان للرقم كلّه');
+    await tapIt(t, find.byKey(const ValueKey('wa-send-card-edit')));
+    expect(_clean(t.widget<Text>(find.byKey(const ValueKey('wa-send-used'))).data!), contains('للرقم كلّه على 3 صفحات'));
+    await simDrain(t);
+    for (final v in [_view(), _view(sharedFrom: '900002', numberPages: 2)]) {
+      api.reply('GET', '/api/whatsapp/send-settings/900001', 200, {'success': true, 'data': v});
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(app(WaSendSettingsCard(key: UniqueKey())));
+      await settle(t);
+      expect(find.byKey(const ValueKey('wa-send-card-number')), findsNothing);
+    }
     await simDrain(t);
   });
 

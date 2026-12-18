@@ -67,6 +67,16 @@ String waSendBatchesLabel(int n, {bool after = false}) {
   return tl('{0} دفعة', ['$n']);
 }
 
+/// بعد «على»: «صفحتين» · «3 صفحات» · «11 صفحةً» · «100 صفحةٍ» (العدد بتمييزه).
+String waSendPagesLabel(int n) {
+  final r = n % 100;
+  if (n == 1) return tl('صفحةٍ واحدة');
+  if (n == 2) return tl('صفحتين');
+  if (r >= 3 && r <= 10) return tl('{0} صفحات', ['$n']);
+  if (r <= 2) return tl('{0} صفحةٍ', ['$n']);
+  return tl('{0} صفحةً', ['$n']);
+}
+
 /// «رقمٌ جديدٌ واحد» · «رقمان جديدان» · «5 أرقامٍ جديدة» · «40 رقماً جديداً» · «100 رقمٍ جديد» (العدد بتمييزه).
 String waSendNumbersLabel(int n) {
   final r = n % 100;
@@ -618,7 +628,9 @@ class _WaSendSettingsSheetState extends State<WaSendSettingsSheet> {
         ],
         const SizedBox(height: Sp.xs),
         Text(
-          tl('أُرسل اليوم {0} — الباقي {1}', ['${_s.used}', '${_s.left}']),
+          _s.numberPages > 1
+              ? tl('أُرسل اليوم {0} — الباقي {1} (للرقم كلّه على {2})', ['${_s.used}', '${_s.left}', waSendPagesLabel(_s.numberPages)])
+              : tl('أُرسل اليوم {0} — الباقي {1}', ['${_s.used}', '${_s.left}']),
           key: const ValueKey('wa-send-used'),
           style: AppType.micro(color: AppColors.textMid),
         ),

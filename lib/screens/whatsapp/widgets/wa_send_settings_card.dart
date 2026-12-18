@@ -107,6 +107,14 @@ class _WaSendSettingsCardState extends State<WaSendSettingsCard> {
             style: AppType.micro(color: AppColors.dangerOnSoft).copyWith(height: 1.5),
           ),
         ],
+        if (!s.shared && s.numberPages > 1) ...[
+          const SizedBox(height: Sp.xs),
+          Text(
+            tl('هذا الرقم على {0} — «أُرسل اليوم» والحدّ يُعدّان للرقم كلّه', [waSendPagesLabel(s.numberPages)]),
+            key: const ValueKey('wa-send-card-number'),
+            style: AppType.micro(color: AppColors.textMid).copyWith(height: 1.5),
+          ),
+        ],
         if (s.shared) ...[
           const SizedBox(height: Sp.xs),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
