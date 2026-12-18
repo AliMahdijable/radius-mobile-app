@@ -249,10 +249,13 @@ class HuaweiCli {
   }
 
   /// سطر الخطأ في المخرجات («% Unknown command» · «% Parameter error» · «Failure: …») أو `null`.
+  ///
+  /// ⚠️ سطر الخطأ قليل الإزاحة (مسافتان). سطرٌ ملتفّ من نصٍّ طويل (شرح إنذارٍ مزاحٌ ١٦ مسافة) قد يبدأ بـ«Error» — ليس خطأً.
   @visibleForTesting
   static String? errorOf(String body) {
     for (final l in body.split('\n')) {
       final t = l.trim();
+      if (t.isEmpty || l.length - l.trimLeft().length > 4) continue;
       if (t.startsWith('% ') || t.startsWith('Failure') || t.startsWith('Error')) return t;
     }
     return null;

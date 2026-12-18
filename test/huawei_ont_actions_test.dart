@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/bdcom_epon.dart';
 import 'package:rad_mysvcs/api/huawei_cli.dart';
+import 'package:rad_mysvcs/api/huawei_cli_reads.dart';
 import 'package:rad_mysvcs/api/olt_profile.dart';
 import 'package:rad_mysvcs/api/vsol_olt_api.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
@@ -22,8 +23,14 @@ void main() {
   setUp(() {
     sent.clear();
     HuaweiOntCommand.debugRun = (action, slot, port, ont) async => sent.add('$action 0/$slot/$port #$ont');
+    // حال البدالة (سطر الأوامر) تُقرأ مع فتح اللوحة — هنا بلا جلسةٍ حقيقيّة.
+    VsolLivePanel.debugResetCli();
+    HuaweiOltReads.debugOltState = () async => HuaweiOltCliState(readAt: DateTime.now());
   });
-  tearDown(() => HuaweiOntCommand.debugRun = null);
+  tearDown(() {
+    HuaweiOntCommand.debugRun = null;
+    HuaweiOltReads.debugOltState = null;
+  });
 
   Future<void> pumpPanel(WidgetTester tester, int id, {required bool withCli}) async {
     final old = List<Interceptor>.of(ApiClient.dio.interceptors);

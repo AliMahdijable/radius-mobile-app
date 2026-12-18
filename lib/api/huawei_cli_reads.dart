@@ -1,0 +1,606 @@
+import 'package:flutter/foundation.dart';
+
+import 'huawei_cli.dart';
+
+// قراءات سطر أوامر أولت هواوي — أوامر `display` وحدها (١٨ ديسمبر، مثبتة حيّاً على MA5608T R017):
+// تفاصيل مشترك (اتّصاله، منافذ راوتره، الأجهزة خلفه، جهازه، سجلّ اتّصاله) وحال البدالة (الإنذارات، المراوح، الأجهزة الجديدة).
+// ⚠️ بعد «?» ينفّذ الجهاز الجزء المكتوب عند الإدخال — فلا يُرسل هنا إلّا أمر عرضٍ كامل.
+
+/// اتّصال WAN على جهاز المشترك (`display ont wan-info`).
+@immutable
+class HuaweiWan {
+  const HuaweiWan({
+    required this.name,
+    this.service,
+    this.connection,
+    this.status,
+    this.access,
+    this.ip,
+    this.mask,
+    this.gateway,
+    this.vlan,
+    this.nat,
+    this.mac,
+  });
+
+  final String name;
+
+  /// Internet · TR069 · VOIP …
+  final String? service;
+
+  /// IP routed · Bridged …
+  final String? connection;
+
+  /// Connected · Disconnected · Connecting …
+  final String? status;
+
+  /// PPPoE · DHCP · Static.
+  final String? access;
+  final String? ip, mask, gateway, mac;
+  final int? vlan;
+  final bool? nat;
+
+  bool get connected => status?.toLowerCase() == 'connected';
+}
+
+/// منفذ LAN في جهاز المشترك (`display ont port state … eth-port all`).
+@immutable
+class HuaweiLanPort {
+  const HuaweiLanPort({required this.id, required this.type, required this.up, this.speedMbps, this.duplex});
+  final int id;
+
+  /// FE · GE.
+  final String type;
+  final bool up;
+  final int? speedMbps;
+  final String? duplex;
+}
+
+/// جهازٌ خلف الـONT (`display mac-address ont`).
+@immutable
+class HuaweiMacEntry {
+  const HuaweiMacEntry({required this.mac, required this.portType, this.portId, this.vlan});
+
+  /// بصيغة الجهاز `aabb-ccdd-eeff`.
+  final String mac;
+  final String portType;
+  final int? portId;
+  final int? vlan;
+
+  /// `AA:BB:CC:DD:EE:FF`.
+  String get colon {
+    final h = mac.replaceAll('-', '').toUpperCase();
+    if (h.length != 12) return mac;
+    return [for (var i = 0; i < 12; i += 2) h.substring(i, i + 2)].join(':');
+  }
+}
+
+/// سطرٌ من سجلّ اتّصال الـONT (`display ont register-info`) — الأحدث أوّلاً.
+@immutable
+class HuaweiRegisterEntry {
+  const HuaweiRegisterEntry({this.up, this.down, this.cause});
+  final DateTime? up, down;
+  final String? cause;
+}
+
+/// تفاصيل مشتركٍ من البدالة. ما لم يُقرأ قسمه `null` وسببه في [failures].
+@immutable
+class HuaweiOntDetails {
+  const HuaweiOntDetails({
+    this.runState,
+    this.controlFlag,
+    this.configState,
+    this.matchState,
+    this.distanceM,
+    this.cpuPct,
+    this.memPct,
+    this.tempC,
+    this.online,
+    this.lastUp,
+    this.lastDown,
+    this.lastDyingGasp,
+    this.lineProfile,
+    this.serviceProfile,
+    this.model,
+    this.equipmentId,
+    this.ontVersion,
+    this.software,
+    this.wans,
+    this.lanPorts,
+    this.macs,
+    this.history,
+    this.failures = const {},
+  });
+
+  final String? runState, controlFlag, configState, matchState;
+  final int? distanceM, cpuPct, memPct, tempC;
+
+  /// مدّة الاتّصال الحاليّ.
+  final Duration? online;
+  final DateTime? lastUp, lastDown, lastDyingGasp;
+  final String? lineProfile, serviceProfile;
+
+  /// «EchoLife HG8342R» من وصف المنتج، أو رمز الجهاز.
+  final String? model;
+  final String? equipmentId, ontVersion, software;
+  final List<HuaweiWan>? wans;
+  final List<HuaweiLanPort>? lanPorts;
+  final List<HuaweiMacEntry>? macs;
+  final List<HuaweiRegisterEntry>? history;
+
+  /// القسم (`info` · `version` · `wan` · `macs` · `ports` · `history`) ← رسالة الجهاز.
+  final Map<String, String> failures;
+
+  bool get isOnline => runState?.toLowerCase() == 'online';
+}
+
+/// صنف الإنذار كما يفهمه الوكيل.
+enum HuaweiAlarmKind {
+  /// dying-gasp: انقطعت الكهرباء عن جهاز المشترك.
+  subscriberPower,
+
+  /// LOSi/LOBi: انقطع الليف أو لا تصل إشارة الـONT.
+  fiber,
+
+  /// LCDGi وأمثاله: إشارةٌ رديئة.
+  signal,
+
+  /// مدخل كهرباء البدالة نفسها.
+  oltPower,
+  other,
+}
+
+/// إنذارٌ نشط في البدالة (`display alarm active all`).
+@immutable
+class HuaweiAlarm {
+  const HuaweiAlarm({
+    required this.id,
+    required this.severity,
+    required this.name,
+    required this.kind,
+    this.at,
+    this.slot,
+    this.port,
+    this.ontId,
+  });
+
+  final int id;
+
+  /// CRITICAL · MAJOR · MINOR · WARNING.
+  final String severity;
+  final String name;
+  final HuaweiAlarmKind kind;
+  final DateTime? at;
+  final int? slot, port, ontId;
+
+  /// `GPON0/1:3` حين يخصّ ONT.
+  String? get ontLabel => (slot != null && port != null && ontId != null) ? 'GPON$slot/$port:$ontId' : null;
+}
+
+/// وحدة مراوح (`display emu`).
+@immutable
+class HuaweiFan {
+  const HuaweiFan({required this.name, required this.state});
+  final String name;
+  final String state;
+  bool get ok => state.toLowerCase() == 'normal';
+}
+
+/// ONT اكتشفها المنفذ ولم تُضف بعد (`display ont autofind all`).
+@immutable
+class HuaweiAutofind {
+  const HuaweiAutofind({required this.slot, required this.port, required this.sn, this.equipment, this.foundAt});
+  final int slot, port;
+
+  /// 16 رمزاً ستّ‌عشريّاً كما في جدول الـONT.
+  final String sn;
+  final String? equipment;
+  final DateTime? foundAt;
+}
+
+/// حال البدالة من سطر الأوامر. ما لم يُقرأ `null` وسببه في [failures].
+@immutable
+class HuaweiOltCliState {
+  const HuaweiOltCliState({this.alarms, this.fans, this.autofind, this.failures = const {}, required this.readAt});
+  final List<HuaweiAlarm>? alarms;
+  final List<HuaweiFan>? fans;
+  final List<HuaweiAutofind>? autofind;
+  final Map<String, String> failures;
+  final DateTime readAt;
+}
+
+/// محلّلات مخرجات `display` — نقيّة، مختبرةٌ بمخرجاتٍ حيّة (أسماءٌ وعناوين وهميّة).
+class HuaweiCliParse {
+  HuaweiCliParse._();
+
+  static final _key = RegExp(r'^ {1,8}([A-Za-z][A-Za-z0-9 ()/.\-+]{0,40}?)\s*:\s?(.*)$');
+
+  /// أزواج «المفتاح : القيمة» بترتيبها، والسطر المتّصل (مُزاحٌ أكثر من ثمانية) يُلحق بما قبله.
+  @visibleForTesting
+  static List<MapEntry<String, String>> pairs(String text) {
+    final out = <MapEntry<String, String>>[];
+    for (final raw in text.split('\n')) {
+      final line = raw.replaceAll('\r', '');
+      if (line.trim().isEmpty || RegExp(r'^\s*-{5,}').hasMatch(line)) continue;
+      final m = _key.firstMatch(line);
+      if (m != null) {
+        out.add(MapEntry(m.group(1)!.trim(), m.group(2)!.trim()));
+      } else if (out.isNotEmpty && line.startsWith('         ')) {
+        final last = out.removeLast();
+        out.add(MapEntry(last.key, '${last.value} ${line.trim()}'.trim()));
+      }
+    }
+    return out;
+  }
+
+  static Map<String, String> _map(String text) => {for (final e in pairs(text)) e.key: e.value};
+
+  static String? _v(Map<String, String> m, String key) {
+    final v = m[key]?.trim();
+    return (v == null || v.isEmpty || v == '-') ? null : v;
+  }
+
+  static int? _int(String? s) => s == null ? null : int.tryParse(RegExp(r'-?\d+').firstMatch(s)?.group(0) ?? '');
+
+  /// «2026-12-18 20:00:11+08:00» ⇒ لحظةٌ مطلقة.
+  @visibleForTesting
+  static DateTime? time(String? s) {
+    if (s == null) return null;
+    final m = RegExp(r'(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})([+-]\d{2}:\d{2})?').firstMatch(s);
+    if (m == null) return null;
+    return DateTime.tryParse('${m.group(1)}T${m.group(2)}${m.group(3) ?? ''}');
+  }
+
+  /// «0 day(s), 1 hour(s), 15 minute(s), 19 second(s)».
+  @visibleForTesting
+  static Duration? duration(String? s) {
+    if (s == null) return null;
+    int part(String unit) => int.tryParse(RegExp('(\\d+) $unit').firstMatch(s)?.group(1) ?? '') ?? 0;
+    if (!RegExp(r'\d+ (day|hour|minute|second)').hasMatch(s)) return null;
+    return Duration(days: part('day'), hours: part('hour'), minutes: part('minute'), seconds: part('second'));
+  }
+
+  /// `display ont info F S P ID` + `display ont version F S P ID` ⇒ حقول الجهاز.
+  static HuaweiOntDetails device(String? info, String? version) {
+    final i = info == null ? const <String, String>{} : _map(info);
+    final v = version == null ? const <String, String>{} : _map(version);
+    final desc = _v(v, 'OntProductDescription');
+    final model = desc == null ? null : RegExp(r'^(.*?)\s+(GPON|EPON|XG|10G)').firstMatch(desc)?.group(1)?.trim() ?? desc;
+    return HuaweiOntDetails(
+      runState: _v(i, 'Run state'),
+      controlFlag: _v(i, 'Control flag'),
+      configState: _v(i, 'Config state'),
+      matchState: _v(i, 'Match state'),
+      distanceM: _int(_v(i, 'ONT distance(m)')),
+      cpuPct: _int(_v(i, 'CPU occupation')),
+      memPct: _int(_v(i, 'Memory occupation')),
+      tempC: _int(_v(i, 'Temperature')),
+      online: duration(_v(i, 'ONT online duration')),
+      lastUp: time(_v(i, 'Last up time')),
+      lastDown: time(_v(i, 'Last down time')),
+      lastDyingGasp: time(_v(i, 'Last dying gasp time')),
+      lineProfile: _v(i, 'Line profile name'),
+      serviceProfile: _v(i, 'Service profile name'),
+      model: model,
+      equipmentId: _v(v, 'Equipment-ID'),
+      ontVersion: _v(v, 'ONT Version'),
+      software: _v(v, 'Main Software Version'),
+    );
+  }
+
+  /// `display ont wan-info F/S P ID` — اتّصالٌ لكلّ «Index».
+  static List<HuaweiWan> wans(String text) {
+    final out = <HuaweiWan>[];
+    Map<String, String>? cur;
+    void flush() {
+      final c = cur;
+      if (c == null) return;
+      out.add(HuaweiWan(
+        name: _v(c, 'Name') ?? 'WAN ${c['Index'] ?? out.length + 1}',
+        service: _v(c, 'Service type'),
+        connection: _v(c, 'Connection type'),
+        status: _v(c, 'IPv4 Connection status'),
+        access: _v(c, 'IPv4 access type'),
+        ip: _v(c, 'IPv4 address'),
+        mask: _v(c, 'Subnet mask'),
+        gateway: _v(c, 'Default gateway'),
+        vlan: _int(_v(c, 'Manage VLAN')),
+        nat: switch (_v(c, 'NAT switch')?.toLowerCase()) { 'enable' => true, 'disable' => false, _ => null },
+        mac: _v(c, 'MAC address')?.toLowerCase(),
+      ));
+    }
+
+    for (final e in pairs(text)) {
+      if (e.key == 'Index') {
+        flush();
+        cur = {};
+      }
+      cur?[e.key] = e.value;
+    }
+    flush();
+    return out;
+  }
+
+  static final _portRow = RegExp(r'^\s*(\d+)\s+(\d+)\s+([A-Za-z]+)\s+(\d+|-)\s+(\S+)\s+(up|down)\b', caseSensitive: false);
+
+  /// `display ont port state P ID eth-port all`.
+  static List<HuaweiLanPort> lanPorts(String text) => [
+        for (final l in text.split('\n'))
+          if (_portRow.firstMatch(l) case final m?)
+            HuaweiLanPort(
+              id: int.parse(m.group(2)!),
+              type: m.group(3)!.toUpperCase(),
+              speedMbps: int.tryParse(m.group(4)!),
+              duplex: m.group(5) == '-' ? null : m.group(5),
+              up: m.group(6)!.toLowerCase() == 'up',
+            ),
+      ];
+
+  static final _macRow =
+      RegExp(r'^\s*\d+/\s*\d+/\s*\d+\s+\d+\s+([A-Za-z]+)\s+(\d+|-)\s+([0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4})\s+(\d+|-)');
+
+  /// `display mac-address ont F/S/P ID`.
+  static List<HuaweiMacEntry> macs(String text) => [
+        for (final l in text.split('\n'))
+          if (_macRow.firstMatch(l) case final m?)
+            HuaweiMacEntry(
+              mac: m.group(3)!.toLowerCase(),
+              portType: m.group(1)!.toUpperCase(),
+              portId: int.tryParse(m.group(2)!),
+              vlan: int.tryParse(m.group(4)!),
+            ),
+      ];
+
+  /// `display ont register-info P ID` — الأحدث أوّلاً (كما يطبعه الجهاز بالفهرس التنازليّ).
+  static List<HuaweiRegisterEntry> history(String text) {
+    final out = <({int index, HuaweiRegisterEntry e})>[];
+    Map<String, String>? cur;
+    void flush() {
+      final c = cur;
+      if (c == null) return;
+      out.add((
+        index: _int(c['Index']) ?? 0,
+        e: HuaweiRegisterEntry(up: time(_v(c, 'UpTime')), down: time(_v(c, 'DownTime')), cause: _v(c, 'DownCause')),
+      ));
+    }
+
+    for (final e in pairs(text)) {
+      if (e.key == 'Index') {
+        flush();
+        cur = {};
+      }
+      cur?[e.key] = e.value;
+    }
+    flush();
+    out.sort((a, b) => b.index.compareTo(a.index));
+    return [for (final r in out) r.e];
+  }
+
+  static final _alarmHead =
+      RegExp(r'ALARM\s+(\d+)\s+\w+\s+(\w+)\s+0x[0-9a-fA-F]+\s+.*?(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:[+-]\d{2}:\d{2})?)');
+
+  /// `display alarm active all` — كتلةٌ لكلّ إنذار تنتهي بـ«--- END».
+  static List<HuaweiAlarm> alarms(String text) {
+    // رأس الإنذار يلتفّ عند «+» فيقع فرق التوقيت في السطر التالي.
+    final t = text.replaceAllMapped(RegExp(r'\+\s*\n\s*(\d{2}:\d{2})'), (m) => '+${m.group(1)}');
+    final out = <HuaweiAlarm>[];
+    for (final block in t.split(RegExp(r'---\s*END'))) {
+      final h = _alarmHead.firstMatch(block);
+      if (h == null) continue;
+      final m = _map(block.substring(h.end));
+      final name = (m['ALARM NAME'] ?? '').trim();
+      final params = m['PARAMETERS'] ?? '';
+      int? p(String k) => _int(RegExp('$k:\\s*(\\d+)').firstMatch(params)?.group(1));
+      out.add(HuaweiAlarm(
+        id: int.parse(h.group(1)!),
+        severity: h.group(2)!.toUpperCase(),
+        at: time(h.group(3)),
+        name: name,
+        kind: kindOf(name),
+        slot: p('SlotID'),
+        port: p('PortID'),
+        ontId: p('ONT ID'),
+      ));
+    }
+    return out;
+  }
+
+  /// صنف الإنذار من اسمه.
+  @visibleForTesting
+  static HuaweiAlarmKind kindOf(String name) {
+    final n = name.toLowerCase();
+    if (n.contains('dying-gasp') || n.contains('dying gasp')) return HuaweiAlarmKind.subscriberPower;
+    if (n.contains('power input') || (n.contains('power supply') && n.contains('shelf'))) return HuaweiAlarmKind.oltPower;
+    if (n.contains('losi') || n.contains('lobi') || n.contains('fiber is broken') || n.contains('lofi')) {
+      return HuaweiAlarmKind.fiber;
+    }
+    if (n.contains('lcdgi') || n.contains('sfi') || n.contains('sdi') || n.contains('dowi') || n.contains('lofi')) {
+      return HuaweiAlarmKind.signal;
+    }
+    return HuaweiAlarmKind.other;
+  }
+
+  /// `display emu 0`.
+  static List<HuaweiFan> fans(String text) {
+    final out = <HuaweiFan>[];
+    Map<String, String>? cur;
+    void flush() {
+      final c = cur;
+      if (c == null) return;
+      if ((c['EMU type'] ?? '').toUpperCase().contains('FAN')) {
+        out.add(HuaweiFan(name: c['EMU name'] ?? 'FAN', state: c['EMU state'] ?? '-'));
+      }
+    }
+
+    for (final e in pairs(text)) {
+      if (e.key == 'EMU name') {
+        flush();
+        cur = {};
+      }
+      cur?[e.key] = e.value;
+    }
+    flush();
+    return out;
+  }
+
+  /// `display ont autofind all`.
+  static List<HuaweiAutofind> autofind(String text) {
+    final out = <HuaweiAutofind>[];
+    Map<String, String>? cur;
+    void flush() {
+      final c = cur;
+      if (c == null) return;
+      final fsp = RegExp(r'(\d+)\s*/\s*(\d+)\s*/\s*(\d+)').firstMatch(c['F/S/P'] ?? '');
+      final sn = RegExp(r'[0-9A-Fa-f]{16}').firstMatch(c['Ont SN'] ?? '')?.group(0);
+      if (fsp == null || sn == null) return;
+      out.add(HuaweiAutofind(
+        slot: int.parse(fsp.group(2)!),
+        port: int.parse(fsp.group(3)!),
+        sn: sn.toUpperCase(),
+        equipment: _v(c, 'Ont EquipmentID'),
+        foundAt: time(_v(c, 'Ont autofind time')),
+      ));
+    }
+
+    for (final e in pairs(text)) {
+      if (e.key == 'Number') {
+        flush();
+        cur = {};
+      }
+      cur?[e.key] = e.value;
+    }
+    flush();
+    return out;
+  }
+}
+
+/// جلسات القراءة — كلٌّ في دخولٍ واحد وخروجٍ نظيف.
+class HuaweiOltReads {
+  HuaweiOltReads._();
+
+  /// الاختبارات: نتيجةٌ جاهزة بدل جلسةٍ حقيقيّة.
+  @visibleForTesting
+  static Future<HuaweiOntDetails> Function(int slot, int port, int ontId)? debugOntDetails;
+
+  @visibleForTesting
+  static Future<HuaweiOltCliState> Function()? debugOltState;
+
+  static bool _empty(String message) =>
+      RegExp(r'do(es)? not exist|there is no|no (mac|record|alarm)', caseSensitive: false).hasMatch(message);
+
+  /// تفاصيل مشتركٍ واحد: الجهاز ⇒ اتّصالاته ⇒ الأجهزة خلفه ⇒ (واجهة المنفذ) منافذه وسجلّ اتّصاله.
+  ///
+  /// الجلسة كلّها ~١٣ث حيّاً (الدخول وحده ~٤ث) ⇒ [onPartial] بعد كلّ قسم: تظهر الأقسام أوّلاً بأوّل لا دفعةً في الآخر.
+  static Future<HuaweiOntDetails> ontDetails(HuaweiCliTarget t,
+      {required int slot,
+      required int port,
+      required int ontId,
+      void Function(HuaweiOntDetails partial)? onPartial}) async {
+    if (slot < 0 || slot > 99 || port < 0 || port > 99 || ontId < 0 || ontId > 255) {
+      throw const HuaweiCliException('رقم المنفذ أو الـONT غير صالح');
+    }
+    final hook = debugOntDetails;
+    if (hook != null) return hook(slot, port, ontId);
+    final cli = await HuaweiCli.open(host: t.host, port: t.port, user: t.user, pass: t.pass);
+    final fails = <String, String>{};
+    String? info, version, wan, macs, ports, history;
+    HuaweiOntDetails build() {
+      final d = HuaweiCliParse.device(info, version);
+      return HuaweiOntDetails(
+        runState: d.runState,
+        controlFlag: d.controlFlag,
+        configState: d.configState,
+        matchState: d.matchState,
+        distanceM: d.distanceM,
+        cpuPct: d.cpuPct,
+        memPct: d.memPct,
+        tempC: d.tempC,
+        online: d.online,
+        lastUp: d.lastUp,
+        lastDown: d.lastDown,
+        lastDyingGasp: d.lastDyingGasp,
+        lineProfile: d.lineProfile,
+        serviceProfile: d.serviceProfile,
+        model: d.model,
+        equipmentId: d.equipmentId,
+        ontVersion: d.ontVersion,
+        software: d.software,
+        wans: switch (wan) { final w? => HuaweiCliParse.wans(w), _ => null },
+        lanPorts: switch (ports) { final p? => HuaweiCliParse.lanPorts(p), _ => null },
+        macs: switch (macs) { final m? => HuaweiCliParse.macs(m), _ => null },
+        history: switch (history) { final h? => HuaweiCliParse.history(h), _ => null },
+        failures: Map.unmodifiable(fails),
+      );
+    }
+
+    Future<String?> show(String key, String cmd) async {
+      String? out;
+      try {
+        out = await cli.run(cmd);
+      } on HuaweiCliException catch (e) {
+        if (_empty(e.message)) {
+          out = '';
+        } else {
+          fails[key] = e.message;
+        }
+      }
+      return out;
+    }
+
+    try {
+      info = await show('info', 'display ont info 0 $slot $port $ontId');
+      version = await show('version', 'display ont version 0 $slot $port $ontId');
+      onPartial?.call(build());
+      wan = await show('wan', 'display ont wan-info 0/$slot $port $ontId');
+      onPartial?.call(build());
+      macs = await show('macs', 'display mac-address ont 0/$slot/$port $ontId');
+      onPartial?.call(build());
+      try {
+        await cli.run('config');
+        await cli.run('interface gpon 0/$slot');
+        ports = await show('ports', 'display ont port state $port $ontId eth-port all');
+        onPartial?.call(build());
+        history = await show('history', 'display ont register-info $port $ontId');
+        await cli.run('quit');
+      } on HuaweiCliException catch (e) {
+        if (ports == null) fails.putIfAbsent('ports', () => e.message);
+        if (history == null) fails.putIfAbsent('history', () => e.message);
+      }
+      return build();
+    } finally {
+      await cli.close();
+    }
+  }
+
+  /// حال البدالة: الإنذارات النشطة، المراوح، والأجهزة المكتشفة غير المضافة.
+  static Future<HuaweiOltCliState> oltState(HuaweiCliTarget t) async {
+    final hook = debugOltState;
+    if (hook != null) return hook();
+    final cli = await HuaweiCli.open(host: t.host, port: t.port, user: t.user, pass: t.pass);
+    final fails = <String, String>{};
+    Future<String?> show(String key, String cmd) async {
+      try {
+        return await cli.run(cmd, timeout: const Duration(seconds: 30));
+      } on HuaweiCliException catch (e) {
+        if (_empty(e.message)) return '';
+        fails[key] = e.message;
+        return null;
+      }
+    }
+
+    try {
+      final alarms = await show('alarms', 'display alarm active all');
+      final fans = await show('fans', 'display emu 0');
+      final auto = await show('autofind', 'display ont autofind all');
+      return HuaweiOltCliState(
+        alarms: alarms == null ? null : HuaweiCliParse.alarms(alarms),
+        fans: fans == null ? null : HuaweiCliParse.fans(fans),
+        autofind: auto == null ? null : HuaweiCliParse.autofind(auto),
+        failures: fails,
+        readAt: DateTime.now(),
+      );
+    } finally {
+      await cli.close();
+    }
+  }
+}

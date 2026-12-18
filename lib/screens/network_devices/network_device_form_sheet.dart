@@ -808,7 +808,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
         ]),
         const SizedBox(height: 4),
         Text(
-          tl('يوزر وباسورد دخول الأولت (SSH) — لأوامر الـONT من لوحته: إعادة التشغيل والتعطيل والتشغيل. القراءة لا تحتاجه.'),
+          tl('يوزر وباسورد دخول الأولت (SSH) — لأوامر الـONT (إعادة التشغيل والتعطيل والتشغيل) وتفاصيل المشترك وإنذارات البدالة. القراءة الأساسيّة لا تحتاجه.'),
           style: AppType.micro(color: AppColors.textMid),
         ),
         const SizedBox(height: 10),

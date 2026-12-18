@@ -8,6 +8,7 @@ import '../../../api/bdcom_epon.dart';
 import '../../../api/bridge_fdb.dart';
 import '../../../api/hsgq_web.dart';
 import '../../../api/huawei_cli.dart';
+import '../../../api/huawei_cli_reads.dart';
 import '../../../api/olt_get_tables.dart';
 import '../../../api/network_devices_api.dart';
 import '../../../api/olt_profile.dart';
@@ -30,6 +31,7 @@ import '../../desktop/desk_widgets.dart';
 import '../../../core/util/bidi.dart';
 import '_grade.dart';
 import 'desk_device_kit.dart';
+import 'huawei_ont_details_sheet.dart';
 import '../../../core/platform/desktop_layout.dart';
 import '../../../core/widgets/copyable.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -64,6 +66,10 @@ class VsolLivePanel extends StatefulWidget {
     if (cause == null) return tl('انقطع {0}', [since!]);
     return since == null ? cause : '$cause · $since';
   }
+
+  /// الاختبارات: تنسى حال البدالة المحفوظة (سطر الأوامر) ومُهَل المحاولة.
+  @visibleForTesting
+  static void debugResetCli() => _VsolLivePanelState._resetCli();
 
   const VsolLivePanel({super.key, required this.device});
   final NetworkDevice device;
@@ -278,6 +284,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     final gen = ++_gen;
     final clock = Stopwatch()..start();
     if (mounted) setState(() => _loading = true);
+    // حال البدالة من سطر الأوامر لا تنتظر SNMP: إنذار الكهرباء يفيد ولو تعطّلت القراءة (يحدّ نفسه بخمس دقائق).
+    unawaited(_refreshHuaweiCli());
 
     try {
       final creds = await NetworkDevicesApi.getCredentials(d.id);
@@ -459,6 +467,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       if (!s.isEmpty) DeviceReadHealth.instance.ok(widget.device.id);
       unawaited(_refreshGponDetails(community));
       unawaited(_refreshEponDetails(community));
+      unawaited(_refreshHuaweiCli());
     } on VsolException catch (e) {
       if (!mounted || gen != _gen) return;
       DeviceReadHealth.instance.failed(widget.device.id, e.message);
@@ -925,6 +934,22 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       if (c.ramBytes != null)
         chip(LucideIcons.memoryStick300, 'RAM ${(c.ramBytes! / (1024 * 1024)).round()} MB'),
       if (c.powerW != null) chip(LucideIcons.zap300, '${c.powerW} W'),
+      for (final f in _cli?.fans ?? const <HuaweiFan>[])
+        Container(
+          key: ValueKey('olt-fan-${f.name}'),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: f.ok ? AppColors.surfaceSunken : AppColors.dangerSoftBg,
+            borderRadius: BorderRadius.circular(R.sm),
+            border: Border.all(color: f.ok ? AppColors.border : AppColors.dangerSoftBorder),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(LucideIcons.fan300, size: 12, color: f.ok ? AppColors.textMid : AppColors.error),
+            const SizedBox(width: 4),
+            Text(f.ok ? tl('المراوح طبيعيّة') : tl('عطلٌ بالمراوح'),
+                style: AppType.microBold(color: f.ok ? AppColors.textHi : AppColors.error)),
+          ]),
+        ),
     ]);
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.md, 8, Sp.md, 0),
@@ -934,6 +959,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Align(alignment: AlignmentDirectional.centerStart, child: chips),
               _boardsBlock(c.boards),
+              if (_cli case final st?) _cliBlock(st),
             ]),
     );
   }
@@ -1036,6 +1062,13 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             ),
           ),
           ListTile(
+            key: const ValueKey('ont-details'),
+            leading: Icon(LucideIcons.listTree300, color: AppColors.brand),
+            title: Text(tl('التفاصيل من البدالة')),
+            subtitle: Text(tl('اتّصاله ومنافذ راوتره والأجهزة خلفه وسجلّ اتّصاله')),
+            onTap: () => Navigator.pop(ctx, 'details'),
+          ),
+          ListTile(
             key: const ValueKey('ont-reboot'),
             leading: Icon(LucideIcons.rotateCw300, color: AppColors.warning),
             title: Text(tl('إعادة تشغيل الـONT')),
@@ -1060,6 +1093,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       ),
     );
     if (action == null || !mounted) return;
+    if (action == 'details') return _showOntDetails(o, who);
     final (title, body, label, color) = switch (action) {
       'reset' => (
           tl('إعادة تشغيل الـONT؟'),
@@ -1128,6 +1162,240 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       if (mounted) setState(() => _ontBusy.remove(o.ifIndex));
     }
   }
+
+  Future<void> _showOntDetails(VsolOnu o, String who) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final creds = await NetworkDevicesApi.getCredentials(widget.device.id);
+      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds);
+      if (!mounted) return;
+      if (target == null) {
+        messenger.showSnackBar(SnackBar(content: Text(tl('أضف يوزر وباسورد «دخول الأوامر» من تعديل الجهاز أوّلاً'))));
+        return;
+      }
+      await HuaweiOntDetailsSheet.show(context, target: target, onu: o, who: who);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(tl('تعذّر فتح التفاصيل: {0}', [e]))));
+    }
+  }
+
+  // ── هواوي: حال البدالة من سطر الأوامر (الإنذارات · المراوح · الأجهزة الجديدة) ─────────────────
+  // جلسة عرضٍ واحدة (~٧ث حيّاً) كلّ ٥ دقائق ما دامت اللوحة أمام المستخدم، ولجهازٍ حُفظ له «دخول الأوامر» وحده. والنتيجة محفوظةٌ
+  // للجهاز ٥ دقائق فلا تُعاد عند الرجوع. ⚠️ رفض الباسورد يوقف المحاولة ساعة (محاولات دخولٍ خاطئة متكرّرة قد تقفل الحساب).
+  static const _cliEvery = Duration(minutes: 5);
+  static final Map<int, HuaweiOltCliState> _cliCache = {};
+  static final Map<int, DateTime> _cliHold = {};
+  HuaweiOltCliState? _cli;
+  bool _cliLoading = false;
+
+  Future<void> _refreshHuaweiCli() async {
+    if (!_profile.readsHuaweiTables || _cliLoading || !_foreground) return;
+    final id = widget.device.id;
+    final hold = _cliHold[id];
+    if (hold != null && DateTime.now().isBefore(hold)) return;
+    final cached = _cliCache[id];
+    if (cached != null && !_due(cached.readAt, _cliEvery)) {
+      if (!identical(_cli, cached) && mounted) setState(() => _cli = cached);
+      return;
+    }
+    _cliLoading = true;
+    try {
+      final creds = await NetworkDevicesApi.getCredentials(id);
+      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds);
+      if (target == null) {
+        _cliHold[id] = DateTime.now().add(_cliEvery);
+        return;
+      }
+      final st = await HuaweiOltReads.oltState(target);
+      _cliCache[id] = st;
+      if (mounted) setState(() => _cli = st);
+    } catch (e) {
+      final denied = e is HuaweiCliException && e.message.contains('رُفض');
+      _cliHold[id] = DateTime.now().add(denied ? const Duration(hours: 1) : _cliEvery);
+    } finally {
+      _cliLoading = false;
+    }
+  }
+
+  static void _resetCli() {
+    _cliCache.clear();
+    _cliHold.clear();
+  }
+
+  /// اسم المشترك من لقطة اللوحة لـONT بعينها (`GPON0/1:3`).
+  String? _nameOf(String? label) {
+    if (label == null) return null;
+    for (final o in _stats?.onus ?? const <VsolOnu>[]) {
+      if (o.label == label) return o.name;
+    }
+    return null;
+  }
+
+  static String _alarmTitle(HuaweiAlarm a) => switch (a.kind) {
+        HuaweiAlarmKind.subscriberPower => tl('انقطعت الكهرباء عن المشترك'),
+        HuaweiAlarmKind.fiber => tl('انقطع ليف المشترك'),
+        HuaweiAlarmKind.signal => tl('إشارة المشترك رديئة'),
+        HuaweiAlarmKind.oltPower => tl('مدخل كهرباء البدالة مفصول'),
+        HuaweiAlarmKind.other => a.name,
+      };
+
+  static IconData _alarmIcon(HuaweiAlarmKind k) => switch (k) {
+        HuaweiAlarmKind.subscriberPower => LucideIcons.plugZap300,
+        HuaweiAlarmKind.fiber => LucideIcons.cable300,
+        HuaweiAlarmKind.signal => LucideIcons.activity300,
+        HuaweiAlarmKind.oltPower => LucideIcons.triangleAlert300,
+        HuaweiAlarmKind.other => LucideIcons.bellRing300,
+      };
+
+  /// تحت البطاقات: تنبيه مدخل الكهرباء، وملخّص الإنذارات النشطة، والأجهزة الجديدة — من سطر الأوامر (هواوي).
+  Widget _cliBlock(HuaweiOltCliState st) {
+    final alarms = st.alarms ?? const <HuaweiAlarm>[];
+    final power = alarms.where((a) => a.kind == HuaweiAlarmKind.oltPower).toList();
+    final count = <HuaweiAlarmKind, int>{};
+    for (final a in alarms) {
+      count[a.kind] = (count[a.kind] ?? 0) + 1;
+    }
+    final auto = st.autofind ?? const <HuaweiAutofind>[];
+    Widget row({required Key key, required IconData icon, required Color tone, required String text, String? sub, VoidCallback? onTap}) =>
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: key,
+            borderRadius: BorderRadius.circular(R.sm),
+            onTap: onTap,
+            child: Container(
+              margin: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSunken,
+                borderRadius: BorderRadius.circular(R.sm),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(children: [
+                Icon(icon, size: 16, color: tone),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.microBold(color: tone)),
+                    if (sub != null)
+                      Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+                  ]),
+                ),
+                if (onTap != null) Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+              ]),
+            ),
+          ),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final a in power)
+        row(
+          key: ValueKey('olt-power-alarm-${a.id}'),
+          icon: LucideIcons.triangleAlert300,
+          tone: AppColors.error,
+          text: tl('أحد مدخلَي الكهرباء بالبدالة مفصول (البطاقة {0})', [a.slot ?? '-']),
+          sub: isoJoin([
+            NetworkDeviceLabels.since(a.at) ?? '',
+            tl('البدالة تعمل على مدخلٍ واحد — إن انقطع تطفأ'),
+          ], ' · '),
+        ),
+      if (alarms.isNotEmpty)
+        row(
+          key: const ValueKey('olt-alarms'),
+          icon: LucideIcons.bellRing300,
+          tone: AppColors.warning,
+          text: tl('إنذارات البدالة ({0})', [alarms.length]),
+          sub: isoJoin([
+            if (count[HuaweiAlarmKind.subscriberPower] case final n?) tl('كهرباء المشتركين {0}', [n]),
+            if (count[HuaweiAlarmKind.fiber] case final n?) tl('الليف {0}', [n]),
+            if (count[HuaweiAlarmKind.signal] case final n?) tl('الإشارة {0}', [n]),
+            if (count[HuaweiAlarmKind.oltPower] case final n?) tl('كهرباء البدالة {0}', [n]),
+            if (count[HuaweiAlarmKind.other] case final n?) tl('أخرى {0}', [n]),
+          ], ' · '),
+          onTap: () => _showAlarms(alarms),
+        ),
+      if (auto.isNotEmpty)
+        row(
+          key: const ValueKey('olt-autofind'),
+          icon: LucideIcons.scanSearch300,
+          tone: AppColors.brand,
+          text: tl('أجهزة جديدة تنتظر الإضافة ({0})', [auto.length]),
+          sub: isoJoin(auto.take(3).map((a) => 'GPON${a.slot}/${a.port} ${a.equipment ?? a.sn}'), ' · '),
+          onTap: () => _showAutofind(auto),
+        ),
+    ]);
+  }
+
+  Future<void> _showAlarms(List<HuaweiAlarm> alarms) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        barrierColor: AppColors.scrim,
+        builder: (ctx) => DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.8,
+          maxChildSize: 0.95,
+          builder: (ctx, sc) => ListView(
+            controller: sc,
+            padding: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.lg),
+            children: [
+              Text(tl('إنذارات البدالة النشطة ({0})', [alarms.length]), style: AppType.sheetTitle()),
+              const SizedBox(height: 8),
+              // كهرباء البدالة أوّلاً (تُطفئ الكلّ إن تفاقمت)، ثمّ الأحدث.
+              for (final a in [...alarms]
+                ..sort((x, y) {
+                  final p = (y.kind == HuaweiAlarmKind.oltPower ? 1 : 0) - (x.kind == HuaweiAlarmKind.oltPower ? 1 : 0);
+                  return p != 0 ? p : (y.at ?? DateTime(0)).compareTo(x.at ?? DateTime(0));
+                }))
+                ListTile(
+                  key: ValueKey('olt-alarm-${a.id}'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(_alarmIcon(a.kind),
+                      color: a.kind == HuaweiAlarmKind.oltPower ? AppColors.error : AppColors.warning),
+                  title: Text(_alarmTitle(a), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(
+                    isoJoin([
+                      if (_nameOf(a.ontLabel) case final n?) n,
+                      if (a.ontLabel != null) a.ontLabel!,
+                      if (a.ontLabel == null && a.slot != null) tl('البطاقة {0}', [a.slot!]),
+                      if (NetworkDeviceLabels.since(a.at) case final s?) s,
+                    ], ' · '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+
+  Future<void> _showAutofind(List<HuaweiAutofind> auto) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        barrierColor: AppColors.scrim,
+        builder: (ctx) => SafeArea(
+          child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.lg), children: [
+            Text(tl('أجهزة جديدة تنتظر الإضافة ({0})', [auto.length]), style: AppType.sheetTitle()),
+            const SizedBox(height: 4),
+            Text(tl('اكتشفها المنفذ ولم تُضف للبدالة بعد'), style: AppType.muted()),
+            for (final a in auto)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(LucideIcons.router300, color: AppColors.brand),
+                title: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text('GPON${a.slot}/${a.port} · ${a.equipment ?? ''}', textAlign: TextAlign.right),
+                ),
+                subtitle: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    ['SN ${a.sn}', if (a.foundAt != null) HuaweiOntDetailsSheet.when(a.foundAt!)].join(' · '),
+                    textAlign: TextAlign.right,
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      );
 
   /// «SFP TX 7.2 dBm · 37°C · 3.15V · 39mA» — وحدة ضوء منفذ PON (هواوي)، أو `null`.
   String? _ponOpticsText(VsolPonPort p) {

@@ -233,5 +233,7 @@ void main() {
     expect(HuaweiCli.errorOf('  % Parameter error, the error locates at \'^\''), startsWith('% Parameter error'));
     expect(HuaweiCli.errorOf('  Failure: The ONT does not exist'), 'Failure: The ONT does not exist');
     expect(HuaweiCli.errorOf('  Interactive function is disabled'), isNull);
+    // سطرٌ ملتفّ من شرح إنذار (مزاحٌ ١٦) يبدأ بـ«Error» ليس خطأً — وإلّا فشلت قراءة الإنذارات كلّها.
+    expect(HuaweiCli.errorOf('  CAUSE       : (1) The line has\n                Error frames on the PON port'), isNull);
   });
 }

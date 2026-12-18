@@ -1,0 +1,127 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rad_mysvcs/api/huawei_cli_reads.dart';
+
+// مخرجات `display` حيّة من MA5608T R017 (١٨ ديسمبر، الـONT ‏0/0/1 رقم 3) — الاسم والرقم التسلسليّ والماكات والعناوين وهميّة.
+void main() {
+  late Map<String, dynamic> fx;
+  setUpAll(() {
+    fx = jsonDecode(File('test/fixtures/huawei_cli_reads_r017.json').readAsStringSync()) as Map<String, dynamic>;
+  });
+  String f(String k) => fx[k] as String;
+
+  group('جهاز المشترك', () {
+    test('display ont info + version: الحالة والمعالج والذاكرة والحرارة ومدّة الاتّصال والطراز والنسخة', () {
+      final d = HuaweiCliParse.device(f('info'), f('version'));
+      expect(d.runState, 'online');
+      expect(d.isOnline, isTrue);
+      expect(d.controlFlag, 'active');
+      expect(d.matchState, 'match');
+      expect(d.distanceM, 496);
+      expect((d.cpuPct, d.memPct, d.tempC), (2, 79, 70));
+      expect(d.online, const Duration(hours: 1, minutes: 15, seconds: 19));
+      expect(d.lastUp, DateTime.utc(2026, 12, 18, 12, 0, 11), reason: '20:00:11+08:00');
+      expect(d.lastDyingGasp, DateTime.utc(2026, 11, 27, 16, 52, 12));
+      expect((d.lineProfile, d.serviceProfile), ('Line-VLAN-10', 'SRV-VLAN-10'));
+      expect(d.model, 'EchoLife HG8342R', reason: 'من وصف المنتج قبل «GPON/EPON»');
+      expect((d.equipmentId, d.ontVersion, d.software), ('342R', '3C3.E', 'V5R019C00S105'));
+    });
+
+    test('وصفٌ ملتفّ على ثلاثة أسطر يُجمع، وسطرٌ مزاحٌ فيه «:» لا يصير مفتاحاً', () {
+      final p = {for (final e in HuaweiCliParse.pairs(f('version'))) e.key: e.value};
+      expect(p['OntProductDescription'], startsWith('EchoLife HG8342R GPON/EPON Terminal (CLASS C+/P X20+/PRODUCT ID:'));
+      expect(p.containsKey('X20+/PRODUCT ID'), isFalse);
+    });
+
+    test('مدّةٌ ووقتٌ بصيغة الجهاز', () {
+      expect(HuaweiCliParse.duration('2 day(s), 0 hour(s), 3 minute(s), 0 second(s)'), const Duration(days: 2, minutes: 3));
+      expect(HuaweiCliParse.duration('-'), isNull);
+      expect(HuaweiCliParse.time('2026-12-18 19:59:57+08:00'), DateTime.utc(2026, 12, 18, 11, 59, 57));
+      expect(HuaweiCliParse.time('-'), isNull);
+    });
+  });
+
+  group('اتّصال المشترك ومنافذه والأجهزة خلفه', () {
+    test('wan-info: PPPoE متّصل، العنوان والبوّابة والـVLAN والـNAT والماك', () {
+      final w = HuaweiCliParse.wans(f('wan'));
+      expect(w, hasLength(1));
+      final x = w.single;
+      expect(x.name, '1_INTERNET_R_VID_10');
+      expect((x.service, x.connection, x.access), ('Internet', 'IP routed', 'PPPoE'));
+      expect(x.connected, isTrue);
+      expect((x.ip, x.mask, x.gateway), ('10.20.30.40', '255.255.255.255', '10.20.30.40'));
+      expect((x.vlan, x.nat), (10, true));
+      expect(x.mac, 'a0b1-c2d3-0001');
+    });
+
+    test('port state: منفذ 1 يعمل 100M كامل، والبقيّة مطفأة بلا سرعة', () {
+      final p = HuaweiCliParse.lanPorts(f('ports'));
+      expect(p.map((e) => e.id), [1, 2, 3, 4]);
+      expect((p[0].type, p[0].up, p[0].speedMbps, p[0].duplex), ('FE', true, 100, 'full'));
+      expect((p[1].up, p[1].speedMbps, p[1].duplex), (false, null, null));
+    });
+
+    test('mac-address ont: الجهاز خلفه على منفذ ETH 1 وVLAN‏ 4095، والماك بالنقطتين', () {
+      final m = HuaweiCliParse.macs(f('macs'));
+      expect(m, hasLength(1));
+      expect((m.single.portType, m.single.portId, m.single.vlan), ('ETH', 1, 4095));
+      expect(m.single.colon, 'A0:B1:C2:D3:00:02');
+    });
+
+    test('register-info: سجلّ الاتّصال الأحدث أوّلاً بأسبابه', () {
+      final h = HuaweiCliParse.history(f('history'));
+      expect(h, hasLength(6));
+      expect(h.first.up, DateTime.utc(2026, 12, 18, 12, 0, 11));
+      expect(h.first.down, isNull, reason: 'متّصلٌ الآن');
+      expect(h.map((e) => e.cause).skip(1).toList(), [
+        'ONT is deactivated',
+        'ONT reset',
+        'ONT dying-gasp',
+        'ONT dying-gasp',
+        'ONT is reset by ONT command',
+      ]);
+    });
+  });
+
+  group('حال البدالة', () {
+    test('الإنذارات النشطة: ١٧ — كهرباء المشتركين والليف والإشارة، ومدخل كهرباء البدالة نفسها', () {
+      final a = HuaweiCliParse.alarms(f('alarms'));
+      expect(a, hasLength(17));
+      final byKind = <HuaweiAlarmKind, int>{};
+      for (final x in a) {
+        byKind[x.kind] = (byKind[x.kind] ?? 0) + 1;
+      }
+      expect(byKind, {
+        HuaweiAlarmKind.signal: 1,
+        HuaweiAlarmKind.subscriberPower: 13,
+        HuaweiAlarmKind.fiber: 2,
+        HuaweiAlarmKind.oltPower: 1,
+      });
+      final first = a.first;
+      expect((first.id, first.severity), (298985, 'WARNING'));
+      expect(first.at, DateTime.utc(2026, 12, 18, 11, 42, 35), reason: 'رأسٌ ملتفّ عند «+» يُجمع');
+      expect(first.ontLabel, 'GPON0/7:4');
+      final power = a.firstWhere((x) => x.kind == HuaweiAlarmKind.oltPower);
+      expect((power.slot, power.port, power.ontId), (4, null, null));
+      expect(power.at, DateTime.utc(2026, 9, 10, 23, 58, 25));
+      final fiber = a.firstWhere((x) => x.kind == HuaweiAlarmKind.fiber);
+      expect(fiber.ontLabel, 'GPON0/1:13', reason: 'رقم الـONT ملتفٌّ بعد «Equipment ID»');
+    });
+
+    test('المراوح: وحدةٌ واحدة طبيعيّة', () {
+      final fans = HuaweiCliParse.fans(f('emu'));
+      expect(fans, hasLength(1));
+      expect((fans.single.name, fans.single.ok), ('H831FCBB', true));
+    });
+
+    test('الأجهزة المكتشفة: لا شيء (رسالة «do not exist» فراغٌ لا خطأ)، وواحدٌ بصيغته', () {
+      expect(HuaweiCliParse.autofind(f('autofind')), isEmpty);
+      final one = HuaweiCliParse.autofind(f('autofind_one'));
+      expect(one, hasLength(1));
+      expect((one.single.slot, one.single.port, one.single.sn, one.single.equipment), (0, 5, '48575443A1B2C3D4', '342R'));
+      expect(one.single.foundAt, DateTime.utc(2026, 12, 18, 13, 5, 44));
+    });
+  });
+}
