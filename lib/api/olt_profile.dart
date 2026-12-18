@@ -12,7 +12,7 @@ import '../models/network_device.dart';
 /// `cdata` (٢٩ أكتوبر): أولت C-Data EPON ‏(«GEPON OLT») — يُعرف بالمؤسّسة `34592` ([CdataOlt]).
 /// `nscrtv` (٢٠ نوفمبر): أولت EPON بجداول NSCRTV القياسيّة — يُعرف بالمؤسّسة `17409` نفسها ([NscrtvOlt]). أوّله أولت وكيلٍ
 /// سجّله «C-Data» («EasyPath Ethernet-PON»، ‏4 PON · 4 GE · 2 XGE، منافذه «pon0/0/1»).
-enum OltVendor { vsol, bdcom, hsgq, cdata, nscrtv, unknown }
+enum OltVendor { vsol, bdcom, hsgq, cdata, nscrtv, huawei, unknown }
 
 /// ملفّ المصنّع لجهازٍ واحد: من السجلّ أوّلاً، ثمّ من هويّته الحيّة.
 ///
@@ -63,9 +63,14 @@ class OltProfile {
   /// جداول NSCRTV القياسيّة ‏(`1.3.6.1.4.1.17409.2.3`) — بالـGET وحده على فهارس محسوبة ([NscrtvOlt]).
   bool get readsNscrtvTables => vendor == OltVendor.nscrtv;
 
+  /// جداول هواوي GPON ‏(`HUAWEI-XPON-MIB` ‏`1.3.6.1.4.1.2011.6.128`) — [HuaweiOlt]: البنية بالمسح (GETBULK يُجاب سريعاً
+  /// على الجداول المحلّيّة) والضوء بالـGET بفهارس معروفة.
+  bool get readsHuaweiTables => vendor == OltVendor.huawei;
+
   /// أولتٌ تُقرأ الـONU فيه من جدول المصنّع **بالـGET وحده** على فهارس نحسبها (HSGQ · C-Data · NSCRTV — [OltGetTables]): لا
   /// صفوف ONU في IF-MIB يُعتمد عليها، فلا ifLastChange ولا ifOperStatus لها ولا ifAlias.
-  bool get readsGetTables => vendor == OltVendor.hsgq || vendor == OltVendor.cdata || vendor == OltVendor.nscrtv;
+  bool get readsGetTables =>
+      vendor == OltVendor.hsgq || vendor == OltVendor.cdata || vendor == OltVendor.nscrtv || vendor == OltVendor.huawei;
 
   /// `ifPhysAddress` على BDCOM عنوانُ واجهةٍ مشترك (٣ عناوين لـ٨٦ ONU)،
   /// فقراءته هناك عمودٌ مدفوعٌ بلا فائدة. وعلى HSGQ صفوف الـONU في IF-MIB
@@ -98,6 +103,7 @@ class OltProfile {
         OltVendor.hsgq => 'HSGQ OLT',
         OltVendor.cdata => 'C-Data OLT',
         OltVendor.nscrtv => 'EPON OLT',
+        OltVendor.huawei => 'Huawei OLT',
         OltVendor.unknown => 'OLT',
       };
 
@@ -147,6 +153,39 @@ class OltProfile {
     final o = oid?.trim() ?? '';
     return o == nscrtvEnterprise || o.startsWith('$nscrtvEnterprise.');
   }
+
+  /// هواوي: المؤسّسة `2011` لكلّ أجهزتها (سويتشات وراوترات أيضاً) — فالأولت يُعرف بها **مع** وصف سلسلة SmartAX
+  /// «Huawei Integrated Access Software» (‏MA5600T/MA5603T/MA5608T/MA5800، ثابتٌ حيّاً ١٨ ديسمبر على MA5608T ‏R017)؛
+  /// وسويتش هواوي يصف نفسه «Huawei Versatile Routing Platform» فلا يُحسب أولت.
+  static const huaweiEnterprise = '1.3.6.1.4.1.2011.';
+
+  static final _huaweiAccess = RegExp(r'integrated\s+access\s+software', caseSensitive: false);
+
+  static bool isHuaweiOlt({String? sysObjectId, String? sysDescr}) {
+    final o = sysObjectId?.trim() ?? '';
+    final d = sysDescr ?? '';
+    return _huaweiAccess.hasMatch(d) && (o.isEmpty || o.startsWith(huaweiEnterprise));
+  }
+
+  /// طرز SmartAX كما تكتبها هواوي وكما يكتبها المشغّل: ‏MA5608T · MA5683T · MA5800-X7 · EA5800-X2.
+  static final _huaweiOltModel =
+      RegExp(r'(^|[^a-z0-9])((?:m|e)a5[68]\d{2}[a-z]?(?:-x\d+)?)([^a-z0-9]|$)', caseSensitive: false);
+
+  /// «Huawei» مع «OLT» أو «GPON»، أو رمز طراز SmartAX — في طرازٍ أو اسمٍ كتبه المشغّل لسجلٍّ علامته `other`.
+  static bool hasHuaweiOltIdentity(String? text) {
+    if (text == null) return false;
+    if (_huaweiOltModel.hasMatch(text)) return true;
+    final t = text.toLowerCase();
+    return t.contains('huawei') && RegExp(r'(^|[^a-z])(olt|gpon)([^a-z]|$)').hasMatch(t);
+  }
+
+  static String? huaweiModelFrom(String? text) {
+    final m = text == null ? null : _huaweiOltModel.firstMatch(text);
+    return m?.group(2)?.toUpperCase();
+  }
+
+  /// `sysObjectID` ← الطراز (ما ثبت حيّاً وحده: ‏`2011.2.248` = ‏MA5608T).
+  static const _huaweiObjectModels = {'1.3.6.1.4.1.2011.2.248': 'MA5608T'};
 
   /// «C-Data» / «CDATA» كلمةً، أو رمز سلسلتها EPON ‏(`FD1104S` · `FD1108SN` · `FD1216S`) — في طرازٍ كتبه المشغّل أو
   /// كشفه [ModelDetector] («C-Data OLT»).
@@ -273,6 +312,15 @@ class OltProfile {
         oltLikely: true,
       );
     }
+    // هواوي: لا علامة لها بالخادم بعد ⇒ تُسجَّل `other` (أو `vsol`) وطرازها أو اسمها يقول MA5608T/«Huawei OLT»؛
+    // والهويّة الحيّة (وصف SmartAX) تحكم بعدها.
+    if (b == 'huawei' || ((b == 'other' || b == 'vsol') && hasHuaweiOltIdentity(text))) {
+      return OltProfile(
+        vendor: OltVendor.huawei,
+        model: huaweiModelFrom(model) ?? huaweiModelFrom(name),
+        oltLikely: true,
+      );
+    }
     // كما كانت `_isVsolOlt`: العلامة، أو الاسم/الطراز لما لا علامة له
     // تخصّه (أجهزةٌ سُجّلت `other` قبل أن يقبل الخادم `vsol`).
     if (b == 'vsol' || (!_ownBrands.contains(b) && hasVsolIdentity(text))) {
@@ -295,7 +343,9 @@ class OltProfile {
     final oid = sysObjectId?.trim() ?? '';
     final descr = sysDescr ?? '';
     OltVendor? live;
-    if (oid.startsWith(bdcomEnterprise) || hasBdcomIdentity(descr)) {
+    if (isHuaweiOlt(sysObjectId: oid, sysDescr: descr)) {
+      live = OltVendor.huawei;
+    } else if (oid.startsWith(bdcomEnterprise) || hasBdcomIdentity(descr)) {
       live = OltVendor.bdcom;
     } else if (oid.startsWith(hsgqEnterprise) || hasHsgqIdentity(descr)) {
       live = OltVendor.hsgq;
@@ -318,6 +368,8 @@ class OltProfile {
       OltVendor.cdata => hint.vendor == OltVendor.cdata ? hint.model : null,
       // NSCRTV معيارٌ لا مصنّع: طراز سجلّ C-Data (‏FD1204SN…) يبقى — وطراز VSOL كُتب خطأً لا.
       OltVendor.nscrtv => hint.vendor == OltVendor.cdata || hint.vendor == OltVendor.nscrtv ? hint.model : null,
+      // هواوي: وصفها بلا طراز ⇒ من `sysObjectID`، ثمّ طراز سجلّ هواوي.
+      OltVendor.huawei => _huaweiObjectModels[oid] ?? (hint.vendor == OltVendor.huawei ? hint.model : null),
       _ => _vsolLiveModel.firstMatch(descr)?.group(1)?.toUpperCase() ??
           (hint.vendor == OltVendor.vsol ? hint.model : null),
     };
@@ -330,6 +382,7 @@ class OltProfile {
           live == OltVendor.hsgq ||
           live == OltVendor.cdata ||
           live == OltVendor.nscrtv ||
+          live == OltVendor.huawei ||
           isBdcomOltModel(model) ||
           (hint.oltLikely && !isBdcomSwitchModel(model)),
     );

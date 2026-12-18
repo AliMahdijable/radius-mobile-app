@@ -153,6 +153,8 @@ class VsolOltApi {
         withCounters: withCounters,
         onPartialReady: onPartialReady,
         host: host,
+        // هواوي وحدها تمسح (جداولها المحلّيّة تُجاب سريعاً) — الباقون يتجاهلونه.
+        walk: live.readsHuaweiTables ? (b) => snmp.walk(b, chunkSize: 40, maxIterations: 400) : null,
       );
     }
 
@@ -258,7 +260,10 @@ class VsolOltApi {
     final snmp = SnmpV2c(host: host, port: port, community: community, timeout: timeout);
     // HSGQ · C-Data: حالة الـONU من جدول المصنّع بالـGET — ifOperStatus لصفوفها يُخطئ الهويّة أو لا صفوف لها أصلاً.
     final getTables = OltGetTables.of(previous.profile);
-    if (getTables != null) return getTables.refreshStatus(snmp.get, previous);
+    if (getTables != null) {
+      return getTables.refreshStatus(snmp.get, previous,
+          walk: previous.profile.readsHuaweiTables ? (b) => snmp.walk(b, chunkSize: 40, maxIterations: 400) : null);
+    }
     List<Varbind> vbs;
     try {
       vbs = await snmp.walk(_oidIfOper, chunkSize: _bulkSize, maxIterations: 200);
@@ -1063,6 +1068,8 @@ class VsolOnu {
     this.readingAt,
     this.vendor,
     this.module,
+    this.downCause,
+    this.lastDownAt,
   });
 
   final int ifIndex, slot, ponPort, onuId;
@@ -1089,6 +1096,13 @@ class VsolOnu {
   /// صانع الوحدة (`HWTC`) ورمزها (`145C`) — من جدول المصنّع.
   final String? vendor, module;
 
+  /// سبب آخر سقوطٍ كما يُبلّغه الأولت (هواوي وحدها اليوم): ‏`power` انقطعت الكهرباء عند المشترك (dying-gasp) · ‏`fiber` انقطع
+  /// الليف (LOSi/LOBi) · ‏`reset` أُعيد تشغيله بأمر — و`null` لما لا يُعرف أو لم يسقط قطّ.
+  final String? downCause;
+
+  /// لحظة آخر سقوط (بتوقيت الجهاز محوّلاً) — `null` لما لا يُعرف.
+  final DateTime? lastDownAt;
+
   /// كما يكتبه المشغّل ويقرؤه في الـCLI: `EPON0/3:2`.
   String get label => '${technology.prefix}$slot/$ponPort:$onuId';
 
@@ -1106,6 +1120,8 @@ class VsolOnu {
     DateTime? readingAt,
     String? vendor,
     String? module,
+    String? downCause,
+    DateTime? lastDownAt,
   }) =>
       VsolOnu(
         ifIndex: ifIndex,
@@ -1127,6 +1143,8 @@ class VsolOnu {
         readingAt: readingAt ?? this.readingAt,
         vendor: vendor ?? this.vendor,
         module: module ?? this.module,
+        downCause: downCause ?? this.downCause,
+        lastDownAt: lastDownAt ?? this.lastDownAt,
       );
 
   VsolOnu withBytes(int rx, int tx) => copyWith(rxBytes: rx, txBytes: tx);
@@ -1155,6 +1173,8 @@ class VsolOnu {
       readingAt: readingAt,
       vendor: vendor,
       module: module,
+      downCause: downCause,
+      lastDownAt: lastDownAt,
     );
   }
 
@@ -1163,8 +1183,11 @@ class VsolOnu {
   ///
   /// ⚠️ أجهزة المفصول لا تُعرض: الجدول يشيخ، وعنوانٌ تعلّمه الجهاز قبل
   /// الفصل يبدو حيّاً وهو ليس كذلك. وقراءة الضوء كذلك للمتّصل وحده.
-  VsolOnu withEponDetails(OltEponDetails d) {
-    if (technology != VsolPonTechnology.epon) return this;
+  ///
+  /// [vendorTables]: أولتٌ تأتي هويّة الـONU وضوؤها فيه من جدول المصنّع ([OltProfile.readsGetTables]) — تُطبَّق على GPON
+  /// أيضاً (هواوي)؛ وعلى VSOL/BDCOM تبقى لـEPON وحدها كما كانت (GPON هناك من جدول VSOL — [withGponDetails]).
+  VsolOnu withEponDetails(OltEponDetails d, {bool vendorTables = false}) {
+    if (technology != VsolPonTechnology.epon && !vendorTables) return this;
     final id = d.identities[ifIndex];
     return VsolOnu(
       ifIndex: ifIndex,
@@ -1188,6 +1211,8 @@ class VsolOnu {
       readingAt: online ? (d.readingsAt ?? readingAt) : null,
       vendor: id?.vendor ?? vendor,
       module: id?.module ?? module,
+      downCause: downCause,
+      lastDownAt: lastDownAt,
     );
   }
 }
@@ -1344,7 +1369,7 @@ class VsolOltStats {
 
   /// تفاصيل EPON البطيئة فوق أحدث لقطة — ولا تُمسح قراءةٌ موثوقة بفراغ.
   VsolOltStats withEponDetails(OltEponDetails d) => copyWith(
-        onus: [for (final o in onus) o.withEponDetails(d)],
+        onus: [for (final o in onus) o.withEponDetails(d, vendorTables: profile.readsGetTables)],
         chassis: d.chassis,
       );
 

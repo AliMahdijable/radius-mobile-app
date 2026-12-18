@@ -46,6 +46,21 @@ import 'package:rad_mysvcs/core/util/format.dart' show arDays, arMinutes;
 ///
 /// وما يخصّ الـOLT وحده — منافذ PON والمشتركون — داخل القوالب نفسها.
 class VsolLivePanel extends StatefulWidget {
+  /// «انقطعت الكهرباء عنده · منذ 3 ساعات» — سبب آخر سقوطٍ ولحظته كما يُبلّغهما الأولت (هواوي)؛ `null` بلا أيٍّ منهما.
+  @visibleForTesting
+  static String? downText(VsolOnu o) {
+    final cause = switch (o.downCause) {
+      'power' => tl('انقطعت الكهرباء عنده'),
+      'fiber' => tl('انقطع الليف'),
+      'reset' => tl('أُعيد تشغيله بأمر'),
+      _ => null,
+    };
+    final since = NetworkDeviceLabels.since(o.lastDownAt);
+    if (cause == null && since == null) return null;
+    if (cause == null) return tl('انقطع {0}', [since!]);
+    return since == null ? cause : '$cause · $since';
+  }
+
   const VsolLivePanel({super.key, required this.device});
   final NetworkDevice device;
 
@@ -543,13 +558,14 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   Future<void> _refreshEponDetails(String community) async {
     final st = _stats;
     if (_eponLoading || !_foreground || st == null) return;
-    final epon = [
-      for (final o in st.onus)
-        if (o.technology == VsolPonTechnology.epon) o,
-    ];
-    final bdcom = _profile.readsBdcomEponTables;
     // HSGQ · C-Data: ماك الـONU يأتي مع البنية؛ هنا الصانع/الطراز والضوء والمعالج — بالـGET ([OltGetTables]).
     final getTables = OltGetTables.of(_profile);
+    // جدول المصنّع يعرف كلّ ONU فيه أيّاً كانت تقنيتها (هواوي GPON)؛ وVSOL/BDCOM: ‏EPON وحدها كما كانت.
+    final epon = [
+      for (final o in st.onus)
+        if (o.technology == VsolPonTechnology.epon || getTables != null) o,
+    ];
+    final bdcom = _profile.readsBdcomEponTables;
     final tables = bdcom || getTables != null;
     // جدول الجسر قياسيّ: BDCOM (مثبت) وVSOL EPON (ما يربطه الجدول بـONU
     // بعينها وحده — وإلّا فلا شيء). وHSGQ بلا جدول جسرٍ أصلاً.
@@ -1258,7 +1274,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                 name: o.name?.isNotEmpty == true ? o.name! : o.label,
                 sub: isoJoin([
                   if (o.name?.isNotEmpty == true) o.label,
-                  o.online ? tl('متّصل') : tl('غير متّصل'),
+                  o.online ? tl('متّصل') : (VsolLivePanel.downText(o) ?? tl('غير متّصل')),
                   if (o.vendor != null) o.vendor!,
                 ], ' · '),
                 tone: o.online ? AppTone.success : AppTone.neutral,
@@ -1572,6 +1588,12 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                         ),
                       ),
                     if (o.online && o.reading != null) _opticsLine(o),
+                    if (!o.online && VsolLivePanel.downText(o) != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(VsolLivePanel.downText(o)!,
+                            style: AppType.micro(color: o.downCause == 'fiber' ? AppColors.warning : AppColors.textMid)),
+                      ),
                   ]),
             ),
           ]),
@@ -1582,7 +1604,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   /// هل لهذه الـONU قائمة «أجهزة خلف الـONU»؟ GPON من جدول VSOL، وEPON
   /// من جدول الجسر (حين يُقرأ لهذا المصنّع).
   bool _showsLearned(VsolOnu o) =>
-      o.technology == VsolPonTechnology.gpon ||
+      // GPON من جدول VSOL — لا جدول أجهزةٍ خلف الـONT لهواوي بعد.
+      (o.technology == VsolPonTechnology.gpon && !_profile.readsGetTables) ||
       (_profile.readsBridgeFdb &&
           (o.learnedMacsReadAt != null || _eponLoading));
 

@@ -1,0 +1,353 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rad_mysvcs/api/bdcom_epon.dart';
+import 'package:rad_mysvcs/api/huawei_olt.dart';
+import 'package:rad_mysvcs/api/olt_get_tables.dart';
+import 'package:rad_mysvcs/api/olt_profile.dart';
+import 'package:rad_mysvcs/api/snmp_client.dart';
+import 'package:rad_mysvcs/api/vsol_olt_api.dart';
+
+/// أولت هواوي MA5608T ‏(R017) كما أجاب حيّاً ١٨ ديسمبر: ‏١٦ منفذ GPON، ‏١٩١ ONT على سبعة منافذ (‏١٥/١٧ · ٢٥/٢٩ · ٢٧/٢٨ ·
+/// ٣١/٣٧ · ٣٢/٣٣ · ٢٤/٢٨ · ١٧/١٩)، والقيم الخام كما هي. الأرقام التسلسليّة والأوصاف **مزيّفة** («مشترك N …») — لا بيانات
+/// مشتركين في المستودع.
+
+Varbind _int(String oid, int v) {
+  final out = <int>[];
+  var x = v;
+  while (true) {
+    out.insert(0, x & 0xff);
+    final sign = x & 0x80;
+    x >>= 8;
+    if ((x == 0 && sign == 0) || (x == -1 && sign != 0)) break;
+  }
+  return Varbind(oid: oid, rawTag: 0x02, rawBytes: Uint8List.fromList(out));
+}
+
+Varbind _str(String oid, List<int> bytes) => Varbind(oid: oid, rawTag: 0x04, rawBytes: Uint8List.fromList(bytes));
+Varbind _absent(String oid) => Varbind(oid: oid, rawTag: 0x81, rawBytes: Uint8List(0));
+
+List<int> _hex(String h) => [for (var i = 0; i < h.length; i += 2) int.parse(h.substring(i, i + 2), radix: 16)];
+
+/// أولتٌ وهميّ من التثبيتة: يعدّ طلبات GET والمسح، ويُجيب الغائب «غير موجود».
+class _FakeOlt {
+  _FakeOlt(this.fx);
+
+  final Map<String, dynamic> fx;
+  final Map<String, Varbind> extra = {};
+  int gets = 0;
+  final walks = <String>[];
+  final getOids = <List<String>>[];
+  bool failWalk = false;
+
+  Map<String, Varbind> _all() {
+    final m = <String, Varbind>{};
+    void ints(String key, String base) {
+      (fx[key] as Map<String, dynamic>).forEach((k, v) => m['$base.$k'] = _int('$base.$k', v as int));
+    }
+
+    ints('run', HuaweiOlt.runOid);
+    ints('distance', HuaweiOlt.distanceOid);
+    ints('cause', HuaweiOlt.lastDownCauseOid);
+    ints('rx', HuaweiOlt.rxOid);
+    ints('tx', HuaweiOlt.txOid);
+    ints('temp', HuaweiOlt.tempOid);
+    ints('volt', HuaweiOlt.voltOid);
+    ints('oltrx', HuaweiOlt.oltRxOid);
+    (fx['downtime'] as Map<String, dynamic>).forEach((k, v) =>
+        m['${HuaweiOlt.lastDownTimeOid}.$k'] = _str('${HuaweiOlt.lastDownTimeOid}.$k', _hex(v as String)));
+    (fx['sn'] as Map<String, dynamic>).forEach((k, v) => m['${HuaweiOlt.snOid}.$k'] = _str('${HuaweiOlt.snOid}.$k', _hex(v as String)));
+    (fx['desc'] as Map<String, dynamic>)
+        .forEach((k, v) => m['${HuaweiOlt.descOid}.$k'] = _str('${HuaweiOlt.descOid}.$k', utf8.encode(v as String)));
+    (fx['equip'] as Map<String, dynamic>)
+        .forEach((k, v) => m['${HuaweiOlt.equipOid}.$k'] = _str('${HuaweiOlt.equipOid}.$k', ascii.encode(v as String)));
+    (fx['ifName'] as Map<String, dynamic>)
+        .forEach((k, v) => m['${HuaweiOlt.ifNameOid}.$k'] = _str('${HuaweiOlt.ifNameOid}.$k', ascii.encode(v as String)));
+    ints('ifOper', HuaweiOlt.ifOperOid);
+    ints('ifHigh', HuaweiOlt.ifHighSpeedOid);
+    m.addAll(extra);
+    return m;
+  }
+
+  static int _cmp(String a, String b) {
+    final x = a.split('.').map(int.parse).toList(), y = b.split('.').map(int.parse).toList();
+    for (var i = 0; i < x.length && i < y.length; i++) {
+      if (x[i] != y[i]) return x[i].compareTo(y[i]);
+    }
+    return x.length.compareTo(y.length);
+  }
+
+  Future<List<Varbind>> get(List<String> oids) async {
+    gets++;
+    getOids.add(oids);
+    final m = _all();
+    return [for (final o in oids) m[o] ?? _absent(o)];
+  }
+
+  Future<List<Varbind>> walk(String base) async {
+    walks.add(base);
+    if (failWalk) throw SnmpException('timeout');
+    final m = _all();
+    final keys = m.keys.where((k) => k.startsWith('$base.')).toList()..sort(_cmp);
+    return [for (final k in keys) m[k]!];
+  }
+}
+
+void main() {
+  late Map<String, dynamic> fx;
+  setUpAll(() {
+    fx = jsonDecode(File('test/fixtures/huawei_ma5608t_r017.json').readAsStringSync()) as Map<String, dynamic>;
+  });
+
+  const descr = 'Huawei Integrated Access Software';
+  const oid = '1.3.6.1.4.1.2011.2.248';
+
+  group('الهويّة', () {
+    test('وصف SmartAX مع مؤسّسة هواوي ⇒ أولت هواوي MA5608T، والوصف وحده يكفي', () {
+      final p = OltProfile.resolve(OltProfile.unknown, sysObjectId: oid, sysDescr: descr);
+      expect(p.vendor, OltVendor.huawei);
+      expect(p.model, 'MA5608T');
+      expect(p.identified, isTrue);
+      expect(p.oltLikely, isTrue);
+      expect(p.readsGetTables, isTrue);
+      expect(p.readsHuaweiTables, isTrue);
+      expect(p.hasOnuCounters, isFalse);
+      expect(p.readsBridgeFdb, isFalse);
+      expect(p.label, 'Huawei OLT');
+      expect(OltGetTables.of(p), isNotNull);
+    });
+
+    test('سويتش هواوي (VRP) ليس أولت: يبقى السجلّ كما هو', () {
+      final p = OltProfile.resolve(OltProfile.unknown,
+          sysObjectId: '1.3.6.1.4.1.2011.2.23.102', sysDescr: 'Huawei Versatile Routing Platform Software');
+      expect(p.vendor, OltVendor.unknown);
+    });
+
+    test('السجلّ: «other» بطراز MA5608T أو اسم «Huawei OLT» يفتح لوحة الأولت؛ سويتش هواوي باسمه لا', () {
+      expect(OltProfile.fromRecord(brand: 'other', model: 'MA5608T').vendor, OltVendor.huawei);
+      expect(OltProfile.fromRecord(brand: 'other', model: 'MA5608T').model, 'MA5608T');
+      expect(OltProfile.fromRecord(brand: 'other', model: 'MA5608T').opensOltPanel, isTrue);
+      expect(OltProfile.fromRecord(brand: 'other', model: '', name: 'Huawei OLT برج 2').vendor, OltVendor.huawei);
+      expect(OltProfile.fromRecord(brand: 'other', model: 'ma5800-x7').model, 'MA5800-X7');
+      expect(OltProfile.fromRecord(brand: 'other', model: 'S5700', name: 'Huawei switch').vendor, OltVendor.unknown);
+      expect(OltProfile.fromRecord(brand: 'mikrotik', model: 'MA5608T').vendor, OltVendor.unknown);
+    });
+  });
+
+  group('التحويل', () {
+    test('اسم المنفذ والصعود والفهارس', () {
+      expect(HuaweiOlt.ponOfName('GPON 0/0/6'), (tech: VsolPonTechnology.gpon, slot: 0, port: 6));
+      expect(HuaweiOlt.ponOfName('EPON 0/1/3')?.tech, VsolPonTechnology.epon);
+      expect(HuaweiOlt.ponOfName('vlanif1'), isNull);
+      expect(HuaweiOlt.uplinkName('ethernet0/2/0'), 'ETH0/2/0');
+      expect(HuaweiOlt.uplinkName('meth0'), isNull);
+      expect(HuaweiOlt.uplinkName('InLoopBack0'), isNull);
+      expect(HuaweiOlt.gponIfIndex(0, 6), 4194305536);
+      expect(HuaweiOlt.gponIfIndex(1, 7), 4194313984);
+      expect(HuaweiOlt.slotPortOfIfIndex(4194313984), (slot: 1, port: 7));
+      expect(HuaweiOlt.slotPortOfIfIndex(234897408), isNull);
+      final k = HuaweiOlt.keyOfOid('${HuaweiOlt.runOid}.4194305536.27', HuaweiOlt.runOid)!;
+      expect(HuaweiOlt.ponIfIndexOf(k), 4194305536);
+      expect(HuaweiOlt.ontIdOf(k), 27);
+      expect(HuaweiOlt.colOid(HuaweiOlt.rxOid, k), '${HuaweiOlt.rxOid}.4194305536.27');
+      expect(HuaweiOlt.keyOfOid('${HuaweiOlt.runOid}.4194305536', HuaweiOlt.runOid), isNull);
+    });
+
+    test('الرقم التسلسليّ كما في الـCLI، وصانعه من أوّل أربعة بايتات', () {
+      final vb = _str('x', _hex('48575443A18D189A'));
+      expect(HuaweiOlt.serialFrom(vb), '48575443A18D189A');
+      expect(HuaweiOlt.vendorFromSerial('48575443A18D189A'), 'HWTC');
+      expect(HuaweiOlt.vendorFromSerial('0000000000000000'), isNull);
+      expect(HuaweiOlt.serialFrom(_str('x', [1, 2, 3])), isNull);
+      expect(HuaweiOlt.serialFrom(_absent('x')), isNull);
+    });
+
+    test('الوصف: المقصوص وسط حرفٍ عربيّ لا يُرسم «�»، والافتراضيّ ليس اسماً', () {
+      final full = utf8.encode('علي حسين G1-3');
+      final cut = full.sublist(0, full.length - 9) + [0xD8];
+      expect(HuaweiOlt.descFrom(_str('x', cut)), isNot(contains('\uFFFD')));
+      expect(HuaweiOlt.descFrom(_str('x', utf8.encode('ONT_NO_DESCRIPTION'))), isNull);
+      expect(HuaweiOlt.descFrom(_str('x', utf8.encode('  '))), isNull);
+      expect(HuaweiOlt.descFrom(_str('x', utf8.encode('علي حسين G1-3'))), 'علي حسين G1-3');
+    });
+
+    test('الضوء: ٠٫٠١ dBm والجهد mV، و2147483647 لا قراءة', () {
+      final r = HuaweiOlt.readingFrom(_int('a', -1844), _int('b', 214), _int('c', 36), _int('d', 3220))!;
+      expect(r.rxDbm, -18.44);
+      expect(r.txDbm, 2.14);
+      expect(r.tempC, 36);
+      expect(r.voltV, 3.22);
+      const inv = HuaweiOlt.invalid;
+      expect(HuaweiOlt.readingFrom(_int('a', inv), _int('b', inv), _int('c', inv), _int('d', inv)), isNull);
+      expect(HuaweiOlt.rxFrom(_int('a', -4500)), isNull, reason: '‎-45 dBm ليس ضوءاً معقولاً');
+      expect(HuaweiOlt.onlineFrom(_int('s', 1)), isTrue);
+      expect(HuaweiOlt.onlineFrom(_int('s', 2)), isFalse);
+      expect(HuaweiOlt.onlineFrom(_absent('s')), isNull);
+    });
+  });
+
+  group('القراءة من الأولت (تثبيتةٌ حيّة)', () {
+    late _FakeOlt dev;
+    setUp(() => dev = _FakeOlt(fx));
+    final profile = OltProfile.resolve(OltProfile.unknown, sysObjectId: oid, sysDescr: descr);
+
+    test('البنية: المنافذ أوّلاً ثمّ الـONT، وأعداد كلّ منفذ كما في الـCLI', () async {
+      final partials = <VsolOltStats>[];
+      final s = await HuaweiOlt.fetchStats(dev.get, walk: dev.walk, profile: profile, onPartialReady: partials.add);
+      expect(partials.first.ponPorts, hasLength(16));
+      expect(partials.first.onus, isEmpty);
+      expect(partials.last.onus, hasLength(191));
+      expect(s.ponPorts, hasLength(16));
+      final counts = {for (final p in s.ponPorts) if (p.onuTotal > 0) p.label: '${p.onuOnline}/${p.onuTotal}'};
+      expect(counts, {
+        'GPON0/1': '15/17',
+        'GPON0/2': '25/29',
+        'GPON0/3': '27/28',
+        'GPON0/4': '31/37',
+        'GPON0/5': '32/33',
+        'GPON0/6': '24/28',
+        'GPON0/7': '17/19',
+      });
+      expect(s.onus.where((o) => o.online), hasLength(171));
+      expect(s.uplinks.map((u) => u.name), ['ETH0/2/0', 'ETH0/2/1', 'ETH0/2/2', 'ETH0/2/3']);
+      expect(s.uplinks.first.up, isTrue);
+      expect(s.onus.every((o) => o.serial != null && o.serial!.length == 16), isTrue);
+      expect(s.onus.every((o) => o.vendor == 'HWTC'), isTrue);
+      expect(s.onus.where((o) => o.name == null), hasLength(5), reason: 'خمسٌ «ONT_NO_DESCRIPTION»');
+      expect(s.onus.first.label, 'GPON0/1:0');
+      expect(s.onus.every((o) => o.technology == VsolPonTechnology.gpon), isTrue);
+      expect(dev.gets, 0, reason: 'البنية بالمسح وحده');
+      expect(dev.walks.toSet(), containsAll([HuaweiOlt.ifNameOid, HuaweiOlt.runOid, HuaweiOlt.snOid, HuaweiOlt.descOid]));
+      expect(dev.walks, isNot(contains(HuaweiOlt.rxOid)), reason: 'الضوء البطيء لا يُمسح مع البنية');
+    });
+
+    test('بلا مسحٍ أو بمسحٍ لا يُجيب ⇒ خطأٌ صريح لا لقطةٌ فارغة', () async {
+      expect(() => HuaweiOlt.fetchStats(dev.get, walk: null, profile: profile), throwsA(isA<VsolException>()));
+      dev.failWalk = true;
+      expect(() => HuaweiOlt.fetchStats(dev.get, walk: dev.walk, profile: profile), throwsA(isA<VsolException>()));
+    });
+
+    test('الضوء: أعمدة الـONT الواحدة في طلبٍ واحد، والمفصولة لا تُسأل', () async {
+      final s = await HuaweiOlt.fetchStats(dev.get, walk: dev.walk, profile: profile);
+      final online = [for (final o in s.onus) if (o.online) o.ifIndex];
+      final r = await HuaweiOlt.readings(dev.get, online);
+      expect(r.length, greaterThanOrEqualTo(170));
+      expect(dev.gets, (online.length * 4 / 16).ceil());
+      for (final req in dev.getOids) {
+        final keys = {for (final o in req) o.split('.').sublist(o.split('.').length - 2).join('.')};
+        expect(req.length, keys.length * 4, reason: 'أربعة أعمدةٍ لكلّ ONT في الطلب نفسه');
+      }
+      final rx = [for (final v in r.values) v.rxDbm!]..sort();
+      expect(rx.first, greaterThanOrEqualTo(-30.5));
+      expect(rx.last, lessThanOrEqualTo(-14));
+      final offline = [for (final o in s.onus) if (!o.online) o.ifIndex];
+      final none = await HuaweiOlt.readings(dev.get, offline);
+      expect(none, isEmpty, reason: 'المفصولة 2147483647 في كلّ الأعمدة');
+    });
+
+    test('الحالة بالمسح تكشف ONT أُضيفت للتوّ ⇒ unknown فتُعاد البنية', () async {
+      final s = await HuaweiOlt.fetchStats(dev.get, walk: dev.walk, profile: profile);
+      final same = await HuaweiOlt.refreshStatus(dev.get, s, walk: dev.walk);
+      expect(same!.unknown, 0);
+      expect(same.stats.onus.where((o) => o.online), hasLength(171));
+      const o = '${HuaweiOlt.runOid}.4194305536.120';
+      dev.extra[o] = _int(o, 1);
+      final grown = await HuaweiOlt.refreshStatus(dev.get, s, walk: dev.walk);
+      expect(grown!.unknown, 1);
+    });
+
+    test('بلا مسحٍ: الحالة بالـGET للمعروفة وحدها', () async {
+      final s = await HuaweiOlt.fetchStats(dev.get, walk: dev.walk, profile: profile);
+      dev.gets = 0;
+      final r = await HuaweiOlt.refreshStatus(dev.get, s);
+      expect(r, isNotNull);
+      expect(dev.gets, greaterThan(0));
+      expect(r!.stats.onus.where((o) => o.online), hasLength(171));
+    });
+
+    test('الأوصاف والطراز والاستقبال وحده عبر واجهة القرّاء المشتركة', () async {
+      final s = await HuaweiOlt.fetchStats(dev.get, walk: dev.walk, profile: profile);
+      final g = OltGetTables.of(profile)!;
+      final ids = s.onus.take(20).map((o) => o.ifIndex).toList();
+      final names = await g.names(dev.get, ids);
+      expect(names!.values.every((n) => n.startsWith('مشترك')), isTrue);
+      final idn = await g.identities(dev.get, ids);
+      expect(idn.values.map((v) => v.vendor).toSet(), {'HWTC'});
+      expect(idn.values.map((v) => v.module).whereType<String>(), isNotEmpty);
+      final on = [for (final o in s.onus.where((o) => o.online).take(16)) o.ifIndex];
+      final rx = await g.rxOnly(dev.get, on);
+      expect(rx, hasLength(16));
+      final st = await g.statusOf(dev.get, ids);
+      expect(st, hasLength(20));
+      expect(await g.chassis(dev.get), isNotNull);
+    });
+  });
+
+  group('سبب السقوط ولحظته', () {
+    late _FakeOlt dev;
+    setUp(() => dev = _FakeOlt(fx));
+    final profile = OltProfile.resolve(OltProfile.unknown, sysObjectId: oid, sysDescr: descr);
+
+    test('الرمز ← النوع كما طابق الـCLI، وما لم يُطابَق لا يُخمَّن', () {
+      expect(HuaweiOlt.downCauseFrom(_int('c', 13)), 'power');
+      expect(HuaweiOlt.downCauseFrom(_int('c', 2)), 'fiber');
+      expect(HuaweiOlt.downCauseFrom(_int('c', 31)), 'reset');
+      expect(HuaweiOlt.downCauseFrom(_int('c', -1)), isNull);
+      expect(HuaweiOlt.downCauseFrom(_int('c', 7)), isNull);
+      expect(HuaweiOlt.downCauseFrom(_absent('c')), isNull);
+    });
+
+    test('DateAndTime بفرق التوقيت ⇒ لحظةٌ مطلقة', () {
+      final d = HuaweiOlt.dateFrom(_str('t', _hex('07EA0C0D113B0D002B0800')))!;
+      expect(d.toUtc(), DateTime.utc(2026, 12, 13, 9, 59, 13));
+      expect(HuaweiOlt.dateFrom(_str('t', List.filled(11, 0))), isNull);
+      expect(HuaweiOlt.dateFrom(_str('t', [1, 2, 3])), isNull);
+    });
+
+    test('البنية تحمل السبب واللحظة: ١٥٤ كهرباء و٢٤ ليف وواحدةٌ بأمر', () async {
+      final s = await HuaweiOlt.fetchStats(dev.get, walk: dev.walk, profile: profile);
+      final c = <String, int>{};
+      for (final o in s.onus) {
+        if (o.downCause != null) c[o.downCause!] = (c[o.downCause!] ?? 0) + 1;
+      }
+      expect(c, {'power': 154, 'fiber': 24, 'reset': 1});
+      expect(s.onus.where((o) => o.lastDownAt != null).length, greaterThan(170));
+    });
+
+    test('ONT فصلت بين قراءتين ⇒ سببها ولحظتها الجديدان لا القديمان', () async {
+      final s = await HuaweiOlt.fetchStats(dev.get, walk: dev.walk, profile: profile);
+      final victim = s.onus.firstWhere((o) => o.online && o.downCause == 'power');
+      final row = '${HuaweiOlt.ponIfIndexOf(victim.ifIndex)}.${HuaweiOlt.ontIdOf(victim.ifIndex)}';
+      dev.extra['${HuaweiOlt.runOid}.$row'] = _int('${HuaweiOlt.runOid}.$row', 2);
+      dev.extra['${HuaweiOlt.lastDownCauseOid}.$row'] = _int('${HuaweiOlt.lastDownCauseOid}.$row', 2);
+      dev.extra['${HuaweiOlt.lastDownTimeOid}.$row'] =
+          _str('${HuaweiOlt.lastDownTimeOid}.$row', _hex('07EA0C12123000002B0800'));
+      final r = await HuaweiOlt.refreshStatus(dev.get, s, walk: dev.walk);
+      final now = r!.stats.onus.firstWhere((o) => o.ifIndex == victim.ifIndex);
+      expect(now.online, isFalse);
+      expect(now.downCause, 'fiber');
+      expect(now.lastDownAt!.toUtc(), DateTime.utc(2026, 12, 18, 10, 48));
+      final other = r.stats.onus.firstWhere((o) => o.ifIndex != victim.ifIndex && o.downCause == 'power');
+      expect(other.downCause, 'power', reason: 'غيرها كما هو');
+    });
+
+    test('ضوء الخلفيّة يُدمج في GPON هواوي (جدول المصنّع)، ولا يمسّ GPON على VSOL', () async {
+      final s = await HuaweiOlt.fetchStats(dev.get, walk: dev.walk, profile: profile);
+      final online = [for (final o in s.onus) if (o.online) o.ifIndex];
+      final r = await HuaweiOlt.readings(dev.get, online.take(8));
+      final merged = s.withEponDetails(OltEponDetails(readings: r, readingsAt: DateTime(2026, 12, 18)));
+      expect(merged.onus.where((o) => o.reading?.rxDbm != null), hasLength(r.length));
+      const vsol = VsolOltStats(
+        profile: OltProfile.vsolDefault,
+        onus: [
+          VsolOnu(ifIndex: 1, slot: 0, ponPort: 1, onuId: 1, online: true, technology: VsolPonTechnology.gpon),
+        ],
+      );
+      final m2 = vsol.withEponDetails(
+          OltEponDetails(readings: const {1: BdcomOnuReading(rxDbm: -20)}, readingsAt: DateTime(2026, 12, 18)));
+      expect(m2.onus.single.reading, isNull, reason: 'GPON على VSOL من جدول VSOL وحده كما كان');
+    });
+  });
+}
