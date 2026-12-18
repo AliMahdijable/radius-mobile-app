@@ -3,6 +3,7 @@
 
     /usr/bin/python3 tool/device_image_cutout.py <مسار داخل assets/devices-images> [...]
     /usr/bin/python3 tool/device_image_cutout.py --check      # ما بقي بخلفيّةٍ فاتحةٍ أو ملوّنةٍ معتمة
+    /usr/bin/python3 tool/device_image_cutout.py --composite <مسار>  # صورة تسويقيّة (وهج/أيقونات/شارة) ⇒ الجهاز وحده
 
 ثمّ: /usr/bin/python3 tool/device_image_bounds.py — وصورةٌ كانت JPG تصير WebP بالاسم نفسه (JPG بلا شفافيّة): حدّث مراجعها.
 
@@ -12,7 +13,8 @@
 - حافّةٌ بيضاء صافية (≥ 90%) أو ملءٌ عاديٌّ يأكل أكثر من الصارم بـ ≥ 3% من الصورة (تسرّبٌ إلى جسمٍ أبيض) ⇒ الصارم
   (أبيض صافٍ وحده: الجهاز الأبيض يبقى)؛
 - وإلّا العاديّ بسقف سطوع = أفتح بكسل على الحافّة (جهازٌ أبيض على خلفيّةٍ متدرّجة أفتح منها فلا يُؤكل).
-روجعت النتائج كلّها بالعين على خلفيّةٍ داكنة وأرجوانيّة؛ صورٌ تكوينها مشهدٌ أو رسمٌ تسويقيّ تُترك (انظر الاختبار).
+روجعت النتائج كلّها بالعين على خلفيّةٍ داكنة وأرجوانيّة. صور C-Data التسويقيّة (وهجٌ سماويّ وأيقونات وشارة الطراز)
+⇒ `--composite`: الجهاز وحده (`extract`). وتُترك: صورة مشهد، ووحدتا «عصا» فضّيّتان على وهج (انظر الاختبار).
 """
 import io, os, sys, json
 from collections import deque
@@ -168,12 +170,109 @@ def auto(im):
     return d_out, d_frac, 'default', pw
 
 
+def device_box(im, close=5):
+    """مستطيل أكبر كتلةٍ «جهاز» متّصلة (داكنة ≤ 110 أو بنفسجيّة، لا شارةٌ برتقاليّة) بعد إغلاقٍ صرفيّ."""
+    rgb = im.convert('RGB'); w, h = rgb.size; px = rgb.load()
+    m = Image.new('L', (w, h), 0); mp = m.load()
+    for y in range(h):
+        for x in range(w):
+            r, g, b = px[x, y]
+            lo, hi = min(r, g, b), max(r, g, b)
+            lum = 0.299 * r + 0.587 * g + 0.114 * b
+            orange = r > 200 and g < 170 and b < 120
+            purple = b - g >= 40 and r >= g - 10
+            if (lum <= 110 or purple) and not orange:
+                mp[x, y] = 255
+    m = m.filter(ImageFilter.MaxFilter(close)).filter(ImageFilter.MinFilter(close))
+    mp = m.load(); seen = bytearray(w * h); best = None
+    for sy in range(h):
+        for sx in range(w):
+            if mp[sx, sy] == 0 or seen[sy * w + sx]:
+                continue
+            q = deque([(sx, sy)]); seen[sy * w + sx] = 1; n = 0; x0 = x1 = sx; y0 = y1 = sy
+            while q:
+                x, y = q.popleft(); n += 1
+                x0, x1, y0, y1 = min(x0, x), max(x1, x), min(y0, y), max(y1, y)
+                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if 0 <= nx < w and 0 <= ny < h and mp[nx, ny] and not seen[ny * w + nx]:
+                        seen[ny * w + nx] = 1; q.append((nx, ny))
+            if best is None or n > best[0]:
+                best = (n, (x0, y0, x1 + 1, y1 + 1))
+    return best[1] if best else None
+
+
+def extract(im):
+    """صورةٌ تسويقيّة (C-Data: لوحةٌ بنفسجيّة على وهجٍ سماويّ، وأيقونات، وشارةٌ برتقاليّة باسم الطراز) ⇒ الجهاز وحده:
+    أكبر كتلةٍ داكنة/بنفسجيّة، قصٌّ ضيّق حولها، تشفيف الخلفيّة الفاتحة، حذف الشارة والوهج والبقايا الرقيقة، وأكبر قطعة."""
+    box = device_box(im)
+    w, h = im.size
+    mg = 6
+    box = (max(0, box[0] - mg), max(0, box[1] - mg), min(w, box[2] + mg), min(h, box[3] + mg))
+    crop = im.convert('RGBA').crop(box)
+    out, frac = cutout(crop, sat=110, light=170)
+    # the orange marketing pill with the model name sits on the device's top edge: drop orange pixels, the white
+    # text inside it then falls off as a separate piece below
+    op0 = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = op0[x, y]
+            if a and r > 170 and 60 <= g <= 190 and b < 140 and r - b > 70:
+                op0[x, y] = (0, 0, 0, 0)
+    # thin light leftovers (the pill's outline, glow specks): light pixels with >= 4 transparent neighbours, 3 passes
+    for _ in range(3):
+        kill = []
+        for y in range(out.height):
+            for x in range(out.width):
+                r, g, b, a = op0[x, y]
+                if a == 0 or min(r, g, b) < 140 or max(r, g, b) - min(r, g, b) > 140:
+                    continue
+                t = sum(1 for yy in (y - 1, y, y + 1) for xx in (x - 1, x, x + 1) if (xx, yy) != (x, y) and (
+                    not (0 <= xx < out.width and 0 <= yy < out.height) or op0[xx, yy][3] == 0))
+                if t >= 4:
+                    kill.append((x, y))
+        for x, y in kill:
+            op0[x, y] = (0, 0, 0, 0)
+    # sky-blue glow streaks touching the device (the panel is purple: green <= red + 10; the glow: green >> red)
+    for _ in range(4):
+        kill = []
+        for y in range(out.height):
+            for x in range(out.width):
+                r, g, b, a = op0[x, y]
+                if a == 0 or min(r, g, b) < 110 or b - r < 40 or g - r < 20:
+                    continue
+                t = sum(1 for yy in (y - 1, y, y + 1) for xx in (x - 1, x, x + 1) if (xx, yy) != (x, y) and (
+                    not (0 <= xx < out.width and 0 <= yy < out.height) or op0[xx, yy][3] == 0))
+                if t >= 3:
+                    kill.append((x, y))
+        for x, y in kill:
+            op0[x, y] = (0, 0, 0, 0)
+    # keep the largest opaque component (the device); drop stray streak fragments
+    cw, ch = out.size; op = out.load(); seen = bytearray(cw * ch); comps = []
+    for sy in range(ch):
+        for sx in range(cw):
+            if op[sx, sy][3] == 0 or seen[sy * cw + sx]:
+                continue
+            q = deque([(sx, sy)]); seen[sy * cw + sx] = 1; pts = []
+            while q:
+                x, y = q.popleft(); pts.append((x, y))
+                for nx in (x - 1, x, x + 1):
+                    for ny in (y - 1, y, y + 1):
+                        if 0 <= nx < cw and 0 <= ny < ch and op[nx, ny][3] and not seen[ny * cw + nx]:
+                            seen[ny * cw + nx] = 1; q.append((nx, ny))
+            comps.append(pts)
+    comps.sort(key=len, reverse=True)
+    for pts in comps[1:]:
+        for x, y in pts:
+            op[x, y] = (0, 0, 0, 0)
+    return out, box, frac
+
+
 def ring_stats(im):
     """(نسبة الحافّة المعتمة الفاتحة، نسبة الحافّة المعتمة بلونٍ واحد) — كما يقيسها test/device_image_backgrounds_test.dart."""
     im = im.convert('RGBA'); w, h = im.size; px = im.load()
     ring = [px[x, y] for x in range(w) for y in (0, h - 1)] + [px[x, y] for y in range(h) for x in (0, w - 1)]
     n = len(ring)
-    light = sum(1 for c in ring if c[3] >= 200 and min(c[:3]) >= 215 and max(c[:3]) - min(c[:3]) <= 30) / n
+    light = sum(1 for c in ring if c[3] >= 200 and min(c[:3]) >= 200 and max(c[:3]) - min(c[:3]) <= 60) / n
     op = [c[:3] for c in ring if c[3] >= 200]
     if not op:
         return light, 0.0
@@ -211,9 +310,16 @@ def main(argv):
         for b in sorted(bad):
             print(*b)
         return 0
+    composite = argv[:1] == ['--composite']
+    if composite:
+        argv = argv[1:]
     for rel in argv:
         src = os.path.join(ASSETS, rel)
-        out, frac, mode, pw = auto(Image.open(src))
+        if composite:
+            out, box, frac = extract(Image.open(src))
+            mode = 'composite %s' % (box,)
+        else:
+            out, frac, mode, pw = auto(Image.open(src))
         ext = rel.rsplit('.', 1)[1].lower()
         data, kind = encode(out, 'png' if ext == 'png' else 'webp')
         dst = src if kind == ext else src.rsplit('.', 1)[0] + '.' + kind

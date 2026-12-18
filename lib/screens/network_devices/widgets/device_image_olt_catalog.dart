@@ -22,6 +22,11 @@
 // خطأ تبدو صحيحةً ويُبنى عليها قرار.
 //
 // 58 مفتاحاً · 44 صورة · vsol 28 · olt 30
+//
+// ١٨ ديسمبر (المالك «اي ويها» — لا مربّعٌ أبيض بالوضع الداكن): 22 صورة VSOL و8 أولت خلفيّتها شفّافة الآن، وما كان
+// JPG صار WebP بالاسم نفسه (هذه القيم عُدّلت يدويّاً لذلك؛ المولِّد الأصليّ ليس في المستودع — إن أُعيد التوليد فأعِد
+// `tool/device_image_cutout.py` عليها). صور C-Data التسويقيّة السبع (وهجٌ وأيقونات وشارة الطراز) استُخرج منها الجهاز وحده
+// (`--composite`)؛ وتُركت كما هي: FD1608Y (مشهد) وFD1601GS وFD1801TS («عصا» فضّيّة على وهج).
 library;
 
 /// مفتاح مطبَّع ← مسار الملفّ داخل `assets/devices-images/`.
@@ -37,25 +42,25 @@ const Map<String, String> kOltCatalog = <String, String>{
   'fd1304s': 'olt/FD1304S-B2.png',
   'fd1304sb2': 'olt/FD1304S-B2.png',
   'fd1601gs': 'olt/FD1601GS.jpg',
-  'fd1601sb1': 'olt/FD1601S-B1.jpg',
+  'fd1601sb1': 'olt/FD1601S-B1.webp',
   'fd1601sc2': 'olt/FD1601S-C2.png',
-  'fd1602sb1': 'olt/FD1602S-B1.jpg',
+  'fd1602sb1': 'olt/FD1602S-B1.webp',
   'fd1602sc2': 'olt/FD1602S-C2.png',
   'fd1604e': 'olt/FD1604E-C1.webp',
   'fd1604ec1': 'olt/FD1604E-C1.webp',
-  'fd1604s': 'olt/FD1604S-B1.jpg',
-  'fd1604sb1': 'olt/FD1604S-B1.jpg',
-  'fd1608s': 'olt/FD1608S-B1.jpg',
-  'fd1608sb1': 'olt/FD1608S-B1.jpg',
+  'fd1604s': 'olt/FD1604S-B1.webp',
+  'fd1604sb1': 'olt/FD1604S-B1.webp',
+  'fd1608s': 'olt/FD1608S-B1.webp',
+  'fd1608sb1': 'olt/FD1608S-B1.webp',
   'fd1608y': 'olt/FD1608Y.jpg',
   'fd1608yb1m': 'olt/FD1608Y-B1M.png',
-  'fd1616s': 'olt/FD1616S-B2.jpg',
-  'fd1616sb2': 'olt/FD1616S-B2.jpg',
-  'fd1801sc1': 'olt/FD1801S-C1.jpg',
+  'fd1616s': 'olt/FD1616S-B2.webp',
+  'fd1616sb2': 'olt/FD1616S-B2.webp',
+  'fd1801sc1': 'olt/FD1801S-C1.webp',
   'fd1801sc2': 'olt/FD1801S-C2.png',
   'fd1801ts': 'olt/FD1801TS.jpg',
-  'fd1816s': 'olt/FD1816S-B1.jpg',
-  'fd1816sb1': 'olt/FD1816S-B1.jpg',
+  'fd1816s': 'olt/FD1816S-B1.webp',
+  'fd1816sb1': 'olt/FD1816S-B1.webp',
   'v1600d': 'vsol/V1600D8.webp',
   'v1600d16': 'vsol/V1600D8.webp',
   'v1600d4': 'vsol/V1600D8.webp',

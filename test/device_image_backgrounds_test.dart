@@ -8,15 +8,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// (مربّعٌ أبيض بالوضع الداكن) أو بلونٍ واحد (٣٦٢ صورة يوبيكويتي فقدت شفافيّتها في تصغير الحجم ٤ أكتوبر `aa0010b5` فصارت
 /// مربّعاً فيروزيّاً 4C6971 بالوضعين حتى ١٨ ديسمبر). القياس نفسه في `tool/device_image_cutout.py --check`.
 ///
-/// صورةٌ جديدة تُسقطه ⇒ `/usr/bin/python3 tool/device_image_cutout.py <المسار>` ثمّ راجعها بالعين على خلفيّةٍ داكنة.
+/// صورةٌ جديدة تُسقطه ⇒ `/usr/bin/python3 tool/device_image_cutout.py <المسار>` (أو `--composite` لصورةٍ تسويقيّة) ثمّ
+/// راجعها بالعين على خلفيّةٍ داكنة. ⚠️ القياس لا يرى خلفيّةً مشبعة اللون (وهجٌ أزرق): `olt/FD1601GS.jpg` و`olt/FD1801TS.jpg`
+/// («عصا» فضّيّة على وهجٍ أزرق) باقيتان كما هما عمداً — صورةٌ كهذه تُراجع بالعين.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   // مقصودةٌ بالاسم — وكلّ اسمٍ هنا يجب أن يُسقط القياس فعلاً (لا تبقى استثناءاتٌ ميتة).
   const allowed = <String, String>{
     'Catalyst 2960-S.webp': 'الجهاز يملأ الصورة: سطحه الرماديّ الفاتح هو ما على الحافّة، وخلفيّتها شُفّفت',
-    'olt/FD1601S-B1.jpg': 'رسمٌ تسويقيّ بأشكالٍ زرقاء فاتحة متداخلة مع الجهاز — القصّ يمزّقه',
-    'olt/FD1602S-B1.jpg': 'رسمٌ تسويقيّ بأشكالٍ زرقاء فاتحة متداخلة مع الجهاز — القصّ يمزّقه',
     'olt/FD1608Y.jpg': 'مشهدٌ (سماءٌ وبيوتٌ وزرع) لا خلفيّة',
   };
 
@@ -46,7 +46,7 @@ void main() {
       if (a < 200) continue;
       opaque.add(i);
       final lo = [r, g, b].reduce((p, q) => p < q ? p : q), hi = [r, g, b].reduce((p, q) => p > q ? p : q);
-      if (lo >= 215 && hi - lo <= 30) light++;
+      if (lo >= 200 && hi - lo <= 60) light++;
     }
     var uniform = 0;
     if (opaque.isNotEmpty) {

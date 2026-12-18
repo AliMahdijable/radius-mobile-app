@@ -239,14 +239,14 @@ void main() {
 
     test('صور C-Data/FiberHome تُقبل على «أخرى» — وC-Data على علامتها وعلى vsol بطرازها', () {
       expect(DeviceImage.assetFor('FD1608S-B1', brand: 'other'),
-          'olt/FD1608S-B1.jpg');
+          'olt/FD1608S-B1.webp');
       expect(DeviceImage.assetFor('AN6000-17', brand: 'other'),
           'olt/AN6000-17.png');
       // ٢٩ أكتوبر: علامة `cdata`، وسجلٌّ `vsol` طرازه يقول C-Data (اختار الوكيل أقرب علامةٍ قبلها) — كـHSGQ.
       expect(DeviceImage.assetFor('FD1608S-B1', brand: 'cdata'),
-          'olt/FD1608S-B1.jpg');
+          'olt/FD1608S-B1.webp');
       expect(DeviceImage.assetFor('FD1608S-B1', brand: 'vsol'),
-          'olt/FD1608S-B1.jpg');
+          'olt/FD1608S-B1.webp');
       for (final b in ['mikrotik', 'ruijie', 'ubnt']) {
         expect(DeviceImage.assetFor('FD1608S-B1', brand: b), isNull);
       }
@@ -269,7 +269,7 @@ void main() {
       // مفتاحٌ أقصر موجودٌ عمداً، فلو فاز لأظهرنا مراجعةً أخرى من
       // العتاد نفسه على اسمٍ أدقّ منها.
       expect(DeviceImage.assetFor('FD1608S-B1', brand: 'other'),
-          'olt/FD1608S-B1.jpg');
+          'olt/FD1608S-B1.webp');
     });
 
     test('⚠️ الزوج المتبادل على C-Data لم ينعكس', () {

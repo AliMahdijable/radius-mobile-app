@@ -313,8 +313,8 @@ void main() {
       expect(DeviceImage.assetFor('C-Data OLT', brand: 'vsol'), file, reason: 'ما يكتبه الكاشف على سجلّ vsol');
       expect(DeviceImage.assetFor('C-Data OLT', brand: 'other'), file);
       expect(DeviceImage.assetFor('FD1304S-B2', brand: 'cdata'), 'olt/FD1304S-B2.png', reason: 'الرسميّة تسبق المقاربة');
-      expect(DeviceImage.assetFor('C-Data FD1608S-B1', brand: 'other'), 'olt/FD1608S-B1.jpg');
-      expect(DeviceImage.assetFor('FD1608S-B1', brand: 'other'), 'olt/FD1608S-B1.jpg', reason: 'كما كان');
+      expect(DeviceImage.assetFor('C-Data FD1608S-B1', brand: 'other'), 'olt/FD1608S-B1.webp');
+      expect(DeviceImage.assetFor('FD1608S-B1', brand: 'other'), 'olt/FD1608S-B1.webp', reason: 'كما كان');
       expect(DeviceImage.assetFor(null, brand: 'vsol'), isNull);
       expect(DeviceImage.assetFor(null, brand: 'hsgq'), isNull);
       expect(DeviceImage.assetFor('V1600D', brand: 'vsol'), isNot(file));
