@@ -42,6 +42,7 @@ class BrandBadge extends StatelessWidget {
     'bdcom': (color: Color(0xFF0B5CAB), accent: Color(0xFF2F80D1)),
     'hsgq': (color: Color(0xFF155E75), accent: Color(0xFF0E7490)),
     'cdata': (color: Color(0xFF86198F), accent: Color(0xFFA21CAF)),
+    'huawei': (color: Color(0xFFB91C1C), accent: Color(0xFFDC2626)),
     'other': (color: Color(0xFF4B5563), accent: Color(0xFF6B7280)),
   };
 
@@ -115,6 +116,9 @@ class _BrandGlyphPainter extends CustomPainter {
         break;
       case 'cdata':
         _paintLetter(canvas, size, 'C');
+        break;
+      case 'huawei':
+        _paintLetter(canvas, size, 'HW', sizeFactor: 0.42);
         break;
       default:
         _paintOther(canvas, size);

@@ -10,7 +10,7 @@ class NetworkDevice {
   final int? regionId;
   final String name;
   final String type; // router|switch|ap|link|sector|camera|other
-  final String brand; // mikrotik|ubnt|mimosa|cisco|ruijie|vsol|bdcom|hsgq|cdata|other
+  final String brand; // mikrotik|ubnt|mimosa|cisco|ruijie|vsol|bdcom|hsgq|cdata|huawei|other
   final String? model;
   final String ip;
   final int port;
@@ -213,6 +213,9 @@ class NetworkDeviceLabels {
     // ٢٩ أكتوبر: أولت C-Data EPON — يُعرف حيّاً بالمؤسّسة 34592 أيّاً كانت العلامة المختارة (`OltProfile`). الخادم يقبلها
     // بعد هجرة ENUM (كـhsgq).
     'cdata': 'C-Data (OLT)',
+    // ١٨ ديسمبر: أولت هواوي SmartAX (MA5608T…) — يُعرف حيّاً بوصفه ومؤسّسته أيّاً كانت العلامة (`OltProfile`). الخادم يقبلها بعد
+    // الهجرة 207 (كـcdata).
+    'huawei': 'Huawei (OLT)',
     'other': tl('آخر'),
   };
 
@@ -258,7 +261,7 @@ class NetworkDeviceLabels {
   static ({String protocol, int port}) autoRoute(String brand, {int? openPort}) => switch (brand) {
         'mikrotik' => (protocol: 'api', port: 8728),
         'ubnt' => (protocol: 'ssh', port: 22),
-        'mimosa' || 'ruijie' || 'vsol' || 'bdcom' || 'hsgq' || 'cdata' => (protocol: 'snmp', port: 161),
+        'mimosa' || 'ruijie' || 'vsol' || 'bdcom' || 'hsgq' || 'cdata' || 'huawei' => (protocol: 'snmp', port: 161),
         'cisco' => openPort == 23 ? (protocol: 'telnet', port: 23) : (protocol: 'ssh', port: 22),
         _ => switch (openPort) {
             22 => (protocol: 'ssh', port: 22),
@@ -274,7 +277,7 @@ class NetworkDeviceLabels {
         'mikrotik' => const ['api', 'ssh', 'snmp'],
         'ubnt' => const ['ssh'],
         'cisco' => const ['ssh', 'telnet'],
-        'mimosa' || 'ruijie' || 'vsol' || 'bdcom' || 'hsgq' || 'cdata' => const ['snmp'],
+        'mimosa' || 'ruijie' || 'vsol' || 'bdcom' || 'hsgq' || 'cdata' || 'huawei' => const ['snmp'],
         _ => const ['api', 'ssh', 'telnet', 'snmp'],
       };
 

@@ -130,6 +130,7 @@ class DeviceNames {
   static const _generic = <String>{
     'mikrotik', 'routeros', 'ubnt', 'ubiquiti', 'airos', 'unifi', 'edgeswitch', 'edgerouter', 'airfiber', 'airmax',
     'mimosa', 'airspan', 'ruijie', 'reyee', 'cisco', 'switch', 'router', 'bdcom', 'vsol', 'hsgq', 'c-data', 'cdata',
+    'huawei', 'ma5608t', 'ma5683t', 'ma5600t',
     'olt', 'epon', 'gpon', 'epon olt', 'gpon olt', 'gepon olt', 'easypath series pon switch access', 'openwrt',
     'localhost', 'default', 'device', 'none', '(none)', 'linux',
   };
@@ -270,6 +271,8 @@ class SnmpIdentity {
 
   /// الصانع من البصمة ثمّ الوصف — null إن لم يُحسم (يبقى تخمين المنفذ).
   static String? brandOf(String? objectId, String? descr) {
+    // هواوي: المؤسّسة 2011 لكلّ أجهزتها — الأولت بوصف SmartAX وحده (سويتشها/راوترها لا).
+    if (OltProfile.isHuaweiOlt(sysObjectId: objectId, sysDescr: descr)) return 'huawei';
     switch (enterpriseOf(objectId)) {
       case '14988':
         return 'mikrotik';
@@ -308,6 +311,7 @@ class SnmpIdentity {
   static String? modelOf(String? objectId, String? descr) {
     if (objectId != null && objectId.startsWith(OltProfile.hsgqEnterprise)) return 'HSGQ OLT';
     if (OltProfile.isCdataObjectId(objectId)) return 'C-Data OLT';
+    if (OltProfile.isHuaweiOlt(sysObjectId: objectId, sysDescr: descr)) return OltProfile.huaweiModelOfObject(objectId) ?? 'Huawei OLT';
     return modelFromSysDescr(descr);
   }
 

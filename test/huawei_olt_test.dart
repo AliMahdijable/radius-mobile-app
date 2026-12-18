@@ -9,6 +9,8 @@ import 'package:rad_mysvcs/api/olt_get_tables.dart';
 import 'package:rad_mysvcs/api/olt_profile.dart';
 import 'package:rad_mysvcs/api/snmp_client.dart';
 import 'package:rad_mysvcs/api/vsol_olt_api.dart';
+import 'package:rad_mysvcs/api/device_identity.dart';
+import 'package:rad_mysvcs/models/network_device.dart';
 
 /// أولت هواوي MA5608T ‏(R017) كما أجاب حيّاً ١٨ ديسمبر: ‏١٦ منفذ GPON، ‏١٩١ ONT على سبعة منافذ (‏١٥/١٧ · ٢٥/٢٩ · ٢٧/٢٨ ·
 /// ٣١/٣٧ · ٣٢/٣٣ · ٢٤/٢٨ · ١٧/١٩)، والقيم الخام كما هي. الأرقام التسلسليّة والأوصاف **مزيّفة** («مشترك N …») — لا بيانات
@@ -401,6 +403,26 @@ void main() {
       Future<List<Varbind>> none(List<String> oids) async => [for (final o in oids) _absent(o)];
       final c = await HuaweiOlt.chassis(none);
       expect(c.isEmpty, isTrue);
+    });
+  });
+
+  group('علامة huawei', () {
+    test('السجلّ بعلامة huawei يفتح لوحة الأولت، وطريقها SNMP 161', () {
+      final p = OltProfile.fromRecord(brand: 'huawei', model: 'MA5608T');
+      expect(p.vendor, OltVendor.huawei);
+      expect(p.opensOltPanel, isTrue);
+      expect(NetworkDeviceLabels.brands['huawei'], 'Huawei (OLT)');
+      expect(NetworkDeviceLabels.autoRoute('huawei'), (protocol: 'snmp', port: 161));
+      expect(NetworkDeviceLabels.protocolsFor('huawei'), ['snmp']);
+      // اسمٌ يحوي «vsol» على سجلٍّ علامته huawei لا يجعله VSOL.
+      expect(OltProfile.fromRecord(brand: 'huawei', model: '', name: 'vsol old').vendor, OltVendor.huawei);
+    });
+
+    test('فحص الشبكة: وصف SmartAX ⇒ huawei وطرازها، وسويتش هواوي لا', () {
+      expect(SnmpIdentity.brandOf(oid, descr), 'huawei');
+      expect(SnmpIdentity.modelOf(oid, descr), 'MA5608T');
+      expect(SnmpIdentity.modelOf('1.3.6.1.4.1.2011.2.80', descr), 'Huawei OLT');
+      expect(SnmpIdentity.brandOf('1.3.6.1.4.1.2011.2.23.102', 'Huawei Versatile Routing Platform Software'), isNot('huawei'));
     });
   });
 }

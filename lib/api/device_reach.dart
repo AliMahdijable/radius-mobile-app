@@ -176,7 +176,7 @@ class DeviceReach {
 
   /// أولتٌ بالعلامة أو بالطراز (سجلّاتٌ قديمة `other`/`vsol`).
   static bool _isOlt(NetworkDevice d) =>
-      const {'vsol', 'bdcom', 'hsgq', 'cdata'}.contains(d.brand.toLowerCase()) || OltProfile.fromDevice(d).vendor != OltVendor.unknown;
+      const {'vsol', 'bdcom', 'hsgq', 'cdata', 'huawei'}.contains(d.brand.toLowerCase()) || OltProfile.fromDevice(d).vendor != OltVendor.unknown;
 
   /// منافذ الفحص لهذا الجهاز: منافذ علامته ثمّ العامّة، بلا تكرار وبلا منفذ خدمته ([exclude]: يُفحص وحده).
   /// [periodic] (جولة القائمة كلّ ٢٠ث): بلا منافذ الدخول المحميّة ([guarded]).

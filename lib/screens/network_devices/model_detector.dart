@@ -54,7 +54,7 @@ class ModelDetector {
       if (!DetectedModel.needsDetection(d)) return false;
       if (d.lastStatus != 'online') return false;
       final b = d.brand.toLowerCase();
-      if (const ['mikrotik', 'ubnt', 'mimosa', 'roji', 'ruijie', 'cisco', 'vsol', 'bdcom', 'hsgq', 'cdata']
+      if (const ['mikrotik', 'ubnt', 'mimosa', 'roji', 'ruijie', 'cisco', 'vsol', 'bdcom', 'hsgq', 'cdata', 'huawei']
           .contains(b)) {
         return true;
       }

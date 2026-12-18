@@ -1144,7 +1144,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         'ubnt' => AppColors.info,
         'mimosa' => AppColors.brandAccent,
         'ruijie' => AppColors.brandAccent,
-        'vsol' || 'bdcom' || 'hsgq' || 'cdata' => AppColors.brandAccent,
+        'vsol' || 'bdcom' || 'hsgq' || 'cdata' || 'huawei' => AppColors.brandAccent,
         'cisco' => AppColors.info,
         _ => AppColors.textMid,
       };
@@ -1154,7 +1154,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         'ubnt' => LucideIcons.satellite300,
         'mimosa' => LucideIcons.radioTower300,
         'ruijie' => LucideIcons.wifi300,
-        'vsol' || 'bdcom' || 'hsgq' || 'cdata' => LucideIcons.server300,
+        'vsol' || 'bdcom' || 'hsgq' || 'cdata' || 'huawei' => LucideIcons.server300,
         'cisco' => LucideIcons.network300,
         _ => LucideIcons.circuitBoard300,
       };

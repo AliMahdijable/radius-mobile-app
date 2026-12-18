@@ -187,6 +187,8 @@ class OltProfile {
   /// `sysObjectID` ← الطراز (ما ثبت حيّاً وحده: ‏`2011.2.248` = ‏MA5608T).
   static const _huaweiObjectModels = {'1.3.6.1.4.1.2011.2.248': 'MA5608T'};
 
+  static String? huaweiModelOfObject(String? oid) => _huaweiObjectModels[oid?.trim()];
+
   /// «C-Data» / «CDATA» كلمةً، أو رمز سلسلتها EPON ‏(`FD1104S` · `FD1108SN` · `FD1216S`) — في طرازٍ كتبه المشغّل أو
   /// كشفه [ModelDetector] («C-Data OLT»).
   static final _cdataText =
@@ -227,6 +229,7 @@ class OltProfile {
     'bdcom',
     'hsgq',
     'cdata',
+    'huawei',
   };
 
   static bool hasBdcomIdentity(String? text) =>

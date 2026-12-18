@@ -503,8 +503,8 @@ class DeviceImage extends StatelessWidget {
       OltVendor.cdata => 'cdata',
       OltVendor.vsol => 'vsol',
       // NSCRTV معيارٌ لا علامة (لا يأتي من السجلّ أصلاً) — العلامة المسجّلة كما هي.
-      // هواوي بلا شعارٍ خاصّ بعد — العلامة المسجّلة كما هي.
-      OltVendor.nscrtv || OltVendor.huawei || OltVendor.unknown => b.isEmpty ? 'other' : b,
+      OltVendor.huawei => 'huawei',
+      OltVendor.nscrtv || OltVendor.unknown => b.isEmpty ? 'other' : b,
     };
   }
 
