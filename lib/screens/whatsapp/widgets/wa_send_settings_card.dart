@@ -23,7 +23,8 @@ class WaSendSettingsCard extends StatefulWidget {
 class _WaSendSettingsCardState extends State<WaSendSettingsCard> {
   WaSendSettings? _s;
 
-  bool get _locked => Perms.isEmployee && !Perms.has('whatsapp.connect');
+  /// بلا «ربط الواتساب»، أو الصفحة ترسل من واتساب صفحةٍ أخرى (إعدادات ذلك الرقم تُضبط من صفحته).
+  bool get _locked => (Perms.isEmployee && !Perms.has('whatsapp.connect')) || (_s?.shared ?? false);
 
   @override
   void initState() {
@@ -66,12 +67,20 @@ class _WaSendSettingsCardState extends State<WaSendSettingsCard> {
           Icon(_locked ? LucideIcons.lock300 : LucideIcons.gauge300, size: 18, color: _locked ? AppColors.textLow : AppColors.channelWhatsApp),
           const SizedBox(width: Sp.sm),
           Expanded(child: Text(tl('إعدادات الإرسال'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textHi))),
-          Container(
-            key: ValueKey('wa-send-card-mode-${s.custom ? 'custom' : 'auto'}'),
-            padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xxs),
-            decoration: BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(R.pill)),
-            child: Text(s.custom ? tl('مخصّص') : tl('تلقائي'), style: AppType.micro(color: AppColors.brandOnSoft)),
-          ),
+          if (s.riskMode?.on == true)
+            Container(
+              key: const ValueKey('wa-send-card-risk'),
+              padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xxs),
+              decoration: BoxDecoration(color: AppColors.dangerSoftBg, borderRadius: BorderRadius.circular(R.pill)),
+              child: Text(tl('وضع المخاطرة'), style: AppType.micro(color: AppColors.dangerOnSoft)),
+            )
+          else
+            Container(
+              key: ValueKey('wa-send-card-mode-${s.custom ? 'custom' : 'auto'}'),
+              padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xxs),
+              decoration: BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(R.pill)),
+              child: Text(s.custom ? tl('مخصّص') : tl('تلقائي'), style: AppType.micro(color: AppColors.brandOnSoft)),
+            ),
         ]),
         const SizedBox(height: Sp.sm),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -97,6 +106,20 @@ class _WaSendSettingsCardState extends State<WaSendSettingsCard> {
             tl('متوقّف للأرقام الجديدة حتى {0} — نبّه واتساب رقمك', [TimeOfDay.fromDateTime(s.brakeUntil!).format(context)]),
             style: AppType.micro(color: AppColors.dangerOnSoft).copyWith(height: 1.5),
           ),
+        ],
+        if (s.shared) ...[
+          const SizedBox(height: Sp.xs),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.link2300, size: 14, color: AppColors.textMid)),
+            const SizedBox(width: Sp.xs),
+            Expanded(
+              child: Text(
+                tl('ترسل هذه الصفحة من واتساب صفحةٍ أخرى — هذه إعدادات ذلك الرقم، وتُضبط من صفحته'),
+                key: const ValueKey('wa-send-card-shared'),
+                style: AppType.micro(color: AppColors.textMid).copyWith(height: 1.5),
+              ),
+            ),
+          ]),
         ],
         const SizedBox(height: Sp.sm),
         Align(

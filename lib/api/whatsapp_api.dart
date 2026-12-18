@@ -299,6 +299,8 @@ class WhatsConnectionStatus {
     this.messageCapping,
     this.remoteLogoutAt,
     this.remoteLogoutAfterPairSec,
+    this.sharedHostId,
+    this.sharedHostUsername,
   });
   const WhatsConnectionStatus.disconnected()
       : connected = false,
@@ -314,7 +316,9 @@ class WhatsConnectionStatus {
         restrictionEnforcementType = null,
         messageCapping = null,
         remoteLogoutAt = null,
-        remoteLogoutAfterPairSec = null;
+        remoteLogoutAfterPairSec = null,
+        sharedHostId = null,
+        sharedHostUsername = null;
   final bool connected;
   final bool stabilizing;
   final String? phone;
@@ -332,6 +336,12 @@ class WhatsConnectionStatus {
   /// وبُعده عن الربط بالثواني (null = لا يُعرف). يُمسح حين يعود متّصلاً.
   final int? remoteLogoutAt;
   final int? remoteLogoutAfterPairSec;
+
+  /// «واتساب واحد لكلّ صفحاتك» (١٨ ديسمبر): الصفحة ترسل من واتساب صفحةٍ أخرى من صفحات الحساب — الخادم يضع `shared`
+  /// (معرّف صفحة الرقم ويوزرها) والحال حال ذلك الرقم؛ الربط والفصل والـQR من صفحته (الخادم يرفضها هنا 409 WA_SHARED_PAGE).
+  final String? sharedHostId;
+  final String? sharedHostUsername;
+  bool get shared => (sharedHostId ?? '').isNotEmpty;
 
   bool get hasSendingRestriction =>
       metaRestricted || messageCapping?.isCapped == true;
@@ -354,6 +364,7 @@ class WhatsConnectionStatus {
         ]) ??
         _waFirst(session, const ['status', 'sessionStatus', 'session_status']);
     final sessionStatus = rawStatus?.toString().toUpperCase();
+    final shared = _waMap(body['shared']);
     const pairingStatuses = {
       'SCAN_QR_CODE',
       'PASSKEY_REQUIRED',
@@ -413,6 +424,8 @@ class WhatsConnectionStatus {
           _waFirst(body, const ['remoteLogoutAt', 'remote_logout_at'])),
       remoteLogoutAfterPairSec: _waInt(_waFirst(body,
           const ['remoteLogoutAfterPairSec', 'remote_logout_after_pair_sec'])),
+      sharedHostId: shared?['host_admin_id']?.toString(),
+      sharedHostUsername: shared?['host_username']?.toString(),
     );
   }
 }

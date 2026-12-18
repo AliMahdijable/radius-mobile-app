@@ -107,7 +107,8 @@ class _WaSendSettingsSheetState extends State<WaSendSettingsSheet> {
   Timer? _debounce;
   int _seq = 0;
 
-  bool get _locked => Perms.isEmployee && !Perms.has('whatsapp.connect');
+  /// بلا «ربط الواتساب»، أو الصفحة ترسل من واتساب صفحةٍ أخرى (إعدادات ذلك الرقم تُضبط من صفحته — الخادم يرفض الحفظ هنا 409).
+  bool get _locked => (Perms.isEmployee && !Perms.has('whatsapp.connect')) || widget.initial.shared;
 
   /// المسودّة: ما لم يلمسه يبقى تلقائيّاً؛ والسقف عند حدّه الأعلى = «يتبع حدّك الآمن» (يصعد معه).
   WaSendPrefs get _draft {
@@ -196,7 +197,15 @@ class _WaSendSettingsSheetState extends State<WaSendSettingsSheet> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (widget.initial.shared) ...[
+            _sharedNote(),
+            const SizedBox(height: Sp.md),
+          ],
           _statusBox(),
+          if (_s.riskMode?.on == true) ...[
+            const SizedBox(height: Sp.md),
+            _riskOnStrip(),
+          ],
           const SizedBox(height: Sp.lg),
           Opacity(
             opacity: _locked ? 0.55 : 1,
@@ -217,12 +226,17 @@ class _WaSendSettingsSheetState extends State<WaSendSettingsSheet> {
             ),
           if (_custom) ..._customControls(),
           const SizedBox(height: Sp.md),
+          // «وضع المخاطرة» (١٨ ديسمبر): لمدير الصفحة حين يفتحه المالك لها — لا للمشارِك (يتبع رقم مضيفه)
+          if (_s.riskMode != null && !widget.initial.shared && (_s.riskMode!.available || _s.riskMode!.on)) ...[
+            WaRiskModeBox(rm: _s.riskMode!, onSaved: (fresh) => setState(() => _s = fresh)),
+            const SizedBox(height: Sp.md),
+          ],
           _riskBox(),
         ],
       ),
       footer: SheetFooterBar(
         key: const ValueKey('wa-send-save'),
-        label: _locked ? tl('لا صلاحيّة للتعديل') : tl('حفظ'),
+        label: _locked ? (widget.initial.shared ? tl('تُضبط من صفحة الرقم') : tl('لا صلاحيّة للتعديل')) : tl('حفظ'),
         icon: _locked ? LucideIcons.lock300 : LucideIcons.check300,
         busy: _saving,
         enabled: !_locked,
@@ -235,7 +249,19 @@ class _WaSendSettingsSheetState extends State<WaSendSettingsSheet> {
     final capMin = _s.cap.$1.toDouble();
     final capMax = _s.cap.$2.toDouble();
     final capFollows = !_touched.contains('cap') || _cap >= _s.cap.$2;
+    final riskOn = _s.riskMode?.on == true;
     final sections = <Widget>[
+      if (riskOn)
+        SheetSection(
+          key: const ValueKey('wa-send-cap-risk'),
+          label: tl('سقفك اليوميّ'),
+          hint: waSendNumbersLabel(_s.riskMode!.cap ?? _s.effCap),
+          child: Text(
+            tl('بوضع المخاطرة — يُغيَّر من «وضع المخاطرة» أدناه'),
+            style: AppType.micro(color: AppColors.textMid).copyWith(height: 1.5),
+          ),
+        )
+      else
       SheetSection(
         label: tl('سقفك اليوميّ'),
         hint: capFollows ? tl('يتبع حدّك الآمن ({0})', ['${_s.cap.$2}']) : waSendNumbersLabel(_cap),
@@ -534,6 +560,38 @@ class _WaSendSettingsSheetState extends State<WaSendSettingsSheet> {
     );
   }
 
+  Widget _sharedNote() => Container(
+        key: const ValueKey('wa-send-shared'),
+        padding: const EdgeInsets.all(Sp.md),
+        decoration: BoxDecoration(color: AppColors.surfaceSunken, borderRadius: BorderRadius.circular(R.lg)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.link2300, size: 16, color: AppColors.textMid)),
+          const SizedBox(width: Sp.sm),
+          Expanded(
+            child: Text(
+              tl('هذه الصفحة ترسل من واتساب صفحةٍ أخرى — إعدادات الإرسال والحدّ اليوميّ لذلك الرقم تُضبط من تلك الصفحة.'),
+              style: AppType.micro(color: AppColors.textBody).copyWith(height: 1.6),
+            ),
+          ),
+        ]),
+      );
+
+  Widget _riskOnStrip() => Container(
+        key: const ValueKey('wa-send-risk-on-strip'),
+        padding: const EdgeInsets.all(Sp.md),
+        decoration: BoxDecoration(color: AppColors.dangerSoftBg, borderRadius: BorderRadius.circular(R.lg)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.flame300, size: 16, color: AppColors.dangerOnSoft)),
+          const SizedBox(width: Sp.sm),
+          Expanded(
+            child: Text(
+              tl('وضع المخاطرة مفعّل — حدّك اليوميّ {0} بدل الحدّ الآمن', [waSendNumbersLabel(_s.riskMode!.cap ?? _s.effCap)]),
+              style: AppType.micro(color: AppColors.dangerOnSoft).copyWith(height: 1.6),
+            ),
+          ),
+        ]),
+      );
+
   Widget _statusBox() {
     final whyNote = switch (_s.why) {
       'lift' => tl('رفعٌ مؤقّت من الإدارة'),
@@ -618,4 +676,190 @@ Future<WaSendSettings?> showWaSendSettingsSheet(BuildContext context, WaSendSett
     barrierColor: AppColors.scrim,
     builder: (_) => WaSendSettingsSheet(initial: initial),
   );
+}
+
+/// «وضع المخاطرة» (١٨ ديسمبر ٢٠٢٦ — المالك: «أنت على مسؤوليتك تفتح قد ما تريد، تسقف رسائل للمشتركين»): مدير الصفحة وحده يكتب
+/// حدّه اليوميّ للأرقام الجديدة (من [WaRiskMode.min] إلى [WaRiskMode.max]) بعد أن يقرأ نصّ الخطر من الخادم ويوافق صراحةً، ويطفئه متى
+/// شاء. إشارات واتساب نفسه (تقييد/إنذار) توقف الرفع تلقائيّاً. الموظّف يراه مقفلاً بمكانه.
+class WaRiskModeBox extends StatefulWidget {
+  const WaRiskModeBox({super.key, required this.rm, required this.onSaved});
+
+  final WaRiskMode rm;
+  final ValueChanged<WaSendSettings> onSaved;
+
+  @override
+  State<WaRiskModeBox> createState() => _WaRiskModeBoxState();
+}
+
+class _WaRiskModeBoxState extends State<WaRiskModeBox> {
+  bool _open = false;
+  bool _ack = false;
+  bool _busy = false;
+  late final TextEditingController _cap =
+      TextEditingController(text: '${widget.rm.cap ?? (300.clamp(widget.rm.min, widget.rm.max))}');
+
+  bool get _employee => Perms.isEmployee;
+
+  int? get _capValue {
+    final v = int.tryParse(_cap.text.trim());
+    return v != null && v >= widget.rm.min && v <= widget.rm.max ? v : null;
+  }
+
+  @override
+  void dispose() {
+    _cap.dispose();
+    super.dispose();
+  }
+
+  Future<void> _turnOn() async {
+    final cap = _capValue;
+    if (cap == null || !_ack || _busy) return;
+    setState(() => _busy = true);
+    final r = await WaSendSettingsApi.setRisk(cap: cap);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (r.data == null) {
+      showSheetSnack(context, r.error ?? tl('تعذّر حفظ وضع المخاطرة'), isError: true);
+      return;
+    }
+    setState(() {
+      _open = false;
+      _ack = false;
+    });
+    widget.onSaved(r.data!);
+    showSheetSnack(context, tl('شُغّل وضع المخاطرة'));
+  }
+
+  Future<void> _turnOff() async {
+    if (_busy) return;
+    final ok = await showConfirmSheet(
+      context,
+      title: tl('إطفاء وضع المخاطرة؟'),
+      message: tl('يعود حدّك اليوميّ للأرقام الجديدة إلى الحدّ الآمن.'),
+      confirmLabel: tl('إطفاء'),
+      icon: LucideIcons.flame300,
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    final r = await WaSendSettingsApi.setRisk();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (r.data == null) {
+      showSheetSnack(context, r.error ?? tl('تعذّر حفظ وضع المخاطرة'), isError: true);
+      return;
+    }
+    widget.onSaved(r.data!);
+    showSheetSnack(context, tl('أُطفئ وضع المخاطرة — عاد الحدّ الآمن'));
+  }
+
+  String _day(DateTime d) => '${d.day}/${d.month}/${d.year}';
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final rm = widget.rm;
+    final valid = _capValue != null;
+    return Container(
+      key: const ValueKey('wa-risk'),
+      padding: const EdgeInsets.all(Sp.md),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(R.lg),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.35)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(LucideIcons.flame300, size: 18, color: AppColors.error),
+          const SizedBox(width: Sp.sm),
+          Expanded(child: Text(tl('وضع المخاطرة'), style: AppType.label(color: AppColors.textHi))),
+          if (_busy)
+            const Padding(padding: EdgeInsetsDirectional.only(end: Sp.sm), child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))),
+          if (_employee)
+            Icon(LucideIcons.lock300, size: 18, color: AppColors.textLow)
+          else
+            Switch(
+              key: const ValueKey('wa-risk-switch'),
+              value: rm.on || _open,
+              activeThumbColor: AppColors.onBrand,
+              activeTrackColor: AppColors.errorFill,
+              onChanged: _busy
+                  ? null
+                  : (v) {
+                      if (rm.on && !v) {
+                        _turnOff();
+                      } else {
+                        setState(() => _open = v);
+                      }
+                    },
+            ),
+        ]),
+        const SizedBox(height: Sp.xs),
+        if (rm.on)
+          Text(
+            rm.ackAt != null
+                ? tl('مفعّل — حدّك اليوميّ للأرقام الجديدة {0} (بموافقتك {1}). إن نبّه واتساب رقمك نوقف الرسائل للأرقام الجديدة تلقائيّاً.',
+                    [waSendNumbersLabel(rm.cap ?? 0), _day(rm.ackAt!)])
+                : tl('مفعّل — حدّك اليوميّ للأرقام الجديدة {0}. إن نبّه واتساب رقمك نوقف الرسائل للأرقام الجديدة تلقائيّاً.',
+                    [waSendNumbersLabel(rm.cap ?? 0)]),
+            key: const ValueKey('wa-risk-on'),
+            style: AppType.micro(color: AppColors.textBody).copyWith(height: 1.6),
+          )
+        else if (!_open)
+          Text(
+            tl('لرقمٍ قديمٍ موثوق: ترفع حدّ الأرقام الجديدة فوق الحدّ الآمن على مسؤوليّتك.'),
+            style: AppType.micro(color: AppColors.textMid).copyWith(height: 1.6),
+          ),
+        if (_employee) ...[
+          const SizedBox(height: Sp.xs),
+          Text(tl('لمدير الصفحة وحده'), style: AppType.micro(color: AppColors.textMid)),
+        ],
+        if (!_employee && _open && !rm.on) ...[
+          const SizedBox(height: Sp.sm),
+          Text(tl('حدّك اليوميّ للأرقام الجديدة'), style: AppType.micro(color: AppColors.textHi)),
+          const SizedBox(height: Sp.xs),
+          TextField(
+            key: const ValueKey('wa-risk-cap'),
+            controller: _cap,
+            keyboardType: TextInputType.number,
+            textDirection: TextDirection.ltr,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: Sp.xs),
+          Text(
+            tl('من {0} إلى {1} رقم باليوم', ['${rm.min}', '${rm.max}']),
+            style: AppType.micro(color: valid ? AppColors.textMid : AppColors.error),
+          ),
+          const SizedBox(height: Sp.sm),
+          Container(
+            key: const ValueKey('wa-risk-warning'),
+            padding: const EdgeInsets.all(Sp.sm),
+            decoration: BoxDecoration(color: AppColors.dangerSoftBg, borderRadius: BorderRadius.circular(R.md)),
+            child: Text(rm.warning, style: AppType.micro(color: AppColors.dangerOnSoft).copyWith(height: 1.6)),
+          ),
+          const SizedBox(height: Sp.xs),
+          Row(children: [
+            Checkbox(
+              key: const ValueKey('wa-risk-ack'),
+              value: _ack,
+              activeColor: AppColors.errorFill,
+              onChanged: (v) => setState(() => _ack = v == true),
+            ),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _ack = !_ack),
+                child: Text(tl('قرأت الخطر وأتحمّل مسؤوليّته وحدي'), style: AppType.micro(color: AppColors.textBody).copyWith(height: 1.5)),
+              ),
+            ),
+          ]),
+          const SizedBox(height: Sp.xs),
+          FilledButton(
+            key: const ValueKey('wa-risk-save'),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill, foregroundColor: AppColors.onBrand),
+            onPressed: _ack && valid && !_busy ? _turnOn : null,
+            child: Text(tl('تشغيل وضع المخاطرة')),
+          ),
+        ],
+      ]),
+    );
+  }
 }

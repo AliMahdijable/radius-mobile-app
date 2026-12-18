@@ -103,6 +103,43 @@ int? _int(Object? v) => v == null ? null : (v is num ? v.toInt() : int.tryParse(
 int _intOr(Object? v, int d) => _int(v) ?? d;
 (int, int) _pair(Object? v, (int, int) d) => v is List && v.length == 2 ? (_intOr(v[0], d.$1), _intOr(v[1], d.$2)) : d;
 
+/// «وضع المخاطرة» (١٨ ديسمبر — المالك: «أنت على مسؤوليتك تفتح قد ما تريد، تسقف رسائل للمشتركين»): مدير الصفحة يكتب حدّه اليوميّ
+/// للأرقام الجديدة فوق الحدّ الآمن بموافقةٍ صريحة على نصّ الخطر ([warning])، ويطفئه متى شاء. إشارات واتساب نفسه توقف الرفع.
+/// [available] = مفتاح المالك مفتوحٌ لهذه الصفحة وليست مشارِكة. خادمٌ أقدم ⇒ لا حقل ⇒ [WaSendSettings.riskMode] null.
+class WaRiskMode {
+  const WaRiskMode({
+    required this.available,
+    required this.on,
+    this.cap,
+    required this.min,
+    required this.max,
+    this.ackAt,
+    required this.warning,
+  });
+
+  final bool available;
+  final bool on;
+  final int? cap;
+  final int min;
+  final int max;
+  final DateTime? ackAt;
+  final String warning;
+
+  static WaRiskMode? fromJson(Object? d) {
+    if (d is! Map) return null;
+    final min = _intOr(d['min'], 10);
+    return WaRiskMode(
+      available: d['available'] == true,
+      on: d['on'] == true,
+      cap: _int(d['cap']),
+      min: min,
+      max: _intOr(d['max'], 1000),
+      ackAt: d['ack_at'] == null ? null : DateTime.tryParse(d['ack_at'].toString())?.toLocal(),
+      warning: d['warning']?.toString() ?? '',
+    );
+  }
+}
+
 class WaSendSettings {
   const WaSendSettings({
     required this.smart,
@@ -139,7 +176,16 @@ class WaSendSettings {
     this.effBatchSize = 0,
     this.effBatchTimes = const [],
     this.effWarmSeconds = (20, 40),
+    this.sharedFrom,
+    this.riskMode,
   });
+
+  /// «واتساب واحد لكلّ صفحاتك» (١٨ ديسمبر): الصفحة ترسل من واتساب صفحةٍ أخرى (معرّفها) ⇒ هذه إعدادات ذلك الرقم، للقراءة هنا.
+  final String? sharedFrom;
+  bool get shared => (sharedFrom ?? '').isNotEmpty;
+
+  /// «وضع المخاطرة» — null بخادمٍ أقدم.
+  final WaRiskMode? riskMode;
 
   /// «تحكّمٌ كامل» (١٦ ديسمبر): الخادم يعرف الدفعات والثواني (bounds.meals_per_day وgap_cold_s).
   final bool fullControl;
@@ -241,6 +287,8 @@ class WaSendSettings {
       effBatchSize: _intOr(eff['batch_size'], _intOr(eff['meal'], 15)),
       effBatchTimes: [for (final t in (eff['batch_times'] is List ? eff['batch_times'] as List : const [])) t.toString()],
       effWarmSeconds: _pair(eff['warm_seconds'], (20, 40)),
+      sharedFrom: (d['shared_from']?.toString() ?? '').isEmpty ? null : d['shared_from'].toString(),
+      riskMode: WaRiskMode.fromJson(d['risk_mode']),
     );
   }
 }
@@ -276,6 +324,36 @@ class WaSendSettingsApi {
   /// يحفظ ([prefs] null أو تلقائيّ ⇒ {mode:auto}). بخادمٍ أقدم ([full] false) تُرسل الخمسة وحدها — والأحدث يُبقي ما لم يُرسَل.
   static Future<WaSendResult> save(WaSendPrefs? prefs, {bool full = false}) =>
       _send('PUT', '', prefs == null || prefs.isAuto ? {'mode': 'auto'} : prefs.toJson(full: full));
+
+  /// «وضع المخاطرة»: [cap] ⇒ تشغيلٌ بحدٍّ وموافقة؛ null ⇒ إطفاء. مدير الصفحة وحده (الخادم يردّ الموظّف 403 RISK_OWNER_ONLY).
+  static Future<WaSendResult> setRisk({int? cap}) async {
+    final p = await _path();
+    if (p == null) return (data: null, error: 'انتهت الجلسة — سجّل الدخول', code: null, safeCap: null);
+    try {
+      final r = await ApiClient.dio.put<dynamic>('$p/risk', data: cap == null ? {'on': false} : {'on': true, 'cap': cap, 'ack': true});
+      final b = r.data;
+      if (b is Map && b['success'] == true) return (data: WaSendSettings.fromJson(b['data']), error: null, code: null, safeCap: null);
+      return (data: null, error: (b is Map ? b['message']?.toString() : null) ?? 'تعذّر حفظ وضع المخاطرة', code: null, safeCap: null);
+    } on DioException catch (e) {
+      final b = e.response?.data;
+      final status = e.response?.statusCode;
+      final msg = b is Map ? b['message']?.toString() : null;
+      final code = b is Map ? b['code']?.toString() : null;
+      final known = status == 400 || status == 403 || status == 409;
+      return (
+        data: null,
+        error: known && msg != null
+            ? msg
+            : status == 403
+                ? 'لا صلاحيّة لتغيير وضع المخاطرة'
+                : 'تعذّر حفظ وضع المخاطرة — أعد المحاولة',
+        code: code,
+        safeCap: null,
+      );
+    } catch (_) {
+      return (data: null, error: 'تعذّر حفظ وضع المخاطرة — أعد المحاولة', code: null, safeCap: null);
+    }
+  }
 
   static Future<WaSendResult> _send(String method, String suffix, Map<String, dynamic> body) async {
     final p = await _path();

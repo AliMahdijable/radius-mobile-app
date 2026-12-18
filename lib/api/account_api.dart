@@ -10,6 +10,7 @@ import 'api_client.dart';
 import 'api_error_tap.dart';
 import 'auth_api.dart';
 import 'net_retry.dart';
+import 'wa_share_models.dart';
 
 /// Pro البند ٤ — نقاط طبقة الحساب على الخادم: `/api/account/*`.
 ///
@@ -283,6 +284,40 @@ class AccountApi {
     if (res.statusCode != 200 || res.data?['success'] != true) throw _fail(res);
     final d = res.data?['data'];
     return d is Map && d['net_basis'] == 'cash';
+  }
+
+  /// «واتساب واحد لكلّ صفحاتك» (١٨ ديسمبر — [WaShareState]): صفحات الحساب وحال واتسابها ومشاركاتها. خادمٌ أقدم (404) أو مفتاحٌ
+  /// مطفأ أو ليس مدير الحساب أو أيّ تعذّر ⇒ null (لا بطاقة).
+  static Future<WaShareState?> waShare() async {
+    try {
+      final res = await _send('GET', '/api/account/wa-share');
+      return res.statusCode == 200 ? WaShareState.fromJson(res.data) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// الصفحة [adminId] ترسل من واتساب الصفحة [hostId].
+  static Future<WaShareResult> startWaShare(String adminId, String hostId) =>
+      _waShareWrite('PUT', '/api/account/wa-share', {'admin_id': adminId, 'host_admin_id': hostId});
+
+  /// الصفحة [adminId] تعود لواتسابها.
+  static Future<WaShareResult> stopWaShare(String adminId) =>
+      _waShareWrite('DELETE', '/api/account/wa-share/${Uri.encodeComponent(adminId)}', null);
+
+  static const _waShareFailed = 'تعذّر الحفظ الآن — لم يتغيّر شيء، أعد المحاولة';
+
+  static Future<WaShareResult> _waShareWrite(String method, String path, Object? data) async {
+    try {
+      final res = await _send(method, path, data: data);
+      final st = res.statusCode == 200 ? WaShareState.fromJson(res.data) : null;
+      if (st != null) return (data: st, error: null, code: null);
+      final b = res.data ?? const <String, dynamic>{};
+      final msg = (b['message'] as String?)?.trim();
+      return (data: null, error: msg?.isNotEmpty == true ? msg : _waShareFailed, code: b['code']?.toString());
+    } catch (_) {
+      return (data: null, error: _waShareFailed, code: null);
+    }
   }
 
   static Future<void> removeCompany(LinkedCompany c) async {

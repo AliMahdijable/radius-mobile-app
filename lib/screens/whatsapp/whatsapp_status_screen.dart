@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/whatsapp_api.dart';
+import '../../core/util/bidi.dart';
 import '../../core/widgets/explain_action.dart';
 import '../../services/manual_wa_prefs.dart';
 import '../../theme/colors.dart';
@@ -17,6 +18,7 @@ import '../../theme/typography.dart';
 import 'whatsapp_templates_screen.dart';
 import 'widgets/send_scope_panel.dart';
 import 'widgets/wa_send_settings_card.dart';
+import 'widgets/wa_share_card.dart';
 import '../desktop/desk_widgets.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -54,6 +56,18 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
   // يستمر (battery drain) — أو لو أوقفناه بلا تذكّر، ما نعرف نُعيده.
   bool _wasQrPolling = false;
   bool _appActive = true;
+
+  /// «واتساب واحد لكلّ صفحاتك» (١٨ ديسمبر): يزيد بعد كلّ تغيير مشاركة ⇒ بطاقة «إعدادات الإرسال» تُبنى من جديد (تتبع رقمها الجديد).
+  int _shareGen = 0;
+
+  Future<void> _afterShareChange() async {
+    final s = await WhatsAppApi.connectionStatus(live: true);
+    if (!mounted) return;
+    setState(() {
+      _status = s;
+      _shareGen++;
+    });
+  }
 
   @override
   void initState() {
@@ -565,12 +579,15 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
                 // no pending pairing is in flight — otherwise it just adds
                 // visual noise.
                 if (_status?.connected != true &&
+                    _status?.shared != true &&
                     _qrData == null &&
                     _pairCode == null) ...[
                   _authModePicker(accent),
                   const SizedBox(height: Sp.sm),
                 ],
                 _actionsBar(accent),
+                // «واتساب واحد لكلّ صفحاتك» (١٨ ديسمبر): لمدير الحساب وحين يُفتح المفتاح للصفحة — وإلّا لا بطاقة
+                WaShareCard(onChanged: _afterShareChange),
                 // 2026-08-26: نطاق الإرسال يظهر دائماً (حتى قبل ربط WA).
                 // ⚠️ حرج: المدير يحتاج يقرّر نطاقه بمعزل عن حالة الجلسة —
                 // خصوصاً لو WA مقطوع والوضع اليدوي مفعّل (يريد يعرف لأي
@@ -579,7 +596,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
                 const SizedBox(height: Sp.md),
                 const SendScopePanel(),
                 // «إعدادات الإرسال» (١٥ ديسمبر): حدّ اليوم للأرقام الجديدة وإعدادات الوكيل — تظهر حين «الإرسال الذكي» مفعّلٌ لحسابه
-                const WaSendSettingsCard(),
+                WaSendSettingsCard(key: ValueKey('wa-send-card-gen-$_shareGen')),
                 // Features + Templates تظهر فقط عند الاتصال — طلب المستخدم
                 // 2026-07-12: لا معنى لعرض toggles إشعارات وقوالب واتساب
                 // إذا الجلسة أصلاً غير مربوطة.
@@ -1138,6 +1155,29 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
 
   Widget _actionsBar(Color accent) {
     final connected = _status?.connected == true;
+    // الصفحة ترسل من واتساب صفحةٍ أخرى: الحال حال ذلك الرقم، والربط والفصل والـQR من صفحته (الخادم يرفضها هنا 409)
+    if (_status?.shared == true) {
+      final host = _status!.sharedHostUsername ?? _status!.sharedHostId!;
+      return Container(
+        key: const ValueKey('wa-shared-line'),
+        padding: const EdgeInsets.all(Sp.md),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(R.card),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.link2300, size: 16, color: AppColors.textMid)),
+          const SizedBox(width: Sp.sm),
+          Expanded(
+            child: Text(
+              tl('هذه الصفحة ترسل من واتساب «{0}» — الربط والفصل من تلك الصفحة.', [iso(host)]),
+              style: AppType.micro(color: AppColors.textBody).copyWith(height: 1.6),
+            ),
+          ),
+        ]),
+      );
+    }
     // عند الفصل: زر واحد "اتصال" — يجرّب reconnect صامتاً ثم start-session
     // + polling للـQR. مطابق v1 web (طلب المستخدم 2026-07-12: زر إعادة
     // اتصال منفصل بلا جلسة سابقة كان يربك المستخدم).
