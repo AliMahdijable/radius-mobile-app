@@ -155,8 +155,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
       // فورم الأجهزة يحفظ SNMP كـ{community: "...", version: "v2c"}
       // (راجع network_device_form_sheet.dart:103). fallback على 'pass' لو
       // في نسخ قديمة كان يحفظ في مفتاح مختلف.
-      final community =
-          (creds['community'] ?? creds['pass'] ?? '').toString().trim();
+      final community = NetworkDevicesApi.snmpCommunityOf(creds, widget.device.protocol);
       // diagnostic (debug فقط — لا يُطبع في release لتفادي كشف community)
       if (kDebugMode) {
         debugPrint('🔵 Mimosa creds len=${community.length} '

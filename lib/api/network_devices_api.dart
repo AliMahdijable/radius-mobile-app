@@ -191,6 +191,16 @@ class NetworkDevicesApi {
       _credsCache = {};
   static const _credsCacheTtl = Duration(minutes: 10);
 
+  /// الـcommunity لقراءة SNMP من بيانات الجهاز: `community`، و`pass` لجهازٍ بروتوكوله snmp وحده (سجلٌّ قديم كُتبت فيه بخانة كلمة
+  /// المرور قبل الحقل المخصّص). ⛔ جهازٌ بـSSH/telnet/الويب: `pass` كلمة سرّ دخوله — لا تُرسَل كـcommunity بحزم SNMP المكشوفة
+  /// (١٩ ديسمبر: بدالة هواوي مسجّلة بـSSH كانت تُقرأ بكلمة سرّ سطر الأوامر). فارغ ⇒ «أدخل الـcommunity».
+  static String snmpCommunityOf(Map<String, dynamic> creds, String? protocol) {
+    final c = (creds['community'] ?? '').toString().trim();
+    if (c.isNotEmpty) return c;
+    if ((protocol ?? '').toLowerCase() != 'snmp') return '';
+    return (creds['pass'] ?? '').toString().trim();
+  }
+
   static Future<Map<String, dynamic>> getCredentials(int id,
       {bool forceRefresh = false}) async {
     if (!forceRefresh) {

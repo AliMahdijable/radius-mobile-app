@@ -1334,7 +1334,8 @@ class DeviceVitals {
 /// المفردة بالمشتركين ومنافذ PON فوراً، كما تُفتح لوحة ميكروتك بحمولة جدارها.
 Future<ProbeResult> _olt(NetworkDevice d, Map<String, dynamic> creds,
     {bool withOnuLights = false, DateTime? lightsUntil, bool Function()? isCancelled}) async {
-  final community = (creds['community'] ?? creds['pass'] ?? '').toString().trim();
+  // `pass` لجهاز snmp وحده — لا كلمة سرّ SSH كـcommunity (NetworkDevicesApi.snmpCommunityOf)
+  final community = NetworkDevicesApi.snmpCommunityOf(creds, d.protocol);
   if (community.isEmpty) throw StateError('أدخل الـcommunity');
   final port = d.apiPort ?? 161;
   var s = await VsolOltApi.fetchStats(
@@ -1589,7 +1590,8 @@ Future<ProbeResult> _cisco(NetworkDevice d, Map<String, dynamic> creds, bool det
 /// روجي/ريي (SNMP): المعالج والذاكرة، والوصلة اللاسلكيّة (الإشارة) لجسرٍ،
 /// أو المنافذ لسويتش/راوتر. والمرور من فارق العدّادات بين جلستين.
 Future<ProbeResult> _ruijie(NetworkDevice d, Map<String, dynamic> creds, CounterSample? prev) async {
-  final community = (creds['community'] ?? creds['pass'] ?? '').toString().trim();
+  // `pass` لجهاز snmp وحده — لا كلمة سرّ SSH كـcommunity (NetworkDevicesApi.snmpCommunityOf)
+  final community = NetworkDevicesApi.snmpCommunityOf(creds, d.protocol);
   if (community.isEmpty) throw StateError('أدخل الـcommunity');
   final s = await RuijieApi.fetchStats(
     host: d.ip,

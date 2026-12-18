@@ -136,8 +136,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
       final creds = await NetworkDevicesApi.getCredentials(widget.device.id);
       // نفس نمط Mimosa: community يُحفَظ في creds['community']، مع fallback
       // على 'pass' للتوافق مع أي form قديم.
-      final community =
-          (creds['community'] ?? creds['pass'] ?? '').toString().trim();
+      final community = NetworkDevicesApi.snmpCommunityOf(creds, widget.device.protocol);
       if (kDebugMode) {
         debugPrint('🔵 Ruijie creds len=${community.length} '
             'port=${widget.device.apiPort ?? 161}');

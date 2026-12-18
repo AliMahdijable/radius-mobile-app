@@ -301,10 +301,9 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       if (!mounted || gen != _gen) return;
       // HSGQ ببرمجيّةٍ قديمة: قائمة الـONU من صفحته بحسابها المحفوظ (web_user/web_pass) — [HsgqWeb].
       HsgqWeb.registerFrom(d.ip, creds);
-      // الـcommunity تُحفَظ تحت `community`، ويُقبل `pass` لمن أدخلها
-      // في حقل كلمة المرور قبل أن يوجد الحقل المخصّص.
-      final community =
-          (creds['community'] ?? creds['pass'] ?? '').toString().trim();
+      // الـcommunity تُحفَظ تحت `community`، ويُقبل `pass` لجهاز snmp أدخلها في حقل كلمة المرور قبل الحقل المخصّص —
+      // لا كلمة سرّ SSH (NetworkDevicesApi.snmpCommunityOf).
+      final community = NetworkDevicesApi.snmpCommunityOf(creds, d.protocol);
       if (community.isEmpty) {
         setState(() {
           _loading = false;
@@ -1241,7 +1240,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       if (target == null) {
         throw HuaweiCliException(tl('أضف يوزر وباسورد «دخول الأوامر» من تعديل الجهاز أوّلاً'));
       }
-      final community = (creds['community'] ?? creds['pass'] ?? '').toString().trim();
+      final community = NetworkDevicesApi.snmpCommunityOf(creds, widget.device.protocol);
       await HuaweiOntRename.rename(target,
           snmpPort: widget.device.apiPort ?? 161,
           readCommunity: community,
@@ -1290,7 +1289,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       _say(messenger, SnackBar(content: Text(tl('أضف يوزر وباسورد «دخول الأوامر» من تعديل الجهاز أوّلاً'))));
       return null;
     }
-    return (target: target, community: (creds['community'] ?? creds['pass'] ?? '').toString().trim());
+    return (target: target, community: NetworkDevicesApi.snmpCommunityOf(creds, widget.device.protocol));
   }
 
   void _patchOnus(List<VsolOnu> Function(List<VsolOnu>) f) {
