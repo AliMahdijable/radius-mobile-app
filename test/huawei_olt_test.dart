@@ -310,7 +310,9 @@ void main() {
     test('الرمز ← النوع كما طابق الـCLI، وما لم يُطابَق لا يُخمَّن', () {
       expect(HuaweiOlt.downCauseFrom(_int('c', 13)), 'power');
       expect(HuaweiOlt.downCauseFrom(_int('c', 2)), 'fiber');
-      expect(HuaweiOlt.downCauseFrom(_int('c', 31)), 'reset');
+      expect(HuaweiOlt.downCauseFrom(_int('c', 9)), 'reset');
+      expect(HuaweiOlt.downCauseFrom(_int('c', 31)), 'self_reset');
+      expect(HuaweiOlt.downCauseFrom(_int('c', 8)), 'deactivated');
       expect(HuaweiOlt.downCauseFrom(_int('c', -1)), isNull);
       expect(HuaweiOlt.downCauseFrom(_int('c', 7)), isNull);
       expect(HuaweiOlt.downCauseFrom(_absent('c')), isNull);
@@ -323,13 +325,13 @@ void main() {
       expect(HuaweiOlt.dateFrom(_str('t', [1, 2, 3])), isNull);
     });
 
-    test('البنية تحمل السبب واللحظة: ١٥٤ كهرباء و٢٤ ليف وواحدةٌ بأمر', () async {
+    test('البنية تحمل السبب واللحظة: ١٥٤ كهرباء و٢٤ ليف وواحدةٌ أُعيدت من جهازها', () async {
       final s = await HuaweiOlt.fetchStats(dev.get, walk: dev.walk, profile: profile);
       final c = <String, int>{};
       for (final o in s.onus) {
         if (o.downCause != null) c[o.downCause!] = (c[o.downCause!] ?? 0) + 1;
       }
-      expect(c, {'power': 154, 'fiber': 24, 'reset': 1});
+      expect(c, {'power': 154, 'fiber': 24, 'self_reset': 1});
       expect(s.onus.where((o) => o.lastDownAt != null).length, greaterThan(170));
     });
 

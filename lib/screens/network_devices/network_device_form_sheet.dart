@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../api/olt_profile.dart';
 import '../../api/device_identity.dart';
 import '../../api/network_devices_api.dart';
 import '../../core/widgets/sheet_scaffold.dart';
@@ -154,6 +155,11 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
         _snmpVersion = (creds['version'] ?? 'v2c').toString();
         _webUserCtrl.text = (creds['web_user'] ?? '').toString();
         _webPassCtrl.text = (creds['web_pass'] ?? '').toString();
+        // أولت هواوي: دخول الأوامر (SSH) — في الخانتين نفسيهما، ومفتاحاه cli_user/cli_pass.
+        if ((creds['cli_user'] ?? '').toString().isNotEmpty) {
+          _webUserCtrl.text = (creds['cli_user'] ?? '').toString();
+          _webPassCtrl.text = (creds['cli_pass'] ?? '').toString();
+        }
       });
     } catch (_) {
       // فشل جلب بيانات الدخول: الحقول تبقى فارغة والمستخدم يملؤها يدويّاً.
@@ -295,6 +301,8 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
         'version': _snmpVersion,
         // أولت HSGQ وحده: دخول صفحته يُحفظ مع الـcommunity (مشفّراً على الخادم كبقيّة بيانات الجهاز)
         if (_brand == 'hsgq' && wu.isNotEmpty && wp.isNotEmpty) ...{'web_user': wu, 'web_pass': wp},
+        // أولت هواوي وحده: دخول سطر الأوامر للتعديلات (إعادة تشغيل الـONT وتعطيله) — مشفّراً على الخادم كالبقيّة.
+        if (_isHuaweiOlt && wu.isNotEmpty && wp.isNotEmpty) ...{'cli_user': wu, 'cli_pass': wp},
       };
     }
     final u = _userCtrl.text.trim();
@@ -782,6 +790,41 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
         _textField(_communityCtrl, 'Community string',
             hint: 'public', icon: LucideIcons.key300),
         if (_brand == 'hsgq') ..._hsgqWebFields(),
+        if (_isHuaweiOlt) ..._huaweiCliFields(),
+      ];
+
+  /// أولت هواوي: بالعلامة، أو `other` بطراز/اسمٍ يقول MA5608T أو «Huawei OLT».
+  bool get _isHuaweiOlt =>
+      OltProfile.fromRecord(brand: _brand, model: _modelCtrl.text, name: _nameCtrl.text).vendor == OltVendor.huawei;
+
+  /// دخول سطر أوامر أولت هواوي — اختياريّ: القراءة بالـSNMP وحدها؛ وهذا الحساب لأوامر الـONT (إعادة التشغيل والتعطيل
+  /// والتشغيل) من لوحة الأولت، عبر SSH.
+  List<Widget> _huaweiCliFields() => [
+        const SizedBox(height: 14),
+        Row(children: [
+          Icon(LucideIcons.terminal300, size: 14, color: AppColors.brand),
+          const SizedBox(width: 6),
+          Text(tl('دخول الأوامر (اختياريّ)'), style: AppType.pillBold(color: AppColors.textHi)),
+        ]),
+        const SizedBox(height: 4),
+        Text(
+          tl('يوزر وباسورد دخول الأولت (SSH) — لأوامر الـONT من لوحته: إعادة التشغيل والتعطيل والتشغيل. القراءة لا تحتاجه.'),
+          style: AppType.micro(color: AppColors.textMid),
+        ),
+        const SizedBox(height: 10),
+        _textField(_webUserCtrl, tl('اسم مستخدم الأولت'), hint: 'root', icon: LucideIcons.user300),
+        const SizedBox(height: 10),
+        TextFormField(
+          key: const ValueKey('huawei-cli-pass'),
+          controller: _webPassCtrl,
+          obscureText: _obscureWebPassword,
+          decoration: _inputDecoration(tl('كلمة مرور الأولت'), icon: LucideIcons.lock300).copyWith(
+            suffixIcon: IconButton(
+              icon: Icon(_obscureWebPassword ? LucideIcons.eye300 : LucideIcons.eyeOff300, size: 18),
+              onPressed: () => setState(() => _obscureWebPassword = !_obscureWebPassword),
+            ),
+          ),
+        ),
       ];
 
   /// دخول صفحة أولت HSGQ — اختياريّ. برمجيّاته القديمة (مثل E04 بـV3.0) لا تكشف قائمة الـONU عبر SNMP، فيقرؤها التطبيق من

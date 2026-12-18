@@ -230,14 +230,17 @@ class HuaweiOlt {
   }
 
   /// رمز سبب السقوط ← نوعه (ما ثبت حيّاً بمطابقة الـCLI وحده): ‏13 «dying-gasp» ⇒ `power` · ‏2 «LOSi/LOBi» ⇒ `fiber` ·
-  /// ‏31 «ONT is reset by ONT command» ⇒ `reset`. وغيره (ومنه ‎-1 «لم يسقط») `null` — لا يُخمَّن سببٌ لم يُطابَق.
+  /// ‏9 «reset» (أمر إعادة تشغيلٍ من الأولت — ثبت بإعادة تشغيل 0/0/1 رقم 3 بكلمة المالك ١٨ ديسمبر) ⇒ `reset` · ‏31 «ONT is reset by
+  /// ONT command» (من جهاز المشترك نفسه) ⇒ `self_reset` · ‏8 تعطيلٌ من الأولت ⇒ `deactivated`. وغيره (ومنه ‎-1 «لم يسقط») `null`.
   @visibleForTesting
   static String? downCauseFrom(Varbind? vb) {
     if (vb == null || vb.isAbsent || !vb.isNumeric) return null;
     return switch (vb.asInt) {
       13 => 'power',
       2 => 'fiber',
-      31 => 'reset',
+      9 => 'reset',
+      31 => 'self_reset',
+      8 => 'deactivated',
       _ => null,
     };
   }

@@ -23,7 +23,9 @@ void main() {
         VsolOnu(ifIndex: 1, slot: 0, ponPort: 1, onuId: 1, online: false, downCause: cause, lastDownAt: at);
     expect(VsolLivePanel.downText(o('power', now.subtract(const Duration(hours: 3)))), startsWith('انقطعت الكهرباء عنده · منذ'));
     expect(VsolLivePanel.downText(o('fiber', null)), 'انقطع الليف');
-    expect(VsolLivePanel.downText(o('reset', null)), 'أُعيد تشغيله بأمر');
+    expect(VsolLivePanel.downText(o('reset', null)), 'أُعيد تشغيله من الأولت');
+    expect(VsolLivePanel.downText(o('self_reset', null)), 'أُعيد تشغيله من جهازه');
+    expect(VsolLivePanel.downText(o('deactivated', null)), 'عُطّل من الأولت');
     expect(VsolLivePanel.downText(o(null, now.subtract(const Duration(minutes: 5)))), startsWith('انقطع منذ'));
     expect(VsolLivePanel.downText(o(null, null)), isNull);
   });

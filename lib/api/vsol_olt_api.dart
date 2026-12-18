@@ -1097,7 +1097,7 @@ class VsolOnu {
   final String? vendor, module;
 
   /// سبب آخر سقوطٍ كما يُبلّغه الأولت (هواوي وحدها اليوم): ‏`power` انقطعت الكهرباء عند المشترك (dying-gasp) · ‏`fiber` انقطع
-  /// الليف (LOSi/LOBi) · ‏`reset` أُعيد تشغيله بأمر — و`null` لما لا يُعرف أو لم يسقط قطّ.
+  /// الليف (LOSi/LOBi) · ‏`reset` أُعيد تشغيله من الأولت · ‏`self_reset` من جهازه · ‏`deactivated` عُطّل — و`null` لما لا يُعرف.
   final String? downCause;
 
   /// لحظة آخر سقوط (بتوقيت الجهاز محوّلاً) — `null` لما لا يُعرف.

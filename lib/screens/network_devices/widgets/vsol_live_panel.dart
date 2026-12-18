@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../api/bdcom_epon.dart';
 import '../../../api/bridge_fdb.dart';
 import '../../../api/hsgq_web.dart';
+import '../../../api/huawei_cli.dart';
 import '../../../api/olt_get_tables.dart';
 import '../../../api/network_devices_api.dart';
 import '../../../api/olt_profile.dart';
@@ -14,6 +15,7 @@ import '../../../api/vsol_olt_api.dart';
 import '../../../api/snmp_client.dart';
 import '../../../api/vsol_gpon_details.dart';
 import '../../../models/network_device.dart';
+import '../../../services/permissions_service.dart';
 import '../../../services/device_stats_cache.dart';
 import '../../../services/device_read_health.dart';
 import '../../../services/fiber/fiber_monitor.dart';
@@ -52,7 +54,9 @@ class VsolLivePanel extends StatefulWidget {
     final cause = switch (o.downCause) {
       'power' => tl('انقطعت الكهرباء عنده'),
       'fiber' => tl('انقطع الليف'),
-      'reset' => tl('أُعيد تشغيله بأمر'),
+      'reset' => tl('أُعيد تشغيله من الأولت'),
+      'self_reset' => tl('أُعيد تشغيله من جهازه'),
+      'deactivated' => tl('عُطّل من الأولت'),
       _ => null,
     };
     final since = NetworkDeviceLabels.since(o.lastDownAt);
@@ -995,6 +999,136 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         ]),
       );
 
+  // ── أوامر الـONT (هواوي، ١٨ ديسمبر) ─────────────────────────────────
+  // إعادة تشغيل · تعطيل · تشغيل عبر سطر أوامر الأولت (SSH بحساب «دخول الأوامر» المحفوظ مع الجهاز) — لمن له «إدارة الأجهزة»،
+  // وكلٌّ بتأكيد. ثبتت حيّاً على أولت المالك: إعادة التشغيل (عاد بعد ٦٣ث) والتعطيل ثمّ التشغيل (عاد بعد ٢١ث).
+
+  bool get _canControlOnts => _profile.readsHuaweiTables && Perms.has('devices.manage');
+  final Set<int> _ontBusy = {};
+
+  Widget _ontMenuButton(VsolOnu o) => SizedBox(
+        width: 32,
+        height: 32,
+        child: _ontBusy.contains(o.ifIndex)
+            ? const Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator(strokeWidth: 2))
+            : IconButton(
+                key: ValueKey('ont-actions-${o.label}'),
+                padding: EdgeInsets.zero,
+                tooltip: tl('أوامر الـONT'),
+                icon: Icon(LucideIcons.ellipsisVertical300, size: 18, color: AppColors.textMid),
+                onPressed: () => _ontActions(o),
+              ),
+      );
+
+  Future<void> _ontActions(VsolOnu o) async {
+    final who = o.name?.isNotEmpty == true ? o.name! : o.label;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      barrierColor: AppColors.scrim,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            title: Text(who, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.rowLabelBold()),
+            subtitle: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text('${o.label}${o.serial != null ? ' · SN ${o.serial}' : ''}', textAlign: TextAlign.left),
+            ),
+          ),
+          ListTile(
+            key: const ValueKey('ont-reboot'),
+            leading: Icon(LucideIcons.rotateCw300, color: AppColors.warning),
+            title: Text(tl('إعادة تشغيل الـONT')),
+            subtitle: Text(tl('ينقطع المشترك دقيقةً تقريباً ثمّ يعود')),
+            onTap: () => Navigator.pop(ctx, 'reset'),
+          ),
+          ListTile(
+            key: const ValueKey('ont-deactivate'),
+            leading: Icon(LucideIcons.powerOff300, color: AppColors.error),
+            title: Text(tl('تعطيل الـONT')),
+            subtitle: Text(tl('ينقطع المشترك حتى تشغّله من هنا')),
+            onTap: () => Navigator.pop(ctx, 'deactivate'),
+          ),
+          ListTile(
+            key: const ValueKey('ont-activate'),
+            leading: Icon(LucideIcons.power300, color: AppColors.success),
+            title: Text(tl('تشغيل الـONT')),
+            subtitle: Text(tl('يعيد مشتركاً عُطّل من الأولت')),
+            onTap: () => Navigator.pop(ctx, 'activate'),
+          ),
+        ]),
+      ),
+    );
+    if (action == null || !mounted) return;
+    final (title, body, label, color) = switch (action) {
+      'reset' => (
+          tl('إعادة تشغيل الـONT؟'),
+          tl('«{0}» ({1}) سينقطع دقيقةً تقريباً ثمّ يعود.', [who, o.label]),
+          tl('إعادة التشغيل'),
+          AppColors.warning,
+        ),
+      'deactivate' => (
+          tl('تعطيل الـONT؟'),
+          tl('«{0}» ({1}) سينقطع حتى تشغّله من هنا.', [who, o.label]),
+          tl('تعطيل'),
+          AppColors.error,
+        ),
+      _ => (
+          tl('تشغيل الـONT؟'),
+          tl('«{0}» ({1}) يعود للخدمة إن كان معطّلاً من الأولت.', [who, o.label]),
+          tl('تشغيل'),
+          AppColors.success,
+        ),
+    };
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tl('إلغاء'))),
+          FilledButton(
+            key: const ValueKey('ont-confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: color),
+            child: Text(label),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _ontBusy.add(o.ifIndex));
+    try {
+      final creds = await NetworkDevicesApi.getCredentials(widget.device.id);
+      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds);
+      if (target == null) {
+        throw HuaweiCliException(tl('أضف يوزر وباسورد «دخول الأوامر» من تعديل الجهاز أوّلاً'));
+      }
+      switch (action) {
+        case 'reset':
+          await HuaweiOntCommand.reboot(target, slot: o.slot, port: o.ponPort, ontId: o.onuId);
+        case 'deactivate':
+          await HuaweiOntCommand.deactivate(target, slot: o.slot, port: o.ponPort, ontId: o.onuId);
+        default:
+          await HuaweiOntCommand.activate(target, slot: o.slot, port: o.ponPort, ontId: o.onuId);
+      }
+      messenger.showSnackBar(SnackBar(
+        content: Text(switch (action) {
+          'reset' => tl('أُرسل أمر إعادة التشغيل — يعود الـONT خلال دقيقةٍ تقريباً'),
+          'deactivate' => tl('عُطّل الـONT'),
+          _ => tl('شُغّل الـONT'),
+        }),
+      ));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(e is HuaweiCliException ? e.message : tl('تعذّر تنفيذ الأمر: {0}', [e])),
+      ));
+    } finally {
+      if (mounted) setState(() => _ontBusy.remove(o.ifIndex));
+    }
+  }
+
   /// «SFP TX 7.2 dBm · 37°C · 3.15V · 39mA» — وحدة ضوء منفذ PON (هواوي)، أو `null`.
   String? _ponOpticsText(VsolPonPort p) {
     final o = _stats?.chassis?.ponOptics[p.index];
@@ -1321,6 +1455,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       // HSGQ بلا عدّاداتٍ للـONU: العمودان يُحذفان لا يُملآن «يُحسب…» إلى الأبد.
       if (_profile.hasOnuCounters) ...[(tl('التحميل ↓'), 3), (tl('الرفع ↑'), 3)],
       if (learned) (tl('أجهزة خلفها'), 2),
+      if (_canControlOnts) (tl('أوامر'), 1),
     ];
     final h = MediaQuery.sizeOf(context).height;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1387,6 +1522,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                 DeskRateCell(bps: o.online ? t?.rxBps?.round() : null, down: false, max: maxUp, live: o.online),
               ],
               if (learned) _deskLearnedCell(o),
+              if (_canControlOnts) _ontMenuButton(o),
             ];
           },
         ),
@@ -1692,6 +1828,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                       ),
                   ]),
             ),
+            if (_canControlOnts) _ontMenuButton(o),
           ]),
           if (o.online && _showsLearned(o)) _learnedMacs(o),
         ]),

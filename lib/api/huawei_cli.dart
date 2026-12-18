@@ -1,0 +1,337 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:dartssh2/dartssh2.dart';
+import 'package:flutter/foundation.dart';
+
+import '../core/net/device_net.dart';
+
+/// قناةٌ نصّيّة مع سطر أوامر الجهاز — SSH في الإنتاج، ووهميّة في الاختبار.
+abstract class HuaweiCliLink {
+  Stream<List<int>> get output;
+  void write(String text);
+  Future<void> close();
+}
+
+class HuaweiCliException implements Exception {
+  const HuaweiCliException(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+/// SSH بقناة shell تفاعليّة (سطر أوامر SmartAX لا يقبل exec).
+class _SshLink implements HuaweiCliLink {
+  _SshLink(this._client, this._socket, this._session, this._out);
+
+  final SSHClient _client;
+  final SSHSocket _socket;
+  final SSHSession _session;
+  final StreamController<List<int>> _out;
+
+  static Future<HuaweiCliLink> connect({
+    required String host,
+    required int port,
+    required String user,
+    required String pass,
+    required Duration timeout,
+  }) async {
+    SSHSocket? socket;
+    SSHClient? client;
+    try {
+      socket = await DeviceNet.ssh(host, port, timeout: timeout);
+      client = SSHClient(socket, username: user, onPasswordRequest: () => pass);
+      final session =
+          await client.shell(pty: const SSHPtyConfig(type: 'vt100', width: 200, height: 24)).timeout(timeout);
+      // قناةٌ تحفظ ما يصل حتى يُستمع إليها (لا broadcast): ترحيب الجهاز يصل قبل أن تشترك الجلسة فلا يضيع.
+      final out = StreamController<List<int>>();
+      session.stdout.listen(out.add, onError: (_) {}, onDone: () => out.close());
+      session.stderr.listen(out.add, onError: (_) {});
+      return _SshLink(client, socket, session, out);
+    } catch (e) {
+      try {
+        client?.close();
+        socket?.close();
+      } catch (_) {}
+      final s = e.toString();
+      if (s.contains('auth') || s.contains('Auth')) {
+        throw HuaweiCliException('رُفض اسم المستخدم أو كلمة المرور على $host');
+      }
+      throw HuaweiCliException('تعذّر فتح SSH على $host:$port');
+    }
+  }
+
+  @override
+  Stream<List<int>> get output => _out.stream;
+
+  @override
+  void write(String text) => _session.stdin.add(Uint8List.fromList(utf8.encode(text)));
+
+  @override
+  Future<void> close() async {
+    try {
+      _session.close();
+    } catch (_) {}
+    try {
+      _client.close();
+    } catch (_) {}
+    try {
+      _socket.close();
+    } catch (_) {}
+  }
+}
+
+/// جلسة سطر أوامر أولت هواوي (SmartAX) — **قائمةٌ بيضاء من الأوامر**: لا يُرسَل غيرها ولو طلبه المستدعي.
+///
+/// مثبتٌ حيّاً ١٨ ديسمبر على MA5608T ‏R017: SSH ‏(DOPRA، مفتاح ssh-rsa)، بعد الدخول المؤشّر `MA5608T>`؛ ‏`enable` ⇒ `#`؛ ‏`undo smart`
+/// يلغي أسئلة `{ <cr> }`؛ و**`scroll` بلا رقم** يلغي «---- More» (‏`scroll 512` أبقاها وكسرت السطور)؛ والخروج `quit` ثمّ سؤال
+/// «(y/n)» يُجاب `y`. الأخطاء تبدأ «% » (أمرٌ مجهول/وسيطٌ خطأ) أو «Failure:».
+class HuaweiCli {
+  HuaweiCli._(this._link);
+
+  final HuaweiCliLink _link;
+  final StringBuffer _buf = StringBuffer();
+  StreamSubscription<List<int>>? _sub;
+  final _changed = StreamController<void>.broadcast();
+  bool _closed = false;
+  String _mode = '>';
+  DateTime _lastData = DateTime.now();
+
+  /// الاختبارات: قناةٌ وهميّة بدل SSH حقيقيّ.
+  @visibleForTesting
+  static Future<HuaweiCliLink> Function({
+    required String host,
+    required int port,
+    required String user,
+    required String pass,
+    required Duration timeout,
+  })? debugConnect;
+
+  /// الاختبارات والتشخيص: كلّ ما يُكتب (`>`) وما يُقرأ (`<`) — لا يُفعَّل في الإنتاج.
+  @visibleForTesting
+  static void Function(String dir, String text)? debugTrace;
+
+  static final _ansi = RegExp(r'\x1b\[[0-9;?]*[A-Za-z]');
+  static final _prompt = RegExp(r'(?:^|\n)[^\S\n]*([A-Za-z0-9_.\-]+)(\([^)\n]*\))?([>#])[^\S\n]*$');
+  static final _yesNo = RegExp(r'\(y/n\)[^\n]*$', caseSensitive: false);
+
+  /// الأوامر المسموحة وحدها (حارسٌ ثانٍ — المستدعي يبنيها من أرقامٍ لا من نصٍّ حرّ).
+  static final _allowed = <RegExp>[
+    RegExp(r'^(enable|undo smart|scroll|config|quit|return)$'),
+    RegExp(r'^interface gpon 0/\d{1,2}$'),
+    RegExp(r'^ont (reset|activate|deactivate) \d{1,2} \d{1,3}$'),
+    RegExp(r'^display [ -~]{1,120}$'),
+  ];
+
+  static bool allowed(String cmd) => _allowed.any((r) => r.hasMatch(cmd));
+
+  static Future<HuaweiCli> open({
+    required String host,
+    int port = 22,
+    required String user,
+    required String pass,
+    Duration timeout = const Duration(seconds: 12),
+  }) async {
+    final link = await (debugConnect ?? _SshLink.connect)(
+        host: host, port: port, user: user, pass: pass, timeout: timeout);
+    final cli = HuaweiCli._(link);
+    cli._sub = link.output.listen((d) {
+      final s = utf8.decode(d, allowMalformed: true);
+      debugTrace?.call('<', s);
+      cli._lastData = DateTime.now();
+      cli._buf.write(s);
+      if (!cli._changed.isClosed) cli._changed.add(null);
+    }, onDone: () {
+      cli._closed = true;
+      if (!cli._changed.isClosed) cli._changed.add(null);
+    });
+    try {
+      final first = await cli._awaitPrompt(timeout, allowQuestion: false);
+      cli._mode = first;
+      await cli._settle();
+      final again = _prompt.firstMatch(clean(cli._buf.toString()).split('\n').last);
+      if (again != null) cli._mode = again.group(3)!;
+      if (cli._mode == '>') await cli.run('enable', timeout: timeout);
+      await cli.run('undo smart', timeout: timeout);
+      await cli.run('scroll', timeout: timeout);
+      return cli;
+    } catch (e) {
+      await cli.close();
+      rethrow;
+    }
+  }
+
+  static String clean(String s) => s.replaceAll(_ansi, '').replaceAll('\r', '');
+
+  /// ينتظر المؤشّر في آخر المخرجات (أو سؤال «(y/n)» حين يُسمح) ويُرجع نوعه: `>` · `#` · `?`.
+  Future<String> _awaitPrompt(Duration timeout, {required bool allowQuestion, String? after}) async {
+    final deadline = DateTime.now().add(timeout);
+    while (true) {
+      var text = clean(_buf.toString());
+      // 🐛 (١٨ ديسمبر، حيّاً): بعد الدخول يطبع الأولت تحذير «default user password» **ومؤشّراً ثانياً متأخّراً** — فكان كلّ أمرٍ
+      // يأخذ مؤشّر ما قبله، وسؤال «(y/n)» لإعادة التشغيل وصل وقت `quit` فأُجيب n. فالمؤشّر يُقبل بعد صدى الأمر نفسه وحده.
+      if (after != null) {
+        final i = text.indexOf(after);
+        text = i < 0 ? '' : text.substring(i + after.length);
+      }
+      final p = _prompt.firstMatch(text);
+      if (p != null) return p.group(3)!;
+      if (_yesNo.hasMatch(text)) {
+        if (allowQuestion) return '?';
+        throw HuaweiCliException('سؤالٌ غير متوقّع من الجهاز: ${text.trim().split('\n').last}');
+      }
+      if (_closed) throw const HuaweiCliException('أغلق الجهاز الجلسة');
+      final left = deadline.difference(DateTime.now());
+      if (left <= Duration.zero) throw const HuaweiCliException('لم يردّ الأولت في الوقت');
+      try {
+        await _changed.stream.first.timeout(left);
+      } on TimeoutException {
+        throw const HuaweiCliException('لم يردّ الأولت في الوقت');
+      }
+    }
+  }
+
+  /// يرسل [cmd] ويُرجع مخرجاته حتى المؤشّر. [confirm]: سؤال «(y/n)» يطابقه يُجاب `y`؛ وأيّ سؤالٍ غيره يُجاب `n` ويُرمى خطأ.
+  Future<String> run(String cmd, {RegExp? confirm, Duration timeout = const Duration(seconds: 20)}) async {
+    if (!allowed(cmd)) throw HuaweiCliException('أمرٌ غير مسموح: $cmd');
+    if (_closed) throw const HuaweiCliException('الجلسة مغلقة');
+    await _settle();
+    _buf.clear();
+    _write('$cmd\r');
+    final out = StringBuffer();
+    String? after = cmd;
+    while (true) {
+      final kind = await _awaitPrompt(timeout, allowQuestion: true, after: after);
+      after = null;
+      final text = clean(_buf.toString());
+      if (kind != '?') {
+        _mode = kind;
+        out.write(text);
+        break;
+      }
+      out.write(text);
+      _buf.clear();
+      if (confirm != null && confirm.hasMatch(text)) {
+        _write('y\r');
+      } else {
+        _write('n\r');
+        await _awaitPrompt(timeout, allowQuestion: false);
+        throw HuaweiCliException('سؤالٌ غير متوقّع من الجهاز: ${text.trim().split('\n').last}');
+      }
+    }
+    final body = _strip(out.toString(), cmd);
+    final err = errorOf(body);
+    if (err != null) throw HuaweiCliException(err);
+    return body;
+  }
+
+  /// ينتظر هدوء الجهاز (لا بيانات ٢٥٠ms، وبحدٍّ ثانيتين) — ما يصل متأخّراً من الأمر السابق لا يُحسب للتالي.
+  Future<void> _settle() async {
+    final until = DateTime.now().add(const Duration(seconds: 2));
+    while (DateTime.now().isBefore(until)) {
+      final quiet = DateTime.now().difference(_lastData);
+      if (quiet >= const Duration(milliseconds: 250)) return;
+      await Future<void>.delayed(const Duration(milliseconds: 250) - quiet);
+    }
+  }
+
+  void _write(String s) {
+    debugTrace?.call('>', s);
+    _link.write(s);
+  }
+
+  /// المخرجات بلا صدى الأمر ولا سطر المؤشّر الأخير.
+  static String _strip(String text, String cmd) {
+    final lines = text.split('\n');
+    if (lines.isNotEmpty && lines.first.trim().endsWith(cmd)) lines.removeAt(0);
+    if (lines.isNotEmpty && _prompt.hasMatch('\n${lines.last}')) lines.removeLast();
+    return lines.join('\n').trim();
+  }
+
+  /// سطر الخطأ في المخرجات («% Unknown command» · «% Parameter error» · «Failure: …») أو `null`.
+  @visibleForTesting
+  static String? errorOf(String body) {
+    for (final l in body.split('\n')) {
+      final t = l.trim();
+      if (t.startsWith('% ') || t.startsWith('Failure') || t.startsWith('Error')) return t;
+    }
+    return null;
+  }
+
+  /// يُخرج من وضع الإعداد ويُنهي الجلسة (`quit` ثمّ `y`)، ثمّ يُغلق القناة.
+  Future<void> close() async {
+    try {
+      if (!_closed) {
+        _buf.clear();
+        // من أيّ وضع: `return` يعيد إلى `#`، ثمّ `quit` يخرج (ويسأل «(y/n)»).
+        if (_mode == '#') _link.write('return\r');
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        _buf.clear();
+        _link.write('quit\r');
+        try {
+          final k = await _awaitPrompt(const Duration(seconds: 3), allowQuestion: true);
+          if (k == '?') _link.write('y\r');
+        } catch (_) {}
+      }
+    } catch (_) {
+    } finally {
+      await _sub?.cancel();
+      await _changed.close();
+      await _link.close();
+    }
+  }
+}
+
+/// أوامر الـONT على أولت هواوي — كلٌّ في جلسةٍ قصيرة: الإعداد ⇒ واجهة المنفذ ⇒ الأمر ⇒ خروج.
+class HuaweiOntCommand {
+  HuaweiOntCommand._();
+
+  /// الاختبارات: تسجيل الطلب بدل جلسةٍ حقيقيّة.
+  @visibleForTesting
+  static Future<void> Function(String action, int slot, int port, int ontId)? debugRun;
+
+  static Future<void> reboot(HuaweiCliTarget t, {required int slot, required int port, required int ontId}) =>
+      _run(t, 'reset', slot, port, ontId);
+
+  static Future<void> deactivate(HuaweiCliTarget t, {required int slot, required int port, required int ontId}) =>
+      _run(t, 'deactivate', slot, port, ontId);
+
+  static Future<void> activate(HuaweiCliTarget t, {required int slot, required int port, required int ontId}) =>
+      _run(t, 'activate', slot, port, ontId);
+
+  static Future<void> _run(HuaweiCliTarget t, String action, int slot, int port, int ontId) async {
+    if (slot < 0 || slot > 99 || port < 0 || port > 99 || ontId < 0 || ontId > 255) {
+      throw const HuaweiCliException('رقم المنفذ أو الـONT غير صالح');
+    }
+    final hook = debugRun;
+    if (hook != null) return hook(action, slot, port, ontId);
+    final cli = await HuaweiCli.open(host: t.host, port: t.port, user: t.user, pass: t.pass);
+    try {
+      await cli.run('config');
+      await cli.run('interface gpon 0/$slot');
+      await cli.run('ont $action $port $ontId', confirm: RegExp(action, caseSensitive: false));
+      await cli.run('quit');
+    } finally {
+      await cli.close();
+    }
+  }
+}
+
+/// أين وبأيّ حساب تُرسل الأوامر.
+@immutable
+class HuaweiCliTarget {
+  const HuaweiCliTarget({required this.host, this.port = 22, required this.user, required this.pass});
+  final String host;
+  final int port;
+  final String user;
+  final String pass;
+
+  /// من بيانات الجهاز المحفوظة (`cli_user` · `cli_pass` · `cli_port`) — `null` حين لا دخول أوامر.
+  static HuaweiCliTarget? fromCredentials(String host, Map<String, dynamic> creds) {
+    final u = (creds['cli_user'] ?? '').toString().trim();
+    final p = (creds['cli_pass'] ?? '').toString();
+    if (u.isEmpty || p.isEmpty) return null;
+    final port = int.tryParse('${creds['cli_port'] ?? ''}') ?? 22;
+    return HuaweiCliTarget(host: host, port: port, user: u, pass: p);
+  }
+}
