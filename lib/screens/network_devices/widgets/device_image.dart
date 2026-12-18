@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'device_image_bdcom_catalog.dart';
@@ -9,6 +10,7 @@ import 'device_image_huawei_catalog.dart';
 import 'device_image_olt_catalog.dart';
 import 'device_image_ruijie_catalog.dart';
 import 'device_image_ubnt_catalog.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 
 import '../../../api/olt_profile.dart';
@@ -787,7 +789,9 @@ class DeviceImage extends StatelessWidget {
 /// - الجهاز مقصوصٌ إلى مستطيله داخل الصورة ([kDeviceImageBounds]) — لا هامش أبيض ولا شفّاف.
 /// - مستطيلٌ مربّعٌ تقريباً (النسبة 0.8–1.25) ⇒ يغطّي المربّع كلّه (يُقصّ منه ٢٠٪ على الأكثر).
 /// - عريضٌ أو طويل (سويتش، أولت، راك، هوائيّ) ⇒ بعرض المربّع أو طوله كاملاً، وخلفه الصورة نفسها تغطّي المربّع مضبّبةً
-///   تحت طبقةٍ من لون السطح (هادئة لا مشبعة) — فلا فراغ ولا تمطيط.
+///   تحت طبقةٍ من لون السطح (هادئة لا مشبعة) — فلا فراغ ولا تمطيط. «المضبّبة» = [DeviceImageBlur]: معدّل ألوانها ٣×٣
+///   محسوبٌ بالمولِّد ممدودٌ على المربّع — لا `ImageFiltered` (طبقةٌ خارج الشاشة + تمريرتا تغبيش لكلّ صورةٍ بكلّ إطار
+///   تمرير؛ بقائمة الأجهزة عشراتٌ منها — ثقيلةٌ على وحدات الرسم الضعيفة، وسرعة القسم أولويّة المالك).
 /// - صورةٌ بلا حدودٍ محسوبة (أُضيفت ولم يُعَد المولِّد) ⇒ `contain` بلا هامش.
 class DeviceImageFill extends StatelessWidget {
   const DeviceImageFill({super.key, required this.file, required this.size, required this.fallback});
@@ -813,7 +817,7 @@ class DeviceImageFill extends StatelessWidget {
     final cover = math.max(size / cw, size / ch);
     final contain = math.min(size / cw, size / ch);
 
-    Widget placed(double scale, {bool front = false}) => Positioned(
+    Widget placed(double scale) => Positioned(
           left: (size - cw * scale) / 2 - l * scale,
           top: (size - ch * scale) / 2 - t * scale,
           width: w * scale,
@@ -822,27 +826,90 @@ class DeviceImageFill extends StatelessWidget {
             path,
             fit: BoxFit.fill,
             filterQuality: FilterQuality.medium,
-            errorBuilder: (_, __, ___) => front ? fallback : const SizedBox.shrink(),
+            errorBuilder: (_, __, ___) => fallback,
           ),
         );
 
     if (squareish(cw / ch)) {
       return SizedBox.square(
-          dimension: size, child: Stack(clipBehavior: Clip.hardEdge, children: [placed(cover, front: true)]));
+          dimension: size, child: Stack(clipBehavior: Clip.hardEdge, children: [placed(cover)]));
     }
     return SizedBox.square(
       dimension: size,
       child: Stack(clipBehavior: Clip.hardEdge, children: [
-        Positioned.fill(
-          child: ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(sigmaX: size * 0.16, sigmaY: size * 0.16),
-            child: SizedBox.square(
-                dimension: size, child: Stack(clipBehavior: Clip.hardEdge, children: [placed(cover)])),
+        if (kDeviceImageBlur.containsKey(file))
+          Positioned.fill(
+            child: Image(
+              image: DeviceImageBlur(file),
+              fit: BoxFit.fill,
+              // ٣×٣ ممدودةٌ بتنعيمٍ خطّيّ = تدرّجٌ ناعم كالتغبيش (none ⇒ مربّعاتٌ ظاهرة).
+              filterQuality: FilterQuality.medium,
+              gaplessPlayback: true,
+              excludeFromSemantics: true,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
           ),
-        ),
         Positioned.fill(child: ColoredBox(color: AppColors.surfaceSunken.withValues(alpha: 0.72))),
-        placed(contain, front: true),
+        placed(contain),
       ]),
     );
   }
+}
+
+/// خلفيّة الصورة العريضة/الطويلة «مضبّبةً» بلا تغبيشٍ حيّ: ألوان [kDeviceImageBlur] (٣×٣، مضروبةٌ بالشفافيّة — كما يطلبها
+/// `ImageDescriptor.raw(rgba8888)`) صورةٌ صغيرة تُمدّ على المربّع. لا فكّ لملفّ الصورة ثانيةً ولا يعتمد على طريقة تصغير
+/// المحرّك (تصغير `cacheWidth` لصورة PNG بخطّيٍّ بلا تدرّج دقّة يلتقط نقاطاً متفرّقة فتظهر بقعٌ داكنة — رُئيت بالمقارنة).
+/// تُخزَّن بذاكرة الصور مرّةً لكلّ ملفّ (المفتاح = اسمه).
+@immutable
+class DeviceImageBlur extends ImageProvider<DeviceImageBlur> {
+  const DeviceImageBlur(this.file);
+
+  final String file;
+
+  /// ضلع الشبكة — يطابق `K` في tool/device_image_bounds.py.
+  static const int side = 3;
+
+  /// بايتات RGBA (مضروبةٌ بالشفافيّة) صفّاً صفّاً، أو null إن لم تُحسب لهذا الملفّ.
+  static Uint8List? pixels(String file) {
+    final v = kDeviceImageBlur[file];
+    if (v == null || v.length != side * side) return null;
+    final bytes = ByteData(side * side * 4);
+    for (var i = 0; i < v.length; i++) {
+      bytes.setUint32(i * 4, v[i]); // 0xRRGGBBAA ⇒ R,G,B,A
+    }
+    return bytes.buffer.asUint8List();
+  }
+
+  @override
+  Future<DeviceImageBlur> obtainKey(ImageConfiguration configuration) => SynchronousFuture<DeviceImageBlur>(this);
+
+  @override
+  ImageStreamCompleter loadImage(DeviceImageBlur key, ImageDecoderCallback decode) =>
+      OneFrameImageStreamCompleter(_load(key.file));
+
+  static Future<ImageInfo> _load(String file) async {
+    final px = pixels(file);
+    if (px == null) throw StateError('لا ألوان خلفيّةٍ محسوبة لـ$file');
+    final buffer = await ui.ImmutableBuffer.fromUint8List(px);
+    final descriptor =
+        ui.ImageDescriptor.raw(buffer, width: side, height: side, pixelFormat: ui.PixelFormat.rgba8888);
+    try {
+      final codec = await descriptor.instantiateCodec();
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      return ImageInfo(image: frame.image, debugLabel: 'DeviceImageBlur($file)');
+    } finally {
+      buffer.dispose();
+      descriptor.dispose();
+    }
+  }
+
+  @override
+  bool operator ==(Object other) => other is DeviceImageBlur && other.file == file;
+
+  @override
+  int get hashCode => Object.hash(DeviceImageBlur, file);
+
+  @override
+  String toString() => 'DeviceImageBlur($file)';
 }

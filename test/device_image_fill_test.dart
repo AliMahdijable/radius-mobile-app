@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/brand_badge.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_image.dart';
@@ -86,9 +89,16 @@ void main() {
       return Rect.fromLTRB(p.left! + b[2] * scale, p.top! + b[3] * scale, p.left! + b[4] * scale, p.top! + b[5] * scale);
     }
 
-    testWidgets('عريض (MA5800-X2): بعرض المربّع كاملاً بلا تمطيط، وخلفه الصورة نفسها مضبّبة', (t) async {
+    testWidgets('عريض (MA5800-X2): بعرض المربّع كاملاً بلا تمطيط، وخلفه ألوانه ٣×٣ ممدودةً على المربّع (لا تغبيش حيّ)', (t) async {
       await pump(t, 'huawei', 'MA5800-X2');
-      expect(find.byType(ImageFiltered), findsOneWidget);
+      expect(find.byType(ImageFiltered), findsNothing);
+      final bg = find.byWidgetPredicate((w) => w is Image && w.image is DeviceImageBlur);
+      expect(bg, findsOneWidget);
+      final bgImage = t.widget<Image>(bg);
+      expect(bgImage.image, const DeviceImageBlur('huawei/MA5800-X2.webp'));
+      expect(bgImage.fit, BoxFit.fill);
+      expect(bgImage.filterQuality, FilterQuality.medium, reason: 'none ⇒ مربّعاتٌ ظاهرة بدل التدرّج');
+      expect(t.getSize(bg), const Size(96, 96));
       final ps = t.widgetList<Positioned>(find.descendant(of: find.byType(DeviceImageFill), matching: find.byType(Positioned))).toList();
       final front = ps.last;
       final r = content(t, front, 'huawei/MA5800-X2.webp');
@@ -103,6 +113,7 @@ void main() {
     testWidgets('مربّعٌ تقريباً (MA5680T): يغطّي المربّع كلّه بلا خلفيّةٍ مضبّبة', (t) async {
       await pump(t, 'huawei', 'MA5680T');
       expect(find.byType(ImageFiltered), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is DeviceImageBlur), findsNothing);
       final front = t.widget<Positioned>(find.descendant(of: find.byType(DeviceImageFill), matching: find.byType(Positioned)));
       final r = content(t, front, 'huawei/MA5680T.webp');
       expect(r.left, lessThanOrEqualTo(0.5));
@@ -123,6 +134,104 @@ void main() {
       expect(DeviceImageFill.squareish(1.25), isTrue);
       expect(DeviceImageFill.squareish(1.3), isFalse);
       expect(DeviceImageFill.squareish(0.79), isFalse);
+    });
+  });
+
+  // d9 (١٨ ديسمبر): `ImageFiltered` خلف كلّ صورةٍ عريضة = طبقةٌ خارج الشاشة + تمريرتا تغبيش لكلّ صورةٍ بكلّ إطار تمرير —
+  // بقائمة الأجهزة عشراتٌ منها، وسرعة القسم أولويّة المالك (وسابقة تعليقٍ على PowerVR). البديل ألوانٌ محسوبةٌ بالمولِّد.
+  group('خلفيّة الصورة العريضة بلا تغبيشٍ حيّ', () {
+    bool squareish(List<int> b) => DeviceImageFill.squareish((b[4] - b[2]) / (b[5] - b[3]));
+
+    test('لكلّ صورةٍ عريضةٍ/طويلةٍ ألوانها ٣×٣، ولا ألوان لمربّعةٍ ولا لملفٍّ غير موجود', () {
+      final need = {for (final e in kDeviceImageBounds.entries) if (!squareish(e.value)) e.key};
+      expect(need, isNotEmpty);
+      expect(kDeviceImageBlur.keys.toSet(), need, reason: 'أعِد: /usr/bin/python3 tool/device_image_bounds.py');
+      final bad = [for (final e in kDeviceImageBlur.entries) if (e.value.length != DeviceImageBlur.side * DeviceImageBlur.side) e.key];
+      expect(bad, isEmpty);
+    });
+
+    test('الألوان مضروبةٌ بالشفافيّة كما يطلبها ImageDescriptor.raw (كلّ قناةٍ ≤ ألفا)', () {
+      final bad = <String>[];
+      kDeviceImageBlur.forEach((f, v) {
+        for (final c in v) {
+          final r = c >> 24 & 0xFF, g = c >> 16 & 0xFF, b = c >> 8 & 0xFF, a = c & 0xFF;
+          if (c < 0 || c > 0xFFFFFFFF || r > a || g > a || b > a) {
+            bad.add(f);
+            break;
+          }
+        }
+      });
+      expect(bad, isEmpty);
+    });
+
+    testWidgets('DeviceImageBlur يعطي صورة ٣×٣ بالبايتات نفسها (R,G,B,A)', (t) async {
+      const file = 'huawei/MA5800-X2.webp';
+      expect(DeviceImageBlur.pixels('ليس-موجوداً.png'), isNull);
+      final got = await t.runAsync(() async {
+        final done = Completer<ui.Image>();
+        const DeviceImageBlur(file).resolve(ImageConfiguration.empty).addListener(ImageStreamListener(
+            (info, _) => done.complete(info.image.clone()),
+            onError: (e, s) => done.completeError(e, s)));
+        final img = await done.future;
+        final bytes = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+        final size = (img.width, img.height);
+        img.dispose();
+        return (size, bytes!.buffer.asUint8List());
+      });
+      expect(got!.$1, (3, 3));
+      expect(got.$2, DeviceImageBlur.pixels(file));
+      final first = kDeviceImageBlur[file]!.first;
+      expect(got.$2.sublist(0, 4), [first >> 24 & 0xFF, first >> 16 & 0xFF, first >> 8 & 0xFF, first & 0xFF]);
+    });
+
+    testWidgets('قائمةٌ من صور أجهزةٍ عريضةٍ وطويلة (44/76/180): لا طبقة تغبيشٍ ولا مرشّح في شجرة الطبقات', (t) async {
+      const models = [
+        ('huawei', 'MA5800-X2'),
+        ('bdcom', 'P3600-04'),
+        ('mikrotik', 'CCR1036-8G-2S+EM'),
+        ('mikrotik', 'RBOmniTikPG-5HacD'),
+        ('ruijie', 'RG-S2915-24GT4MS-L'),
+        ('ubnt', 'nanostation m5'),
+        ('cisco', 'WS-C3750E-24TD'),
+      ];
+      for (final (b, m) in models) {
+        final f = DeviceImage.assetFor(m, brand: b);
+        expect(f, isNotNull, reason: m);
+        expect(squareish(kDeviceImageBounds[f]!), isFalse, reason: '$m يجب أن يكون عريضاً/طويلاً ليختبر الخلفيّة');
+      }
+      t.view.physicalSize = const Size(1200, 2400);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final s in [44.0, 76.0, 180.0])
+                for (final (b, m) in models) DeviceImage(brand: b, model: m, size: s),
+            ]),
+          ),
+        ),
+      ));
+      await t.pump();
+      expect(find.byType(DeviceImageFill), findsNWidgets(models.length * 3));
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is DeviceImageBlur), findsNWidgets(models.length * 3));
+      expect(find.byType(ImageFiltered), findsNothing);
+      expect(find.byType(BackdropFilter), findsNothing);
+      final kinds = <Type>{};
+      void walk(Layer? l) {
+        if (l == null) return;
+        kinds.add(l.runtimeType);
+        if (l is ContainerLayer) {
+          for (var c = l.firstChild; c != null; c = c.nextSibling) {
+            walk(c);
+          }
+        }
+      }
+
+      walk(t.binding.renderViews.first.debugLayer);
+      expect(kinds.intersection({ImageFilterLayer, BackdropFilterLayer, ColorFilterLayer, ShaderMaskLayer}), isEmpty,
+          reason: 'كلّ واحدةٍ منها طبقةٌ خارج الشاشة بكلّ إطار');
+      expect(t.takeException(), isNull);
     });
   });
 }
