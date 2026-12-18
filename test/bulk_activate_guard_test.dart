@@ -659,6 +659,50 @@ void main() {
       expect(p.fitCount, 0);
     });
 
+    // ── المنع بالرصيد (المالك ١٨ ديسمبر: «اذا ميكفي ميتحقق امر تفعيل» ⇒ «منع + فعّل اللي يكفيهم») — كالموقع.
+    test('🚨 المنع: يكفي الكلّ ⇒ لا منع، والمتبقّي بعده', () {
+      final p = BulkPreflight.compute(balance: 100000, costs: [25000, 25000, 25000]);
+      expect(p.gate.block, BulkBalanceBlock.none);
+      expect(p.gate.locked, isFalse);
+      expect(p.remaining, 25000);
+      final exact = BulkPreflight.compute(balance: 75000, costs: [25000, 25000, 25000]);
+      expect(exact.gate.block, BulkBalanceBlock.none, reason: 'يساوي الكلفة بالضبط ⇒ يكفي (المتبقّي صفر)');
+      expect(exact.remaining, 0);
+    });
+
+    test('🚨 المنع: يكفي أوّل اثنين من ثلاثة ⇒ «تجديد الكلّ» مقفل و«جدّد 2» مفتوح', () {
+      final p = BulkPreflight.compute(balance: 60000, costs: [25000, 25000, 25000]);
+      expect(p.gate.block, BulkBalanceBlock.partial);
+      expect(p.gate.fit, 2);
+      expect(p.gate.locked, isTrue);
+      expect(p.remaining, -15000, reason: 'ينقصك 15,000');
+    });
+
+    test('🚨 المنع: لا يكفي ولا الأوّل ⇒ لا يبدأ — و«الأوّل أغلى» يُميَّز عن «لا أحد»', () {
+      final none = BulkPreflight.compute(balance: 10000, costs: [25000, 25000]);
+      expect(none.gate.block, BulkBalanceBlock.all);
+      expect(none.gate.someFit, isFalse);
+      final zero = BulkPreflight.compute(balance: 0, costs: [46000, 46000]);
+      expect(zero.gate.block, BulkBalanceBlock.all, reason: 'رصيد صفر ⇒ لا يبدأ');
+      final first = BulkPreflight.compute(balance: 40000, costs: [50000, 10000, 10000]);
+      expect(first.gate.block, BulkBalanceBlock.all,
+          reason: 'الدفعة تُرسَل بترتيبها — الأوّل أغلى من الرصيد');
+      expect(first.gate.someFit, isTrue, reason: 'صفٌّ بعده يكفيه ⇒ النصّ يسمّي الأوّل');
+    });
+
+    test('🚨 لا منع: رصيدٌ سالب (ساسٌ يسمح بالسالب)، أو رصيدٌ/كلفةٌ مجهولة', () {
+      final neg = BulkPreflight.compute(balance: -110378803, costs: [25000, 25000]);
+      expect(neg.negative, isTrue);
+      expect(neg.gate.block, BulkBalanceBlock.none, reason: 'درس ١٦ نوفمبر: −110,378,803 ليس «لا يكفي»');
+      expect(neg.remaining, -110428803);
+      expect(BulkPreflight.compute(balance: null, costs: [25000]).gate.block, BulkBalanceBlock.none);
+      final unknown = BulkPreflight.compute(balance: 15000, costs: [10000, null, 10000]);
+      expect(unknown.insufficient, isTrue, reason: 'المعروف وحده يتجاوز — تنبيهٌ كما كان');
+      expect(unknown.gate.block, BulkBalanceBlock.none, reason: 'كلفةٌ مجهولة ⇒ لا منع — الساس يحكم (كالموقع)');
+      expect(unknown.remaining, isNull);
+      expect(BulkPreflight.compute(balance: 100, costs: const []).gate.block, BulkBalanceBlock.none);
+    });
+
     test('bulkNumOrNull يقرأ «IQD 3,120,000.00» والرقم، وغيره null', () {
       expect(bulkNumOrNull('IQD 3,120,000.00'), 3120000);
       expect(bulkNumOrNull(46000), 46000);

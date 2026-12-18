@@ -367,6 +367,7 @@ class BulkPreflight {
     required this.unknownCost,
     required this.count,
     required this.fitCount,
+    required this.minCost,
   });
 
   /// رصيد المدير — `null` = لا نعرف.
@@ -384,6 +385,10 @@ class BulkPreflight {
   /// كم صفّاً من رأس الدفعة (بترتيبها) يكفيه الرصيد يقيناً. `null` = لا حكم.
   final int? fitCount;
 
+  /// أرخص كلفةٍ معروفة — ليُقال «لا يكفي الأوّل» لا «لا يكفي أحداً» حين يكفي
+  /// صفّاً بعده. `null` = لا كلفة معروفة.
+  final double? minCost;
+
   bool get costKnown => unknownCost == 0;
 
   /// لا يكفي يقيناً: حتّى المعروف من الكلفة يتجاوز الرصيد.
@@ -396,6 +401,34 @@ class BulkPreflight {
   /// العجز حين لا يكفي.
   double? get shortfall => insufficient ? knownCost - balance! : null;
 
+  /// رصيدٌ بالسالب: ساسٌ يسمح لحسابه بالتفعيل على السالب (آجلٌ أو المدير
+  /// الأعلى — درس ١٦ نوفمبر: −110,378,803) — لا «لا يكفي» ولا منع.
+  bool get negative => balance != null && balance! < 0;
+
+  /// الرصيد بعد تفعيل الكلّ (الرصيد − الكلفة) حين تُعرف الكلفة كلّها — سالبٌ =
+  /// ما ينقص (أو رصيدٌ سالبٌ أصلاً، [negative]).
+  double? get remaining =>
+      balance != null && costKnown && count > 0 ? balance! - knownCost : null;
+
+  /// المنع بالرصيد قبل البدء (المالك ١٨ ديسمبر: «اذا ميكفي ميتحقق امر تفعيل»
+  /// ⇒ «منع + فعّل اللي يكفيهم») — كالموقع (`balanceGate` في
+  /// client-v2/src/lib/bulk-activate.ts):
+  /// رصيدٌ مجهول أو سالب، أو كلفة صفٍّ مجهولة ⇒ لا منع والساس يحكم؛ يكفي
+  /// الكلّ ⇒ لا منع؛ يكفي أوّل K ⇒ «تجديد الكلّ» مقفل و«جدّد أوّل K» مفتوح
+  /// (الباقون «لم يُحاوَل» ويبقون محدّدين)؛ لا يكفي ولا الأوّل ⇒ لا يبدأ.
+  BulkBalanceGate get gate {
+    final b = balance;
+    if (b == null || b < 0 || !costKnown || count == 0 || !insufficient) {
+      return BulkBalanceGate.none;
+    }
+    final k = fitCount ?? 0;
+    if (k <= 0) {
+      return BulkBalanceGate._(BulkBalanceBlock.all,
+          someFit: minCost != null && minCost! <= b + _eps);
+    }
+    return BulkBalanceGate._(BulkBalanceBlock.partial, fit: k);
+  }
+
   static const _eps = 0.5;
 
   static BulkPreflight compute({
@@ -404,11 +437,13 @@ class BulkPreflight {
   }) {
     var known = 0.0;
     var unknown = 0;
+    double? minCost;
     for (final c in costs) {
       if (c == null || !c.isFinite || c <= 0) {
         unknown++;
       } else {
         known += c;
+        if (minCost == null || c < minCost) minCost = c;
       }
     }
     int? fit;
@@ -431,12 +466,47 @@ class BulkPreflight {
       unknownCost: unknown,
       count: costs.length,
       fitCount: fit,
+      minCost: minCost,
     );
   }
 
   @override
   String toString() => 'BulkPreflight(balance: $balance, knownCost: $knownCost, '
-      'unknownCost: $unknownCost, count: $count, fitCount: $fitCount)';
+      'unknownCost: $unknownCost, count: $count, fitCount: $fitCount, '
+      'minCost: $minCost)';
+}
+
+/// قرار المنع بالرصيد ([BulkPreflight.gate]).
+enum BulkBalanceBlock {
+  /// يبدأ كما هو.
+  none,
+
+  /// «تجديد الكلّ» مقفل، و«جدّد أوّل [BulkBalanceGate.fit]» مفتوح.
+  partial,
+
+  /// لا يبدأ أبداً.
+  all,
+}
+
+@immutable
+class BulkBalanceGate {
+  const BulkBalanceGate._(this.block, {this.fit = 0, this.someFit = false});
+
+  static const none = BulkBalanceGate._(BulkBalanceBlock.none);
+
+  final BulkBalanceBlock block;
+
+  /// partial: كم صفّاً من رأس الدفعة يكفيه الرصيد.
+  final int fit;
+
+  /// all: الأوّل أغلى من الرصيد وصفٌّ بعده يكفيه — الدفعة تُرسَل بترتيبها،
+  /// فالنصّ يسمّي الأوّل لا «أحداً».
+  final bool someFit;
+
+  bool get locked => block != BulkBalanceBlock.none;
+
+  @override
+  String toString() => 'BulkBalanceGate($block, fit: $fit, someFit: $someFit)';
 }
 
 /// رقمٌ من قيمة الخادم («IQD 3,120,000.00»، «46000»، 30) — وغير الرقم `null`.
