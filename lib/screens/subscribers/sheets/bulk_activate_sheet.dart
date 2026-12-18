@@ -1148,9 +1148,17 @@ class _PreflightLine extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: Text(label, style: labelStyle)),
+              // التسمية قصيرة (كلمتان أو ثلاث) ⇒ سطرٌ واحد: بجنب مبلغٍ ثابت لا تُسحق
+              // حرفاً حرفاً بالخطّ الكبير (flex_text_guard_test)، ولا تُقصّ بعرض
+              // 320–480 وخطّ ×1.2 (bulk_balance_shots_test يفحص didExceedMaxLines).
+              Expanded(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: labelStyle),
+              ),
               const SizedBox(width: 8),
-              // المبلغ بإشارته LTR بأرقامٍ ثابتة العرض — لا يُقصّ (التسمية تلتفّ).
+              // المبلغ بإشارته LTR بأرقامٍ ثابتة العرض — لا يُقصّ.
               Text(
                 '$cur $amount',
                 key: key,
