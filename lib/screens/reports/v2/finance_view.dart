@@ -74,7 +74,8 @@ class FinanceView {
     final cost = Sees.prices ? k.packageCost : null; // «ما يراه الموظّف»: الكلفة مخفيّة ⇒ صيغة الصافي
     if (cost == null || k.profitAfterCost == null) {
       // «الحوالات» (٢٦ نوفمبر — كالموقع): البطاقة صارت «المال المستلم» (بلا الحوالة لم تُسحب) والصافي كما هو ⇒ يسمّي ما فيه
-      return tl('{0} − المصاريف − إضافة الدين{1}', [k.cashByVia != null ? tl('نقد + حوالات') : tl('الإيراد النقدي'), k.hasGoods ? tl(' − كلفة المواد') : '']) +
+      // «إضافة الدين» اليدويّة لا تُطرح (قرار المالك ١٨ ديسمبر — كالموقع): ذمّةٌ لا نقدٌ خارج
+      return tl('{0} − المصاريف{1}', [k.cashByVia != null ? tl('نقد + حوالات') : tl('الإيراد النقدي'), k.hasGoods ? tl(' − كلفة المواد') : '']) +
           creditFeeLine(k);
     }
     if (mergedRule) return 'merged.finance_profit_rule'.tr();
@@ -93,17 +94,13 @@ class FinanceView {
     return base + (k.creditCompSum > 0 ? tl(' − تعويضات {0}', [formatIQD(k.creditCompSum)]) : '') + creditFeeLine(k);
   }
 
-  /// «احسب كلفة الباقات» مطفأ (١٨ ديسمبر): ما يصنع [FinanceKPIs.netCash] حرفاً بأرقامه — المستلم − المصاريف − إضافة الدين
-  /// اليدويّة − كلفة المواد المباعة − التالف (كلّ حدٍّ صفرٍ لا يُكتب)؛ الكلفة لا تُطرح، وبطاقتها تبقى للعلم.
+  /// «احسب كلفة الباقات» مطفأ (١٨ ديسمبر): ما يصنع [FinanceKPIs.netCash] حرفاً بأرقامه — المستلم − المصاريف − كلفة المواد
+  /// المباعة − التالف (كلّ حدٍّ صفرٍ لا يُكتب)؛ الكلفة لا تُطرح وبطاقتها تبقى للعلم، و«إضافة الدين» اليدويّة لا تُطرح أصلاً.
   static String cashNote(FinanceKPIs k) {
     String sm(num v) => v < 0 ? iso('-${formatIQD(v)}') : formatIQD(v); // السالب معزولاً داخل الجملة
-    // إضافة الدين ما بقي من الصافي نفسه: للشركة الواحدة = [FinanceKPIs.manualDebtAddSum] حرفاً، وبـ«كل الشركات» مجموع ما
-    // طرحته كلّ شركة (مقصوصاً عند الصفر لكلٍّ منها) — فالسطر يساوي الرقم الكبير دائماً
-    final manual = k.totalCashRevenue - k.expensesSum - k.goodsCostSum - k.goodsLossSum - k.netCash;
     final parts = <String>[
       tl('{0} {1}', [k.cashByVia != null ? tl('نقد + حوالات') : tl('المال المستلم'), sm(k.totalCashRevenue)]),
       tl('المصاريف {0}', [sm(k.expensesSum)]),
-      if (manual.abs() >= 0.5) tl('إضافة الدين {0}', [sm(manual)]),
       if (k.goodsCostSum != 0) tl('كلفة المواد {0}', [sm(k.goodsCostSum)]),
       if (k.goodsLossSum != 0) tl('التالف والمعطّل {0}', [sm(k.goodsLossSum)]),
     ];

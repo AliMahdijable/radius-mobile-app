@@ -353,7 +353,7 @@ void main() {
       expect(k.hasGoods, isFalse);
       expect(k.totalCashRevenue, 570000);
       expect(k.manualDebtAddSum, 55000);
-      expect(k.netCash, 570000 - 60000 - 55000);
+      expect(k.netCash, 570000 - 60000, reason: 'قرار المالك ١٨ ديسمبر: «إضافة الدين» اليدويّة لا تُطرح من الصافي النقديّ');
     });
 
     test('بالمبيعات (النقديّ): نقد المواد داخل، كلفتها تُطرح، والبيع على الدين ليس «إضافة دين» يدويّة', () {
@@ -366,7 +366,7 @@ void main() {
       expect(k.hasGoods, isTrue);
       expect(k.totalCashRevenue, 570000 + 55000);
       expect(k.manualDebtAddSum, 20000, reason: '55,000 − 35,000 (ثمن مادّة على الدين)');
-      expect(k.netCash, 625000 - 60000 - 20000 - 64500);
+      expect(k.netCash, 625000 - 60000 - 64500, reason: 'قرار المالك ١٨ ديسمبر: «إضافة الدين» اليدويّة لا تُطرح من الصافي النقديّ');
     });
 
     test('دين المبيعات الموسوم (balance_add_sales_sum): البيع وإلغاؤه يخرجان من «اليدويّة» بكلّ فترة', () {

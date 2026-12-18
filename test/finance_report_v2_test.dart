@@ -61,7 +61,7 @@ Map<String, Object?> _companies() => {
       ],
     };
 
-/// تقريرٌ بمقياس [k]: الصافي عند ١ = 11,450,000 − 1,150,000 − 450,000 = 9,850,000. [logs] بدل السطور الستّة (شهرٌ مزدحم).
+/// تقريرٌ بمقياس [k]: الصافي عند ١ = 11,450,000 − 1,150,000 = 10,300,000 (إضافة الدين 450,000 لا تُطرح — قرار المالك ١٨ ديسمبر). [logs] بدل السطور الستّة (شهرٌ مزدحم).
 Map<String, Object?> _financeBody(double k, {List<Map<String, Object?>>? logs, bool debt = false}) {
   num r(num v) => (v * k / 1000).round() * 1000;
   Map<String, Object?> log(int id, String type, String desc, num amount, String first, String last, String at, {String? emp}) => {
@@ -387,8 +387,8 @@ void main() {
       const k = FinanceKPIs(activateCashSum: 1000, debtPaySum: 500, expensesSum: 200, balanceAddSum: 100, activateNonCashSum: 400);
       final h = FinanceView.hero(k, const FinanceKPIs(activateCashSum: 1000));
       expect(h.label, 'الصافي');
-      expect(h.value, 1200); // 1500 − 200 − 100
-      expect(h.delta, closeTo(0.2, 1e-9));
+      expect(h.value, 1300); // 1500 − 200 (إضافة الدين 100 لا تُطرح — ١٨ ديسمبر)
+      expect(h.delta, closeTo(0.3, 1e-9));
       const withCost = FinanceKPIs(activateCashSum: 1000, activateNonCashSum: 400, expensesSum: 200, packageCost: PackageCostKpis(sum: 300));
       final c = FinanceView.hero(withCost, null);
       expect(c.label, 'صافي الربح بعد كلفة الباقات');
@@ -441,12 +441,12 @@ void main() {
       expect(cash.hint, 'كاش 1,250,000 • سُحب من الحوالات 30,000 • بالحوالات لم تُسحب 60,000');
       expect(cash.delta, isNull, reason: 'السابقة بلا السحب — لا فرقٌ مضلّل');
       expect(FinanceView.hero(k, null).value, 1310000, reason: 'الصافي كما هو: 1,510,000 − 200,000');
-      expect(FinanceView.heroNote(k), 'نقد + حوالات − المصاريف − إضافة الدين');
+      expect(FinanceView.heroNote(k), 'نقد + حوالات − المصاريف');
       // سحبٌ بلا حوالةٍ بالفترة: الكاش كلّه + المسحوب
       final only = FinanceKPIs.fromJson({'activate_cash_sum': 500000, 'tw': tw});
       final c2 = FinanceView.kpis(only, null).firstWhere((x) => x.id == FinanceKpiIds.cash);
       expect([c2.label, c2.value, c2.hint], ['المال المستلم', 530000, 'كاش 500,000 • سُحب من الحوالات 30,000 • بالحوالات لم تُسحب 60,000']);
-      expect(FinanceView.heroNote(only), 'الإيراد النقدي − المصاريف − إضافة الدين');
+      expect(FinanceView.heroNote(only), 'الإيراد النقدي − المصاريف');
       // بلا الاثنين (خادمٌ أقدم، فلتر موظّفٍ/نوع، «كل الشركات»): البطاقة كما كانت حرفاً
       final plain = FinanceKPIs.fromJson({'activate_cash_sum': 500000});
       expect(plain.tw, isNull);
@@ -845,8 +845,8 @@ void main() {
         expect(prev['date_from'], '2026-10-01 00:00:00');
         expect(prev['date_to'], '2026-10-22 23:59:59');
         expect(prev['limit_logs'], '1', reason: 'المقارنة أرقامٌ وحدها');
-        expect(hero(t).kpi.value, 9850000);
-        expect(hero(t).kpi.delta, closeTo((9850000 - 8865000) / 8865000, 1e-9));
+        expect(hero(t).kpi.value, 10300000);
+        expect(hero(t).kpi.delta, closeTo((10300000 - 9270000) / 9270000, 1e-9));
         // «يوماً بيوم» أُلغي (المالك ٢٢ نوفمبر) — يبقى خطّ الصافي الصغير في البطاقة الكبرى من السلسلة نفسها
         expect(find.byType(RpTrendCard), findsNothing);
         expect(hero(t).spark.length, 22);
@@ -1042,8 +1042,8 @@ void main() {
         expect([cur['strict_types'], cur['action_types'], cur['limit_logs']], ['1', 'SUBSCRIBER_ACTIVATE_CASH', '2000']);
         final (_, prev) = server.finance[1];
         expect([prev['strict_types'], prev['action_types'], prev['limit_logs']], ['1', 'SUBSCRIBER_ACTIVATE_CASH', '1']);
-        expect(hero(t).kpi.value, 9850000, reason: 'رقم الخادم للفترة كاملةً — لا 70,000 من السطور');
-        expect(hero(t).kpi.delta, closeTo((9850000 - 8865000) / 8865000, 1e-9));
+        expect(hero(t).kpi.value, 10300000, reason: 'رقم الخادم للفترة كاملةً — لا 70,000 من السطور');
+        expect(hero(t).kpi.delta, closeTo((10300000 - 9270000) / 9270000, 1e-9));
         expect(t.takeException(), isNull);
       } finally {
         await down(t);
@@ -1068,7 +1068,7 @@ void main() {
         expect(jsonDecode('${cur['packages']}'), ['Gaming 100', ':none:activate']);
         final (_, prev) = server.finance[1];
         expect([prev['strict_types'], prev['packages'], prev['limit_logs']], ['1', cur['packages'], '1']);
-        expect(hero(t).kpi.value, 9850000, reason: 'رقم الخادم بفلتره');
+        expect(hero(t).kpi.value, 10300000, reason: 'رقم الخادم بفلتره');
         expect(find.textContaining('الباقة: Gaming 100'), findsOneWidget);
         expect(t.takeException(), isNull);
       } finally {
@@ -1121,8 +1121,8 @@ void main() {
         expect(server.finance.where((r) => r.$2['limit_logs'] == '1').length, 2, reason: 'مقارنةٌ لكلّ شركة');
         final table = t.widget<RpCompanyTable>(find.byType(RpCompanyTable));
         expect(table.lines.map((l) => l.state), everyElement(RpCompanyState.ok));
-        expect(table.total[2], 9850000 + 7190000);
-        expect(hero(t).kpi.value, 17040000);
+        expect(table.total[2], 10300000 + 7519000);
+        expect(hero(t).kpi.value, 17819000); // 10,300,000 + 7,519,000
         expect(hero(t).kpi.delta, isNotNull);
         expect(find.text('الشركات · 2 من 2'), findsOneWidget);
         expect(table.outside, isNull);
@@ -1355,8 +1355,8 @@ void main() {
         final cash = t.widget<RpKpiGrid>(find.byType(RpKpiGrid).first).kpis.firstWhere((k) => k.id == FinanceKpiIds.cash);
         // 11,450,000 (كاش 11,200,000 + حوالات 250,000) ⇒ بيدك 11,200,000 + 100,000 سُحب = 11,300,000
         expect([cash.label, cash.value, cash.hint], ['المال المستلم', 11300000, 'كاش 11,200,000 • سُحب من الحوالات 100,000 • بالحوالات لم تُسحب 210,000']);
-        expect(hero(t).kpi.value, 9850000, reason: 'الصافي لا يتغيّر');
-        expect(hero(t).note, 'نقد + حوالات − المصاريف − إضافة الدين');
+        expect(hero(t).kpi.value, 10300000, reason: 'الصافي لا يتغيّر');
+        expect(hero(t).note, 'نقد + حوالات − المصاريف');
         if (find.byKey(const ValueKey('finance-tw-withdrawn')).evaluate().isEmpty) await unfold(t, CashByViaCard);
         await t.ensureVisible(find.byKey(const ValueKey('finance-cash-by-via')));
         await t.pump();
@@ -1490,7 +1490,7 @@ void main() {
         var table = t.widget<RpCompanyTable>(find.byType(RpCompanyTable));
         expect(table.lines.firstWhere((l) => l.company.key == _kEarth).state, RpCompanyState.failed);
         expect(table.outside, contains('ايرث لنك'));
-        expect(hero(t).kpi.value, 9850000, reason: 'سوبرنت وحدها');
+        expect(hero(t).kpi.value, 10300000, reason: 'سوبرنت وحدها');
 
         server.failing.clear();
         await unfold(t, RpCompanyTable);
@@ -1501,7 +1501,7 @@ void main() {
         }
         table = t.widget<RpCompanyTable>(find.byType(RpCompanyTable));
         expect(table.lines.map((l) => l.state), everyElement(RpCompanyState.ok));
-        expect(hero(t).kpi.value, 17040000);
+        expect(hero(t).kpi.value, 17819000); // 10,300,000 + 7,519,000
         expect(t.takeException(), isNull);
       } finally {
         await down(t);

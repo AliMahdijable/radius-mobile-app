@@ -79,8 +79,8 @@ void main() {
       for (final include in [true, false]) {
         final k = FinanceKPIs.fromJson(plainKpis(), includePackageCost: include);
         expect(k.packageCost, isNull);
-        // 1,400,000 − 75,000 − 30,000 (إضافة الدين ما زالت تُطرح)
-        expect(k.netCash, 1295000);
+        // 1,400,000 − 75,000 (قرار المالك ١٨ ديسمبر: «إضافة الدين» اليدويّة لا تُطرح من الصافي النقديّ)
+        expect(k.netCash, 1325000);
         expect(k.profitAfterCost, isNull);
       }
     });
@@ -88,7 +88,7 @@ void main() {
     test('المالك: صافي الربح بعد الكلفة على المبيعات، وصافي النقد كما كان', () {
       final k = FinanceKPIs.fromJson(ownerKpis(), includePackageCost: true);
       expect(k.totalCashRevenue, 1400000);
-      expect(k.netCash, 1295000, reason: 'النقد − الصرفيات − إضافة الدين — لم يتغيّر');
+      expect(k.netCash, 1325000, reason: 'النقد − الصرفيات (قرار المالك ١٨ ديسمبر: «إضافة الدين» اليدويّة لا تُطرح من الصافي النقديّ)');
       expect(k.packageCost!.sum, 960000);
       expect(k.salesSum, 1290000, reason: 'نقد التفعيلات + ديونها الجديدة');
       expect(k.profitAfterCost, 255000, reason: 'المبيعات − المصاريف − الكلفة');

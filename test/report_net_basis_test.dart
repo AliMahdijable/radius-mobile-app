@@ -158,29 +158,38 @@ void main() {
       expect(FinanceView.heroNotes(k, cash: true), isEmpty);
     });
 
-    test('النقديّ بإضافة دينٍ يدويّة وبيع مواد: الصيغة تسمّي كلّ حدٍّ يطرحه netCash', () {
+    test('النقديّ بإضافة دينٍ يدويّة وبيع مواد: الدين اليدويّ لا يُطرح (المالك ١٨ ديسمبر)، وكلفة المواد تُطرح، والسطر يساوي الرقم', () {
       final k = _k(extra: {'balance_add_sum': 45000, 'sales_cost_sum': 12000, 'sales_count': 2, 'sales_cash_sum': 20000});
+      expect(k.manualDebtAddSum, 45000, reason: 'بطاقة «إضافة دين» تبقى للعلم');
       final h = FinanceView.hero(k, null, cash: true);
+      expect(h.value, 975000 - 405000 - 12000);
       expect(h.value, k.netCash);
-      final note = FinanceView.heroNote(k, cash: true);
-      expect(note, startsWith('المال المستلم ${'975,000'} − المصاريف 405,000'));
-      expect(note, contains('إضافة الدين 45,000'));
-      expect(note, contains('كلفة المواد 12,000'));
+      expect(FinanceView.heroNote(k, cash: true), 'المال المستلم 975,000 − المصاريف 405,000 − كلفة المواد 12,000');
+    });
+
+    test('الدين اليدويّ وحده لا يمسّ الصافي النقديّ (كالموقع) — دينٌ أُضيف ثمّ سُدّد يدخل نقداً يوم يُسدَّد', () {
+      final base = _k(cost: false);
+      final added = _k(cost: false, extra: {'balance_add_sum': 100000});
+      expect(added.netCash, base.netCash, reason: 'يوم الإضافة: لا نقص');
+      final paid = _k(cost: false, extra: {'debt_pay_sum': 135000});
+      expect(paid.netCash, base.netCash + 100000, reason: 'يوم التسديد: +100,000 نقداً');
+      expect(FinanceView.hero(added, null).value, base.netCash);
+      expect(FinanceView.heroNote(added), isNot(contains('إضافة الدين')));
     });
 
     test('«كل الشركات» بالنقديّ: الرقم الكبير = مجموع صافي كلّ شركة (كصفّ «حسب الشركة» والموقع)، وسطره يساويه', () {
-      final a = _k(extra: {'balance_add_sum': 45000}); // إضافة دين 45,000 ⇒ 505,000
-      // شركةٌ ديْنها اليدويّ «سالب» (البيع على الدين أكبر من الإضافة) ⇒ يُقصّ عند الصفر لها وحدها ⇒ 250,000
+      final a = _k(extra: {'balance_add_sum': 45000}); // إضافة دين 45,000 لا تُطرح ⇒ 550,000
+      // شركةٌ ديْنها اليدويّ «سالب» (البيع على الدين أكبر من الإضافة) — لا يمسّ النقديّ ⇒ 250,000
       final b = FinanceKPIs.fromJson(
           {'activate_cash_sum': 300000, 'expenses_sum': 50000, 'balance_add_sum': 10000, 'balance_add_sales_sum': 20000},
           includePackageCost: true);
-      expect(a.netCash, 505000);
+      expect(a.netCash, 550000);
       expect(b.netCash, 250000);
       final sum = MergedFinanceApi.sumKpis([a, b]);
       final h = FinanceView.hero(sum, null, cash: true);
       expect(h.label, 'الصافي النقدي');
-      expect(h.value, 755000, reason: 'لا 765,000 من جمع الحقول ثمّ القصّ');
-      expect(FinanceView.heroNote(sum, mergedRule: true, cash: true), 'المال المستلم 1,255,000 − المصاريف 455,000 − إضافة الدين 45,000');
+      expect(h.value, 800000, reason: 'مجموع صافي الشركتين');
+      expect(FinanceView.heroNote(sum, mergedRule: true, cash: true), 'المال المستلم 1,255,000 − المصاريف 455,000');
       expect(FinanceView.hero(sum, null).value, a.profitAfterCost! + b.netCash, reason: 'بعد الكلفة كما كان: كلٌّ بقاعدته');
     });
 

@@ -111,7 +111,7 @@ void main() {
       expect(k.creditCashSum, 0);
       expect(k.creditCompSum, 0);
       expect(k.profitAfterCost, 210000 + 70000 - 40000 - 196000);
-      expect(k.netCash, 210000 + 60000 - 40000 - 15000);
+      expect(k.netCash, 210000 + 60000 - 40000, reason: 'قرار المالك ١٨ ديسمبر: «إضافة الدين» اليدويّة لا تُطرح من الصافي النقديّ');
     });
 
     test('بالرصيد: النقد كما يرسله الخادم (المقدّم داخله)، والتعويض يُطرح من الصافي بعد الكلفة وحده', () {
@@ -119,7 +119,7 @@ void main() {
       expect(k.creditCashSum, 25000);
       expect(k.creditCompSum, 7000);
       expect(k.totalCashRevenue, 210000 + 85000);
-      expect(k.netCash, 210000 + 85000 - 40000 - 15000, reason: 'التعويض ليس نقداً — لا يمسّ الصافي النقديّ');
+      expect(k.netCash, 210000 + 85000 - 40000, reason: 'التعويض ليس نقداً — لا يمسّ الصافي النقديّ؛ وقرار المالك ١٨ ديسمبر: «إضافة الدين» اليدويّة لا تُطرح من الصافي النقديّ');
       expect(k.profitAfterCost, 210000 + 70000 - 40000 - 196000 - 7000);
       // بلا كلفة (سوبرنت، الموظّف): لا صافي بعد الكلفة أصلاً
       expect(FinanceKPIs.fromJson(kpis(credit: true)).profitAfterCost, isNull);
