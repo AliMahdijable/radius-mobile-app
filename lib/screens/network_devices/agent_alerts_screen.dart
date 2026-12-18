@@ -842,6 +842,10 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       'router_up' => (LucideIcons.router300, AppColors.success),
       'router_flap' => (LucideIcons.router300, AppColors.warning),
       'router_blip' => (LucideIcons.router300, AppColors.textMid),
+      // «مراقبة أولت هواوي» من الخادم (١٨ ديسمبر): انقطاع كهرباء منطقة · عودتها · جهازٌ جديد ينتظر الإضافة
+      'olt_power' => (LucideIcons.plugZap300, AppColors.error),
+      'olt_power_ok' => (LucideIcons.plugZap300, AppColors.success),
+      'olt_new' => (LucideIcons.scanSearch300, AppColors.brand),
       _ => (LucideIcons.wifiOff300, AppColors.error),
     };
     final tag = switch (e.push) {

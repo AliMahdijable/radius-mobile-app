@@ -244,7 +244,8 @@ class AgentAlertEvent {
   final String push;
   final int? atMs;
 
-  bool get isUp => kind == 'up' || kind == 'tower_up' || kind == 'network_up' || kind == 'router_up';
+  bool get isUp =>
+      kind == 'up' || kind == 'tower_up' || kind == 'network_up' || kind == 'router_up' || kind == 'olt_power_ok';
 
   static AgentAlertEvent? fromJson(Object? j) {
     if (j is! Map) return null;

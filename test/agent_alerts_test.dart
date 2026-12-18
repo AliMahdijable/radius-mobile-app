@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/api/agent_alerts_api.dart';
 import 'package:rad_mysvcs/screens/network_devices/agent_alerts_screen.dart';
+import 'package:rad_mysvcs/theme/colors.dart';
 
 import 'sim_el/sim_harness.dart';
 
@@ -72,6 +74,9 @@ void main() {
     expect(countDevices(2), 'جهازان');
     expect(countDevices(7), '7 أجهزة');
     expect(countDevices(14), '14 جهازاً');
+    // «مراقبة أولت هواوي» (١٨ ديسمبر): «عادت الكهرباء» رجوعٌ، والانقطاع والجهاز الجديد لا
+    bool up(String k) => AgentAlertEvent.fromJson({'id': 1, 'kind': k, 'title': 'x'})!.isUp;
+    expect([up('olt_power'), up('olt_power_ok'), up('olt_new')], [false, true, false]);
   });
 
   test('تنبيه الهاتف المحمول المحلّيّ يسكت حين يعمل الخادم لهذه الشركة وحده — ويعود بعد تبديل الشركة', () {
@@ -211,6 +216,30 @@ void main() {
       await t.pump(AgentAlertsScreen.refreshEvery + const Duration(seconds: 1));
       await t.pumpAndSettle();
       expect(find.text('كلّ أجهزتك تعمل'), findsOneWidget);
+      await simDrain(t);
+    });
+
+    testWidgets('سجلّ «مراقبة أولت هواوي»: انقطاع الكهرباء بالأحمر وعودتها بالأخضر والجهاز الجديد — والعنوان بلا رمزه', (t) async {
+      server.reply('GET', '/api/v2/agent-alerts/status', 200, _status());
+      server.reply('GET', '/api/v2/agent-alerts/log', 200, _log([
+        {'id': 13, 'kind': 'olt_new', 'title': 'جهازٌ جديد ينتظر الإضافة — GPON0/5', 'detail': 'أولت السوق: GPON0/5 · HWTC-A1B2C3D4 — أضفه من قسم الأجهزة.', 'push': 'sent', 'at_ms': _ago(const Duration(minutes: 2))},
+        {'id': 12, 'kind': 'olt_power_ok', 'title': '🟢 عادت الكهرباء — عاد 25 مشتركاً', 'detail': 'أولت السوق: بعد 47 دقيقة من انقطاعها 18:38.', 'push': 'sent', 'at_ms': _ago(const Duration(minutes: 30))},
+        {'id': 11, 'kind': 'olt_power', 'title': '🔌 انقطاع كهرباء — 25 مشتركاً بلا كهرباء', 'detail': 'أولت السوق: انطفأت أجهزتهم معاً 18:38 على 6 منافذ — ليس عطلاً في الشبكة.', 'push': 'sent', 'at_ms': _ago(const Duration(minutes: 77))},
+      ]));
+      await pumpSim(t, _v, home: (_) => const AgentAlertsScreen());
+      await t.pumpAndSettle();
+      await _tab(t, 1);
+      expect(find.text('انقطاع كهرباء — 25 مشتركاً بلا كهرباء'), findsOneWidget, reason: 'العنوان بلا 🔌');
+      expect(find.text('عادت الكهرباء — عاد 25 مشتركاً'), findsOneWidget, reason: 'العنوان بلا 🟢');
+      expect(find.text('جهازٌ جديد ينتظر الإضافة — GPON0/5'), findsOneWidget);
+      Icon iconOf(String title) => t.widget<Icon>(find.descendant(
+          of: find.ancestor(of: find.text(title), matching: find.byType(Row)).first, matching: find.byType(Icon)).first);
+      final down = iconOf('انقطاع كهرباء — 25 مشتركاً بلا كهرباء');
+      expect((down.icon, down.color), (LucideIcons.plugZap300, AppColors.error));
+      final back = iconOf('عادت الكهرباء — عاد 25 مشتركاً');
+      expect((back.icon, back.color), (LucideIcons.plugZap300, AppColors.success));
+      expect(iconOf('جهازٌ جديد ينتظر الإضافة — GPON0/5').icon, LucideIcons.scanSearch300);
+      expect(t.takeException(), isNull);
       await simDrain(t);
     });
 
