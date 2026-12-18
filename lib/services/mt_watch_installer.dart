@@ -250,6 +250,27 @@ class MtWatchInstaller {
     return tl('الراوتر لم يصل خادمنا');
   }
 
+  /// رسالة الجلب تعني أنّ الراوتر نفسه لا يخرج للإنترنت (لا DNS، لا طريق، مهلة، رفض) — لا الاتّصال الآمن ولا الحماية ولا الصلاحيّة.
+  /// (١٨ ديسمبر — المالك: «الراوترات كلها مابيها انترنت»: راوترات الأبراج داخليّة تُفحص بعناوينها، فالحلّ الأغلب الراوتر الرئيسيّ.)
+  static bool reachNoInternet(String? raw) {
+    final m = (raw ?? '').toLowerCase();
+    if (m.isEmpty) return false;
+    if (m.contains('ssl') || m.contains('tls') || m.contains('certificate') || m.contains('handshake')) return false;
+    if (m.contains('forbidden') ||
+        RegExp(r'(status|<)\s*(4\d\d|5\d\d)\b').hasMatch(m) ||
+        RegExp(r'\b(403|429|502|503|520|521|522|523|524)\b').hasMatch(m)) {
+      return false;
+    }
+    if (m.contains('permission') || m.contains('not enough')) return false;
+    return m.contains('resolv') ||
+        m.contains('dns') ||
+        m.contains('timeout') ||
+        m.contains('timed out') ||
+        m.contains('refused') ||
+        m.contains('unreachable') ||
+        m.contains('no route');
+  }
+
   /// الإطفاء: عندنا أوّلاً (الرمز يُبطل فوراً — لا إشعار بعده ولو بقيت المداخل)، ثمّ الحذف من الراوتر. تعذّر الراوتر ⇒ الرسالة تقول
   /// ما يُحذف يدويّاً، والإطفاء عندنا تمّ.
   static Future<({bool ok, String? routerError})> uninstall({

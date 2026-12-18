@@ -58,6 +58,9 @@ class _MtWatchCardState extends State<MtWatchCard> {
 
   /// نتيجة «افحص الربط» الأخيرة (تُمحى حين يتّصل الراوتر)
   ({bool ok, String? reason, String? raw})? _reach;
+
+  /// الفحص قبل التركيب (١٨ ديسمبر) لم يمرّ — لهذا المرشّح وحده (يختفي باختيار راوترٍ آخر)
+  ({int id, String? reason, String? raw})? _pre;
   Timer? _timer;
 
   @override
@@ -112,13 +115,30 @@ class _MtWatchCardState extends State<MtWatchCard> {
 
   void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
-  Future<void> _install(MtCandidate c) async {
+  /// التركيب. [precheck] (١٨ ديسمبر — المالك: «الراوترات كلها مابيها انترنت … احنه فحصنه على الايبي فقط»): الإنذار الفوريّ يرسله
+  /// الراوتر نفسه لخادمنا عبر الإنترنت — راوترٌ داخليّ بلا إنترنت يُركَّب عليه ثمّ يبقى «ينتظر الاتّصال» أبداً. فيُفحص الربط أوّلاً
+  /// (تركيبٌ جديد، أو «تحديث» راوترٍ عالق)، ولا يُركَّب على راوترٍ لا يصل: يُقال السبب، والراوتر الرئيسيّ حين يكون الإنترنت.
+  Future<void> _install(MtCandidate c, {bool precheck = true}) async {
     setState(() {
       _busy = 'install';
-      _step = const MtInstallStep('read');
+      _step = MtInstallStep(precheck ? 'reach' : 'read');
+      _pre = null;
     });
     try {
       final creds = await MtWatchCard.loadCreds(c.id);
+      if (precheck) {
+        final reach = await MtWatchCard.runReach(c, creds);
+        if (!reach.ok) {
+          if (mounted) {
+            setState(() {
+              _pre = (id: c.id, reason: reach.reason, raw: reach.raw);
+              _reach = reach;
+            });
+          }
+          return;
+        }
+        if (mounted) setState(() => _step = const MtInstallStep('read'));
+      }
       final r = await MtWatchCard.runInstall(c, creds, (s) {
         if (mounted) setState(() => _step = s);
       });
@@ -224,6 +244,7 @@ class _MtWatchCardState extends State<MtWatchCard> {
       };
 
   String _stepText(MtInstallStep s) => switch (s.phase) {
+        'reach' => tl('يتأكّد أنّ الراوتر يصل الإنترنت…'),
         'read' => tl('يقرأ الراوتر…'),
         'plan' => tl('يجهّز الفحص…'),
         'clean' => tl('يحذف الفحص القديم…'),
@@ -317,6 +338,12 @@ class _MtWatchCardState extends State<MtWatchCard> {
         ),
         if (many) TextButton(key: const ValueKey('mt-choose'), onPressed: _busy == null ? _choose : null, child: Text(tl('تغيير'))),
       ]),
+      Text(tl('ركّبه على الراوتر الرئيسيّ المتّصل بالإنترنت — نتأكّد من ذلك قبل التركيب'),
+          key: const ValueKey('mt-main-hint'), style: AppType.micro(color: AppColors.textMid)),
+      if (_pre != null && _pre!.id == c.id) ...[
+        const SizedBox(height: Sp.xs),
+        _reachBox(ok: false, reason: _pre!.reason, raw: _pre!.raw, many: many, key: const ValueKey('mt-pre')),
+      ],
       const SizedBox(height: Sp.xs),
       FilledButton.icon(
         key: const ValueKey('mt-install'),
@@ -351,7 +378,7 @@ class _MtWatchCardState extends State<MtWatchCard> {
         const SizedBox(height: 2),
         Text(
           r.pending
-              ? tl('الراوتر ثُبّت عليه الفحص لكنّه لم يتّصل بنا بعد — غالباً لا يصل الإنترنت بنفسه أو بلا DNS')
+              ? tl('الراوتر ثُبّت عليه الفحص لكنّه لم يتّصل بنا بعد — غالباً راوترٌ داخليّ لا يصل الإنترنت بنفسه، أو بلا DNS')
               : tl('قد يكون انقطع عنه الإنترنت أو الكهرباء — أو تغيّر شيءٌ في إعداده'),
           key: const ValueKey('mt-stuck-why'),
           style: AppType.micro(color: AppColors.textMid),
@@ -359,27 +386,12 @@ class _MtWatchCardState extends State<MtWatchCard> {
       ],
       if (reach != null) ...[
         const SizedBox(height: Sp.xs),
-        Container(
-          key: const ValueKey('mt-reach'),
-          padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xs),
-          decoration: BoxDecoration(
-            color: reach.ok ? AppColors.successSoftBg : AppColors.dangerSoftBg,
-            borderRadius: BorderRadius.circular(R.md),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(
-              reach.ok
-                  ? tl('الراوتر يصل خادمنا ✓ — اضغط «تحديث» ليُعاد التثبيت ويتّصل')
-                  : (reach.reason ?? tl('الراوتر لم يصل خادمنا')),
-              style: AppType.body(color: reach.ok ? AppColors.success : AppColors.dangerOnSoft),
-            ),
-            if (!reach.ok && (reach.raw ?? '').isNotEmpty)
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: Text(reach.raw!, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
-              ),
-          ]),
-        ),
+        _reachBox(
+            ok: reach.ok,
+            reason: reach.reason,
+            raw: reach.raw,
+            many: st.candidates.where((x) => x.hasCreds).length > 1,
+            key: const ValueKey('mt-reach')),
       ],
       if (r.missing > 0) ...[
         const SizedBox(height: 2),
@@ -390,7 +402,7 @@ class _MtWatchCardState extends State<MtWatchCard> {
       Wrap(spacing: Sp.sm, runSpacing: Sp.xs, children: [
         OutlinedButton.icon(
           key: const ValueKey('mt-update'),
-          onPressed: st.canEdit && _busy == null && cand != null ? () => _install(cand!) : null,
+          onPressed: st.canEdit && _busy == null && cand != null ? () => _install(cand!, precheck: stuck) : null,
           icon: const Icon(LucideIcons.refreshCw300, size: 16),
           label: Text(tl('تحديث')),
         ),
@@ -411,5 +423,42 @@ class _MtWatchCardState extends State<MtWatchCard> {
         ),
       ]),
     ];
+  }
+
+  /// نتيجة فحص الربط: يصل ✓ أو السبب ورسالة الراوتر؛ وسببٌ يعني «لا إنترنت لهذا الراوتر» (لا DNS، لا طريق، مهلة) يضيف الحلّ الأغلب:
+  /// الراوتر الرئيسيّ المتّصل بالإنترنت (ومنه تُفحص كلّ الأجهزة بعناوينها)، و«تغيير» حين يكون للحساب أكثر من مايكروتك.
+  Widget _reachBox({required bool ok, String? reason, String? raw, required bool many, Key? key}) {
+    final noNet = !ok && MtWatchInstaller.reachNoInternet(raw);
+    return Container(
+      key: key,
+      padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xs),
+      decoration: BoxDecoration(
+        color: ok ? AppColors.successSoftBg : AppColors.dangerSoftBg,
+        borderRadius: BorderRadius.circular(R.md),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(
+          ok ? tl('الراوتر يصل خادمنا ✓ — اضغط «تحديث» ليُعاد التثبيت ويتّصل') : (reason ?? tl('الراوتر لم يصل خادمنا')),
+          style: AppType.body(color: ok ? AppColors.success : AppColors.dangerOnSoft),
+        ),
+        if (noNet) ...[
+          const SizedBox(height: 2),
+          Text(
+            many
+                ? tl(
+                    'إن كان راوتراً داخليّاً بلا إنترنت فاختر الراوتر الرئيسيّ المتّصل بخطّ المزوّد من «تغيير» — ومنه يُفحص كلّ جهازٍ في شبكتك بعنوانه')
+                : tl(
+                    'إن كان راوتراً داخليّاً بلا إنترنت فأضف الراوتر الرئيسيّ المتّصل بخطّ المزوّد في قسم الأجهزة وركّبه عليه — ومنه يُفحص كلّ جهازٍ بعنوانه'),
+            key: const ValueKey('mt-main-fix'),
+            style: AppType.micro(color: AppColors.textHi),
+          ),
+        ],
+        if (!ok && (raw ?? '').isNotEmpty)
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(raw!, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+          ),
+      ]),
+    );
   }
 }
