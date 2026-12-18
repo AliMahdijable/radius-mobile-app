@@ -264,6 +264,19 @@ def extract(im):
     for pts in comps[1:]:
         for x, y in pts:
             op[x, y] = (0, 0, 0, 0)
+    # أولتاتٌ صناديق: فتحٌ صرفيّ 5×5 على القناع يقصّ كلّ بروزٍ أنحف من 5 بكسل ملتصقٍ بالجهاز (شَرطة/خطّ وهج/بقيّة الشارة)
+    # والصندوق يبقى؛ ثمّ ألفا الحافّة = الأصغر بينها ومتوسّطها 3×3 (تنعيمٌ بنصف قطر 1 بلا هالةٍ سوداء خارج الجهاز).
+    alpha = out.getchannel('A')
+    solid = alpha.point(lambda v: 255 if v else 0)
+    opened = solid.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
+    soft = ImageChops.darker(alpha, opened)
+    soft = ImageChops.darker(soft, soft.filter(ImageFilter.BoxBlur(1)))
+    out.putalpha(soft)
+    op = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            if op[x, y][3] == 0:
+                op[x, y] = (0, 0, 0, 0)
     return out, box, frac
 
 
