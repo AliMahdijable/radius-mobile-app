@@ -66,6 +66,18 @@ class _FakeOlt {
     (fx['ifName'] as Map<String, dynamic>)
         .forEach((k, v) => m['${HuaweiOlt.ifNameOid}.$k'] = _str('${HuaweiOlt.ifNameOid}.$k', ascii.encode(v as String)));
     ints('ifOper', HuaweiOlt.ifOperOid);
+    (fx['boards'] as Map<String, dynamic>).forEach((k, v) {
+      final o = '${HuaweiOlt.boardOid}.$k';
+      if (v is int) {
+        m[o] = _int(o, v);
+      } else if (k.startsWith('7.')) {
+        m[o] = _str(o, ascii.encode(v as String));
+      }
+    });
+    (fx['frame'] as Map<String, dynamic>).forEach((k, v) {
+      if (v is int) m['1.3.6.1.4.1.2011.2.6.7.1.1.1.1.$k'] = _int('1.3.6.1.4.1.2011.2.6.7.1.1.1.1.$k', v);
+    });
+    (fx['ponddm'] as Map<String, dynamic>).forEach((k, v) => m['${HuaweiOlt.ponDdmOid}.$k'] = _int('${HuaweiOlt.ponDdmOid}.$k', v as int));
     ints('ifHigh', HuaweiOlt.ifHighSpeedOid);
     m.addAll(extra);
     return m;
@@ -234,11 +246,14 @@ void main() {
       final online = [for (final o in s.onus) if (o.online) o.ifIndex];
       final r = await HuaweiOlt.readings(dev.get, online);
       expect(r.length, greaterThanOrEqualTo(170));
-      expect(dev.gets, (online.length * 4 / 16).ceil());
+      expect(dev.gets, (online.length / 3).ceil());
       for (final req in dev.getOids) {
         final keys = {for (final o in req) o.split('.').sublist(o.split('.').length - 2).join('.')};
-        expect(req.length, keys.length * 4, reason: 'أربعة أعمدةٍ لكلّ ONT في الطلب نفسه');
+        expect(req.length, keys.length * 5, reason: 'أعمدة الـONT الخمسة في الطلب نفسه');
       }
+      final withOlt = r.values.where((v) => v.oltRxDbm != null);
+      expect(withOlt.length, greaterThan(160), reason: 'استقبال الأولت من كلّ متّصلة');
+      expect(withOlt.every((v) => v.oltRxDbm! < -10 && v.oltRxDbm! > -35), isTrue);
       final rx = [for (final v in r.values) v.rxDbm!]..sort();
       expect(rx.first, greaterThanOrEqualTo(-30.5));
       expect(rx.last, lessThanOrEqualTo(-14));
@@ -348,6 +363,44 @@ void main() {
       final m2 = vsol.withEponDetails(
           OltEponDetails(readings: const {1: BdcomOnuReading(rxDbm: -20)}, readingsAt: DateTime(2026, 12, 18)));
       expect(m2.onus.single.reading, isNull, reason: 'GPON على VSOL من جدول VSOL وحده كما كان');
+    });
+  });
+
+  group('صحّة الجهاز: البطاقات والكهرباء ووحدات المنافذ', () {
+    test('البطاقات الأربع كما يقول الـCLI، والتحكّم منها المعالج والذاكرة والحرارة، والإطار ١٤٤ واط', () async {
+      final dev = _FakeOlt(fx);
+      final c = await HuaweiOlt.chassis(dev.get);
+      expect(c.boards.map((b) => '${b.slot}:${b.name}'), ['0:H807GPBD', '1:H806GPBD', '2:H801MCUD', '4:H801MPWC']);
+      expect(c.boards.every((b) => b.online), isTrue);
+      final mcu = c.boards.firstWhere((b) => b.isControl);
+      expect(mcu.slot, 2);
+      expect(c.cpuPct, 10, reason: 'المعالج لحظةَ التثبيتة');
+      expect(c.ramPct, 35, reason: '`display mem 0/2` = 35%');
+      expect(c.boxTempC, 35, reason: 'حرارة بطاقة التحكّم لحظة التثبيتة (الـCLI قالها 34–35)');
+      expect(c.powerW, 144, reason: '`display power 0` = 144 W');
+      final pwr = c.boards.firstWhere((b) => b.isPower);
+      expect(pwr.powerW, 3);
+      expect(pwr.tempC, isNull, reason: '2147483647 لا حرارة');
+      expect(pwr.cpuPct, isNull, reason: '‎-1 لا معالج');
+      expect(c.boards.where((b) => b.isPon).map((b) => b.slot), [0, 1]);
+    });
+
+    test('وحدة ضوء كلّ منفذ: الإرسال ٠٫٠١ dBm والجهد ٠٫٠١V والتيّار', () async {
+      final dev = _FakeOlt(fx);
+      final c = await HuaweiOlt.chassis(dev.get);
+      expect(c.ponOptics.length, 16);
+      final p0 = c.ponOptics[HuaweiOlt.gponIfIndex(0, 0)]!;
+      expect(p0.txDbm, 7.15);
+      expect(p0.tempC, 34);
+      expect(p0.voltV, 3.15);
+      expect(p0.biasMa, 39);
+      expect(p0.rxDbm, isNull);
+    });
+
+    test('أولتٌ لا يكشف جدول البطاقات ⇒ صحّةٌ فارغة لا أصفار', () async {
+      Future<List<Varbind>> none(List<String> oids) async => [for (final o in oids) _absent(o)];
+      final c = await HuaweiOlt.chassis(none);
+      expect(c.isEmpty, isTrue);
     });
   });
 }

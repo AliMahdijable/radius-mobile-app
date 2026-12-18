@@ -274,10 +274,18 @@ class BdcomOnuReading {
     this.voltV,
     this.vendor,
     this.module,
+    this.oltRxDbm,
+    this.biasMa,
   });
 
   final double? rxDbm, txDbm, tempC, voltV;
   final String? vendor, module;
+
+  /// ما يستقبله **الأولت** من هذه الوحدة (الإشارة الصاعدة) — هواوي وحدها اليوم.
+  final double? oltRxDbm;
+
+  /// تيّار ليزر وحدة الضوء (mA) — لوحدة منفذ PON في هواوي.
+  final double? biasMa;
 
   bool get isEmpty =>
       rxDbm == null &&
@@ -285,18 +293,79 @@ class BdcomOnuReading {
       tempC == null &&
       voltV == null &&
       vendor == null &&
-      module == null;
+      module == null &&
+      oltRxDbm == null &&
+      biasMa == null;
 }
 
 /// قراءات الهيكل. ما لم يُجب `null`.
 @immutable
 class BdcomChassis {
-  const BdcomChassis({this.cpuPct, this.boxTempC, this.ramBytes});
+  const BdcomChassis({
+    this.cpuPct,
+    this.boxTempC,
+    this.ramBytes,
+    this.ramPct,
+    this.powerW,
+    this.boards = const [],
+    this.ponOptics = const {},
+  });
   final int? cpuPct;
   final int? boxTempC;
 
   /// الإجماليّ وحده — لا نسبة استخدام (انظر [BdcomEpon.ramTotalOid]).
   final int? ramBytes;
 
-  bool get isEmpty => cpuPct == null && boxTempC == null && ramBytes == null;
+  /// نسبة استخدام الذاكرة (هواوي: بطاقة التحكّم) — `null` حيث لا تُكشف.
+  final int? ramPct;
+
+  /// استهلاك الجهاز كلّه بالواط (هواوي: الإطار).
+  final int? powerW;
+
+  /// بطاقات الجهاز وحالتها (هواوي) — فارغةٌ لغيره.
+  final List<OltBoard> boards;
+
+  /// وحدة ضوء كلّ منفذ PON (مفتاحها فهرس المنفذ في IF-MIB): الإرسال والحرارة والجهد والتيّار — هواوي.
+  final Map<int, BdcomOnuReading> ponOptics;
+
+  bool get isEmpty =>
+      cpuPct == null &&
+      boxTempC == null &&
+      ramBytes == null &&
+      ramPct == null &&
+      powerW == null &&
+      boards.isEmpty &&
+      ponOptics.isEmpty;
+}
+
+/// بطاقةٌ في الأولت (هواوي: ‏HWMUSA-DEV-MIB ‏`hwMusaBoardTable`) كما قرأها الجهاز — ما لم يُكشف `null` لا صفر.
+@immutable
+class OltBoard {
+  const OltBoard({
+    required this.slot,
+    required this.name,
+    required this.online,
+    this.cpuPct,
+    this.ramPct,
+    this.tempC,
+    this.powerW,
+    this.activePorts,
+  });
+
+  final int slot;
+
+  /// رمز البطاقة: ‏H807GPBD · H801MCUD · H801MPWC.
+  final String name;
+  final bool online;
+  final int? cpuPct, ramPct, tempC, powerW, activePorts;
+
+  /// بطاقة التحكّم (MCUD/SCUN/MPLB…) — منها معالج الجهاز وحرارته.
+  bool get isControl => RegExp(r'MCU|SCU|MPL|CTR', caseSensitive: false).hasMatch(name);
+
+  /// بطاقة الكهرباء (MPWC/MPWD/PILA…).
+  bool get isPower => RegExp(r'MPW|PWR|PIL|POW', caseSensitive: false).hasMatch(name);
+
+  /// بطاقة PON ‏(GPBD/GPFD/GPHF/EPBD…).
+  bool get isPon => RegExp(r'^H?\d{3}(GP|EP|XG)', caseSensitive: false).hasMatch(name) ||
+      RegExp(r'GP[A-Z]{2}$|EP[A-Z]{2}$', caseSensitive: false).hasMatch(name);
 }

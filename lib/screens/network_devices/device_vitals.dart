@@ -8,6 +8,7 @@ import '../../api/bdcom_epon.dart';
 import '../../api/cisco_api.dart';
 import '../../api/edgeswitch_api.dart';
 import '../../api/hsgq_olt.dart';
+import '../../api/huawei_olt.dart';
 import '../../api/hsgq_web.dart';
 import '../../api/mikrotik_api.dart';
 import '../../api/mimosa_api.dart';
@@ -1345,9 +1346,13 @@ Future<ProbeResult> _olt(NetworkDevice d, Map<String, dynamic> creds,
     withGponDetails: false,
     profile: OltProfile.fromDevice(d),
   );
-  if (s.profile.readsBdcomEponTables || s.profile.readsHsgqTables) {
+  if (s.profile.readsBdcomEponTables || s.profile.readsHsgqTables || s.profile.readsHuaweiTables) {
     final snmp = SnmpV2c(host: d.ip, port: port, community: community);
-    final c = s.profile.readsHsgqTables ? await HsgqOlt.chassis(snmp.get) : await BdcomEpon.chassis(snmp);
+    final c = s.profile.readsHuaweiTables
+        ? await HuaweiOlt.chassis(snmp.get)
+        : s.profile.readsHsgqTables
+            ? await HsgqOlt.chassis(snmp.get)
+            : await BdcomEpon.chassis(snmp);
     if (!c.isEmpty) s = s.copyWith(chassis: c);
   }
   // «الفحص الشامل» (٦ نوفمبر — المالك: «+ الاولتي… مفروض هم تظهرهن»): ضوء كلّ ONU متّصلة بمسح عموده (قارئ شبكة الألياف نفسه).
@@ -1489,7 +1494,8 @@ ProbeResult oltProbeResult(VsolOltStats s, {List<OnuLight> lights = const [], in
 void bridgeFiberVitals() {
   FiberMonitor.onLiveStats ??= (int oltId, VsolOltStats s) {
     var st = s;
-    if ((st.profile.readsBdcomEponTables || st.profile.readsHsgqTables) && st.chassis == null) {
+    if ((st.profile.readsBdcomEponTables || st.profile.readsHsgqTables || st.profile.readsHuaweiTables) &&
+        st.chassis == null) {
       final prev = DeviceStatsCache.instance.seedFor<VsolOltStats>(oltId)?.chassis;
       if (prev == null || prev.isEmpty) return;
       st = st.copyWith(chassis: prev);

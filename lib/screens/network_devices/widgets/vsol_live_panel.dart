@@ -914,15 +914,98 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             ),
           ]),
         );
+    final chips = Wrap(spacing: 6, runSpacing: 6, children: [
+      if (c.cpuPct != null) chip(LucideIcons.cpu300, 'CPU ${c.cpuPct}%'),
+      if (c.ramPct != null) chip(LucideIcons.memoryStick300, 'RAM ${c.ramPct}%'),
+      if (c.boxTempC != null) chip(LucideIcons.thermometer300, '${c.boxTempC}°C'),
+      if (c.ramBytes != null)
+        chip(LucideIcons.memoryStick300, 'RAM ${(c.ramBytes! / (1024 * 1024)).round()} MB'),
+      if (c.powerW != null) chip(LucideIcons.zap300, '${c.powerW} W'),
+    ]);
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.md, 8, Sp.md, 0),
-      child: Wrap(spacing: 6, runSpacing: 6, children: [
-        if (c.cpuPct != null) chip(LucideIcons.cpu300, 'CPU ${c.cpuPct}%'),
-        if (c.boxTempC != null) chip(LucideIcons.thermometer300, '${c.boxTempC}°C'),
-        if (c.ramBytes != null)
-          chip(LucideIcons.memoryStick300, 'RAM ${(c.ramBytes! / (1024 * 1024)).round()} MB'),
-      ]),
+      // بطاقات الجهاز (هواوي) تحت الرقائق؛ وغيره كما كان.
+      child: c.boards.isEmpty
+          ? chips
+          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Align(alignment: AlignmentDirectional.centerStart, child: chips),
+              _boardsBlock(c.boards),
+            ]),
     );
+  }
+
+  /// وظيفة البطاقة بكلمةٍ يفهمها الوكيل.
+  static String _boardRole(OltBoard b) => b.isControl
+      ? tl('التحكّم')
+      : b.isPower
+          ? tl('الكهرباء')
+          : b.isPon
+              ? tl('منافذ PON')
+              : b.name;
+
+  /// «H807GPBD · 34°C · CPU 7% · RAM 31% · 30 W» — ما يكشفه الأولت وحده (لا صفر لما لم يُكشف).
+  static String _boardFacts(OltBoard b) => [
+        b.name,
+        if (b.tempC != null) '${b.tempC}°C',
+        if (b.cpuPct != null) 'CPU ${b.cpuPct}%',
+        if (b.ramPct != null) 'RAM ${b.ramPct}%',
+        if (b.powerW != null) '${b.powerW} W',
+      ].join(' · ');
+
+  /// بطاقات الأولت وحالة كلٍّ (هواوي): التحكّم والكهرباء ومنافذ PON — مع حرارتها ومعالجها وذاكرتها واستهلاكها.
+  Widget _boardsBlock(List<OltBoard> boards) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final b in boards)
+            Container(
+              key: ValueKey('olt-board-${b.slot}'),
+              margin: const EdgeInsets.only(bottom: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSunken,
+                borderRadius: BorderRadius.circular(R.sm),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(children: [
+                Container(
+                  width: 4,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: b.online ? AppColors.success : AppColors.textLow,
+                    borderRadius: BorderRadius.circular(R.sm),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(tl('البطاقة {0} · {1}', [b.slot, _boardRole(b)]),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.microBold(color: AppColors.textHi)),
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(_boardFacts(b),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.left,
+                          style: AppType.micro(color: AppColors.textMid)),
+                    ),
+                  ]),
+                ),
+              ]),
+            ),
+        ]),
+      );
+
+  /// «SFP TX 7.2 dBm · 37°C · 3.15V · 39mA» — وحدة ضوء منفذ PON (هواوي)، أو `null`.
+  String? _ponOpticsText(VsolPonPort p) {
+    final o = _stats?.chassis?.ponOptics[p.index];
+    if (o == null) return null;
+    final parts = [
+      if (o.txDbm != null) 'TX ${o.txDbm!.toStringAsFixed(1)} dBm',
+      if (o.tempC != null) '${o.tempC!.round()}°C',
+      if (o.voltV != null) '${o.voltV!.toStringAsFixed(2)}V',
+      if (o.biasMa != null) '${o.biasMa!.round()}mA',
+    ];
+    return parts.isEmpty ? null : 'SFP ${parts.join(' · ')}';
   }
 
   List<Widget> _sections(VsolOltStats s) {
@@ -1058,7 +1141,9 @@ class _VsolLivePanelState extends State<VsolLivePanel>
               icon: LucideIcons.cpu300,
               label: tl('المعالج'),
               percent: ch.cpuPct?.toDouble(),
-              sub: ch.ramBytes != null ? tl('الذاكرة {0}', [iso(deskBytesShort(ch.ramBytes!))]) : null,
+              sub: ch.ramBytes != null
+                  ? tl('الذاكرة {0}', [iso(deskBytesShort(ch.ramBytes!))])
+                  : (ch.ramPct != null ? tl('الذاكرة {0}', [iso('${ch.ramPct}%')]) : null),
             ),
             DeskTempTile(celsius: ch.boxTempC, label: tl('حرارة الجهاز')),
           ] else if (s.uplinks.isNotEmpty)
@@ -1070,6 +1155,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
               footer: deskSub(tl('تعمل')),
             ),
         ]),
+        // بطاقات الأولت وحالتها (هواوي) — والاستهلاك الكلّيّ رقاقةٌ فوقها.
+        if (ch != null && ch.boards.isNotEmpty) _chassis(ch),
         DeskTrafficCard(
           samples: [for (final h in _history) (rx: h.down, tx: h.up)],
           capacity: _maxHistory,
@@ -1379,6 +1466,15 @@ class _VsolLivePanelState extends State<VsolLivePanel>
               Text(p.label, style: AppType.rowLabelBold()),
               Text(tl('{0}/{1} مشترك', [p.onuOnline, p.onuTotal]),
                   style: AppType.micro(color: AppColors.textMid)),
+              if (_ponOpticsText(p) != null)
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(_ponOpticsText(p)!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.left,
+                      style: AppType.micro(color: AppColors.textLow)),
+                ),
             ]),
           ),
           _flow(p.label),
@@ -1615,6 +1711,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     final parts = <String>[
       if (r.rxDbm != null) 'RX ${r.rxDbm!.toStringAsFixed(1)} dBm',
       if (r.txDbm != null) 'TX ${r.txDbm!.toStringAsFixed(1)} dBm',
+      // ما يستقبله الأولت منها (الإشارة الصاعدة) — هواوي.
+      if (r.oltRxDbm != null) 'OLT ${r.oltRxDbm!.toStringAsFixed(1)} dBm',
       if (r.tempC != null) '${r.tempC!.round()}°C',
       if (r.voltV != null) '${r.voltV!.toStringAsFixed(2)}V',
       if (o.vendor != null) o.vendor!,

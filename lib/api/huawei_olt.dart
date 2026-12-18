@@ -54,6 +54,22 @@ class HuaweiOlt {
   static const voltOid = '$_x.51.1.5';
   static const oltRxOid = '$_x.51.1.6';
 
+  /// بطاقات الإطار ‏(HWMUSA-DEV-MIB ‏`hwMusaBoardTable` ‏`…2011.2.6.7.1.1.2.1.<col>.<frame>.<slot>`) — محلّيّةٌ سريعة، طوبقت
+  /// بالـCLI حيّاً: ‏5 المعالج٪ (`display cpu`) · 6 الذاكرة٪ (`display mem`) · 7 الاسم · 8 الحضور (1 موجودة) · 10 الحرارة °C
+  /// (`display temperature`) · 11 الواط (`display power`) · 12 المنافذ العاملة.
+  static const boardOid = '1.3.6.1.4.1.2011.2.6.7.1.1.2.1';
+  static const boardCpu = 5, boardRam = 6, boardName = 7, boardOnline = 8, boardTemp = 10, boardPower = 11, boardPorts = 12;
+
+  /// استهلاك الإطار بالواط ‏(`hwMusaFramePower`) — ‏144 على أولت المالك كما يقول `display power 0`.
+  static const framePowerOid = '1.3.6.1.4.1.2011.2.6.7.1.1.1.1.11';
+
+  /// وحدة ضوء منفذ GPON ‏(`hwGponOltOpticsDdmInfoTable` ‏`…2011.6.128.1.1.2.23.1.<col>.<ifIndex>`): ‏1 الحرارة °C · 2 الجهد
+  /// ‏(٠٫٠١V) · 3 تيّار الليزر mA · 4 الإرسال ‏(٠٫٠١ dBm) — ‏5 الاستقبال لا معنى له لمنفذ GPON (‏2147483647).
+  static const ponDdmOid = '$_x.23.1';
+
+  /// أعلى لوحٍ يُسأل (MA5608T أربع، وMA5683T/MA5800 حتى ٢١).
+  static const maxSlot = 23;
+
   static const ifNameOid = '1.3.6.1.2.1.31.1.1.1.1';
   static const ifOperOid = '1.3.6.1.2.1.2.2.1.8';
   static const ifHighSpeedOid = '1.3.6.1.2.1.31.1.1.1.15';
@@ -190,7 +206,7 @@ class HuaweiOlt {
 
   /// الإرسال ‏(٠٫٠١ dBm) والحرارة ‏(°C) والجهد ‏(mV). المفصولة ‏2147483647 في كلّها ⇒ لا قراءة.
   @visibleForTesting
-  static BdcomOnuReading? readingFrom(Varbind? rx, Varbind? tx, Varbind? temp, Varbind? volt) {
+  static BdcomOnuReading? readingFrom(Varbind? rx, Varbind? tx, Varbind? temp, Varbind? volt, {Varbind? oltRx}) {
     final rxDbm = rxFrom(rx);
     final txRaw = _num(tx);
     final txDbm = txRaw == null ? null : txRaw / 100.0;
@@ -201,7 +217,16 @@ class HuaweiOlt {
     if (rxDbm == null && txOk == null && voltOk == null) return null;
     final tRaw = _num(temp);
     final tempC = tRaw != null && tRaw >= -30 && tRaw <= 120 ? tRaw.toDouble() : null;
-    return BdcomOnuReading(rxDbm: rxDbm, txDbm: txOk, voltV: voltOk, tempC: tempC);
+    return BdcomOnuReading(rxDbm: rxDbm, txDbm: txOk, voltV: voltOk, tempC: tempC, oltRxDbm: oltRxFrom(oltRx));
+  }
+
+  /// ما يستقبله الأولت من الـONT: ‏(خام − 10000) / 100 dBm (‏7672 ⇒ ‎-23.28)، وما لا يُعقل ضوءاً `null`.
+  @visibleForTesting
+  static double? oltRxFrom(Varbind? vb) {
+    final v = _num(vb);
+    if (v == null) return null;
+    final d = (v - 10000) / 100.0;
+    return FiberBands.plausible(d) ? d : null;
   }
 
   /// رمز سبب السقوط ← نوعه (ما ثبت حيّاً بمطابقة الـCLI وحده): ‏13 «dying-gasp» ⇒ `power` · ‏2 «LOSi/LOBi» ⇒ `fiber` ·
@@ -341,12 +366,13 @@ class HuaweiOlt {
     List<String> oids, {
     bool strict = false,
     bool Function()? isCancelled,
+    int perGet = _perGet,
   }) async {
     final out = <String, Varbind>{};
     var answered = oids.isEmpty;
-    for (var s = 0; s < oids.length; s += _perGet) {
+    for (var s = 0; s < oids.length; s += perGet) {
       if (isCancelled?.call() == true) return strict ? null : (answered ? out : null);
-      final chunk = oids.sublist(s, math.min(s + _perGet, oids.length));
+      final chunk = oids.sublist(s, math.min(s + perGet, oids.length));
       try {
         for (final vb in await get(chunk)) {
           out[vb.oid] = vb;
@@ -647,14 +673,16 @@ class HuaweiOlt {
   static Future<Map<int, BdcomOnuReading>> readings(HuaweiGet get, Iterable<int> online,
       {bool Function()? isCancelled}) async {
     final want = online.toSet().toList()..sort();
-    const cols = [rxOid, txOid, tempOid, voltOid];
-    final got =
-        await _getAll(get, [for (final i in want) for (final c in cols) colOid(c, i)], isCancelled: isCancelled) ??
-            const {};
+    const cols = [rxOid, txOid, tempOid, voltOid, oltRxOid];
+    // ثلاث ONT (١٥ قيمة) في الطلب: أعمدة الوحدة الواحدة لا تتوزّع على طلبين — الكلفة لكلّ ONT.
+    final got = await _getAll(get, [for (final i in want) for (final c in cols) colOid(c, i)],
+            isCancelled: isCancelled, perGet: cols.length * 3) ??
+        const {};
     final out = <int, BdcomOnuReading>{};
     for (final i in want) {
       final r = readingFrom(got[colOid(rxOid, i)], got[colOid(txOid, i)], got[colOid(tempOid, i)],
-          got[colOid(voltOid, i)]);
+          got[colOid(voltOid, i)],
+          oltRx: got[colOid(oltRxOid, i)]);
       if (r != null) out[i] = r;
     }
     return out;
@@ -672,6 +700,87 @@ class HuaweiOlt {
     };
   }
 
-  /// المعالج والحرارة لم يُثبتا حيّاً بعد — «—» لا تخمين.
-  static Future<BdcomChassis> chassis(HuaweiGet get) async => const BdcomChassis();
+  /// بطاقات الإطار ٠ ‏(‏0..[maxSlot]) من جدولها بالـGET: الاسم والحضور والمعالج والذاكرة والحرارة والواط والمنافذ العاملة.
+  /// الموضع الفارغ «غير موجود» فلا يُعدّ. `null` = لم يُجب.
+  static Future<List<OltBoard>?> boards(HuaweiGet get) async {
+    const cols = [boardName, boardOnline, boardCpu, boardRam, boardTemp, boardPower, boardPorts];
+    String oid(int c, int slot) => '$boardOid.$c.0.$slot';
+    final got = await _getAll(get, [for (var s = 0; s <= maxSlot; s++) for (final c in cols) oid(c, s)]);
+    if (got == null) return null;
+    int? pct(Varbind? vb) {
+      final v = _num(vb);
+      return v == null || v < 0 || v > 100 ? null : v;
+    }
+
+    int? val(Varbind? vb, int max) {
+      final v = _num(vb);
+      return v == null || v < 0 || v > max ? null : v;
+    }
+
+    final out = <OltBoard>[];
+    for (var s = 0; s <= maxSlot; s++) {
+      final name = textFrom(got[oid(boardName, s)]);
+      if (name == null || name.isEmpty) continue;
+      out.add(OltBoard(
+        slot: s,
+        name: name,
+        online: _num(got[oid(boardOnline, s)]) == 1,
+        cpuPct: pct(got[oid(boardCpu, s)]),
+        ramPct: pct(got[oid(boardRam, s)]),
+        tempC: val(got[oid(boardTemp, s)], 150),
+        powerW: val(got[oid(boardPower, s)], 5000),
+        activePorts: val(got[oid(boardPorts, s)], 512),
+      ));
+    }
+    return out;
+  }
+
+  /// وحدة ضوء كلّ منفذ في بطاقات PON ‏(0..15 لكلّ بطاقة؛ الغائب لا يُعدّ): الإرسال والحرارة والجهد والتيّار.
+  static Future<Map<int, BdcomOnuReading>> ponOptics(HuaweiGet get, Iterable<OltBoard> pon) async {
+    final ports = [
+      for (final b in pon)
+        for (var p = 0; p < 16; p++) gponIfIndex(b.slot, p),
+    ];
+    String oid(int c, int i) => '$ponDdmOid.$c.$i';
+    final got = await _getAll(get, [for (final i in ports) for (final c in const [1, 2, 3, 4]) oid(c, i)]) ?? const {};
+    final out = <int, BdcomOnuReading>{};
+    for (final i in ports) {
+      final t = _num(got[oid(1, i)]);
+      final v = _num(got[oid(2, i)]);
+      final bias = _num(got[oid(3, i)]);
+      final tx = _num(got[oid(4, i)]);
+      final txDbm = tx == null ? null : tx / 100.0;
+      final r = BdcomOnuReading(
+        txDbm: txDbm != null && txDbm > -15 && txDbm < 15 ? txDbm : null,
+        tempC: t != null && t > -30 && t < 120 ? t.toDouble() : null,
+        voltV: v != null && v > 250 && v < 550 ? v / 100.0 : null,
+        biasMa: bias != null && bias > 0 && bias < 200 ? bias.toDouble() : null,
+      );
+      if (!r.isEmpty) out[i] = r;
+    }
+    return out;
+  }
+
+  /// صحّة الجهاز: بطاقاته، ومعالج بطاقة التحكّم وذاكرتها وحرارتها، واستهلاك الإطار، ووحدة ضوء كلّ منفذ PON. المراوح لا
+  /// تُكشف بالـSNMP على MA5608T ‏(EMU «FAN» يُقرأ بالـCLI وحده) — «—» لا تخمين.
+  static Future<BdcomChassis> chassis(HuaweiGet get) async {
+    final list = await boards(get);
+    if (list == null || list.isEmpty) return const BdcomChassis();
+    final ctrl = list.where((b) => b.isControl).toList();
+    final c = ctrl.isEmpty ? null : ctrl.first;
+    final temps = [for (final b in list) if (b.tempC != null) b.tempC!];
+    int? power;
+    final fp = await _getAll(get, ['$framePowerOid.0']);
+    final pv = _num(fp?['$framePowerOid.0']);
+    if (pv != null && pv > 0 && pv < 20000) power = pv;
+    final optics = await ponOptics(get, list.where((b) => b.isPon));
+    return BdcomChassis(
+      cpuPct: c?.cpuPct,
+      ramPct: c?.ramPct,
+      boxTempC: c?.tempC ?? (temps.isEmpty ? null : temps.reduce(math.max)),
+      powerW: power,
+      boards: List.unmodifiable(list),
+      ponOptics: Map.unmodifiable(optics),
+    );
+  }
 }
