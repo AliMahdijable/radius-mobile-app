@@ -178,7 +178,8 @@ class FreeSummary {
 }
 
 class FreeList {
-  const FreeList({required this.enabled, this.family, this.reason, this.items = const [], this.summary, this.test = false});
+  const FreeList(
+      {required this.enabled, this.family, this.reason, this.items = const [], this.summary, this.test = false, this.routedWrites});
 
   /// المفتاح مفتوحٌ للصفحة والشركة تخدمه (ساس فور، ايرث لنك، المضافة — لا الوطنيّ ولا فايبر اكس).
   final bool enabled;
@@ -191,6 +192,10 @@ class FreeList {
 
   /// صفحة فحص (المفتاح قائمةٌ لا «*») ⇒ «مدّة فحص» بالدقائق.
   final bool test;
+
+  /// «كل الشركات» (١٨ ديسمبر): هل يقبل الخادم كتابات القسم الموجَّهة لهذه الصفحة الآن (free_routed) — يأتي للطلب الموجَّه وحده؛
+  /// null = لم يُعلَن (خادمٌ أقدم أو الطلب العاديّ) ⇒ الكتابة الموجَّهة مقفلة.
+  final bool? routedWrites;
 
   /// «بالساس» / «في ايرث لنك» / «عند الشركة» — كالموقع (freeWhere).
   String get where => switch (family) {
@@ -209,6 +214,7 @@ class FreeList {
       items: items is List ? items.map(FreeItem.fromJson).whereType<FreeItem>().toList() : const [],
       summary: FreeSummary.fromJson(raw['summary']),
       test: raw['test'] == true,
+      routedWrites: raw['routed_writes'] is bool ? raw['routed_writes'] as bool : null,
     );
   }
 }
