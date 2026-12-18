@@ -223,15 +223,18 @@ abstract final class TransferPayApi {
 
   /// «لم تُسحب / سُحبت» لسطور حوالة (٢٦ نوفمبر — GET /api/v2/transfer-pots/rows، صلاحيّة «تسوية الحساب»): رقم السطر (activity_logs)
   /// ⇒ حاله. null حين تعذّر (لا صلاحيّة، خادمٌ أقدم، انقطاع) ⇒ لا كلمة على السطور (لا «لم تُسحب» كاذبة). للصفحة المفتوحة وحدها.
-  static Future<Map<int, TwRowStatus>?> rowStatus(Iterable<int> ids) async {
+  /// [key] شركة السطور في «كل الشركات» (١٩ ديسمبر — المالك: «لازم يتعمم بكل الشركات»؛ الخادم transfer-pots-rows موجَّهاً) — صريحٌ بها؛
+  /// وبلا مفتاح ⇒ المفتوحة صراحةً كما كان.
+  static Future<Map<int, TwRowStatus>?> rowStatus(Iterable<int> ids, {String? key}) async {
     final list = ids.where((x) => x > 0).toSet().toList()..sort();
     if (list.isEmpty) return const {};
     final out = <int, TwRowStatus>{};
     try {
       for (var i = 0; i < list.length; i += 200) {
         final chunk = list.skip(i).take(200).join(',');
-        final r = await CompanyRoute.runOpen(
-            () => ApiClient.dio.get<Map<String, dynamic>>('/api/v2/transfer-pots/rows', queryParameters: {'ids': chunk}));
+        Future<Response<Map<String, dynamic>>> get() =>
+            ApiClient.dio.get<Map<String, dynamic>>('/api/v2/transfer-pots/rows', queryParameters: {'ids': chunk});
+        final r = await (key == null ? CompanyRoute.runOpen(get) : CompanyRoute.run(key, get));
         final b = r.data;
         final d = b?['data'];
         if (b == null || b['success'] != true || d is! Map) return null;

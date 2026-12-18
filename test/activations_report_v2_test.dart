@@ -95,6 +95,11 @@ class _Server implements HttpClientAdapter {
   /// مفتاح شركة كلّ طلب «(سُدِّد)» (null = المفتوحة) — «كل الشركات» (١٩ ديسمبر): كلّ شركةٍ بمفتاحها.
   final dsKeys = <String?>[];
 
+  /// «كل الشركات» (١٩ ديسمبر): مفاتيح طلبات «لم تُسحب» و«عمولة الموظف»، وعمولات كلّ شركة (null = بلا ردّ).
+  final twKeys = <String?>[];
+  final commKeys = <String?>[];
+  final comm = <String?, Map<String, Object?>>{};
+
   ResponseBody _json(Object body, String? key) => ResponseBody.fromString(jsonEncode(body), 200, headers: {
         Headers.contentTypeHeader: ['application/json'],
         if (key != null) 'x-company-key': [key],
@@ -108,7 +113,15 @@ class _Server implements HttpClientAdapter {
     }
     if (twRows != null && o.uri.path == '/api/v2/transfer-pots/rows') {
       twAsked.add('${o.queryParameters['ids']}');
-      return _json({'success': true, 'data': {'rows': twRows, 'unmatched': 0}}, null);
+      twKeys.add(key);
+      // الخادم بهويّة السائل: سطور شركة الطلب وحدها
+      final own = {for (final r in rows[key] ?? const <Map<String, Object?>>[]) '${r['id']}'};
+      return _json({'success': true, 'data': {'rows': {for (final e in twRows!.entries) if (own.contains(e.key)) e.key: e.value}, 'unmatched': 0}}, key);
+    }
+    if (o.uri.path == '/api/v2/employee-ledger/commissions' && comm.isNotEmpty) {
+      commKeys.add(key);
+      final c = comm[key];
+      if (c != null) return _json({'success': true, 'data': c}, key);
     }
     if (o.uri.path == '/api/v2/activations/debt-state') {
       dsAsked.add('${o.queryParameters['ids']}');
@@ -745,6 +758,41 @@ void main() {
         await tapExport(t, 'Excel');
         final cells = [for (final row in got.single.rows) ...row];
         expect(cells.where((c) => c == 'تفعيل بالدين (سُدِّد 2026/11/23 · 10:47 صباحاً)').length, 2, reason: 'عمود النوع بالملفّ لكلّ شركة');
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
+    testWidgets('كل الشركات: «لم تُسحب» و«عمولة الموظف» لكلّ شركةٍ بمفتاحها (١٩ ديسمبر — «لازم يتعمم بكل الشركات»)', (t) async {
+      await up(prefs: {
+        'report.v2.activations': jsonEncode({'p': 'thisMonth', 'c': false}),
+      });
+      final sup = [for (final (i, m) in _day(DateTime(2026, 11, 22)).indexed) {...m, if (i == 0) 'pay_kind': 'master'}];
+      final earth = _day(DateTime(2026, 11, 21));
+      server.rows[_kSup] = sup;
+      server.rows[_kEarth] = earth;
+      server.twRows = {'${sup[0]['id']}': {'pending': 35000, 'withdrawn': 0, 'at_ms': null}};
+      Map<String, Object?> commOf(Object? id) => {
+            'feature_enabled': true,
+            'employees': [
+              {'id': 5, 'name': 'موظّف', 'ops': 1, 'amount': 5000},
+            ],
+            'totals': {'ops': 1, 'amount': 5000, 'payslip_amount': 0, 'unpaid': 5000, 'paid_in_period': 0},
+            'by_activity': {'$id': 5000},
+          };
+      server.comm[_kSup] = commOf(sup[1]['id']);
+      server.comm[_kEarth] = commOf(earth[1]['id']);
+      try {
+        await merged(t);
+        await open(t);
+        expect(server.twKeys, [_kSup], reason: 'الحوالة بمفتاح شركتها وحدها');
+        expect(server.commKeys.toSet(), {_kSup, _kEarth}, reason: 'العمولة لكلّ شركةٍ بمفتاحها');
+        expect(server.commKeys, isNot(contains(null)));
+        await unfold(t, RpRowsCard);
+        await t.pump(const Duration(milliseconds: 200));
+        expect(find.textContaining('تفعيل نقدي · ماستر — لم تُسحب'), findsOneWidget);
+        expect(find.textContaining('عمولة الموظف IQD 5,000'), findsNWidgets(2), reason: 'عمولةٌ لكلّ شركة');
         expect(t.takeException(), isNull);
       } finally {
         await down(t);

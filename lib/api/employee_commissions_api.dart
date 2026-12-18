@@ -152,12 +152,14 @@ class EmployeeCommissionsApi {
 
   /// الفترة بأيّامها (بداية يوم [from] ونهاية يوم [to] ببغداد). null = لا بطاقة ولا شارة: بلا صلاحيّة الرواتب (403)، أو مطفأ، أو
   /// خادمٌ أقدم، أو تعذّر — للصفحة المفتوحة وحدها (المسار لا يُوجَّه في «كل الشركات» — كالرواتب المستحقّة).
-  static Future<EmpCommissions?> fetch(DateTime from, DateTime to) async {
+  /// [key] شركةٌ في «كل الشركات» (١٩ ديسمبر — «لازم يتعمم بكل الشركات»؛ المسار موجَّهٌ بمدخل employee-ledger) — صريحٌ بها؛ وبلا مفتاح ⇒
+  /// المفتوحة صراحةً كما كان.
+  static Future<EmpCommissions?> fetch(DateTime from, DateTime to, {String? key}) async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/v2/employee-ledger/commissions',
         queryParameters: {'date_from': _ymd(from), 'date_to': _ymd(to)},
-        options: CompanyRoute.explicit(null),
+        options: CompanyRoute.explicit(key),
       );
       final body = r.data ?? const {};
       if (body['success'] != true) return null;
