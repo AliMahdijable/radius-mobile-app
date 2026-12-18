@@ -158,8 +158,8 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
   }
 
   Future<void> _loadFirstDiscount() async {
-    if (widget.company != null) return; // شركةٌ غير المفتوحة: مطفأ
-    final st = await FirstDiscountApi.status();
+    // «كل الشركات» (١٩ ديسمبر — «لازم يتعمم بكل الشركات»): شركة النافذة بمفتاحها، والمفتوحة كما كانت
+    final st = await FirstDiscountApi.status(key: widget.company?.key);
     if (!mounted) return;
     setState(() => _fdStatus = st);
   }

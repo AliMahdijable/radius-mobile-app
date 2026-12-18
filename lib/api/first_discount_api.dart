@@ -113,14 +113,16 @@ class FirstDiscountApi {
   @visibleForTesting
   static Future<FirstDiscountStatus> Function()? debugStatus;
 
-  /// حال الصفحة المفتوحة — «كل الشركات» لشركةٍ غير المفتوحة لا يُسأل (المسار غير موجَّه)، والنافذة تعدّه مطفأ.
-  static Future<FirstDiscountStatus> status() async {
+  /// حال صفحة النافذة — [key] شركةٌ من «كل الشركات» غير المفتوحة (١٩ ديسمبر — المالك: «لازم يتعمم بكل الشركات»): يُسأل خادمها
+  /// بمفتاحها (مدخل first-discount-status الموجَّه)، والإضافة الموجَّهة تحمل المبلغ فيطبّق خادمها بوّاباته؛ null ⇒ المفتوحة صراحةً كما
+  /// كانت. تعذّرٌ أو رفض الموجِّه (فايبر اكس بلا إضافة، خادمٌ أقدم) ⇒ مطفأ.
+  static Future<FirstDiscountStatus> status({String? key}) async {
     final f = debugStatus;
     if (f != null) return f();
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/v2/first-discount/status',
-        options: CompanyRoute.explicit(null),
+        options: CompanyRoute.explicit(key),
       );
       return FirstDiscountStatus.fromJson(r.data);
     } on DioException {

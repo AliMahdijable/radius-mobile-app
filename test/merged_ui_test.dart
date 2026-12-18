@@ -205,6 +205,10 @@ class _Srv implements HttpClientAdapter {
     if (o.method == 'GET' && path == '/api/v2/managers') {
       return _json(200, {'success': true, 'data': const []}, headers: h);
     }
+    // «خصم أوّل تفعيل» (١٩ ديسمبر — «لازم يتعمم بكل الشركات»): حال شركة النافذة بمفتاحها — مفتوحٌ لباء وحدها
+    if (o.method == 'GET' && path == '/api/v2/first-discount/status') {
+      return _json(200, {'success': true, 'enabled': key == _kB, 'allowed': true, 'max': 10000000}, headers: h);
+    }
     if (o.method == 'GET' && path == '/api/v2/admin-widgets') {
       return _json(200, {'success': true, 'balance': key == _kA ? 100000 : 50000, 'points': 0}, headers: h);
     }
@@ -652,6 +656,48 @@ void main() {
     expect(add.single.headers['x-company-key'], _kB);
     expect((add.single.data as Map)['parent_id'], 22, reason: 'مدير شركة باء (jt:22) لا مدير المفتوحة');
     expect((add.single.data as Map)['profile_id'], 7);
+    await down(t);
+  });
+
+  testWidgets('«مشترك جديد» بـ«كل الشركات» مع «خصم أوّل تفعيل» (١٩ ديسمبر): حال المختارة بمفتاحها، والمبلغ بإنشائها الموجَّه', (t) async {
+    await up();
+    await t.runAsync(() => MergedMode.enter());
+    await pumpVisual(t, phone, home: (_) => Builder(
+          builder: (ctx) => Scaffold(
+            body: Center(
+              child: TextButton(onPressed: () => showAddSubscriberSheet(ctx), child: const Text('أضف')),
+            ),
+          ),
+        ));
+    await settle(t, seconds: 1);
+    await t.tap(find.text('أضف'));
+    await settle(t, seconds: 2);
+    await t.tap(find.byKey(const ValueKey('merged-pick-$_kB')));
+    await settle(t, seconds: 2);
+    expect(t.takeException(), isNull);
+    expect(srv.routed.where((o) => o.uri.path == '/api/v2/first-discount/status').map((o) => o.headers['x-company-key']).toSet(), {_kB},
+        reason: 'حال شركة النافذة لا المفتوحة');
+    expect(find.byKey(const ValueKey('first-discount')), findsOneWidget, reason: 'الحقل لشركة باء (مفتوحٌ لها)');
+    await t.enterText(find.widgetWithText(TextField, 'مثال: ahmed@rezz'), 'new.user');
+    await t.enterText(find.widgetWithText(TextField, '••••••••'), 'pw123456');
+    await t.tap(find.byType(DropdownButton<int>));
+    await settle(t, seconds: 1);
+    await t.tap(find.text('Gold').last);
+    await settle(t, seconds: 1);
+    await t.ensureVisible(find.byKey(const ValueKey('first-discount-toggle')));
+    await settle(t, seconds: 1);
+    await t.tap(find.byKey(const ValueKey('first-discount-toggle')));
+    await settle(t, seconds: 1);
+    await t.enterText(find.byKey(const ValueKey('first-discount-amount')), '5');
+    await settle(t, seconds: 1);
+    await t.ensureVisible(find.text('إضافة المشترك'));
+    await settle(t, seconds: 1);
+    await t.tap(find.text('إضافة المشترك'));
+    await settle(t, seconds: 2);
+    final add = srv.routed.where((o) => o.method == 'POST' && o.uri.path == '/api/v2/subscribers').toList();
+    expect(add, hasLength(1), reason: 'إنشاءٌ واحد موجَّه');
+    expect(add.single.headers['x-company-key'], _kB);
+    expect((add.single.data as Map)['first_discount'], 5000, reason: '«5» ⇒ 5,000 بإنشاء شركة باء');
     await down(t);
   });
 
