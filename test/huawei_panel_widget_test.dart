@@ -56,6 +56,18 @@ void main() {
         VsolOltStats(
           sysDescr: 'Huawei Integrated Access Software',
           profile: profile,
+          chassis: const BdcomChassis(
+            cpuPct: 10,
+            ramPct: 35,
+            boxTempC: 35,
+            powerW: 144,
+            boards: [
+              OltBoard(slot: 0, name: 'H807GPBD', online: true, cpuPct: 7, ramPct: 31, tempC: 34, powerW: 30, activePorts: 7),
+              OltBoard(slot: 2, name: 'H801MCUD', online: true, cpuPct: 10, ramPct: 35, tempC: 35, powerW: 26, activePorts: 1),
+              OltBoard(slot: 4, name: 'H801MPWC', online: true, powerW: 3),
+            ],
+            ponOptics: {pon: BdcomOnuReading(txDbm: 7.11, tempC: 40, voltV: 3.18, biasMa: 38)},
+          ),
           uplinks: const [
             VsolUplink(index: 234897408, name: 'ETH0/2/0', up: true, speedMbps: 1000, rxBytes: 0, txBytes: 0),
           ],
@@ -82,7 +94,7 @@ void main() {
               name: 'مشترك تجريبي أوّل G1-2',
               serial: '485754430A1B2C3D',
               vendor: 'HWTC',
-              reading: const BdcomOnuReading(rxDbm: -18.4, txDbm: 2.1, tempC: 36, voltV: 3.22),
+              reading: const BdcomOnuReading(rxDbm: -18.4, txDbm: 2.1, tempC: 36, voltV: 3.22, oltRxDbm: -23.3),
               readingAt: at,
             ),
             VsolOnu(
@@ -152,6 +164,17 @@ void main() {
       expect(find.textContaining('انقطع الليف · منذ'), findsOneWidget);
       expect(find.textContaining('أجهزة خلف'), findsNothing, reason: 'لا جدول أجهزةٍ خلف الـONT لهواوي');
       expect(find.text('GPON0/6:1'), findsOneWidget);
+      // صحّة الجهاز: الرقائق، والبطاقات بوظيفتها، ووحدة ضوء المنفذ، والإشارة الصاعدة.
+      expect(find.text('CPU 10%'), findsOneWidget);
+      expect(find.text('RAM 35%'), findsOneWidget);
+      expect(find.text('144 W'), findsOneWidget);
+      expect(find.text('البطاقة 2 · التحكّم'), findsOneWidget);
+      expect(find.text('البطاقة 4 · الكهرباء'), findsOneWidget);
+      expect(find.text('البطاقة 0 · منافذ PON'), findsOneWidget);
+      expect(find.text('H801MCUD · 35°C · CPU 10% · RAM 35% · 26 W'), findsOneWidget);
+      expect(find.text('H801MPWC · 3 W'), findsOneWidget);
+      expect(find.text('SFP TX 7.1 dBm · 40°C · 3.18V · 38mA'), findsOneWidget);
+      expect(find.textContaining('OLT -23.3 dBm'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 6));
