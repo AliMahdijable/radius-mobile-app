@@ -7,12 +7,7 @@ import 'package:rad_mysvcs/api/huawei_cli.dart';
 /// سطر أوامر MA5608T وهميّ بقواعده المقيسة حيّاً (١٨ ديسمبر): المؤشّر `MA5608T>`، ‏`enable` ⇒ `#`، ‏`config` ⇒ `(config)#`،
 /// ‏`interface gpon 0/S` ⇒ `(config-if-gpon-0/S)#`، و`ont reset` يسأل «(y/n)[n]:»، والخروج `quit` يسأل كذلك. يسجّل كلّ ما كُتب.
 class _FakeOlt implements HuaweiCliLink {
-  _FakeOlt(
-      {this.boards = const {0, 1},
-      this.onts = const {'0/1/5', '1/3/7'},
-      this.askOnReset = true,
-      this.lateWarning = true,
-      this.writeCommunity = 'fixture-w'}) {
+  _FakeOlt() {
     scheduleMicrotask(() => _emit('\r\n  Huawei Integrated Access Software (MA5608T).\r\nMA5608T>'));
     // كما الجهاز حيّاً: تحذير «default user password» **ومؤشّرٌ ثانٍ متأخّر** بعد الدخول — كان يزحزح الأوامر خطوة.
     if (lateWarning) {
@@ -22,14 +17,14 @@ class _FakeOlt implements HuaweiCliLink {
     }
   }
 
-  final bool lateWarning;
+  final bool lateWarning = true;
 
   /// ما يطبعه `display snmp-agent community write`.
-  final String writeCommunity;
+  final String writeCommunity = 'fixture-w';
 
-  final Set<int> boards;
-  final Set<String> onts;
-  final bool askOnReset;
+  final Set<int> boards = const {0, 1};
+  final Set<String> onts = const {'0/1/5', '1/3/7'};
+  final bool askOnReset = true;
   final _out = StreamController<List<int>>();
   final written = <String>[];
   String _mode = '>';
@@ -86,7 +81,7 @@ class _FakeOlt implements HuaweiCliLink {
     switch (line) {
       case 'enable':
         _mode = '#';
-        _emit('${echo}$_prompt');
+        _emit('$echo$_prompt');
       case 'undo smart':
         _emit('$echo  Interactive function is disabled\r\n$_prompt');
       case 'scroll':
