@@ -1752,6 +1752,7 @@ const Map<String, String> kTlEn = <String, String>{
   'اتّصاله ومنافذ راوتره والأجهزة خلفه وسجلّ اتّصاله': 'Its connection, router ports, devices behind it and connection log',
   'اتّصل {0}': 'Connected {0}',
   'اتّصل بـ{0}': 'Call {0}',
+  'اجعل لهذا الربط يوزر VPN خاصّاً بنظامنا: مع «الاتصال العكسي» و«وضع VPN» يبقى النظام متّصلاً به ليفحص أجهزتك وينبّهك والتطبيق مغلق، فإن استعملتَ اليوزر نفسه بجهازك أو راوترك فقد ينقطع اتّصالك.': 'Give this link its own VPN user for our system: with “Reverse connection” and “VPN mode” the system stays connected to it to check your devices and alert you while the app is closed, so if you use the same user on your own device or router, your connection may drop.',
   'اجعله {0}': 'Keep it {0}',
   'اجعله يتبع الوكيل {0}': 'Follow agent {0} again',
   'اجعلها الأولى': 'Make it first',

@@ -576,6 +576,8 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
             ]),
           ),
           _switchRow(st),
+          const SizedBox(height: Sp.sm),
+          _userWarn(),
         ] else if (!editing) ...[
           OutlinedButton.icon(
             onPressed: _busy == null ? _pick : null,
@@ -605,6 +607,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
             ),
           ],
+          if (!st.viaMain) ...[const SizedBox(height: Sp.sm), _userWarn()],
         ],
         if (_analysis != null) ...[const SizedBox(height: Sp.sm), _analysisBox(_analysis!)],
         if (_fortiOpen) ...[const SizedBox(height: Sp.sm), _fortiBox(st)],
@@ -666,6 +669,32 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
       ],
     ];
   }
+
+  /// تنبيه اليوزر (المالك ١٨ ديسمبر: «حطها تنبيه للوكيل من يربط الملف ويفعل وضع الvpn»): النظام يبقى متّصلاً بيوزر هذا الربط —
+  /// «الاتصال العكسي» (فحص الأجهزة كلّ دقيقة والتطبيق مغلق) و«وضع VPN» — فيوزرٌ يستعمله الوكيل بنفسه قد يُقطع اتّصاله.
+  Widget _userWarn() => Container(
+        key: const ValueKey('vpn-user-warn'),
+        padding: const EdgeInsets.all(Sp.md),
+        decoration: BoxDecoration(
+          color: AppColors.warningSoftBg,
+          borderRadius: BorderRadius.circular(R.md),
+          border: Border.all(color: AppColors.warningSoftBorder),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(LucideIcons.triangleAlert300, size: 18, color: AppColors.warning),
+          ),
+          const SizedBox(width: Sp.sm),
+          Expanded(
+            child: Text(
+              tl('اجعل لهذا الربط يوزر VPN خاصّاً بنظامنا: مع «الاتصال العكسي» و«وضع VPN» يبقى النظام متّصلاً به ليفحص '
+                  'أجهزتك وينبّهك والتطبيق مغلق، فإن استعملتَ اليوزر نفسه بجهازك أو راوترك فقد ينقطع اتّصالك.'),
+              style: AppType.body(color: AppColors.warningOnSoft),
+            ),
+          ),
+        ]),
+      );
 
   /// سطرٌ صغير لإضافة نوعٍ آخر (فورتي أو WireGuard) بجانب نفق الشركة
   Widget _switchKind(String label, VoidCallback onTap) => Align(

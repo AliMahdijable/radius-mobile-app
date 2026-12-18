@@ -125,6 +125,30 @@ void main() {
       await simDrain(t);
     });
 
+    testWidgets('تنبيه اليوزر (المالك ١٨ ديسمبر): قبل رفع الملفّ وتحت المحفوظ؛ لا لنفق الشركة بلا ملفّ ولا لصفحةٍ تمرّ من رئيسيّتها', (t) async {
+      Future<void> open(Map<String, dynamic> st) async {
+        server.reply('GET', '/api/v2/conn-vpn/status', 200, st);
+        await t.pumpWidget(const SizedBox()); // شاشةٌ جديدة لا حالة السابقة
+        await pumpSim(t, _v, home: (_) => const ConnVpnScreen());
+        await t.pumpAndSettle();
+      }
+
+      final warn = find.byKey(const ValueKey('vpn-user-warn'));
+      await open(_status());
+      await t.scrollUntilVisible(warn, 200, scrollable: find.byType(Scrollable).first);
+      expect(find.textContaining('يوزر VPN خاصّاً بنظامنا'), findsOneWidget);
+      expect(find.textContaining('فقد ينقطع اتّصالك'), findsOneWidget);
+      await open(_status(profile: {'saved': true, 'has_auth': true, 'user': 'agent.1'}));
+      await t.scrollUntilVisible(warn, 200, scrollable: find.byType(Scrollable).first);
+      expect(warn, findsOneWidget, reason: 'تحت الملفّ المحفوظ');
+      await open(_status(company: {'label': 'ايرث لنك', 'healthy': true}));
+      expect(warn, findsNothing, reason: 'نفق الشركة لا يستعمل يوزره');
+      await open(_status(auto: {'label': 'VPN-ALL', 'user': '@s'}, main: {'label': 'main100'}));
+      expect(warn, findsNothing, reason: 'تمرّ من رئيسيّتها');
+      expect(t.takeException(), isNull);
+      await simDrain(t);
+    });
+
     testWidgets('سوبرنت بالقالب: «تُربط تلقائيّاً… بحسابك @m» + رفعٌ اختياريّ، و«فحص الاتصال» يستطلع حتى النتيجة', (t) async {
       server.reply('GET', '/api/v2/conn-vpn/status', 200, _status(auto: {'label': 'سوبرنت الثالث (VPN-ALL)', 'user': '@m'}));
       server.reply('POST', '/api/v2/conn-vpn/test', 200, {'success': true, 'data': {'test_id': 'abc'}});
