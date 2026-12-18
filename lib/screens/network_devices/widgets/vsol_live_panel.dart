@@ -14,6 +14,7 @@ import '../../../api/huawei_ont_admin.dart';
 import '../../../api/huawei_ont_rename.dart';
 import '../../../api/olt_get_tables.dart';
 import '../../../api/network_devices_api.dart';
+import '../../../api/olt_power_events.dart';
 import '../../../api/olt_profile.dart';
 import '../../../api/vsol_olt_api.dart';
 import '../../../api/snmp_client.dart';
@@ -37,6 +38,7 @@ import 'desk_device_kit.dart';
 import 'huawei_ont_admin_ui.dart';
 import 'huawei_fiber_sheet.dart';
 import 'huawei_ont_details_sheet.dart';
+import 'olt_power_sheet.dart';
 import '../../../core/platform/desktop_layout.dart';
 import '../../../core/widgets/copyable.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -966,6 +968,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Align(alignment: AlignmentDirectional.centerStart, child: chips),
               _boardsBlock(c.boards),
+              ..._powerRows(),
               if (_cli case final st?) _cliBlock(st),
               ..._adminRows(),
             ]),
@@ -1716,6 +1719,61 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           onTap: () => _showAutofind(auto),
         ),
     ]);
+  }
+
+  /// «انقطاع كهرباء منطقة» من لقطة اللوحة (هواوي يُبلغ سبب السقوط ولحظته — لا أوامر): الجاري الآن بارزاً بالأحمر، وإلّا آخر
+  /// انقطاعٍ جماعيّ عاد خلال ٣ ساعات هادئاً — يفسّر شكوى «انقطع النت الساعة كذا».
+  List<Widget> _powerRows() {
+    if (!_profile.readsHuaweiTables) return const [];
+    final st = _stats;
+    if (st == null) return const [];
+    final events = OltPowerEvents.detect(st.onus);
+    if (events.isEmpty) return const [];
+    final live = events.where((e) => e.ongoing).firstOrNull;
+    final recent =
+        events.where((e) => !e.ongoing && DateTime.now().difference(e.end) <= const Duration(hours: 3)).firstOrNull;
+    final e = live ?? recent;
+    if (e == null) return const [];
+    final text = live != null
+        ? tl('انقطاع كهرباء الآن — {0} بلا كهرباء', [OltPowerText.subs(e.offlineNow)])
+        : tl('انقطاع كهرباء جماعيّ — {0}', [OltPowerText.subs(e.count)]);
+    final sub = isoJoin([
+      tl('انطفأت أجهزتهم معاً {0}', [iso(HuaweiOntDetailsSheet.when(e.start))]),
+      OltPowerText.ports(e),
+      if (live != null) tl('ليس عطلاً في الشبكة') else OltPowerText.state(e),
+    ], ' · ');
+    final tone = live != null ? AppColors.error : AppColors.textHi;
+    return [
+      Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: ValueKey(live != null ? 'olt-power-now' : 'olt-power-recent'),
+          borderRadius: BorderRadius.circular(R.sm),
+          onTap: () => OltPowerSheet.show(context,
+              events: events, onOpen: (o) => _showOntDetails(o, o.name?.isNotEmpty == true ? o.name! : o.label)),
+          child: Container(
+            margin: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color: live != null ? AppColors.dangerSoftBg : AppColors.surfaceSunken,
+              borderRadius: BorderRadius.circular(R.sm),
+              border: Border.all(color: live != null ? AppColors.dangerSoftBorder : AppColors.border),
+            ),
+            child: Row(children: [
+              Icon(LucideIcons.plugZap300, size: 16, color: tone),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.microBold(color: tone)),
+                  Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+                ]),
+              ),
+              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+            ]),
+          ),
+        ),
+      ),
+    ];
   }
 
   /// «أجهزة متروكة» (من اللقطة — لا تحتاج سطر الأوامر) و«المحذوفة مؤخّراً» (نسخ هذا الهاتف) — هواوي.

@@ -100,7 +100,8 @@ void main() {
         readAt: DateTime.now(),
       );
 
-  Future<void> pumpPanel(WidgetTester tester, int id, {required bool withCli, double width = 390}) async {
+  Future<void> pumpPanel(WidgetTester tester, int id,
+      {required bool withCli, double width = 390, List<VsolOnu> extraOnus = const []}) async {
     final old = List<Interceptor>.of(ApiClient.dio.interceptors);
     ApiClient.dio.interceptors.clear();
     ApiClient.dio.interceptors.add(InterceptorsWrapper(onRequest: (o, h) {
@@ -150,6 +151,7 @@ void main() {
           reading: const BdcomOnuReading(rxDbm: -19.1),
           readingAt: DateTime.now(),
         ),
+        ...extraOnus,
       ],
     );
     DeviceStatsCache.instance.putRaw(id, stats);
@@ -679,6 +681,77 @@ void main() {
     await tester.pumpAndSettle();
     expect(scans, hasLength(2), reason: '«افحص من جديد»');
     expect(tester.takeException(), isNull);
+    await finish(tester);
+  });
+
+  VsolOnu powerOnu(int port, int id, String name, {bool online = false, String? cause = 'power', required DateTime at}) =>
+      VsolOnu(
+        ifIndex: (4194304000 + port * 256) * 256 + id,
+        slot: 0,
+        ponPort: port,
+        onuId: id,
+        online: online,
+        technology: VsolPonTechnology.gpon,
+        name: name,
+        downCause: cause,
+        lastDownAt: at,
+      );
+
+  testWidgets('انقطاع كهرباء منطقة: ثلاثةٌ انطفؤوا معاً ⇒ صفٌّ أحمر أوّل اللوحة ⇒ الورقة بالحدث ومشتركيه ⇒ النقر يفتح المشترك',
+      (tester) async {
+    HuaweiOltReads.debugOltState = () async => HuaweiOltCliState(readAt: DateTime.now());
+    HuaweiOltReads.debugOntDetails = (slot, port, ont) async {
+      detailCalls.add('0/$slot/$port #$ont');
+      return const HuaweiOntDetails(runState: 'offline');
+    };
+    final t = DateTime.now().subtract(const Duration(minutes: 20));
+    await pumpPanel(tester, 99211, withCli: true, extraOnus: [
+      powerOnu(3, 1, 'مشترك أ', at: t),
+      powerOnu(3, 2, 'مشترك ب', at: t.add(const Duration(seconds: 20))),
+      powerOnu(5, 7, 'مشترك ج', at: t.add(const Duration(seconds: 70))),
+      powerOnu(5, 8, 'مشترك د', online: true, at: t.add(const Duration(seconds: 90))),
+      // الليف في اللحظة نفسها لا يُعدّ كهرباء.
+      powerOnu(4, 9, 'مشترك هـ', cause: 'fiber', at: t.add(const Duration(seconds: 30))),
+    ]);
+    final row = find.byKey(const ValueKey('olt-power-now'));
+    expect(row, findsOneWidget);
+    expect(find.byKey(const ValueKey('olt-power-recent')), findsNothing);
+    expect(_txt('انقطاع كهرباء الآن — 3 مشتركين بلا كهرباء'), findsOneWidget);
+    expect(_has('على منفذين · ليس عطلاً في الشبكة'), findsOneWidget);
+    // أوّل اللوحة: قبل إنذارات البدالة وما بعدها.
+    expect(tester.getTopLeft(row).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('olt-fiber'))).dy));
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(_txt('انقطاع الكهرباء الجماعيّ'), findsOneWidget);
+    expect(_has('4 مشتركين · على منفذين'), findsOneWidget);
+    expect(_txt('ما زال 3 مشتركين بلا كهرباء'), findsOneWidget);
+    expect(_txt('GPON0/3 (2) · GPON0/5 (2)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('power-ont-GPON0/5:8')), findsOneWidget, reason: 'العائد في حدثه');
+    expect(find.byKey(const ValueKey('power-ont-GPON0/4:9')), findsNothing, reason: 'الليف ليس كهرباء');
+    await tester.tap(find.byKey(const ValueKey('power-ont-GPON0/3:1')));
+    await tester.pumpAndSettle();
+    expect(detailCalls, ['0/0/3 #1']);
+    expect(tester.takeException(), isNull);
+    await finish(tester);
+  });
+
+  testWidgets('انقطاعٌ جماعيّ عاد قبل نصف ساعة: صفٌّ هادئ «عادوا كلّهم»؛ وما عاد قبل خمس ساعات لا صفّ له', (tester) async {
+    HuaweiOltReads.debugOltState = () async => HuaweiOltCliState(readAt: DateTime.now());
+    final t = DateTime.now().subtract(const Duration(minutes: 30));
+    await pumpPanel(tester, 99212, withCli: true, extraOnus: [
+      for (var i = 0; i < 3; i++) powerOnu(2, i, 'مشترك $i', online: true, at: t.add(Duration(seconds: 10 * i))),
+    ]);
+    expect(find.byKey(const ValueKey('olt-power-now')), findsNothing);
+    expect(find.byKey(const ValueKey('olt-power-recent')), findsOneWidget);
+    expect(_txt('انقطاع كهرباء جماعيّ — 3 مشتركين'), findsOneWidget);
+    expect(_has('على المنفذ GPON0/2 · عادوا كلّهم'), findsOneWidget);
+    await finish(tester);
+    final old = DateTime.now().subtract(const Duration(hours: 5));
+    await pumpPanel(tester, 99213, withCli: true, extraOnus: [
+      for (var i = 0; i < 3; i++) powerOnu(2, i, 'مشترك $i', online: true, at: old.add(Duration(seconds: 10 * i))),
+    ]);
+    expect(find.byKey(const ValueKey('olt-power-recent')), findsNothing);
     await finish(tester);
   });
 }
