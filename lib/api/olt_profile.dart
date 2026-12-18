@@ -80,7 +80,8 @@ class OltProfile {
   /// هل لكلّ ONU عدّادات ترفك في IF-MIB؟ HSGQ يُرجعها أصفاراً (‏١٦ من ١٦ حيّاً، ٢٨ أكتوبر) — وصفرٌ بقي صفراً
   /// يُحسب «0 bps» فيُرى مشتركٌ يتصفّح خاملاً. فلا ترفك لكلّ مشترك هناك، وترفك منافذ PON يبقى. وC-Data بلا صفوف ONU في
   /// IF-MIB أصلاً (ثمانية منافذ فقط، ٢٩ أكتوبر).
-  bool get hasOnuCounters => !readsGetTables;
+  // هواوي: عدّادات كلّ ONT في جدول المصنّع (‏HuaweiOlt.ontCounters) — فلها ترفكٌ لكلّ مشترك.
+  bool get hasOnuCounters => !readsGetTables || readsHuaweiTables;
 
   /// أجهزة المشترك خلف الـONU (جدول الجسر/جدول VSOL). HSGQ بلا BRIDGE-MIB ولا Q-BRIDGE (يقفز السؤال إلى ifXTable)،
   /// فلا يُسأل أصلاً.

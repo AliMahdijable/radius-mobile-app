@@ -70,6 +70,10 @@ class HuaweiOlt {
   /// أعلى لوحٍ يُسأل (MA5608T أربع، وMA5683T/MA5800 حتى ٢١).
   static const maxSlot = 23;
 
+  /// عدّادات كلّ ONT ‏(`hwGponOntStatisticTable` ‏`…2011.6.128.1.1.4.23.1.<col>.<ifIndex>.<ontId>`، Counter64): ‏3 بايتات الصاعد
+  /// (رفع المشترك) · 4 بايتات النازل (تحميله). محلّيّةٌ سريعة (‏٠٫١٧ث لأربع قيم) وتتحرّك لحظيّاً — مقيسٌ حيّاً ١٨ ديسمبر.
+  static const ontStatOid = '1.3.6.1.4.1.2011.6.128.1.1.4.23.1';
+
   static const ifNameOid = '1.3.6.1.2.1.31.1.1.1.1';
   static const ifOperOid = '1.3.6.1.2.1.2.2.1.8';
   static const ifHighSpeedOid = '1.3.6.1.2.1.31.1.1.1.15';
@@ -458,6 +462,21 @@ class HuaweiOlt {
     return (rows: rows, rxAt: rxAt, txAt: txAt);
   }
 
+  /// بايتات كلّ ONT (مفتاح ← (رفع، تحميل)) بمسح عمودين. `null` = لم يُجب.
+  static Future<Map<int, ({int up, int down})>?> ontCounters(HuaweiWalk walk) async {
+    try {
+      final up = _byKey(await walk('$ontStatOid.3'), '$ontStatOid.3');
+      final down = _byKey(await walk('$ontStatOid.4'), '$ontStatOid.4');
+      if (up.isEmpty && down.isEmpty) return null;
+      int v(Varbind? vb) => (vb == null || vb.isAbsent || !vb.isNumeric) ? 0 : vb.asInt;
+      return {
+        for (final k in {...up.keys, ...down.keys}) k: (up: v(up[k]), down: v(down[k])),
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// حالة كلّ ONT مُعدّة بمسح عمود الحالة. `null` = لم يُجب.
   static Future<Map<int, bool>?> scanStatus(HuaweiWalk walk) async {
     final List<Varbind> vbs;
@@ -570,12 +589,18 @@ class HuaweiOlt {
     onPartialReady?.call(snap(status));
     final id = await scanIdentity(walk);
     final down = await scanDown(walk);
+    // مع العدّادات: بايتات كلّ ONT أيضاً — فيُحسب ترفك المشتركين من أوّل تحديثٍ بعدها لا من الرابع.
+    final counters = withCounters ? await ontCounters(walk) : null;
     if (kDebugMode) {
       debugPrint('══════ Huawei OLT ══════');
       debugPrint('  ${profile.model ?? '-'} · pon ${early.ponPorts.length} · ont ${status.length} '
           '(${status.values.where((v) => v).length} متّصل) · SN ${id.serials.length}');
     }
-    return snap(status, serials: id.serials, names: id.names, causes: down.causes, downs: down.times);
+    final full = snap(status, serials: id.serials, names: id.names, causes: down.causes, downs: down.times);
+    if (counters == null || counters.isEmpty) return full;
+    return full.copyWith(onus: [
+      for (final o in full.onus) counters[o.ifIndex] == null ? o : o.withBytes(counters[o.ifIndex]!.up, counters[o.ifIndex]!.down),
+    ]);
   }
 
   /// الحالة وحدها فوق آخر بنية. بالمسح (حين يُعطى [walk]) تظهر ONT أُضيفت للتوّ في `unknown` فيُعيد المستدعي البنية؛

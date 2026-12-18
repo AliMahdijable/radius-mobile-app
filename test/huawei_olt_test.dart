@@ -12,6 +12,9 @@ import 'package:rad_mysvcs/api/vsol_olt_api.dart';
 import 'package:rad_mysvcs/api/device_identity.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
 
+import 'support/fake_snmp_agent.dart';
+import 'support/snmp_wire.dart';
+
 /// أولت هواوي MA5608T ‏(R017) كما أجاب حيّاً ١٨ ديسمبر: ‏١٦ منفذ GPON، ‏١٩١ ONT على سبعة منافذ (‏١٥/١٧ · ٢٥/٢٩ · ٢٧/٢٨ ·
 /// ٣١/٣٧ · ٣٢/٣٣ · ٢٤/٢٨ · ١٧/١٩)، والقيم الخام كما هي. الأرقام التسلسليّة والأوصاف **مزيّفة** («مشترك N …») — لا بيانات
 /// مشتركين في المستودع.
@@ -127,7 +130,7 @@ void main() {
       expect(p.oltLikely, isTrue);
       expect(p.readsGetTables, isTrue);
       expect(p.readsHuaweiTables, isTrue);
-      expect(p.hasOnuCounters, isFalse);
+      expect(p.hasOnuCounters, isTrue, reason: 'عدّادات كلّ ONT في جدول المصنّع (4.23.1)');
       expect(p.readsBridgeFdb, isFalse);
       expect(p.label, 'Huawei OLT');
       expect(OltGetTables.of(p), isNotNull);
@@ -427,4 +430,100 @@ void main() {
       expect(SnmpIdentity.brandOf('1.3.6.1.4.1.2011.2.23.102', 'Huawei Versatile Routing Platform Software'), isNot('huawei'));
     });
   });
+
+  group('ترفك كلّ مشترك', () {
+    test('عدّادات الـONT: رفع = الصاعد (rx) وتحميل = النازل (tx)، ومعدّلٌ لكلّ مشترك بين لقطتين', () async {
+      final dev = _FakeOlt(fx);
+      const k1 = '4194304256.1';
+      void put(int up, int down) {
+        dev.extra['${HuaweiOlt.ontStatOid}.3.$k1'] = Varbind(
+            oid: '${HuaweiOlt.ontStatOid}.3.$k1', rawTag: 0x46, rawBytes: Uint8List.fromList(_be(up)));
+        dev.extra['${HuaweiOlt.ontStatOid}.4.$k1'] = Varbind(
+            oid: '${HuaweiOlt.ontStatOid}.4.$k1', rawTag: 0x46, rawBytes: Uint8List.fromList(_be(down)));
+      }
+
+      put(8539884142889, 1217507531558);
+      final profile = OltProfile.resolve(OltProfile.unknown, sysObjectId: oid, sysDescr: descr);
+      expect(profile.hasOnuCounters, isTrue);
+      final a = await HuaweiOlt.fetchStats(dev.get, walk: dev.walk, profile: profile, withCounters: true);
+      final o1 = a.onus.firstWhere((o) => o.label == 'GPON0/1:1');
+      expect((o1.rxBytes, o1.txBytes), (8539884142889, 1217507531558));
+      // بعد ١٠ ثوانٍ (القيم الحيّة المقيسة): ‎+414718 صاعد · ‎+413172 نازل
+      put(8539884557607, 1217507944730);
+      final c = await HuaweiOlt.ontCounters(dev.walk);
+      final t0 = DateTime(2026, 12, 18, 15);
+      final before = a.copyWith(rxAt: t0, txAt: t0);
+      final after = a.copyWith(
+        rxAt: t0.add(const Duration(seconds: 10)),
+        txAt: t0.add(const Duration(seconds: 10)),
+        onus: [for (final o in a.onus) c![o.ifIndex] == null ? o : o.withBytes(c[o.ifIndex]!.up, c[o.ifIndex]!.down)],
+      );
+      final r = VsolTraffic.between(before, after, const Duration(seconds: 10))['GPON0/1:1']!;
+      expect(r.rxBps!.round(), (414718 * 8 / 10).round(), reason: 'رفع المشترك ≈ ‏٣٣٢ كيلوبت');
+      expect(r.txBps!.round(), (413172 * 8 / 10).round(), reason: 'تحميله ≈ ‏٣٣٠ كيلوبت');
+    });
+
+    test('عدّادات ONT لم تُجب ⇒ «—» لا «0 bps» كاذبة (لا تُنقل من اللقطة السابقة)، وما أجاب يُقرأ', () async {
+      final dev = _FakeOlt(fx);
+      const k1 = '4194304256.1';
+      void put(int up, int down) {
+        dev.extra['${HuaweiOlt.ontStatOid}.3.$k1'] = Varbind(
+            oid: '${HuaweiOlt.ontStatOid}.3.$k1', rawTag: 0x46, rawBytes: Uint8List.fromList(_be(up)));
+        dev.extra['${HuaweiOlt.ontStatOid}.4.$k1'] = Varbind(
+            oid: '${HuaweiOlt.ontStatOid}.4.$k1', rawTag: 0x46, rawBytes: Uint8List.fromList(_be(down)));
+      }
+
+      put(8539884142889, 1217507531558);
+      final profile = OltProfile.resolve(OltProfile.unknown, sysObjectId: oid, sysDescr: descr);
+      final prev = await HuaweiOlt.fetchStats(dev.get, walk: dev.walk, profile: profile, withCounters: true);
+      put(8539884557607, 1217507944730);
+      // عدّادات المنافذ (‏IF-MIB ‏٦٤ بت) تُجيب ⇒ لقطةٌ سريعة جديدة بختمٍ جديد — كالجهاز الحيّ.
+      for (final i in [for (final p in prev.ponPorts) p.index, for (final u in prev.uplinks) u.index]) {
+        for (final (col, v) in [('6', 900000000 + i), ('10', 700000000 + i)]) {
+          final o = '1.3.6.1.2.1.31.1.1.1.$col.$i';
+          dev.extra[o] = Varbind(oid: o, rawTag: 0x46, rawBytes: Uint8List.fromList(_be(v)));
+        }
+      }
+      final agent = FakeSnmpAgent(dev._all());
+      var lose = true;
+      final server = await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(server.close);
+      server.listen((e) async {
+        if (e != RawSocketEvent.read) return;
+        final dg = server.receive();
+        if (dg == null) return;
+        final q = SnmpWireRequest.parse(dg.data);
+        if (lose && q.oids.any((o) => o.startsWith('${HuaweiOlt.ontStatOid}.'))) return; // جدول الـONT لا يردّ
+        final vbs =
+            q.bulk ? await agent.getBulkColumns(q.oids, maxRepetitions: q.maxRepetitions) : agent.getSync(q.oids);
+        server.send(q.reply(vbs), dg.address, dg.port);
+      });
+      Future<VsolOltStats> refresh() => VsolOltApi.refreshCounters(
+          host: '127.0.0.1', port: server.port, community: 'public', previous: prev,
+          timeout: const Duration(milliseconds: 300));
+
+      final lost = await refresh();
+      expect(lost.rxAt, isNotNull, reason: 'عدّادات المنافذ قُرئت — فالسؤال عن الـONT وحدها');
+      expect(lost.narrowCounters, isFalse);
+      final r = VsolTraffic.between(prev, lost, const Duration(seconds: 10))['GPON0/1:1']!;
+      expect((r.rxBps, r.txBps), (null, null), reason: 'بايتاتٌ منقولة من السابقة كانت تُحسب 0 bps');
+
+      lose = false;
+      final ok = await refresh();
+      final o1 = ok.onus.firstWhere((o) => o.label == 'GPON0/1:1');
+      expect((o1.rxBytes, o1.txBytes), (8539884557607, 1217507944730));
+      final other = ok.onus.firstWhere((o) => o.label != 'GPON0/1:1');
+      expect((other.rxBytes, other.txBytes), (0, 0), reason: 'ONT بلا صفّ عدّادات ⇒ «—» لا صفرٌ محسوب');
+    });
+  });
+}
+
+List<int> _be(int v) {
+  final out = <int>[];
+  var x = v;
+  do {
+    out.insert(0, x & 0xff);
+    x >>= 8;
+  } while (x > 0);
+  return out;
 }

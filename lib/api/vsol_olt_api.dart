@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'bdcom_epon.dart';
 import 'bridge_fdb.dart';
 import 'olt_get_tables.dart';
+import 'huawei_olt.dart';
 import 'olt_profile.dart';
 import 'snmp_client.dart';
 import 'vsol_gpon_details.dart';
@@ -342,7 +343,18 @@ class VsolOltApi {
     // HSGQ: عدّادات الـONU أصفار، وC-Data بلا صفوف ONU في IF-MIB (لا ترفك لكلّ مشترك) — فـ«الكاملة» هي عدّادات المنافذ
     // وحدها، بالـGET.
     if (previous.profile.readsGetTables) {
-      return refreshHotCounters(host: host, port: port, community: community, previous: previous, timeout: timeout);
+      final hot =
+          await refreshHotCounters(host: host, port: port, community: community, previous: previous, timeout: timeout);
+      // هواوي (١٨ ديسمبر): لكلّ ONT عدّاداتها في جدول المصنّع (‏4.23.1) — رفع المشترك = ما يستقبله الأولت (rx)، وتحميله = ما
+      // يرسله (tx)، كاتّجاه عدّادات IF-MIB عند البقيّة.
+      if (!previous.profile.readsHuaweiTables) return hot;
+      final snmp = SnmpV2c(host: host, port: port, community: community, timeout: timeout);
+      final c = await HuaweiOlt.ontCounters((b) => snmp.walk(b, chunkSize: 40, maxIterations: 400));
+      // ⚠️ ONT لم تُقرأ عدّاداتها تُصفَّر لا تُنقل: المنقولة من اللقطة السابقة يُحسب فرقها «0 bps» كاذباً (مشتركٌ يتصفّح
+      // يُرى خاملاً)، والصفر يُحسب «—» (لا نعرف) حتى قراءتين ناجحتين.
+      return hot.copyWith(onus: [
+        for (final o in hot.onus) o.withBytes(c?[o.ifIndex]?.up ?? 0, c?[o.ifIndex]?.down ?? 0),
+      ]);
     }
     final snmp = SnmpV2c(
       host: host,
@@ -1457,6 +1469,9 @@ class VsolTraffic {
     //
     // وعدّادٌ صفرٌ بقي صفراً فهو خاملٌ حقّاً، فنُبقي له صفره.
     if (before == 0 && now > 0) return null;
+    // وعكسه: صفرٌ بعد قيمةٍ = «لم نقرأ» أو تصفير — لا لفّةٌ انتهت على الصفر بالضبط. بلا هذا يُحسب العدّاد الضيّق (٣٢ بت)
+    // لفّةً كاملة: رقمٌ ضخمٌ كاذب حيث لا سقف سرعة (الـONU).
+    if (now == 0 && before > 0) return null;
 
     var delta = now - before;
     if (delta < 0) {
