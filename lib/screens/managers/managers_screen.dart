@@ -35,7 +35,6 @@ import '../../api/balance_requests_api.dart';
 import '../balance_requests/incoming_balance_requests_screen.dart';
 import '../../widgets/merged_section.dart';
 import '../../models/merged_company.dart';
-import '../../services/merged_text.dart';
 import '../../widgets/skeleton.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -45,15 +44,16 @@ class ManagersScreen extends StatefulWidget {
   const ManagersScreen({super.key});
 
   /// «كل الشركات»: بغلاف قسمها (للعرض لكلّ شركة) — من «قوائم أخرى» ومن نقرة إشعار المدراء معاً. قائمة المدراء وأرصدتهم
-  /// (managers/full) قراءةٌ موجَّهة للساس وحده — شركة ايرث لنك أو غيرها غير المفتوحة ⇒ «غير متاح» بسببه (لا خطأ رفض).
+  /// (managers/full) قراءةٌ موجَّهة للساس — والشركات المُضافة منذ ١٨ ديسمبر (الخادم 1218mgk2: مدراؤها حساباتها التابعة من محوّلها، كصفحتها
+  /// وحدها) — وغيرهما غير المفتوحة ⇒ «غير متاح» بسببه (لا خطأ رفض).
   /// [openCompany] (٩ نوفمبر): إشعار المدراء (دينٌ أو رصيدٌ في الشركة المفتوحة) ⇒ مدراؤها مثبَّتين لها بلا تبديل الشريط.
   static Widget mergedPage({bool openCompany = false}) => MergedSection(
       readOnly: true,
       openCompany: openCompany,
       perms: const ['managers.view'],
       prefixes: const ['/api/v2/managers', '/api/v2/acl-list', '/api/admin/manager-debts', '/api/admin/managers', '/api/admin/manager-movements'],
-      serves: (c) => c.provider == MergedProvider.sas4,
-      servesNote: 'merged.serves_sas'.trm(),
+      serves: (c) => c.provider == MergedProvider.sas4 || c.provider == MergedProvider.kit,
+      servesNote: tl('هذا القسم لشركات الساس والشركات المُضافة'),
       lockTitle: 'mgr.title'.tr(),
       child: const ManagersScreen());
 
