@@ -62,6 +62,7 @@ void main() {
     HuaweiOntCommand.debugCommand = null;
     HuaweiOntRename.debugRename = null;
     HuaweiOltSave.debugSave = null;
+    HuaweiOntPing.debugPing = null;
   });
 
   HuaweiOltCliState liveState() => HuaweiOltCliState(
@@ -487,5 +488,120 @@ void main() {
     expect(HuaweiOntDetailsSheet.causeText('ONT dying-gasp'), 'انقطعت الكهرباء عنه');
     expect(HuaweiOntDetailsSheet.causeText('ONT LOSi alarm'), 'انقطع الليف');
     expect(HuaweiOntDetailsSheet.causeText('Something new'), 'Something new');
+  });
+
+  Future<void> pumpSheet(WidgetTester tester, HuaweiOntDetails details) async {
+    HuaweiOltReads.debugOntDetails = (slot, port, ont) async => details;
+    // ورقةٌ جديدة لا حالة السابقة (النوع نفسه في المكان نفسه يُبقي State).
+    await tester.pumpWidget(const SizedBox());
+    tester.view.physicalSize = const Size(390 * 3, 1400 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData(fontFamily: AppType.family),
+      home: const Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          body: HuaweiOntDetailsSheet(
+            target: HuaweiCliTarget(host: 'h', user: 'u', pass: 'p'),
+            onu: VsolOnu(
+                ifIndex: 4194305536 * 256 + 12,
+                slot: 0,
+                ponPort: 6,
+                onuId: 12,
+                online: true,
+                technology: VsolPonTechnology.gpon,
+                name: 'مشترك تجريبي'),
+            who: 'مشترك تجريبي',
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+  }
+
+  HuaweiOntDetails withGateway() {
+    final f = fixtureDetails();
+    return HuaweiOntDetails(
+      runState: f.runState,
+      online: f.online,
+      model: f.model,
+      lanPorts: f.lanPorts,
+      wans: const [
+        HuaweiWan(
+            name: '1_INTERNET_R_VID_10',
+            service: 'Internet',
+            status: 'Connected',
+            access: 'PPPoE',
+            ip: '10.20.30.40',
+            gateway: '10.20.0.1'),
+        // بوّابةٌ لاتّصالٍ مفصول لا تُعرض هدفاً.
+        HuaweiWan(name: '2_TR069_R_VID_20', service: 'TR069', status: 'Disconnected', ip: '10.99.0.5', gateway: '10.99.0.1'),
+      ],
+    );
+  }
+
+  testWidgets('Ping من جهاز المشترك: الإنترنت وبوّابة اتّصاله وعنوانٌ آخر بأرقامٍ عربيّة — والنتيجة بكلمة الوكيل', (tester) async {
+    final sent = <String>[];
+    HuaweiOntPing.debugPing = (slot, port, ont, ip) async {
+      sent.add('0/$slot/$port #$ont → $ip');
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      return switch (ip) {
+        '8.8.8.8' => HuaweiPingResult(target: ip, sent: 4, received: 4, minMs: 40, maxMs: 44, avgMs: 42),
+        '10.20.0.1' => HuaweiPingResult(target: ip, sent: 4, received: 2, minMs: 3, maxMs: 6, avgMs: 4),
+        _ => HuaweiPingResult(target: ip, noReply: true),
+      };
+    };
+    await pumpSheet(tester, withGateway());
+    expect(_txt('Ping من جهاز المشترك'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ont-ping-gw')), findsOneWidget);
+    expect(_txt('بوّابة اتّصاله · 10.20.0.1'), findsOneWidget, reason: 'بوّابة الاتّصال القائم وحده');
+    await tester.tap(find.byKey(const ValueKey('ont-ping-8.8.8.8')));
+    await tester.pump();
+    expect(_has('يرسل من جهاز المشترك إلى 8.8.8.8'), findsOneWidget);
+    // أثناء الإرسال: لا أمرٌ ثانٍ.
+    await tester.tap(find.byKey(const ValueKey('ont-ping-1.1.1.1')));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(sent, ['0/0/6 #12 → 8.8.8.8']);
+    expect(_txt('وصلت الرسائل كلّها (4 من 4)'), findsOneWidget);
+    expect(_txt('الزمن 40–44 ms · المعدّل 42 ms'), findsOneWidget);
+    expect(_has('الإنترنت يصل من جهاز المشترك'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ont-ping-gw')));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(_txt('وصلت 2 من 4 — فُقد 50%'), findsOneWidget);
+    expect(_has('الخطّ متقطّع'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ont-ping-other')));
+    await tester.pumpAndSettle();
+    FilledButton go() => tester.widget<FilledButton>(find.byKey(const ValueKey('ont-ping-go')));
+    expect(go().onPressed, isNull, reason: 'حقلٌ فارغ');
+    await tester.enterText(find.byKey(const ValueKey('ont-ping-field')), '127.0.0.1');
+    await tester.pump();
+    expect(go().onPressed, isNull, reason: 'عنوانٌ لا يصلح هدفاً');
+    await tester.enterText(find.byKey(const ValueKey('ont-ping-field')), '١٩٢٫٠٫٢٫١');
+    await tester.pump();
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('ont-ping-field'))).controller!.text, '192.0.2.1');
+    await tester.tap(find.byKey(const ValueKey('ont-ping-go')));
+    await tester.pumpAndSettle();
+    expect(sent.last, '0/0/6 #12 → 192.0.2.1');
+    expect(_txt('لم تصل أيّ رسالة'), findsOneWidget);
+    expect(_has('الإنترنت لا يصل'), findsNothing, reason: 'عنوانٌ كتبه الوكيل: لا حكم على الإنترنت');
+    expect(_has('إلى 192.0.2.1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Ping: الفشل بكلمة البدالة تحت الأزرار، والجهاز غير المتّصل بلا أزرار', (tester) async {
+    HuaweiOntPing.debugPing = (slot, port, ont, ip) async => throw const HuaweiCliException('جهاز المشترك غير متّصل الآن');
+    await pumpSheet(tester, withGateway());
+    await tester.tap(find.byKey(const ValueKey('ont-ping-1.1.1.1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ont-ping-error')), findsOneWidget);
+    expect(_txt('جهاز المشترك غير متّصل الآن'), findsOneWidget);
+    await pumpSheet(tester, const HuaweiOntDetails(runState: 'offline'));
+    expect(_txt('الجهاز غير متّصل الآن — لا يُرسل منه Ping'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ont-ping-8.8.8.8')), findsNothing);
+    // البوّابة = عنوان الجهاز نفسه (البيانات الوهميّة) ⇒ لا تُعرض.
+    await pumpSheet(tester, fixtureDetails());
+    expect(find.byKey(const ValueKey('ont-ping-8.8.8.8')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ont-ping-gw')), findsNothing);
   });
 }

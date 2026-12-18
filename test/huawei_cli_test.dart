@@ -25,6 +25,10 @@ class _FakeOlt implements HuaweiCliLink {
   /// كالجهاز حيّاً: `save` يُرجع المؤشّر فوراً ثمّ رسائلُ متأخّرة — `ok` · `busy` (رفضٌ) · `slowData` (البيانات لا تكتمل).
   String saveMode = 'ok';
 
+  /// كالجهاز حيّاً (١٨ ديسمبر): `ont remote-ping` يُرجع المؤشّر فوراً والنتيجة بعده على دفعتين — `ok` · `partial` · `fail`
+  /// (لا ردّ من الهدف) · `offline` و`missing` (رفضٌ فوريّ) · `silent` (لا شيء).
+  String pingMode = 'ok';
+
   final Set<int> boards = const {0, 1};
   final Set<String> onts = const {'0/1/5', '1/3/7'};
   final bool askOnReset = true;
@@ -144,6 +148,44 @@ class _FakeOlt implements HuaweiCliLink {
           for (var i = 0; i < steps.length; i++) {
             Future<void>.delayed(Duration(milliseconds: 30 * (i + 1)), () => _emit('\r\n${steps[i]}\r\n$_prompt'));
           }
+          return;
+        }
+        final ping = RegExp(r'^ont remote-ping (\d+) (\d+) ip-address (\S+)$').firstMatch(line);
+        if (ping != null && _mode.contains('/')) {
+          final (p, id, ip) = (ping.group(1)!, ping.group(2)!, ping.group(3)!);
+          if (pingMode == 'offline' || pingMode == 'missing') {
+            final why = pingMode == 'offline' ? 'The ONT is not online' : 'The ONT does not exist';
+            _emit('$echo  Failure: $why\r\n$_prompt');
+            return;
+          }
+          done.add('ping $_mode $p $id $ip');
+          _emit('$echo\r\n$_prompt');
+          if (pingMode == 'silent') return;
+          if (pingMode == 'fail') {
+            Future<void>.delayed(const Duration(milliseconds: 40), () {
+              _emit('\r\n  Failure: The remote ping on the port $_mode/$p ONT $id failed\r\n$_prompt');
+            });
+            return;
+          }
+          final got = pingMode == 'partial' ? 2 : 4;
+          // النصّ الحيّ حرفيّاً (بفراغاته)، ونصفه الثاني يتأخّر كما وصل من الجهاز.
+          const head = '\r\n  -----------------------------------------\r\n  ONT remote-ping information\r\n';
+          final tail = '  -----------------------------------------\r\n'
+              '  F/S/P                : 0/ 0/$p\r\n'
+              '  ONT-ID               : $id     \r\n'
+              '  ONT IP Index         : 0     \r\n'
+              '  IP address of ping   : $ip\r\n'
+              '  Transmit packets     : 4     \r\n'
+              '  Receive packets      : $got     \r\n'
+              '  Lost packets         : ${4 - got}     \r\n'
+              '  Lost packets ratio(%): ${(4 - got) * 25}     \r\n'
+              '  Min delay(ms)        : 40    \r\n'
+              '  Max delay(ms)        : 44    \r\n'
+              '  Average delay(ms)    : 42    \r\n'
+              '  Error Code           : -\r\n'
+              '  -----------------------------------------\r\n$_prompt';
+          Future<void>.delayed(const Duration(milliseconds: 40), () => _emit(head));
+          Future<void>.delayed(const Duration(milliseconds: 70), () => _emit(tail));
           return;
         }
         if (line == 'display snmp-agent community write' && _mode == '#') {
@@ -336,6 +378,13 @@ void main() {
       'undo mac-address mac E4FA-C400-0001 vlan 1',
       'undo mac-address static',
       'ont re-register 1 all',
+      // Ping: بعنوان IPv4 وحده — لا ip-index ولا رقمٌ جماعيّ ولا ذيل.
+      'ont remote-ping 1 3 ip-index 0',
+      'ont remote-ping 1 3 ip-address 8.8.8.256',
+      'ont remote-ping 1 3 ip-address 8.8.8',
+      'ont remote-ping 1 all ip-address 8.8.8.8',
+      'ont remote-ping 1 3 ip-address 8.8.8.8 5',
+      'ont remote-ping 1 3 ip-address 8.8.8.8; save',
     ]) {
       expect(HuaweiCli.allowed(bad), isFalse, reason: bad);
     }
@@ -354,6 +403,8 @@ void main() {
       'undo service-port 3',
       'ont modify 1 5 sn 48575443A18D189A',
       'save',
+      'ont remote-ping 1 3 ip-address 8.8.8.8',
+      'ont remote-ping 7 127 ip-address 192.0.2.1',
     ]) {
       expect(HuaweiCli.allowed(ok), isTrue, reason: ok);
     }
@@ -386,5 +437,73 @@ void main() {
     expect(HuaweiCli.errorOf('  Interactive function is disabled'), isNull);
     // سطرٌ ملتفّ من شرح إنذار (مزاحٌ ١٦) يبدأ بـ«Error» ليس خطأً — وإلّا فشلت قراءة الإنذارات كلّها.
     expect(HuaweiCli.errorOf('  CAUSE       : (1) The line has\n                Error frames on the PON port'), isNull);
+  });
+
+  test('Ping من جهاز المشترك: الأمر في واجهة المنفذ، والنتيجة تُنتظر بعد المؤشّر حتى آخر سطرها (تصل على دفعتين)', () async {
+    final r = await HuaweiOntPing.ping(t, slot: 0, port: 1, ontId: 3, ip: '8.8.8.8');
+    expect(dev.written, containsAllInOrder(['config', 'interface gpon 0/0', 'ont remote-ping 1 3 ip-address 8.8.8.8']));
+    expect(dev.done, ['ping 0/0 1 3 8.8.8.8']);
+    expect((r.target, r.sent, r.received, r.minMs, r.maxMs, r.avgMs), ('8.8.8.8', 4, 4, 40, 44, 42));
+    expect((r.none, r.partial, r.lostPct, r.errorCode), (false, false, 0, null));
+    expect(dev.closed, isTrue);
+  });
+
+  test('Ping: فقدٌ جزئيّ، ولا ردّ من الهدف («failed» متأخّرة كما حيّاً)', () async {
+    dev.pingMode = 'partial';
+    final p = await HuaweiOntPing.ping(t, slot: 0, port: 1, ontId: 3, ip: '1.1.1.1');
+    expect((p.partial, p.none, p.lostPct, p.received), (true, false, 50, 2));
+    dev = _FakeOlt()..pingMode = 'fail';
+    final f = await HuaweiOntPing.ping(t, slot: 0, port: 1, ontId: 3, ip: '192.0.2.1');
+    expect((f.none, f.noReply, f.lostPct, f.avgMs), (true, true, 100, null));
+    expect(dev.closed, isTrue);
+  });
+
+  test('Ping: جهازٌ غير متّصل أو رقمٌ غير موجود ⇒ كلمة الوكيل؛ والصامت ⇒ «لم يردّ» — والجلسة تُغلق في كلٍّ', () async {
+    dev.pingMode = 'offline';
+    await expectLater(HuaweiOntPing.ping(t, slot: 0, port: 1, ontId: 3, ip: '8.8.8.8'),
+        throwsA(isA<HuaweiCliException>().having((e) => e.message, 'm', 'جهاز المشترك غير متّصل الآن')));
+    expect(dev.closed, isTrue);
+    dev = _FakeOlt()..pingMode = 'missing';
+    await expectLater(HuaweiOntPing.ping(t, slot: 0, port: 1, ontId: 120, ip: '8.8.8.8'),
+        throwsA(isA<HuaweiCliException>().having((e) => e.message, 'm', 'لا جهاز بهذا الرقم على المنفذ')));
+    expect(dev.closed, isTrue);
+    dev = _FakeOlt()..pingMode = 'silent';
+    await expectLater(
+        HuaweiOntPing.ping(t, slot: 0, port: 1, ontId: 3, ip: '8.8.8.8', wait: const Duration(milliseconds: 300)),
+        throwsA(isA<HuaweiCliException>().having((e) => e.message, 'm', contains('لم يردّ'))));
+    expect(dev.closed, isTrue);
+  });
+
+  test('Ping: العنوان يُطبَّع ويُفحص قبل أيّ اتّصال', () async {
+    expect(HuaweiOntPing.normalizeIp(' 8.8.8.8 '), '8.8.8.8');
+    expect(HuaweiOntPing.normalizeIp('010.001.002.003'), '10.1.2.3');
+    for (final bad in ['', 'abc', '1.2.3', '1.2.3.4.5', '256.1.1.1', '0.0.0.0', '127.0.0.1', '224.0.0.1', '255.255.255.255']) {
+      expect(HuaweiOntPing.targetProblem(bad), isNotNull, reason: bad);
+    }
+    expect(HuaweiOntPing.targetProblem('10.20.30.1'), isNull);
+    var connected = false;
+    HuaweiCli.debugConnect = ({required host, required port, required user, required pass, required timeout}) async {
+      connected = true;
+      return dev;
+    };
+    await expectLater(HuaweiOntPing.ping(t, slot: 0, port: 1, ontId: 3, ip: '127.0.0.1'), throwsA(isA<HuaweiCliException>()));
+    await expectLater(HuaweiOntPing.ping(t, slot: 0, port: 1, ontId: 999, ip: '8.8.8.8'), throwsA(isA<HuaweiCliException>()));
+    expect(connected, isFalse);
+  });
+
+  test('Ping: المحلّل بالنصّ الحيّ حرفيّاً (١٨ ديسمبر) — الكتلة الناجحة، وسطر «failed»، وما قبل النتيجة null', () {
+    const live = 'ont remote-ping 1 3 ip-address 8.8.8.8\r\n\r\nMA5608T(config-if-gpon-0/0)#\r\n  -----------------------------------------\r\n  ONT remote-ping information\r\n  -----------------------------------------\r\n  F/S/P                : 0/ 0/1\r\n  ONT-ID               : 3     \r\n  ONT IP Index         : 0     \r\n  IP address of ping   : 8.8.8.8\r\n  Transmit packets     : 4     \r\n  Receive packets      : 4     \r\n  Lost packets         : 0     \r\n  Lost packets ratio(%): 0     \r\n  Min delay(ms)        : 40    \r\n  Max delay(ms)        : 44    \r\n  Average delay(ms)    : 42    \r\n  Error Code           : -\r\n  -----------------------------------------\r\n';
+    final r = HuaweiPingResult.parse(live, '8.8.8.8')!;
+    expect((r.sent, r.received, r.minMs, r.maxMs, r.avgMs, r.errorCode), (4, 4, 40, 44, 42, null));
+    final f = HuaweiPingResult.parse('\r\n  Failure: The remote ping on the port 0/0/1 ONT 3 failed\r\n', '192.0.2.1')!;
+    expect((f.noReply, f.none, f.lostPct), (true, true, 100));
+    expect(HuaweiPingResult.parse('ont remote-ping 1 3 ip-address 8.8.8.8\r\n\r\nMA5608T(config-if-gpon-0/0)#', '8.8.8.8'),
+        isNull, reason: 'المؤشّر وحده ليس نتيجة');
+    // لا رسالة وصلت مع رمز خطأ: لا أزمنة (الجهاز يطبع أصفاراً) والرمز يظهر.
+    final z = HuaweiPingResult.parse(
+        live.replaceFirst('Receive packets      : 4', 'Receive packets      : 0').replaceFirst('Error Code           : -',
+            'Error Code           : 7'),
+        '8.8.8.8')!;
+    expect((z.none, z.avgMs, z.errorCode, z.lostPct), (true, null, '7', 100));
   });
 }

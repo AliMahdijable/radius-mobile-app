@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/foundation.dart';
 
+import '../core/i18n/tl.dart';
 import '../core/net/device_net.dart';
 
 /// قناةٌ نصّيّة مع سطر أوامر الجهاز — SSH في الإنتاج، ووهميّة في الاختبار.
@@ -135,6 +136,9 @@ class HuaweiCli {
     RegExp(r'^undo service-port \d{1,5}$'),
     // حفظ الإعداد في ذاكرة البدالة الدائمة (بلاه يعود ما تغيّر بعد إعادة تشغيلها) — ١٨ ديسمبر بطلب المالك.
     RegExp(r'^save$'),
+    // «Ping من جهاز المشترك» (١٨ ديسمبر، حيّاً): أمرٌ تشغيليّ لا يغيّر إعداداً — بعنوان IPv4 وحده (لا ip-index ولا نصٌّ بعده).
+    RegExp(r'^ont remote-ping \d{1,2} \d{1,3} ip-address '
+        r'(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$'),
     RegExp(r'^display [ -~]{1,120}$'),
   ];
 
@@ -433,6 +437,128 @@ class HuaweiOntCommand {
       throw const HuaweiCliException('سطر أوامر البدالة يقبل الحروف الإنجليزيّة وحدها');
     }
     return _inInterface(t, slot, 'ont modify $port $ontId desc "$desc"');
+  }
+}
+
+/// نتيجة «Ping من جهاز المشترك»: البدالة تطلب من جهاز المشترك أربع رسائل إلى [target] وتُبلغ بما وصل.
+@immutable
+class HuaweiPingResult {
+  const HuaweiPingResult(
+      {required this.target, this.sent, this.received, this.minMs, this.maxMs, this.avgMs, this.errorCode, this.noReply = false});
+
+  final String target;
+  final int? sent, received, minMs, maxMs, avgMs;
+
+  /// «Error Code» حين لا يكون «-».
+  final String? errorCode;
+
+  /// البدالة قالت «The remote ping … failed»: لا ردّ من الهدف أبداً (حيّاً بعد ~١٤ ثانية).
+  final bool noReply;
+
+  /// لا رسالة وصلت.
+  bool get none => noReply || (received ?? 0) == 0;
+
+  /// وصل بعضها.
+  bool get partial => !none && sent != null && received != null && received! < sent!;
+
+  int? get lostPct {
+    final s = sent, r = received;
+    if (noReply) return 100;
+    if (s == null || r == null || s <= 0) return null;
+    return ((s - r) * 100 / s).round();
+  }
+
+  static final _block = RegExp(r'ONT remote-ping information', caseSensitive: false);
+  static final _failed = RegExp(r'remote[ -]ping[^\n]*fail', caseSensitive: false);
+
+  /// ما وصل بعد الأمر: كتلة «ONT remote-ping information» أو سطر «… failed» — وإلّا `null`.
+  ///
+  /// حيّاً (١٨ ديسمبر، MA5608T R017): ‏«Transmit packets : 4 · Receive packets : 4 · Min/Max/Average delay(ms) · Error Code : -».
+  static HuaweiPingResult? parse(String text, String target) {
+    final t = HuaweiCli.clean(text);
+    final at = _block.firstMatch(t);
+    if (at == null) return _failed.hasMatch(t) ? HuaweiPingResult(target: target, noReply: true) : null;
+    final b = t.substring(at.end);
+    int? n(String key) =>
+        int.tryParse(RegExp('${RegExp.escape(key)}\\s*:\\s*(-?\\d+)', caseSensitive: false).firstMatch(b)?.group(1) ?? '');
+    final sent = n('Transmit packets'), got = n('Receive packets');
+    if (sent == null || got == null) return null;
+    final code = RegExp(r'Error Code\s*:\s*(\S+)', caseSensitive: false).firstMatch(b)?.group(1);
+    return HuaweiPingResult(
+      target: target,
+      sent: sent,
+      received: got,
+      minMs: got > 0 ? n('Min delay(ms)') : null,
+      maxMs: got > 0 ? n('Max delay(ms)') : null,
+      avgMs: got > 0 ? n('Average delay(ms)') : null,
+      errorCode: code == null || code == '-' ? null : code,
+    );
+  }
+}
+
+/// «Ping من جهاز المشترك» (`ont remote-ping P ID ip-address X`) — أمرٌ تشغيليّ لا يغيّر إعداداً.
+///
+/// حيّاً (١٨ ديسمبر، MA5608T R017، مشترك 0/0/1 #3): المؤشّر يعود فوراً والنتيجة **بعده**: ‏8.8.8.8 ⇒ ٤ من ٤ (٤٠–٤٤ms) بعد ~٤ث؛
+/// عنوانٌ لا يردّ (192.0.2.1) ⇒ «Failure: The remote ping on the port 0/0/1 ONT 3 failed» بعد ~١٤ث؛ جهازٌ غير متّصل ⇒ «Failure: The ONT
+/// is not online» فوراً؛ رقمٌ غير موجود ⇒ «Failure: The ONT does not exist» فوراً.
+class HuaweiOntPing {
+  HuaweiOntPing._();
+
+  /// الاختبارات: نتيجةٌ جاهزة بدل الجهاز.
+  @visibleForTesting
+  static Future<HuaweiPingResult> Function(int slot, int port, int ontId, String ip)? debugPing;
+
+  /// العنوان بصيغته المعياريّة (`8.8.8.8`) أو `null`.
+  static String? normalizeIp(String s) {
+    final m = RegExp(r'^\s*(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\s*$').firstMatch(s);
+    if (m == null) return null;
+    final parts = [for (var i = 1; i <= 4; i++) int.parse(m.group(i)!)];
+    if (parts.any((p) => p > 255)) return null;
+    return parts.join('.');
+  }
+
+  /// سبب رفض العنوان بكلمة الوكيل، أو `null` إن صلح هدفاً.
+  static String? targetProblem(String s) {
+    final ip = normalizeIp(s);
+    if (ip == null) return tl('اكتب عنوان IPv4 مثل 8.8.8.8');
+    final first = int.parse(ip.split('.').first);
+    if (first == 0 || first == 127 || first >= 224) return tl('هذا العنوان لا يصلح هدفاً');
+    return null;
+  }
+
+  static final _done = RegExp(r'Error Code[^\n]*\n[^\S\n]*-{5,}|remote[ -]ping[^\n]*fail', caseSensitive: false);
+
+  static Future<HuaweiPingResult> ping(HuaweiCliTarget t,
+      {required int slot,
+      required int port,
+      required int ontId,
+      required String ip,
+      Duration wait = const Duration(seconds: 30)}) async {
+    HuaweiOntCommand._check(slot, port, ontId);
+    final problem = targetProblem(ip);
+    if (problem != null) throw HuaweiCliException(problem);
+    final target = normalizeIp(ip)!;
+    final hook = debugPing;
+    if (hook != null) return hook(slot, port, ontId, target);
+    final cli = await HuaweiCli.open(host: t.host, port: t.port, user: t.user, pass: t.pass);
+    try {
+      await cli.run('config');
+      await cli.run('interface gpon 0/$slot');
+      try {
+        await cli.run('ont remote-ping $port $ontId ip-address $target');
+      } on HuaweiCliException catch (e) {
+        final m = e.message.toLowerCase();
+        if (m.contains('not online')) throw HuaweiCliException(tl('جهاز المشترك غير متّصل الآن'));
+        if (m.contains('does not exist')) throw HuaweiCliException(tl('لا جهاز بهذا الرقم على المنفذ'));
+        rethrow;
+      }
+      final text = await cli.waitFor(_done, timeout: wait);
+      final r = HuaweiPingResult.parse(text, target);
+      if (r == null) throw HuaweiCliException(tl('ردٌّ غير مفهوم من البدالة'));
+      return r;
+    } finally {
+      await cli.close();
+    }
   }
 }
 

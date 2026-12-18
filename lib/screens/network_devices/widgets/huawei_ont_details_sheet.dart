@@ -6,6 +6,7 @@ import '../../../api/huawei_cli_reads.dart';
 import '../../../api/huawei_ont_rename.dart';
 import '../../../api/vsol_olt_api.dart';
 import '../../../core/util/bidi.dart';
+import '../../../core/util/ip_input.dart';
 import '../../../models/network_device.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
@@ -94,6 +95,15 @@ class _HuaweiOntDetailsSheetState extends State<HuaweiOntDetailsSheet> {
   String? _note;
   bool _noteBad = false;
 
+  /// «Ping من جهاز المشترك»: الهدف الجاري، وآخر نتيجة أو سبب فشلها، ووقتها.
+  String? _pingTarget;
+  HuaweiPingResult? _ping;
+  String? _pingError;
+  DateTime? _pingAt;
+
+  /// الأهداف الثابتة: نقيس بها «الإنترنت يصل من جهاز المشترك؟».
+  static const _internetTargets = ['8.8.8.8', '1.1.1.1'];
+
   @override
   void initState() {
     super.initState();
@@ -172,6 +182,14 @@ class _HuaweiOntDetailsSheetState extends State<HuaweiOntDetailsSheet> {
             failure: d.failures['wan'],
             loading: d.wans == null,
             child: d.wans == null ? null : _wans(d.wans!),
+          ),
+          _section(
+            key: const ValueKey('ont-details-ping'),
+            icon: LucideIcons.radar300,
+            title: tl('Ping من جهاز المشترك'),
+            failure: null,
+            loading: d.runState == null,
+            child: d.runState == null ? null : _pingBox(d),
           ),
           _section(
             key: const ValueKey('ont-details-ports'),
@@ -366,6 +384,172 @@ class _HuaweiOntDetailsSheetState extends State<HuaweiOntDetailsSheet> {
           ]),
         ),
     ]);
+  }
+
+  /// بوّابة اتّصال الإنترنت القائم (PPPoE/DHCP) — هدفٌ يفرّق «خطّه لا يصل» عن «الإنترنت بعده».
+  static String? _gatewayOf(List<HuaweiWan>? wans) {
+    if (wans == null) return null;
+    // بوّابةٌ = عنوان الجهاز نفسه (رأيناها في نسخٍ تعرض PPPoE هكذا) لا تقيس شيئاً.
+    final up = [
+      for (final w in wans)
+        if (w.connected && w.gateway != null && w.gateway != w.ip && HuaweiOntPing.targetProblem(w.gateway!) == null) w
+    ];
+    if (up.isEmpty) return null;
+    final internet = up.where((w) => (w.service ?? '').toUpperCase().contains('INTERNET'));
+    return (internet.isNotEmpty ? internet.first : up.first).gateway;
+  }
+
+  Widget _pingBox(HuaweiOntDetails d) {
+    if (!d.isOnline) {
+      return Text(tl('الجهاز غير متّصل الآن — لا يُرسل منه Ping'), style: AppType.micro(color: AppColors.textMid));
+    }
+    final gw = _gatewayOf(d.wans);
+    final running = _busy == 'ping';
+    final free = _busy == null;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(tl('يرسل جهاز المشترك أربع رسائل إلى العنوان ويُبلغ بما وصل — يفرّق بين عطلٍ قبل البيت وعطلٍ داخله.'),
+          style: AppType.micro(color: AppColors.textMid)),
+      const SizedBox(height: 8),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        _pill(const ValueKey('ont-ping-8.8.8.8'), isoJoin([tl('الإنترنت'), '8.8.8.8'], ' · '),
+            free ? () => _runPing('8.8.8.8') : null),
+        _pill(const ValueKey('ont-ping-1.1.1.1'), iso('1.1.1.1'), free ? () => _runPing('1.1.1.1') : null),
+        if (gw != null)
+          _pill(const ValueKey('ont-ping-gw'), isoJoin([tl('بوّابة اتّصاله'), gw], ' · '), free ? () => _runPing(gw) : null),
+        _pill(const ValueKey('ont-ping-other'), tl('عنوانٌ آخر…'), free ? _askPingTarget : null),
+      ]),
+      if (running) ...[
+        const SizedBox(height: 8),
+        Row(children: [
+          const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.5)),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(tl('يرسل من جهاز المشترك إلى {0}… حتى 20 ثانية', [iso(_pingTarget ?? '')]),
+                maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+          ),
+        ]),
+      ] else if (_pingError != null) ...[
+        const SizedBox(height: 8),
+        Text(_pingError!,
+            key: const ValueKey('ont-ping-error'),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.microBold(color: AppColors.error)),
+      ] else if (_ping != null)
+        _pingResult(_ping!, gateway: gw),
+    ]);
+  }
+
+  Widget _pill(Key key, String label, VoidCallback? onTap) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: key,
+          borderRadius: BorderRadius.circular(R.sm),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(R.sm),
+              border: Border.all(color: onTap == null ? AppColors.border : AppColors.borderStrong),
+            ),
+            child: Text(label, style: AppType.microBold(color: onTap == null ? AppColors.textLow : AppColors.textHi)),
+          ),
+        ),
+      );
+
+  /// النتيجة بكلمة الوكيل: ما وصل، وزمنه، وماذا يعني.
+  Widget _pingResult(HuaweiPingResult r, {String? gateway}) {
+    final internet = _internetTargets.contains(r.target);
+    final isGw = !internet && r.target == gateway;
+    final (bg, border, fg, icon) = r.none
+        ? (AppColors.dangerSoftBg, AppColors.dangerSoftBorder, AppColors.error, LucideIcons.circleX300)
+        : r.partial
+            ? (AppColors.warningSoftBg, AppColors.warningSoftBorder, AppColors.warning, LucideIcons.triangleAlert300)
+            : (AppColors.successSoftBg, AppColors.successSoftBorder, AppColors.success, LucideIcons.circleCheck300);
+    final head = r.none
+        ? tl('لم تصل أيّ رسالة')
+        : r.partial
+            ? tl('وصلت {0} من {1} — فُقد {2}', [r.received!, r.sent!, iso('${r.lostPct}%')])
+            : tl('وصلت الرسائل كلّها ({0} من {1})', [r.received!, r.sent!]);
+    final advice = switch ((internet, isGw)) {
+      (true, _) when r.none =>
+        tl('الإنترنت لا يصل من جهاز المشترك — افحص اتّصاله بالإنترنت أعلاه، ثمّ الشبكة بعد البدالة.'),
+      (true, _) when r.partial => tl('الخطّ متقطّع — افحص قوّة الإشارة وجودة الليف.'),
+      (true, _) => tl('الإنترنت يصل من جهاز المشترك — إن اشتكى فالمشكلة داخل البيت غالباً (الواي فاي أو أجهزته).'),
+      (_, true) when r.none => tl('بوّابة اتّصاله لا تردّ — العطل بين جهاز المشترك والشبكة.'),
+      (_, true) when r.partial => tl('الخطّ متقطّع — افحص قوّة الإشارة وجودة الليف.'),
+      (_, true) => tl('بوّابة اتّصاله تردّ — خطّه حتى الشبكة سليم.'),
+      _ => null,
+    };
+    return Container(
+      key: const ValueKey('ont-ping-result'),
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(R.sm),
+        border: Border.all(color: border),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: 16, color: fg),
+          const SizedBox(width: 6),
+          Expanded(child: Text(head, style: AppType.microBold(color: fg))),
+        ]),
+        if (!r.none && r.minMs != null && r.maxMs != null && r.avgMs != null) ...[
+          const SizedBox(height: 3),
+          Text(tl('الزمن {0} · المعدّل {1}', [iso('${r.minMs}–${r.maxMs} ms'), iso('${r.avgMs} ms')]),
+              style: AppType.micro(color: AppColors.textHi)),
+        ],
+        if (r.none && r.errorCode != null) ...[
+          const SizedBox(height: 3),
+          Text(tl('رمز البدالة: {0}', [iso(r.errorCode!)]), style: AppType.micro(color: AppColors.textMid)),
+        ],
+        if (advice != null) ...[
+          const SizedBox(height: 3),
+          Text(advice, style: AppType.micro(color: AppColors.textMid)),
+        ],
+        const SizedBox(height: 3),
+        Text(
+          isoJoin([tl('إلى {0}', [iso(r.target)]), if (_pingAt != null) HuaweiOntDetailsSheet.when(_pingAt!)], ' · '),
+          style: AppType.micro(color: AppColors.textLow),
+        ),
+      ]),
+    );
+  }
+
+  Future<void> _runPing(String ip) async {
+    if (_busy != null) return;
+    final o = widget.onu;
+    setState(() {
+      _busy = 'ping';
+      _pingTarget = ip;
+      _ping = null;
+      _pingError = null;
+    });
+    try {
+      final r = await HuaweiOntPing.ping(widget.target, slot: o.slot, port: o.ponPort, ontId: o.onuId, ip: ip);
+      if (!mounted) return;
+      setState(() {
+        _ping = r;
+        _pingAt = DateTime.now();
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _pingError = e is HuaweiCliException ? e.message : tl('تعذّر الـPing: {0}', [e]);
+        _pingAt = DateTime.now();
+      });
+    } finally {
+      if (mounted && _busy == 'ping') setState(() => _busy = null);
+    }
+  }
+
+  Future<void> _askPingTarget() async {
+    final ip = await showDialog<String>(context: context, builder: (_) => const HuaweiPingTargetDialog());
+    if (ip == null || !mounted) return;
+    await _runPing(ip);
   }
 
   Widget _ports(List<HuaweiLanPort> ports, Map<int, bool>? switches) {
@@ -620,6 +804,53 @@ class _HuaweiOntDetailsSheetState extends State<HuaweiOntDetailsSheet> {
           ]),
         ),
     ]);
+  }
+}
+
+/// نافذة «عنوانٌ آخر» لـPing من جهاز المشترك: عنوان IPv4 بلوحة الأرقام (النقطة والأرقام العربيّة تُطبَّع). تُرجع العنوان المعياريّ.
+class HuaweiPingTargetDialog extends StatefulWidget {
+  const HuaweiPingTargetDialog({super.key});
+
+  @override
+  State<HuaweiPingTargetDialog> createState() => _HuaweiPingTargetDialogState();
+}
+
+class _HuaweiPingTargetDialogState extends State<HuaweiPingTargetDialog> {
+  final _c = TextEditingController();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final why = HuaweiOntPing.targetProblem(_c.text);
+    return AlertDialog(
+      title: Text(tl('Ping إلى عنوانٍ آخر')),
+      content: Directionality(
+        textDirection: TextDirection.ltr,
+        child: TextField(
+          key: const ValueKey('ont-ping-field'),
+          controller: _c,
+          autofocus: true,
+          keyboardType: ipKeyboard,
+          inputFormatters: const [IpInputFormatter()],
+          textAlign: TextAlign.left,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(hintText: '8.8.4.4', errorText: _c.text.isEmpty ? null : why),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tl('إلغاء'))),
+        FilledButton(
+          key: const ValueKey('ont-ping-go'),
+          onPressed: why != null ? null : () => Navigator.pop(context, HuaweiOntPing.normalizeIp(_c.text)),
+          child: Text(tl('إرسال')),
+        ),
+      ],
+    );
   }
 }
 
