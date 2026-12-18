@@ -27,6 +27,7 @@ class MergedCompany {
     this.primary = false,
     this.writes,
     this.permissions,
+    this.fxMoney,
   });
 
   /// c + 12 hex — هو x-company-key.
@@ -85,6 +86,11 @@ class MergedCompany {
   /// خريطة صلاحيّاته في هذه الصفحة (الافتراضيّة + المحفوظة لصفّه فيها — مفاتيح `/api/v2/employees/me` نفسها). null: المالك، أو
   /// خادمٌ أقدم بلاها ⇒ يبقى ما كان (صلاحيّات صفحته الحاليّة، والخادم يحكم الباقي).
   final Map<String, bool>? permissions;
+
+  /// فايبر اكس — المرحلة الثانية (١٨ ديسمبر — المالك: «فايبر اكس اكملها»): الخادم يفتح التسديد وإضافة الدين والتفعيل لمشترك هذه
+  /// الشركة من «كل الشركات» (`fx_money` — مفتاح fxw_routed لمعرّف صفحتها). null: ليست فايبر اكس أو خادمٌ أقدم ⇒ مقفلةٌ كما كانت
+  /// ([MergedMode.writeLockFor] بـ`money`).
+  final bool? fxMoney;
 
   static Map<String, bool>? _perms(Object? v) {
     if (v is! Map) return null;
@@ -166,6 +172,7 @@ class MergedCompany {
         primary: row['primary'] == true,
         writes: row['writes'] is bool ? row['writes'] as bool : null,
         permissions: _perms(row['permissions']),
+        fxMoney: row['fx_money'] is bool ? row['fx_money'] as bool : null,
       ));
     }
     return out;

@@ -2774,7 +2774,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                     onPayDebt: s.hasDebt &&
                                             !_selectionMode &&
                                             MergedMode.can(s.companyKey, 'subscribers.pay_debt') &&
-                                            MergedOps.writeLock(s) == null
+                                            MergedOps.moneyLock(s) == null
                                         ? () => _payDebtFromList(s)
                                         : null,
                                     // الموقع من القائمة مباشرةً — كان

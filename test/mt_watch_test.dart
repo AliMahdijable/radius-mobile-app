@@ -263,6 +263,8 @@ void main() {
     setUp(() async {
       await simSetUp(secure: {'auth.admin_id': '2', 'auth.admin_username': 'admin@m'});
       MtWatchCard.loadCreds = (id) async => {'user': 'admin', 'pass': 'x'};
+      // التركيب يفحص الربط أوّلاً (١٨ ديسمبر) — هنا الراوتر يصل؛ test/mt_watch_precheck_test.dart يغطّي ما لا يصل
+      MtWatchCard.runReach = (c, creds) async => (ok: true, reason: null, raw: null);
     });
 
     int ago(Duration d) => DateTime.now().subtract(d).millisecondsSinceEpoch;

@@ -569,9 +569,9 @@ void main() {
       final m = MergedFinanceApi.combine(parts);
       final k = m.report!.kpis;
       expect(k.totalCashRevenue, 35000);
-      expect(k.netCash, 12000 + 19000, reason: 'صافي كلّ شركةٍ بقاعدة التطبيق (المصاريف وإضافة الدين تُطرح)');
+      expect(k.netCash, 13000 + 19000, reason: 'صافي كلّ شركةٍ بقاعدة التطبيق (المصاريف تُطرح؛ قرار المالك ١٨ ديسمبر: «إضافة الدين» اليدويّة لا تُطرح من الصافي النقديّ — A: 15,000 − 2,000)');
       expect(k.packageCost!.sum, 15000, reason: 'كلفة من تُطرح عنده وحده');
-      expect(k.profitAfterCost, 12000 + 9000, reason: 'A بلا كلفة: صافيها النقديّ؛ B: مبيعات − مصاريف − كلفة');
+      expect(k.profitAfterCost, 13000 + 9000, reason: 'A بلا كلفة: صافيها النقديّ؛ B: مبيعات − مصاريف − كلفة');
       expect(m.mixedProfitRules, isTrue);
       expect(m.excluded, ['C: تعذّرت قراءة مصاريفها', 'D: USD', 'E: تعذّر جلب تقريرها']);
       expect(m.logsPartial, ['A']);

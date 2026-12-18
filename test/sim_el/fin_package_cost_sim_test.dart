@@ -13,7 +13,7 @@ import 'sim_harness.dart';
 /// ساسٍ بعيد أو ايرث لنك وحده؛ والموظّف وسوبرنت يريان الشاشة كما كانت
 /// حرفيّاً — حتّى لو أرسل الخادم الحقول خطأً (الحاجز الثاني في التطبيق).
 ///
-/// الأرقام: نقد 1,400,000 − صرفيات 75,000 − إضافة دين 30,000 = 1,295,000
+/// الأرقام: نقد 1,400,000 − صرفيات 75,000 = 1,325,000 (إضافة الدين 30,000 لا تُطرح — قرار المالك ١٨ ديسمبر)
 /// («الصافي» النقديّ — يبقى كما كان). وصافي الربح بعد الكلفة على المبيعات:
 /// 1,150,000 + 140,000 = 1,290,000 − 75,000 − 960,000 = 255,000 (لا النقد −
 /// الكلفة). ‏`profit_after_cost`/`sales_sum` الخادم لا يُقرآن.
@@ -176,8 +176,8 @@ void main() {
   void expectOldHero() {
     expect(find.text('صافي الربح بعد كلفة الباقات'), findsNothing);
     expect(find.text('الصافي'), findsOneWidget);
-    expect(find.text('1,295,000'), findsOneWidget,
-        reason: 'الصافي القديم: النقد − المصاريف − إضافة الدين');
+    expect(find.text('1,325,000'), findsOneWidget,
+        reason: 'الصافي النقديّ: النقد − المصاريف (إضافة الدين لا تُطرح — ١٨ ديسمبر)');
   }
 
   /// لا أثر للكلفة في أيّ نصٍّ مبنيّ — الهيرو ولا السطور.
@@ -198,7 +198,7 @@ void main() {
     expect(find.text('335,000'), findsNothing,
         reason: 'لا النقد − الكلفة');
     expect(find.text('الصافي'), findsOneWidget, reason: 'صافي النقد باقٍ');
-    expect(find.text('1,295,000'), findsOneWidget);
+    expect(find.text('1,325,000'), findsOneWidget);
     expect(find.textContaining('عمليّاتٌ بلا كلفةٍ'), findsNothing,
         reason: 'تغطيةٌ كاملة — لا تنبيه');
     expect(find.textContaining('تقديريّة إلى أن'), findsNothing);
