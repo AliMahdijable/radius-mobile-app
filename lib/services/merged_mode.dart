@@ -194,11 +194,18 @@ class MergedMode {
   /// سبب قفل الكتابة على صفحة [key] من «كل الصفحات» — null: مفتوحة. المالك ⇒ null دائماً (الخادم يحكم كما كان، لا قفل مسبق).
   /// الموظّف: الصفحة مفتوحةٌ للكتابة إن فتح الخادم الكتابة (`writes`) وقالت صفحتها نعم (`writes` لكلّ صفحة؛ غيابها ⇒ صفحته
   /// الحاليّة وحدها).
-  static String? writeLockFor(String? key) {
+  /// [money] (١٨ ديسمبر): مال المشترك — التسديد وإضافة الدين والتفعيل ([MergedOps.moneyLock]): يفتح مشترك فايبر اكس حين يفتحه الخادم
+  /// لصفحتها (`fx_money`)؛ ولغيرها لا فرق.
+  static String? writeLockFor(String? key, {bool money = false}) {
     if (key == null) return null;
     // فايبر اكس (١٧ ديسمبر): قراءةٌ وحدها في «كل الشركات» — كلّ كتابةٍ على مشتركها أو أقسامها مقفلةٌ بسببها، للمالك وللموظّف
     // (الخادم: لا كتابة موجَّهة لها، وسياقها «للقراءة» يرفض كلّ مفتاح كتابة FX_ROUTED_OFF)
-    if (companyOf(key)?.provider == MergedProvider.fiberx) return fiberxReadOnlyText;
+    // والمرحلة الثانية (١٨ ديسمبر — المالك: «فايبر اكس اكملها»): مالُ مشتركها ([money]: التسديد وإضافة الدين والتفعيل) مفتوحٌ للمالك حين
+    // يفتحه الخادم لصفحتها (`fx_money` — fxw_routed)؛ والموظّف لا يوجَّه لفايبر اكس أبداً (الخادم يرفض معرّفها له).
+    final fx = companyOf(key);
+    if (fx?.provider == MergedProvider.fiberx) {
+      return money && !employeeSession && fx!.fxMoney == true ? null : fiberxReadOnlyText;
+    }
     if (!employeeSession) return null;
     final d = data.value;
     final c = companyOf(key);
@@ -877,6 +884,13 @@ class MergedOps {
 
   /// [writeLock] بمفتاح الصفحة وحده.
   static String? writeLockAt(String? key) => MergedMode.writeLockFor(key);
+
+  /// مالُ مشترك [s] — التسديد وإضافة الدين والتفعيل (١٨ ديسمبر): كـ[writeLock] حرفاً، إلّا مشترك فايبر اكس مفتوحٌ للمالك حين يفتحه
+  /// الخادم لصفحتها (`fx_money`). بقيّة كتاباته بـ[writeLock] كما كانت.
+  static String? moneyLock(Subscriber s) => MergedMode.writeLockFor(s.companyKey, money: true);
+
+  /// [moneyLock] بمفتاح الصفحة وحده.
+  static String? moneyLockAt(String? key) => MergedMode.writeLockFor(key, money: true);
 
   /// مزوّد شركة الصفّ المدموج (null في الوضع العاديّ ⇒ مزوّد الجلسة المفتوحة يحسم كما كان): شاشةٌ تفرّق بين ساسٍ وايرث لنك
   /// تسأل عن شركة المشترك لا الشركة المفتوحة.

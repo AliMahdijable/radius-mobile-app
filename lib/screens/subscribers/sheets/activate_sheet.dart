@@ -79,7 +79,7 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// عندنا كأيّ تفعيل؛ والتأكيد من محفظته بموقع الشحن مرّةً على الخادم (لا كارت، لا جماعيّ).
 Future<bool?> showActivateSheet(BuildContext context, Subscriber sub,
     {ActivatePrefill? prefill, String? offerId, String? presetPackageId}) {
-  if (mergedWriteBlocked(context, sub)) return Future.value(false);
+  if (mergedWriteBlocked(context, sub, money: true)) return Future.value(false);
   // «الفري بكل النظام» (١٥ ديسمبر): يوزرٌ بقسم «اليوزرات الفري» لا يُفعَّل من الشركة (يُصرف رصيدك على يوزرٍ تعطيه الشركة فري) —
   // كلّ مدخل تجديدٍ (زرّ الصفحة، الأمر الصوتيّ…) يفتح «بيع فري» بسعر الفري؛ والخادم يرفض تفعيله من الشركة أيضاً.
   final free = FreeUsersState.itemFor(sub);

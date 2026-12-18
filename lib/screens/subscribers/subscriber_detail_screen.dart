@@ -722,9 +722,9 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                             icon: LucideIcons.refreshCw300,
                             label: 'subscribers.renew_subscription'.tr(),
                             busy: _isBusy,
-                            locked: _locked('subscribers.activate') || _pageLock != null,
-                            lockedMessage: _locked('subscribers.activate') ? null : _pageLock,
-                            onTap: _locked('subscribers.activate') || _pageLock != null
+                            locked: _locked('subscribers.activate') || _moneyLock != null,
+                            lockedMessage: _locked('subscribers.activate') ? null : _moneyLock,
+                            onTap: _locked('subscribers.activate') || _moneyLock != null
                                 ? null
                                 : () => showActivateSheet(context, sub),
                           ),
@@ -1801,6 +1801,10 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   /// والقراءات (الحركات، الجلسات، الاستهلاك، النسخ، الطباعة) كما هي.
   String? get _pageLock => MergedOps.writeLock(sub);
 
+  /// قفل مال المشترك — التجديد والتسديد وإضافة الدين: [_pageLock] حرفاً، إلّا مشترك فايبر اكس في «كل الشركات» حين يفتح الخادم مالها
+  /// (١٨ ديسمبر — [MergedOps.moneyLock]). بقيّة كتاباته بـ[_pageLock] كما كانت.
+  String? get _moneyLock => MergedOps.moneyLock(sub);
+
   /// قائمة مستثني شركة الصفّ وصلت أو تغيّرت ⇒ زرّ «إيقاف الرسائل» في «المزيد» يُرسم بحاله (الكرت يسمع وحده).
   void _onMessageExclusions() {
     if (mounted) setState(() {});
@@ -1817,7 +1821,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
 
   /// سبب قفل زرّ مالٍ يُبنى على الدين المعروض ([key]: «تسديد»، «إضافة دين»): قفل الصفحة أوّلاً، ثمّ أرقامٌ لم تتحدّث ([_staleLock])
   /// لمن يملك المفتاح — ومن لا يملكه يبقى قفله قفل الصلاحيّة. null ⇒ لا قفل غير الصلاحيّة.
-  String? _debtLock(String key) => _pageLock ?? (_has(key) ? _staleLock : null);
+  String? _debtLock(String key) => _moneyLock ?? (_has(key) ? _staleLock : null);
 
   /// يُعرض الإجراء أصلاً (حيّاً أو مقفلاً)؟
   bool _shows(String key) =>
