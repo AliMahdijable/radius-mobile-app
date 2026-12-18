@@ -1790,7 +1790,14 @@ extension _RuijieHint on _NetworkDeviceDetailsScreenState {
     // HSGQ: المسار كما في واجهة الجهاز نفسها (لقطة المالك ٢٨ أكتوبر).
     final hsgqWhere = tl('HSGQ: من واجهة الجهاز Advanced Setting ← Service ← SNMP، والمطلوب «Read Community» (الافتراضيّة "public").');
     final cdataWhere = tl('C-Data: المطلوب «Read Community» للقراءة — الافتراضيّة "public".');
-    final where = switch (vendor) { OltVendor.hsgq => hsgqWhere, OltVendor.cdata => cdataWhere, _ => null };
+    // هواوي (١٨ ديسمبر): تُعرض بـdisplay snmp-agent community read وتُضاف من وضع الإعداد بالأمر أدناه.
+    final huaweiWhere = tl('هواوي: المطلوب «Read Community» للقراءة — تُضاف من الـCLI بالأمر snmp-agent community read <الاسم>.');
+    final where = switch (vendor) {
+      OltVendor.hsgq => hsgqWhere,
+      OltVendor.cdata => cdataWhere,
+      OltVendor.huawei => huaweiWhere,
+      _ => null,
+    };
     final msg = where != null
         ? (needsSnmp ? tl('اختر بروتوكول SNMP وأدخل الـcommunity.\n{0}', [where]) : tl('أدخل الـcommunity string.\n{0}', [where]))
         : needsSnmp
