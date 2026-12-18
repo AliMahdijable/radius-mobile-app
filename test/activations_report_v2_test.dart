@@ -92,6 +92,9 @@ class _Server implements HttpClientAdapter {
   bool dsFail = false;
   final dsAsked = <String>[];
 
+  /// مفتاح شركة كلّ طلب «(سُدِّد)» (null = المفتوحة) — «كل الشركات» (١٩ ديسمبر): كلّ شركةٍ بمفتاحها.
+  final dsKeys = <String?>[];
+
   ResponseBody _json(Object body, String? key) => ResponseBody.fromString(jsonEncode(body), 200, headers: {
         Headers.contentTypeHeader: ['application/json'],
         if (key != null) 'x-company-key': [key],
@@ -109,8 +112,13 @@ class _Server implements HttpClientAdapter {
     }
     if (o.uri.path == '/api/v2/activations/debt-state') {
       dsAsked.add('${o.queryParameters['ids']}');
-      if (dsFail) return _json({'success': false, 'message': 'تعذّر'}, null);
-      if (dsRows != null) return _json({'success': true, 'data': {'rows': dsRows}}, null);
+      dsKeys.add(key);
+      if (dsFail) return _json({'success': false, 'message': 'تعذّر'}, key);
+      // الخادم بنطاق السائل: حال سطور شركة الطلب وحدها (سطرٌ من شركةٍ أخرى لا يُعاد) — كـactivationDebtState.allowedOf
+      final own = {for (final r in rows[key] ?? const <Map<String, Object?>>[]) '${r['id']}'};
+      if (dsRows != null) {
+        return _json({'success': true, 'data': {'rows': {for (final e in dsRows!.entries) if (own.contains(e.key)) e.key: e.value}}}, key);
+      }
     }
     if (o.method.toUpperCase() == 'GET' && o.uri.path == '/api/activities') {
       final q = Map<String, dynamic>.from(o.queryParameters);
@@ -705,7 +713,38 @@ void main() {
         expect(table.total[2], 2 * 22 * 8);
         expect(find.text('الشركات · 2 من 2'), findsOneWidget);
         expect([for (final k in t.widget<RpKpiGrid>(find.byType(RpKpiGrid)).kpis) k.id], [ActKpiIds.activations, ActKpiIds.extends_]);
-        expect(server.dsAsked, isEmpty, reason: '«(سُدِّد)» للصفحة المفتوحة وحدها — الموجَّه لا يُسأل');
+        // «(سُدِّد)» (١٩ ديسمبر — المالك: «لازم يتعمم بكل الشركات»): كلّ شركةٍ تُسأل بمفتاحها، لا المفتوحة
+        expect(server.dsKeys.toSet(), {_kSup, _kEarth});
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
+    testWidgets('كل الشركات: «(سُدِّد)» لكلّ شركةٍ بمفتاحها وحالها على سطرها (١٩ ديسمبر — «لازم يتعمم بكل الشركات»)', (t) async {
+      await up(prefs: {
+        'report.v2.activations': jsonEncode({'p': 'thisMonth', 'c': false}),
+      });
+      final sup = _day(DateTime(2026, 11, 22));
+      final earth = _day(DateTime(2026, 11, 21));
+      server.rows[_kSup] = sup;
+      server.rows[_kEarth] = earth;
+      final at = DateTime.utc(2026, 11, 23, 7, 47).millisecondsSinceEpoch; // ١٠:٤٧ صباحاً ببغداد
+      final paidRow = {'state': 'paid', 'debt': 45000, 'paid': 45000, 'written_off': 0, 'remaining': 0, 'last_paid_at_ms': at};
+      server.dsRows = {'${sup[4]['id']}': paidRow, '${earth[4]['id']}': paidRow};
+      final got = <ReportExportRequest>[];
+      ReportExportActions.debugSink = (r) async => got.add(r);
+      try {
+        await merged(t);
+        await open(t);
+        expect(server.dsKeys.toSet(), {_kSup, _kEarth}, reason: 'كلّ شركةٍ بمفتاحها');
+        expect(server.dsKeys, isNot(contains(null)), reason: 'لا شيء للمفتوحة');
+        await unfold(t, RpRowsCard);
+        await t.pump(const Duration(milliseconds: 200));
+        expect(find.text('(سُدِّد 2026/11/23 · 10:47 صباحاً)'), findsNWidgets(2), reason: 'سطرٌ لكلّ شركة');
+        await tapExport(t, 'Excel');
+        final cells = [for (final row in got.single.rows) ...row];
+        expect(cells.where((c) => c == 'تفعيل بالدين (سُدِّد 2026/11/23 · 10:47 صباحاً)').length, 2, reason: 'عمود النوع بالملفّ لكلّ شركة');
         expect(t.takeException(), isNull);
       } finally {
         await down(t);

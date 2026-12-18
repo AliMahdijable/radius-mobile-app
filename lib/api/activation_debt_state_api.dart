@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show Response;
 import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
@@ -58,16 +59,18 @@ class ActivationDebtStateApi {
   ActivationDebtStateApi._();
 
   /// حال دين التفعيلات الآجلة لأرقام سطورها (activity_logs، 200 بالطلب). null حين تعذّر (خادمٌ أقدم، انقطاع، ردٌّ بشكلٍ آخر) ⇒ لا
-  /// سطر على أيّ تفعيل (لا «(سُدِّد)» كاذبة). للصفحة المفتوحة وحدها (لا «كل الشركات» — المسار لا يُوجَّه).
-  static Future<Map<int, ActivationDebtState>?> fetch(Iterable<int> ids) async {
+  /// سطر على أيّ تفعيل (لا «(سُدِّد)» كاذبة). [key] شركة السطور في «كل الشركات» (١٩ ديسمبر — المالك: «لازم يتعمم بكل الشركات»؛ الخادم
+  /// activations-debt-state موجَّهاً بنطاق التوكن المبدَّل) — صريحٌ بها؛ وبلا مفتاح ⇒ الصفحة المفتوحة صراحةً كما كان.
+  static Future<Map<int, ActivationDebtState>?> fetch(Iterable<int> ids, {String? key}) async {
     final list = ids.where((x) => x > 0).toSet().toList()..sort();
     if (list.isEmpty) return const {};
     final out = <int, ActivationDebtState>{};
     try {
       for (var i = 0; i < list.length; i += 200) {
         final chunk = list.skip(i).take(200).join(',');
-        final r = await CompanyRoute.runOpen(
-            () => ApiClient.dio.get<Map<String, dynamic>>('/api/v2/activations/debt-state', queryParameters: {'ids': chunk}));
+        Future<Response<Map<String, dynamic>>> get() =>
+            ApiClient.dio.get<Map<String, dynamic>>('/api/v2/activations/debt-state', queryParameters: {'ids': chunk});
+        final r = await (key == null ? CompanyRoute.runOpen(get) : CompanyRoute.run(key, get));
         final b = r.data;
         final d = b?['data'];
         if (b == null || b['success'] != true || d is! Map) return null;
