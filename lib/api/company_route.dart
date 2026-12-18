@@ -538,6 +538,9 @@ class CompanyRefs {
   /// «إرسال تبليغ» (١١ ديسمبر — subscriber-notice bodySubject 'idx'): idx الجسم نفسه المقصوص، أرقامٌ ١–١٢ ⇒ مرجع نافذته — فلا
   /// يخرج تبليغ مشتركٍ من قنوات شركةٍ ليست شركته. غيابه ⇒ بلا مرجع (الخادم يرفض الموجَّه برسالته).
   ///
+  /// «اليوزرات الفري» (١٨ ديسمبر — free-user-create bodySubject 'idx'): idx الجسم المقصوص، أرقامٌ ١–١٢ ⇒ مرجع نافذته — فلا
+  /// يُخصَّص يوزرٌ فري لمشتركٍ برقم مشتركٍ من شركةٍ أخرى. غيابه ⇒ بلا مرجع (الخادم يرفض الموجَّه برسالته).
+  ///
   /// «إيقاف المدينين» (١٧ ديسمبر — dc-* bodySubject 'idxUser'): idx الجسم المقصوص ⇒ مرجع نافذته (والخادم يطابق يوزر الجسم بيوزرها)
   /// — فلا يُستثنى ولا يُؤجَّل ولا يُوقَف مشتركٌ في شركةٍ ليست شركته. غيابه ⇒ بلا مرجع (الخادم يرفض الموجَّه برسالته).
   static const _dcBodyWrites = {
@@ -550,7 +553,7 @@ class CompanyRefs {
   };
   static String? _bodySubject(String method, String path, Object? data) {
     if (method != 'POST' || data is! Map) return null;
-    if (path == '/api/whatsapp/subscriber-notice' || _dcBodyWrites.contains(path)) {
+    if (path == '/api/whatsapp/subscriber-notice' || path == '/api/v2/free-users' || _dcBodyWrites.contains(path)) {
       final raw = data['idx'];
       final idx = (raw is String || raw is num) ? '$raw'.trim() : '';
       return RegExp(r'^\d{1,12}$').hasMatch(idx) ? idx : null;

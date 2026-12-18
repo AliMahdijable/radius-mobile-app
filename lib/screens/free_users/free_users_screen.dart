@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/auto_activate_api.dart';
+import '../../api/company_route.dart';
+import '../../api/debt_due_api.dart';
 import '../../api/free_users_api.dart';
 import '../../core/util/bidi.dart';
 import '../../core/util/format.dart';
@@ -12,8 +14,10 @@ import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/permission_locked.dart';
 import '../../core/widgets/sheet_scaffold.dart';
+import '../../models/merged_company.dart' show MergedProvider;
 import '../../models/subscriber.dart';
-import '../../services/permissions_service.dart';
+import '../../services/merged_mode.dart';
+import '../../services/merged_text.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
@@ -47,8 +51,18 @@ class FreeUsersScreen extends StatefulWidget {
 
   static final title = tl('اليوزرات الفري');
 
-  /// «كل الشركات»: للمفتوحة وحدها (الخادم لا يوجّه القسم بعد).
-  static Widget mergedPage() => MergedSection.openOnly(title: title, reason: tl('يوزرات الصفحة المفتوحة وحدها'), child: FreeUsersScreen());
+  /// «كل الشركات» (١٨ ديسمبر — بند «قيد العمل» من الرئيسيّة؛ الخادم: free-users · free-user-*): يوزرات شركة الشريط بمكانها —
+  /// القائمة والدين والسجلّ وعرض «لحدّ تاريخ» لها، والتخصيص (بمرجع نافذة المشترك) والبيع والتعديل والترك و«تعديل تاريخ الانتهاء»
+  /// صريحةٌ بمفتاحها، مقفلةٌ بسببها ما لم يقبلها الخادم موجَّهةً (routed_writes). التسديد وإضافة الدين والكشف بنوافذ المشترك نفسها
+  /// بشركته، و«التجديد التلقائي» بقواعد شركته. «مدّة الفحص» للمفتوحة وحدها. الوطنيّ القديم وفايبر اكس لا تعطيها ⇒ «غير متاح».
+  static Widget mergedPage() => MergedSection(
+        prefixes: const ['/api/v2/free-users'],
+        perms: const ['free.view'],
+        lockTitle: title,
+        serves: (c) => c.provider == MergedProvider.sas4 || c.provider == MergedProvider.earthlink || c.provider == MergedProvider.kit,
+        servesNote: tl('هذه الشركة لا تعطي «اليوزرات الفري» — للساس وايرث لنك والشركات المُضافة'),
+        child: const FreeUsersScreen(),
+      );
 
   @override
   State<FreeUsersScreen> createState() => _FreeUsersScreenState();
@@ -66,6 +80,26 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
   /// الموظّف بلا الصلاحيّة: الميزة مفتوحة للصفحة (علامات القائمة) ⇒ الزرّ مقفلٌ بمكانه.
   bool _aaLockedOn = false;
 
+  /// شركة القسم في «كل الشركات» (null ⇒ المفتوحة) — تُلتقط مرّةً: القسم يبني الشاشة من جديد لكلّ شركة.
+  late final String? _co = MergedSection.routeKeyOf(context);
+
+  /// «كل الشركات»: سبب قفل كتابات القسم لشركته — موظّفٌ على صفحةٍ ليست صفحته، أو الخادم لا يقبلها موجَّهةً الآن (routed_writes).
+  /// null: مفتوحة، والمفتوحة دائماً null.
+  String? get _routedLock {
+    final co = _co;
+    if (co == null) return null;
+    return MergedOps.writeLockAt(co) ?? (_list?.routedWrites == true ? null : _openOnlyText());
+  }
+
+  /// قفل «التجديد التلقائي» من هنا لشركة القسم — مفتاحه بالخادم مفتاح «التفعيل التلقائي» (قائمة قواعدها تعلنه).
+  String? get _aaRoutedLock {
+    final co = _co;
+    if (co == null) return null;
+    return MergedOps.writeLockAt(co) ?? (_aa?.routedWrites == true ? null : _openOnlyText());
+  }
+
+  static String _openOnlyText() => mergedWord(tl('من صفحتها الآن — افتحها وحدها من «شركاتي»'), tl('من صفحتها الآن — انتقل إليها من «صفحاتي»'));
+
   @override
   void initState() {
     super.initState();
@@ -74,26 +108,30 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
 
   Future<void> _load() async {
     final aa = _loadAa();
-    final l = await FreeUsersApi.list();
+    // قائمة القسم بشركته («كل الشركات»)؛ خارج الوضع كما كانت
+    final l = await _at(_co, FreeUsersApi.list);
     if (!mounted) return;
     setState(() {
       _list = l;
       _loading = false;
     });
-    if (l != null) FreeUsersState.seen(l);
+    // حال المفتوحة العامّة (الرئيسيّة والجرس وصفحة المشترك) لها وحدها — شركة قسمٍ غيرها لا تُكتب فيها
+    if (l != null && _co == null) FreeUsersState.seen(l);
     await aa;
   }
 
   Future<void> _loadAa() async {
-    if (!Perms.has(kAaPerm)) {
-      final on = await AutoActivateApi.featureOn();
+    // «كل الشركات»: قواعد شركة القسم (مسارها خارج بادئة القسم ⇒ صريحةٌ بمفتاحها) — شركةٌ لا تعطيه موجَّهاً ⇒ لا زرّ ولا سطر
+    final co = _co;
+    if (!MergedMode.can(co, kAaPerm)) {
+      final on = await _at(co, AutoActivateApi.featureOn);
       if (!mounted) return;
       setState(() => _aaLockedOn = on == true);
       return;
     }
-    final r = await AutoActivateApi.list();
+    final r = await _at(co, AutoActivateApi.list);
     if (!mounted || !r.ok || r.data == null) return;
-    AutoActivateState.seen(r.data!);
+    if (co == null) AutoActivateState.seen(r.data!);
     setState(() => _aa = r.data);
   }
 
@@ -157,7 +195,8 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       for (final it in l.items)
         if (_view == null || it.state == _view) it
     ];
-    final canManage = Perms.has('free.manage');
+    final canManage = MergedMode.can(_co, 'free.manage');
+    final lock = _routedLock;
     return [
       Text(tl('بِع يوزرات الشركة الفري شهريّاً لمشتركيك — يُطفأ اليوزر تلقائيّاً عند انتهاء مدّته ويُبلَّغ المشترك، والبيع يدخل التقارير والتسوية'),
           style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5)),
@@ -193,8 +232,9 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       const SizedBox(height: Sp.md),
       FilledButton.icon(
         key: const ValueKey('free-assign'),
-        onPressed: canManage ? _assign : null,
-        icon: Icon(canManage ? LucideIcons.userPlus300 : LucideIcons.lock300, size: 18),
+        // «كل الشركات»: كتابة شركة القسم مقفلةٌ بسببها بمكانها (نقرته السبب)
+        onPressed: !canManage ? null : (lock != null ? () => showNoPermission(context, action: true, message: lock) : _assign),
+        icon: Icon(canManage && lock == null ? LucideIcons.userPlus300 : LucideIcons.lock300, size: 18),
         label: Text(tl('تخصيص يوزر')),
       ),
       const SizedBox(height: Sp.md),
@@ -217,9 +257,9 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
   // ═══════════════ البطاقة ═══════════════
 
   Widget _itemCard(FreeList l, FreeItem it) {
-    final canSell = Perms.has('free.sell');
-    final canPay = Perms.has('subscribers.pay_debt');
-    final canStatement = Perms.has('subscribers.view_activity');
+    final canSell = MergedMode.can(_co, 'free.sell');
+    final canPay = MergedMode.can(_co, 'subscribers.pay_debt');
+    final canStatement = MergedMode.can(_co, 'subscribers.view_activity');
     final busy = _busy == it.id;
     final (badgeFg, badgeBg, badgeText) = switch (it.state) {
       FreeState.active => (AppColors.success, AppColors.successSoftBg, tl('يعمل')),
@@ -286,6 +326,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
             label: it.state == FreeState.pending ? tl('بيع') : tl('تجديد'),
             filled: true,
             locked: !canSell,
+            unavailable: _routedLock,
             onTap: busy ? null : () => _sell(it),
           ),
           SubAction(
@@ -382,9 +423,10 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
 
   /// «المزيد» = شيت «إجراءات أخرى» نفسه بصفحة المشترك: الدين، ثمّ اليوزر (تعديل، مدّة فحص لصفحات الفحص، ترك بالأحمر).
   Future<void> _more(FreeList l, FreeItem it) {
-    final canManage = Perms.has('free.manage');
-    final canPay = Perms.has('subscribers.pay_debt');
-    final canAddDebt = Perms.has('subscribers.add_debt');
+    final canManage = MergedMode.can(_co, 'free.manage');
+    final canPay = MergedMode.can(_co, 'subscribers.pay_debt');
+    final canAddDebt = MergedMode.can(_co, 'subscribers.add_debt');
+    final lock = _routedLock;
     final aa = _aa;
     final aaRule = _aaRuleOf(it);
     return showMoreActionsSheet(context, subtitle: it.username, groups: [
@@ -414,8 +456,8 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
             label: tl('التجديد التلقائي'),
             color: _aaRunning(aaRule) ? AppColors.successFill : null,
             meta: _aaMeta(aaRule),
-            locked: !Perms.has(kAaPerm),
-            unavailable: aa != null && !aa.supported ? (aa.reason ?? tl('غير متاحٍ لشركتك بعد')) : null,
+            locked: !MergedMode.can(_co, kAaPerm),
+            unavailable: aa != null && !aa.supported ? (aa.reason ?? tl('غير متاحٍ لشركتك بعد')) : _aaRoutedLock,
             onTap: () => _auto(it),
           ),
         // «تعديل تاريخ الانتهاء» بلا بيع (١٥ ديسمبر) — خادمٌ يعرفه وحده (حدود التقويم بالقائمة)
@@ -425,6 +467,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
             icon: LucideIcons.calendarCog300,
             label: tl('تعديل تاريخ الانتهاء'),
             locked: !canManage,
+            unavailable: lock,
             onTap: () => _until(l, it),
           ),
         SubAction(
@@ -432,9 +475,11 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
           icon: LucideIcons.pencil300,
           label: tl('تعديل الاسم والهاتف والسعر'),
           locked: !canManage,
+          unavailable: lock,
           onTap: () => _edit(it),
         ),
-        if (l.test && it.state == FreeState.active && canManage)
+        // «مدّة الفحص» لصفحات الفحص وحدها ولا تُوجَّه — للمفتوحة وحدها
+        if (l.test && it.state == FreeState.active && canManage && _co == null)
           SubAction(
             key: ValueKey('free-btn-test-${it.id}'),
             icon: LucideIcons.timer300,
@@ -447,6 +492,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
           label: tl('ترك اليوزر'),
           color: AppColors.error,
           locked: !canManage,
+          unavailable: lock,
           onTap: () => _release(l, it),
         ),
       ]),
@@ -458,6 +504,18 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
   Future<void> _assign() async {
     final picked = await showSubscriberPickerSheet(context, title: tl('اختر اليوزر الفري'));
     if (picked == null || !mounted) return;
+    // «كل الشركات»: المنتقي يعرض مشتركي الشركات كلّها («الكل») — اليوزر يُخصَّص لمشتركٍ من شركة القسم وحدها (رقمه بساسها)
+    if (MergedMode.active.value) {
+      final rowKey = picked.companyKey;
+      final same = _co != null ? rowKey == _co : await MergedMode.isOpenKey(rowKey);
+      if (!mounted) return;
+      if (!same) {
+        return _snack(
+            mergedWord(tl('هذا المشترك من شركةٍ أخرى — اختر مشتركاً من الشركة المعروضة هنا'),
+                tl('هذا المشترك من صفحةٍ أخرى — اختر مشتركاً من الصفحة المعروضة هنا')),
+            error: true);
+      }
+    }
     final idx = picked.idx;
     if (idx == null || idx.isEmpty) return _snack(tl('اليوزر بلا رقمٍ بالشركة — اختر غيره'), error: true);
     if ((_list?.items ?? const []).any((x) => x.idx == idx)) return _snack(tl('هذا اليوزر مخصَّصٌ مسبقاً'), error: true);
@@ -468,10 +526,14 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => _FormSheet(
-        title: tl('تخصيص يوزر فري'),
+        title: _named(tl('تخصيص يوزر فري'), _co),
         subtitle: picked.username,
         submitLabel: tl('تخصيص'),
-        submit: (name, phone, price, confirm) => FreeUsersApi.create(idx: idx, subName: name, subPhone: phone, price: price, confirmNotFree: confirm),
+        // «كل الشركات»: بشركة القسم وبمرجع نافذة المشترك فيها (يسكّه قبل الإرسال)
+        submit: (name, phone, price, confirm) => _co == null
+            ? FreeUsersApi.create(idx: idx, subName: name, subPhone: phone, price: price, confirmNotFree: confirm)
+            : MergedOps.writeAt(
+                _co, idx, () => FreeUsersApi.create(idx: idx, subName: name, subPhone: phone, price: price, confirmNotFree: confirm)),
         doneText: tl('خُصِّص اليوزر — بِعه الآن ليبدأ اشتراكه'),
       ),
     );
@@ -486,13 +548,13 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => _FormSheet(
-        title: tl('تعديل'),
+        title: _named(tl('تعديل'), _co),
         subtitle: it.username,
         submitLabel: tl('حفظ'),
         name: it.subName ?? '',
         phone: it.subPhone ?? '',
         price: it.price,
-        submit: (name, phone, price, _) => FreeUsersApi.update(it.id, subName: name, subPhone: phone, price: price),
+        submit: (name, phone, price, _) => _at(_co, () => FreeUsersApi.update(it.id, subName: name, subPhone: phone, price: price)),
         doneText: tl('حُفظ — السعر الجديد للبيع القادم'),
       ),
     );
@@ -511,15 +573,38 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
   Future<void> _auto(FreeItem it) async {
     final l = _aa;
     if (l == null) return;
+    // «كل الشركات»: شركة القسم تُلتقط عند فتح الورقة — كتاباتها صريحةٌ بها وبمرجع نافذة المشترك، واقتراح «موعد التسديد» منها
+    final co = _co;
+    final why = _aaRoutedLock;
+    if (why != null) return showNoPermission(context, action: true, message: why);
     final out = await showAutoActivateSheet(
       context,
       idx: it.idx,
-      title: it.subName ?? it.username,
+      title: _named(it.subName ?? it.username, co),
       username: it.username,
       current: _aaRuleOf(it),
       notifyDaysMax: l.notifyDaysMax,
       frozen: l.frozen,
       free: true,
+      save: co == null
+          ? null
+          : (i, {required mode, required repeat, runAt, required payment, partialAmount, required notifyDays, dueDays, dueMode, maxDebt}) =>
+              MergedOps.writeAt(
+                  co,
+                  i,
+                  () => AutoActivateApi.save(i,
+                      mode: mode,
+                      repeat: repeat,
+                      runAt: runAt,
+                      payment: payment,
+                      partialAmount: partialAmount,
+                      notifyDays: notifyDays,
+                      dueDays: dueDays,
+                      dueMode: dueMode,
+                      maxDebt: maxDebt)),
+      skip: co == null ? null : (i, on) => MergedOps.writeAt(co, i, () => AutoActivateApi.skip(i, on)),
+      remove: co == null ? null : (i) => MergedOps.writeAt(co, i, () => AutoActivateApi.remove(i)),
+      dueFetch: co == null ? null : () => CompanyRoute.run(co, () => DebtDueApi.forSub(idx: it.idx, username: it.username.trim())),
     );
     if (out == null || !mounted) return;
     _snack(out.removed ? tl('توقّف التجديد التلقائي') : tl('حُفظ التجديد التلقائي'));
@@ -535,12 +620,13 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       useSafeArea: true,
       builder: (_) => _SellSheet(
         item: it,
+        companyKey: _co,
         // سطر «التجديد التلقائي» بنافذة البيع (١٥ ديسمبر — المالك: «وهم نفعل له نظام التفعيل التلقائي… آجل أو نقدي»)
         auto: _aaVisible
             ? _SellAuto(
                 rule: _aaRuleOf(it),
-                locked: !Perms.has(kAaPerm),
-                unavailable: _aa != null && !_aa!.supported ? (_aa!.reason ?? tl('غير متاحٍ لشركتك بعد')) : null,
+                locked: !MergedMode.can(_co, kAaPerm),
+                unavailable: _aa != null && !_aa!.supported ? (_aa!.reason ?? tl('غير متاحٍ لشركتك بعد')) : _aaRoutedLock,
                 open: () async {
                   await _auto(it);
                   return _aaRuleOf(it);
@@ -560,7 +646,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       barrierColor: AppColors.scrim,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _UntilSheet(item: it, where: l.where),
+      builder: (_) => _UntilSheet(item: it, where: l.where, companyKey: _co),
     );
     if (done == true) await _load();
   }
@@ -571,10 +657,11 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         barrierColor: AppColors.scrim,
         isScrollControlled: true,
         useSafeArea: true,
-        builder: (_) => _HistorySheet(item: it),
+        builder: (_) => _HistorySheet(item: it, companyKey: _co),
       );
 
-  /// المشترك لنوافذ صفحة المشتركين: اسم الحامل ورقمه، ودينه من دفتر شركته (notes كما تقرؤه النافذة).
+  /// المشترك لنوافذ صفحة المشتركين: اسم الحامل ورقمه، ودينه من دفتر شركته (notes كما تقرؤه النافذة). «كل الشركات»: بشركة القسم
+  /// ([Subscriber.companyKey]) — التسديد والدين والكشف يعملون موجَّهين لها بمرجع نافذته وأقفالهم.
   Subscriber _subOf(FreeItem it, num? balance) => Subscriber.fromJson({
         'idx': it.idx,
         'username': it.username,
@@ -582,11 +669,11 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         'lastname': '',
         'phone': it.subPhone,
         if (balance != null) 'notes': '$balance',
-      });
+      }).withCompany(_co);
 
   Future<void> _debt(FreeItem it, {required bool pay}) async {
     setState(() => _busy = it.id);
-    final d = await FreeUsersApi.debt(it.id);
+    final d = await _at(_co, () => FreeUsersApi.debt(it.id));
     if (!mounted) return;
     setState(() => _busy = null);
     if (!d.ok) return _snack(d.message ?? tl('تعذّرت قراءة الدين الآن'), error: true);
@@ -618,7 +705,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
     ctrl.dispose();
     if (m == null || m < 1 || m > 120 || !mounted) return;
     setState(() => _busy = it.id);
-    final r = await FreeUsersApi.testShorten(it.id, m);
+    final r = await _at(_co, () => FreeUsersApi.testShorten(it.id, m));
     if (!mounted) return;
     setState(() => _busy = null);
     if (!r.ok) return _snack(r.message ?? tl('تعذّر تقصير المدّة'), error: true);
@@ -635,7 +722,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       if (!mounted) return;
     }
     setState(() => _busy = it.id);
-    final r = await FreeUsersApi.release(it.id, enable: enable);
+    final r = await _at(_co, () => FreeUsersApi.release(it.id, enable: enable));
     if (!mounted) return;
     setState(() => _busy = null);
     if (!r.ok) return _snack(r.message ?? tl('تعذّر الترك'), error: true);
@@ -762,6 +849,12 @@ Future<bool> showFreeSellSheet(BuildContext context, FreeItem it) async {
   if (done == true) unawaited(FreeUsersState.ensureFresh(force: true));
   return done == true;
 }
+
+/// نداءٌ بشركة القسم ([key] — «كل الشركات») صريحاً، وبلا مفتاح ⇒ كما كان حرفاً (الشركة المفتوحة، أو خارج الوضع).
+Future<T> _at<T>(String? key, Future<T> Function() body) => key == null ? body() : CompanyRoute.run(key, body);
+
+/// [text] ومعه اسم شركة القسم [key] (رأس نوافذ الكتابة والمال)؛ بلا مفتاح ⇒ كما هو.
+String _named(String text, String? key) => key == null ? text : MergedOps.withCompany(text, key);
 
 // ═══════════════ تخصيص / تعديل ═══════════════
 
@@ -943,9 +1036,12 @@ class _SellAuto {
 }
 
 class _SellSheet extends StatefulWidget {
-  const _SellSheet({required this.item, this.auto});
+  const _SellSheet({required this.item, this.auto, this.companyKey});
   final FreeItem item;
   final _SellAuto? auto;
+
+  /// «كل الشركات»: شركة القسم (null ⇒ المفتوحة كما كانت) — العرض والبيع صريحان بها.
+  final String? companyKey;
 
   @override
   State<_SellSheet> createState() => _SellSheetState();
@@ -987,7 +1083,7 @@ class _SellSheetState extends State<_SellSheet> {
       _quote = null;
       _quoting = true;
     });
-    final q = await FreeUsersApi.quote(it.id, ymd);
+    final q = await _at(widget.companyKey, () => FreeUsersApi.quote(it.id, ymd));
     if (!mounted || _until != ymd) return;
     setState(() {
       _quote = q;
@@ -1006,12 +1102,14 @@ class _SellSheetState extends State<_SellSheet> {
 
   Future<void> _go({bool confirmRepeat = false}) async {
     setState(() => _busy = true);
-    final r = await FreeUsersApi.sell(widget.item.id,
-        months: _until == null ? _months : null,
-        until: _until,
-        paymentType: _pay,
-        partialAmount: _pay == 'partial-cash' ? _partialValue : null,
-        confirmRepeat: confirmRepeat);
+    final r = await _at(
+        widget.companyKey,
+        () => FreeUsersApi.sell(widget.item.id,
+            months: _until == null ? _months : null,
+            until: _until,
+            paymentType: _pay,
+            partialAmount: _pay == 'partial-cash' ? _partialValue : null,
+            confirmRepeat: confirmRepeat));
     if (!mounted) return;
     setState(() => _busy = false);
     if (r.ok) {
@@ -1032,7 +1130,8 @@ class _SellSheetState extends State<_SellSheet> {
     }
     if (r.code == 'RECENT_DUPLICATE') {
       setState(() => _repeat = r.message ?? tl('بيعٌ قريب على هذا اليوزر'));
-    } else if (r.code == 'OUTCOME_UNKNOWN') {
+    } else if (r.code == 'OUTCOME_UNKNOWN' || r.code == CompanyRouteCodes.sessionExpired || r.code == CompanyRouteCodes.upstream) {
+      // «كل الشركات»: جلسة الشركة سقطت أو ساسها لم يُجب أثناء البيع الموجَّه ⇒ «لم يتأكّد» (نصّ الخادم) لا «تعذّر»
       setState(() => _unknown = r.message ?? tl('لم يتأكّد البيع — تحقّق قبل أيّ تكرار'));
     } else if (r.code == FreeUsersApi.noReply) {
       // انقطع قبل ردّ الخادم ⇒ ربّما تمّ البيع (FreeUsersApi.noReply) — لا «تعذّر» ولا ضغطةٌ ثانية حتى يُراجَع
@@ -1116,7 +1215,7 @@ class _SellSheetState extends State<_SellSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.badgeDollarSign300,
         title: '${it.state == FreeState.pending ? 'بيع' : 'تجديد'} — ${it.title}',
-        subtitle: tl('{0} · {1} شهريّاً', [iso(it.username), iso('$kCurrencyCode ${formatIQD(it.price)}')]),
+        subtitle: _named(tl('{0} · {1} شهريّاً', [iso(it.username), iso('$kCurrencyCode ${formatIQD(it.price)}')]), widget.companyKey),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
@@ -1233,9 +1332,12 @@ class _SellSheetState extends State<_SellSheet> {
 
 /// «تعديل تاريخ الانتهاء» (١٥ ديسمبر): يومٌ جديد بساعة «مدفوع حتى» الحاليّة (وإلّا ساعة الحفظ) — بلا مال، وسطرٌ بسجلّ العمليات.
 class _UntilSheet extends StatefulWidget {
-  const _UntilSheet({required this.item, required this.where});
+  const _UntilSheet({required this.item, required this.where, this.companyKey});
   final FreeItem item;
   final String where;
+
+  /// «كل الشركات»: شركة القسم (null ⇒ المفتوحة كما كانت).
+  final String? companyKey;
 
   @override
   State<_UntilSheet> createState() => _UntilSheetState();
@@ -1262,7 +1364,7 @@ class _UntilSheetState extends State<_UntilSheet> {
     final day = _day;
     if (day == null) return;
     setState(() => _busy = true);
-    final r = await FreeUsersApi.setUntil(widget.item.id, day);
+    final r = await _at(widget.companyKey, () => FreeUsersApi.setUntil(widget.item.id, day));
     if (!mounted) return;
     setState(() => _busy = false);
     if (r.ok) {
@@ -1284,7 +1386,7 @@ class _UntilSheetState extends State<_UntilSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.calendarCog300,
-        title: tl('تعديل تاريخ الانتهاء'),
+        title: _named(tl('تعديل تاريخ الانتهاء'), widget.companyKey),
         subtitle: it.username,
         subtitleLtr: true,
         onClose: () => Navigator.of(context).pop(),
@@ -1355,8 +1457,11 @@ class _UntilSheetState extends State<_UntilSheet> {
 // ═══════════════ السجلّ ═══════════════
 
 class _HistorySheet extends StatefulWidget {
-  const _HistorySheet({required this.item});
+  const _HistorySheet({required this.item, this.companyKey});
   final FreeItem item;
+
+  /// «كل الشركات»: شركة القسم (null ⇒ المفتوحة كما كانت).
+  final String? companyKey;
 
   @override
   State<_HistorySheet> createState() => _HistorySheetState();
@@ -1369,7 +1474,7 @@ class _HistorySheetState extends State<_HistorySheet> {
   @override
   void initState() {
     super.initState();
-    unawaited(FreeUsersApi.history(widget.item.id).then((h) {
+    unawaited(_at(widget.companyKey, () => FreeUsersApi.history(widget.item.id)).then((h) {
       if (!mounted) return;
       setState(() {
         _h = h;
