@@ -133,6 +133,8 @@ class HuaweiCli {
     RegExp(r'^service-port( \d{1,5})? vlan \d{1,4} gpon 0/\d{1,2}/\d{1,2} ont \d{1,3} gemport \d{1,4} multi-service '
         r'user-vlan \d{1,4} tag-transform translate inbound traffic-table index \d{1,5} outbound traffic-table index \d{1,5}$'),
     RegExp(r'^undo service-port \d{1,5}$'),
+    // حفظ الإعداد في ذاكرة البدالة الدائمة (بلاه يعود ما تغيّر بعد إعادة تشغيلها) — ١٨ ديسمبر بطلب المالك.
+    RegExp(r'^save$'),
     RegExp(r'^display [ -~]{1,120}$'),
   ];
 
@@ -236,6 +238,23 @@ class HuaweiCli {
     final err = errorOf(body);
     if (err != null) throw HuaweiCliException(err);
     return body;
+  }
+
+  /// ينتظر نصّاً يصل **بعد** مؤشّر أمرٍ انتهى: رسائل الحفظ تأتي متأخّرةً وكلٌّ يتبعها مؤشّر. يُرجع كلّ ما وصل منذ الأمر.
+  Future<String> waitFor(RegExp pattern, {required Duration timeout}) async {
+    final deadline = DateTime.now().add(timeout);
+    while (true) {
+      final text = clean(_buf.toString());
+      if (pattern.hasMatch(text)) return text;
+      if (_closed) throw const HuaweiCliException('أغلق الجهاز الجلسة');
+      final left = deadline.difference(DateTime.now());
+      if (left <= Duration.zero) throw const HuaweiCliException('لم يردّ الأولت في الوقت');
+      try {
+        await _changed.stream.first.timeout(left);
+      } on TimeoutException {
+        throw const HuaweiCliException('لم يردّ الأولت في الوقت');
+      }
+    }
   }
 
   /// ينتظر هدوء الجهاز (لا بيانات ٢٥٠ms، وبحدٍّ ثانيتين) — ما يصل متأخّراً من الأمر السابق لا يُحسب للتالي.
@@ -414,6 +433,52 @@ class HuaweiOntCommand {
       throw const HuaweiCliException('سطر أوامر البدالة يقبل الحروف الإنجليزيّة وحدها');
     }
     return _inInterface(t, slot, 'ont modify $port $ontId desc "$desc"');
+  }
+}
+
+/// نتيجة الحفظ: الإعداد والبيانات، أو الإعداد وحده والبيانات تُكمل في البدالة (تكمل ولو أُغلقت الجلسة — ثبت حيّاً).
+enum HuaweiSaveResult { saved, configSaved }
+
+/// حفظ إعداد البدالة في ذاكرتها الدائمة (`save`) — بلاه يعود ما تغيّر (إضافة، حذف، تبديل، اسم، منفذ) بعد إعادة تشغيلها.
+///
+/// حيّاً (١٨ ديسمبر، MA5608T R017): `save` يُرجع المؤشّر فوراً ثمّ تأتي رسائله متأخّرة: «It will take several minutes to save
+/// configuration file» ⇒ «Configuration file had been saved successfully» (~١٠ث) ⇒ «The data is being saved» ⇒ تكتمل البيانات في
+/// الخلفيّة («System data has been saved completely, no need to save again» إن لم يتغيّر شيء). والحفظ التلقائيّ لأولت المالك مرّةً يوميّاً.
+class HuaweiOltSave {
+  HuaweiOltSave._();
+
+  /// الاختبارات: نتيجةٌ جاهزة بدل الجهاز.
+  @visibleForTesting
+  static Future<HuaweiSaveResult> Function()? debugSave;
+
+  static final _cfgDone = RegExp(r'configuration file (had|has) been saved|configuration[^\n]*saved (successfully|completely)',
+      caseSensitive: false);
+  static final _dataDone =
+      RegExp(r'data[^\n]*(saved completely|saved successfully)|no need to save', caseSensitive: false);
+  static final _failed = RegExp(r'^\s*(failure|error)[^\n]*$|save[^\n]*fail', caseSensitive: false, multiLine: true);
+
+  static Future<HuaweiSaveResult> save(HuaweiCliTarget t,
+      {Duration configTimeout = const Duration(minutes: 3), Duration dataTimeout = const Duration(minutes: 3)}) async {
+    final hook = debugSave;
+    if (hook != null) return hook();
+    final cli = await HuaweiCli.open(host: t.host, port: t.port, user: t.user, pass: t.pass);
+    try {
+      await cli.run('save');
+      final any = RegExp('${_cfgDone.pattern}|${_failed.pattern}', caseSensitive: false, multiLine: true);
+      final text = await cli.waitFor(any, timeout: configTimeout);
+      final fail = _failed.firstMatch(text);
+      if (fail != null && !_cfgDone.hasMatch(text)) {
+        throw HuaweiCliException('لم يُحفظ إعداد البدالة: ${fail.group(0)!.trim()}');
+      }
+      try {
+        await cli.waitFor(_dataDone, timeout: dataTimeout);
+        return HuaweiSaveResult.saved;
+      } on HuaweiCliException {
+        return HuaweiSaveResult.configSaved;
+      }
+    } finally {
+      await cli.close();
+    }
   }
 }
 

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/bdcom_epon.dart';
+import 'package:rad_mysvcs/api/huawei_cli.dart';
 import 'package:rad_mysvcs/api/huawei_cli_reads.dart';
 import 'package:rad_mysvcs/api/huawei_ont_admin.dart';
 import 'package:rad_mysvcs/api/huawei_ont_rename.dart';
@@ -144,6 +145,7 @@ void main() {
 
   late _Olt olt;
   final renamed = <String>[];
+  var saves = 0;
   final setBytes = <(int, List<int>)>[];
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -160,6 +162,11 @@ void main() {
       return HuaweiRenameVia.snmp;
     };
     HuaweiOntRename.debugSetBytes = (key, bytes) async => setBytes.add((key, bytes));
+    saves = 0;
+    HuaweiOltSave.debugSave = () async {
+      saves++;
+      return HuaweiSaveResult.saved;
+    };
   });
   tearDown(() {
     HuaweiOltReads.debugOltState = null;
@@ -169,6 +176,7 @@ void main() {
     HuaweiOntAdmin.retryPause = const Duration(seconds: 3);
     HuaweiOntRename.debugRename = null;
     HuaweiOntRename.debugSetBytes = null;
+    HuaweiOltSave.debugSave = null;
   });
 
   const pon = 4194305536; // GPON 0/0/6
@@ -306,6 +314,7 @@ void main() {
     expect(olt.sent.last, ['config', 'undo service-port 77', 'interface gpon 0/0', 'ont delete 6 13', 'quit']);
     expect(olt.onts.containsKey((6, 13)), isFalse);
     expect(_has('حُذف «مشترك متروك» — نسخته محفوظة'), findsOneWidget);
+    expect(saves, 1, reason: 'الحذف يُحفظ في البدالة');
     expect(_txt('المحذوفة مؤخّراً (1)'), findsOneWidget);
     expect((await HuaweiOntBackups.list(99301)).single.config.servicePorts.single.index, 77);
 
@@ -318,7 +327,7 @@ void main() {
     expect(back.nativeVlans, hasLength(7));
     expect(setBytes.single.$2, utf8.encode(' مشترك متروك B1-3'), reason: 'الاسم ببايتاته كما كان (مسافة البداية)');
     expect(await HuaweiOntBackups.list(99301), isEmpty);
-    expect(_has('أُرجع «مشترك متروك» كما كان'), findsOneWidget);
+    expect(saves, 2, reason: 'والإرجاع كذلك');
     await finish(tester);
   });
 
@@ -341,7 +350,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('sn-save')));
     await settle(tester, 20);
     expect(olt.sent.single, ['config', 'interface gpon 0/0', 'ont modify 6 12 sn 48575443A1B2C3D4', 'quit']);
-    expect(_has('بُدّل جهاز «مشترك تجريبي»'), findsOneWidget);
+    expect(saves, 1);
     await finish(tester);
   });
 
@@ -374,7 +383,16 @@ void main() {
         'ont add 6 0 sn-auth 48575443A1B2C3D4 omci ont-lineprofile-id 100 ont-srvprofile-id 100',
         reason: 'العربيّ لا يدخل سطر الأوامر');
     expect(renamed, ['0/0/6 #0 «مشترك جديد B9-9»']);
-    expect(_has('أُضيف «مشترك جديد B9-9» على GPON0/6:0'), findsOneWidget);
+    expect(saves, 1);
+    await finish(tester);
+  });
+
+  testWidgets('«حفظ إعداد البدالة»: يدويّاً من حال البدالة، ورسالة النتيجة', (tester) async {
+    await pumpPanel(tester, 99304);
+    expect(_txt('حفظ إعداد البدالة'), findsOneWidget);
+    await tapKey(tester, 'olt-save');
+    expect(saves, 1);
+    expect(_has('حُفظ إعداد البدالة — يبقى بعد إعادة تشغيلها'), findsOneWidget);
     await finish(tester);
   });
 

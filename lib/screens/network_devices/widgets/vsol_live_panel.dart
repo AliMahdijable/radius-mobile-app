@@ -1193,6 +1193,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         default:
           await HuaweiOntCommand.activate(target, slot: o.slot, port: o.ponPort, ontId: o.onuId);
       }
+      // التعطيل والتشغيل يُكتبان في إعداد البدالة (إعادة التشغيل والتسجيل لا).
+      if (action == 'deactivate' || action == 'activate') unawaited(_saveAfterChange());
       messenger.showSnackBar(SnackBar(
         content: Text(switch (action) {
           'reset' => tl('أُرسل أمر إعادة التشغيل — يعود الـONT خلال دقيقةٍ تقريباً'),
@@ -1245,6 +1247,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         DeviceStatsCache.instance.putRaw(widget.device.id, next);
       }
       messenger.showSnackBar(SnackBar(content: Text(tl('سُمّي المشترك «{0}»', [iso(name)]))));
+      unawaited(_saveAfterChange());
     } catch (e) {
       messenger.showSnackBar(SnackBar(
         content: Text(e is HuaweiCliException ? e.message : tl('تعذّرت التسمية: {0}', [e])),
@@ -1288,6 +1291,48 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     DeviceStatsCache.instance.putRaw(widget.device.id, next);
   }
 
+  // ── الحفظ (١٨ ديسمبر بطلب المالك): ما تغيّر يبقى في ذاكرة البدالة حتى يُحفظ، وحفظها التلقائيّ مرّةً يوميّاً ⇒ يُحفظ بعد كلّ تغييرٍ
+  // من هنا، وحفظان لا يتداخلان (الثاني ينتظر الأوّل). النتيجة رسالةٌ بعد ~١٠ث — لا رسالة «يحفظ…» تزيح «تراجع».
+  bool _saving = false;
+  bool _saveAgain = false;
+  bool _unsaved = false;
+
+  Future<void> _saveAfterChange({bool announce = false}) async {
+    if (!_profile.readsHuaweiTables) return;
+    _unsaved = true;
+    if (_saving) {
+      _saveAgain = true;
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final creds = await NetworkDevicesApi.getCredentials(widget.device.id);
+    final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds);
+    if (target == null || !mounted) return;
+    setState(() => _saving = true);
+    if (announce) _say(messenger, SnackBar(content: Text(tl('يحفظ إعداد البدالة…'))));
+    try {
+      var r = HuaweiSaveResult.saved;
+      do {
+        _saveAgain = false;
+        r = await HuaweiOltSave.save(target);
+      } while (_saveAgain);
+      _unsaved = false;
+      // الحفظ التلقائيّ ينتظر دوره (لا يزيح «حُذف — تراجع»)؛ واليدويّ يحلّ محلّ «يحفظ…».
+      final done = SnackBar(
+          content: Text(r == HuaweiSaveResult.saved
+              ? tl('حُفظ إعداد البدالة — يبقى بعد إعادة تشغيلها')
+              : tl('حُفظ إعداد البدالة، وبياناتها تُكمل الحفظ داخلها')));
+      announce ? _say(messenger, done) : messenger.showSnackBar(done);
+    } catch (e) {
+      final failed = SnackBar(
+          content: Text(tl('لم يُحفظ إعداد البدالة: {0} — احفظه من «حال البدالة»، أو يُحفظ تلقائيّاً مرّةً يوميّاً',
+              [e is HuaweiCliException ? e.message : '$e'])));
+      announce ? _say(messenger, failed) : messenger.showSnackBar(failed);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Future<void> _swapSn(VsolOnu o, String who) async {
     final found = [
       for (final a in _cli?.autofind ?? const <HuaweiAutofind>[])
@@ -1303,6 +1348,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       await HuaweiOntAdmin.swapSn(a.target, slot: o.slot, port: o.ponPort, ontId: o.onuId, sn: sn);
       _patchOnus((l) => [for (final x in l) x.ifIndex == o.ifIndex ? x.copyWith(serial: sn) : x]);
       _say(messenger, SnackBar(content: Text(tl('بُدّل جهاز «{0}» — يتّصل حين يُوصَل الجديد', [iso(who)]))));
+      unawaited(_saveAfterChange());
     } catch (e) {
       _say(messenger, SnackBar(content: Text(e is HuaweiCliException ? e.message : tl('تعذّر التبديل: {0}', [e]))));
     } finally {
@@ -1349,6 +1395,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         content: Text(tl('حُذف «{0}» — نسخته محفوظة', [iso(who)])),
         action: SnackBarAction(label: tl('تراجع'), onPressed: () => _restore(backup)),
       ));
+      unawaited(_saveAfterChange());
     } catch (e) {
       _say(messenger, SnackBar(content: Text(e is HuaweiCliException ? e.message : tl('تعذّر الحذف: {0}', [e]))));
     } finally {
@@ -1377,6 +1424,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       await _loadBackups();
       _say(messenger, SnackBar(content: Text(tl('أُرجع «{0}» كما كان', [iso(who)]))));
       if (mounted) _refreshManually();
+      unawaited(_saveAfterChange());
     } catch (e) {
       _say(messenger, SnackBar(content: Text(e is HuaweiCliException ? e.message : tl('تعذّر الإرجاع: {0}', [e]))));
     }
@@ -1444,6 +1492,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       _say(messenger, SnackBar(
           content: Text(tl('أُضيف {0} على {1} — يتّصل خلال لحظات', [name.isEmpty ? iso(HuaweiOntAdmin.snLabel(f.sn)) : '«${iso(name)}»', iso('GPON${f.slot}/${f.port}:$id')]))));
       if (mounted) _refreshManually();
+      unawaited(_saveAfterChange());
     } catch (e) {
       _say(messenger, SnackBar(content: Text(e is HuaweiCliException ? e.message : tl('تعذّرت الإضافة: {0}', [e]))));
     }
@@ -1459,7 +1508,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         messenger.showSnackBar(SnackBar(content: Text(tl('أضف يوزر وباسورد «دخول الأوامر» من تعديل الجهاز أوّلاً'))));
         return;
       }
-      await HuaweiOntDetailsSheet.show(context, target: target, onu: o, who: who, canControl: _canControlOnts);
+      await HuaweiOntDetailsSheet.show(context,
+          target: target, onu: o, who: who, canControl: _canControlOnts, onConfigChanged: () => _saveAfterChange());
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(tl('تعذّر فتح التفاصيل: {0}', [e]))));
     }
@@ -1665,6 +1715,19 @@ class _VsolLivePanelState extends State<VsolLivePanel>
               oltUptime: st?.uptime,
               canControl: _canControlOnts,
               onDelete: (o) => _deleteOnt(o, o.name?.isNotEmpty == true ? o.name! : o.label)),
+        ),
+      if (_canControlOnts)
+        row(
+          key: const ValueKey('olt-save'),
+          icon: _saving ? LucideIcons.loaderCircle300 : LucideIcons.save300,
+          tone: _unsaved ? AppColors.warning : AppColors.textHi,
+          text: _saving ? tl('يحفظ إعداد البدالة…') : tl('حفظ إعداد البدالة'),
+          sub: _unsaved
+              ? tl('توجد تغييراتٌ لم تُحفظ بعد — تضيع إن أُعيد تشغيل البدالة')
+              : tl('يُحفظ تلقائيّاً بعد كلّ تغييرٍ من هنا، والبدالة تحفظ مرّةً يوميّاً'),
+          onTap: () {
+            if (!_saving) _saveAfterChange(announce: true);
+          },
         ),
       if (_backups.isNotEmpty)
         row(

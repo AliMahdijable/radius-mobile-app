@@ -844,6 +844,9 @@ class NetworkDevicesApi {
       return 'ubnt';
     }
     if (b.contains('mimosa')) return 'mimosa';
+    // هواوي SmartAX ‏(MA56xx/MA58xx/EA58xx): خادم SSH ‏`SSH-2.0-DOPRA-1.5` (حيّاً ١٨ ديسمبر على MA5608T) — كان يُخمَّن UBNT
+    // (كلّ SSH مجهول)، فبدالةٌ بـcommunity خاصّة تظهر «يوبيكويتي». وسويتشات هواوي ‏VRP تعلن `HUAWEI` لا `DOPRA`.
+    if (b.contains('dopra')) return 'huawei';
     if (b.contains('ruijie') || b.contains('reyee')) return 'ruijie';
     // `dropbear` و`openssh` عامّتان تشترك فيهما أجهزةٌ كثيرة — لا تحسمان.
     return null;

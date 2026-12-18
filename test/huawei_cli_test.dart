@@ -22,6 +22,9 @@ class _FakeOlt implements HuaweiCliLink {
   /// ما يطبعه `display snmp-agent community write`.
   final String writeCommunity = 'fixture-w';
 
+  /// كالجهاز حيّاً: `save` يُرجع المؤشّر فوراً ثمّ رسائلُ متأخّرة — `ok` · `busy` (رفضٌ) · `slowData` (البيانات لا تكتمل).
+  String saveMode = 'ok';
+
   final Set<int> boards = const {0, 1};
   final Set<String> onts = const {'0/1/5', '1/3/7'};
   final bool askOnReset = true;
@@ -121,6 +124,28 @@ class _FakeOlt implements HuaweiCliLink {
         // كما ثبت حيّاً ١٨ ديسمبر: هذه تُنفَّذ بلا سؤال.
         final inItf = RegExp(r'^ont (port attribute|modify) ').hasMatch(line);
         final undoMac = RegExp(r'^undo mac-address mac \S+ vlan \d+$').hasMatch(line);
+        if (line == 'save' && (_mode == '#' || _mode == 'config')) {
+          done.add('save');
+          _emit('$echo$_prompt');
+          final steps = switch (saveMode) {
+            'busy' => ['  Failure: System is busy, please save later'],
+            'slowData' => [
+                '  It will take several minutes to save configuration file, please wait...',
+                '  Configuration file had been saved successfully',
+                '  The data is being saved, please wait a moment...',
+              ],
+            _ => [
+                '  It will take several minutes to save configuration file, please wait...',
+                '  Configuration file had been saved successfully',
+                '  The data is being saved, please wait a moment...',
+                '  The data of control board is saved completely',
+              ],
+          };
+          for (var i = 0; i < steps.length; i++) {
+            Future<void>.delayed(Duration(milliseconds: 30 * (i + 1)), () => _emit('\r\n${steps[i]}\r\n$_prompt'));
+          }
+          return;
+        }
         if (line == 'display snmp-agent community write' && _mode == '#') {
           _emit('$echo  ------------------------------------------\r\n  Community name : $writeCommunity\r\n'
               '  Access type: write\r\n  View name: iso-view\r\n  ------------------------------------------\r\n'
@@ -261,6 +286,20 @@ void main() {
     expect(HuaweiCli.echoEnd('something else', cmd), -1);
   });
 
+  test('الحفظ: الأمر يرجع فوراً ثمّ ننتظر «saved successfully» للإعداد و«saved completely» للبيانات', () async {
+    expect(await HuaweiOltSave.save(t), HuaweiSaveResult.saved);
+    expect(dev.done, ['save']);
+    expect(dev.closed, isTrue);
+  });
+
+  test('الحفظ: «مشغول» خطأٌ واضح، والبيانات البطيئة ⇒ الإعداد محفوظ وهي تكمل في البدالة', () async {
+    dev.saveMode = 'busy';
+    await expectLater(
+        HuaweiOltSave.save(t), throwsA(isA<HuaweiCliException>().having((e) => e.message, 'm', contains('busy'))));
+    dev = _FakeOlt()..saveMode = 'slowData';
+    expect(await HuaweiOltSave.save(t, dataTimeout: const Duration(milliseconds: 400)), HuaweiSaveResult.configSaved);
+  });
+
   test('إعادة التسجيل: الأمر الكامل في واجهة المنفذ', () async {
     await HuaweiOntCommand.reRegister(t, slot: 0, port: 1, ontId: 3);
     expect(dev.done, ['re-register 0/0 1 3']);
@@ -278,7 +317,8 @@ void main() {
 
   test('القائمة البيضاء: لا save ولا delete ولا undo ولا نصٌّ حرّ', () async {
     for (final bad in [
-      'save',
+      'save configuration',
+      'save data',
       // الحذف برقمٍ واحد مسموحٌ منذ إدارة الـONT (بكلمة المالك ١٨ ديسمبر) — والجماعيّ لا أبداً.
       'ont delete 1 all',
       'undo service-port all',
@@ -313,12 +353,13 @@ void main() {
       'ont delete 1 5',
       'undo service-port 3',
       'ont modify 1 5 sn 48575443A18D189A',
+      'save',
     ]) {
       expect(HuaweiCli.allowed(ok), isTrue, reason: ok);
     }
     final cli = await HuaweiCli.open(host: 'x', user: 'u', pass: 'p');
-    await expectLater(cli.run('save'), throwsA(isA<HuaweiCliException>()));
-    expect(dev.written, isNot(contains('save')));
+    await expectLater(cli.run('save configuration'), throwsA(isA<HuaweiCliException>()));
+    expect(dev.written, isNot(contains('save configuration')));
     await cli.close();
   });
 

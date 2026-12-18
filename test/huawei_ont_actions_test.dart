@@ -20,16 +20,23 @@ void main() {
   setUpAll(loadAppFonts);
 
   final sent = <String>[];
+  var saves = 0;
   setUp(() {
     sent.clear();
     HuaweiOntCommand.debugRun = (action, slot, port, ont) async => sent.add('$action 0/$slot/$port #$ont');
     // حال البدالة (سطر الأوامر) تُقرأ مع فتح اللوحة — هنا بلا جلسةٍ حقيقيّة.
     VsolLivePanel.debugResetCli();
     HuaweiOltReads.debugOltState = () async => HuaweiOltCliState(readAt: DateTime.now());
+    saves = 0;
+    HuaweiOltSave.debugSave = () async {
+      saves++;
+      return HuaweiSaveResult.saved;
+    };
   });
   tearDown(() {
     HuaweiOntCommand.debugRun = null;
     HuaweiOltReads.debugOltState = null;
+    HuaweiOltSave.debugSave = null;
   });
 
   Future<void> pumpPanel(WidgetTester tester, int id, {required bool withCli}) async {
@@ -154,6 +161,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ont-confirm')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(sent, ['deactivate 0/0/6 #12', 'activate 0/0/6 #12']);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(saves, greaterThanOrEqualTo(1), reason: 'التعطيل والتشغيل يُكتبان في الإعداد ⇒ يُحفظان');
     await finish(tester);
   });
 

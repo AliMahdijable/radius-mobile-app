@@ -18,16 +18,29 @@ import 'desk_device_kit.dart' show deskUptimeAr;
 /// منفذٍ وتشغيله، ومسح ماكٍ من جدول البدالة — كلٌّ بتأكيد، ثمّ تُعاد القراءة.
 class HuaweiOntDetailsSheet extends StatefulWidget {
   const HuaweiOntDetailsSheet(
-      {super.key, required this.target, required this.onu, required this.who, this.canControl = false, this.scroll});
+      {super.key,
+      required this.target,
+      required this.onu,
+      required this.who,
+      this.canControl = false,
+      this.onConfigChanged,
+      this.scroll});
 
   final HuaweiCliTarget target;
   final VsolOnu onu;
   final String who;
   final bool canControl;
+
+  /// بعد تغييرٍ يُكتب في إعداد البدالة (مفتاح منفذ) — اللوحة تحفظه.
+  final VoidCallback? onConfigChanged;
   final ScrollController? scroll;
 
   static Future<void> show(BuildContext context,
-          {required HuaweiCliTarget target, required VsolOnu onu, required String who, bool canControl = false}) =>
+          {required HuaweiCliTarget target,
+          required VsolOnu onu,
+          required String who,
+          bool canControl = false,
+          VoidCallback? onConfigChanged}) =>
       showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
@@ -38,8 +51,8 @@ class HuaweiOntDetailsSheet extends StatefulWidget {
           initialChildSize: 0.85,
           minChildSize: 0.4,
           maxChildSize: 0.95,
-          builder: (ctx, sc) =>
-              HuaweiOntDetailsSheet(target: target, onu: onu, who: who, canControl: canControl, scroll: sc),
+          builder: (ctx, sc) => HuaweiOntDetailsSheet(
+              target: target, onu: onu, who: who, canControl: canControl, onConfigChanged: onConfigChanged, scroll: sc),
         ),
       );
 
@@ -501,8 +514,10 @@ class _HuaweiOntDetailsSheetState extends State<HuaweiOntDetailsSheet> {
     if (!ok || !mounted) return;
     await _act(
       'port-${p.id}',
-      () => HuaweiOntCommand.lanPort(widget.target,
-          slot: o.slot, port: o.ponPort, ontId: o.onuId, eth: p.id, on: !off),
+      () async {
+        await HuaweiOntCommand.lanPort(widget.target, slot: o.slot, port: o.ponPort, ontId: o.onuId, eth: p.id, on: !off);
+        widget.onConfigChanged?.call();
+      },
       off ? tl('أُطفئ المنفذ {0}', [p.id]) : tl('شُغّل المنفذ {0}', [p.id]),
     );
   }

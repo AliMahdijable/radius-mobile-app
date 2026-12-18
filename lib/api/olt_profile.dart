@@ -163,10 +163,24 @@ class OltProfile {
   static final _huaweiAccess = RegExp(r'integrated\s+access\s+software', caseSensitive: false);
 
   static bool isHuaweiOlt({String? sysObjectId, String? sysDescr}) {
-    final o = sysObjectId?.trim() ?? '';
+    final o = _short(sysObjectId?.trim() ?? '');
     final d = sysDescr ?? '';
+    // أجهزة هواوي الفرعيّة (MDU/ONU: ‏MA5620 · MA5626 · MA5821 · MA5811S …) تصف نفسها بالوصف نفسه — ليست بدالة.
+    if (_huaweiAccessNodes.contains(o)) return false;
     return _huaweiAccess.hasMatch(d) && (o.isEmpty || o.startsWith(huaweiEnterprise));
   }
+
+  static String _short(String oid) => oid.startsWith('.') ? oid.substring(1) : oid;
+
+  /// `sysObjectID` لأجهزة SmartAX الفرعيّة (عند المشترك أو في البناية) من قائمة منتجات HUAWEI-MIB (‏oidref.com، ١٨ ديسمبر).
+  static final _huaweiAccessNodes = {
+    for (final n in [
+      128, 132, 134, 135, 136, 137, 167, 168, 169, 174, 184, 185, 186, 188, 190, 195, 213, 219, 221, 222, 228, 229, //
+      232, 233, 234, 246, 249, 260, 262, 263, 266, 267, 268, 273, 274, 275, 285, 286, 296, 311, 332, //
+      342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 356, 363, 364, 367, 368, 371, 372,
+    ])
+      '1.3.6.1.4.1.2011.2.$n',
+  };
 
   /// طرز SmartAX كما تكتبها هواوي وكما يكتبها المشغّل: ‏MA5608T · MA5683T · MA5800-X7 · EA5800-X2.
   static final _huaweiOltModel =
@@ -185,10 +199,31 @@ class OltProfile {
     return m?.group(2)?.toUpperCase();
   }
 
-  /// `sysObjectID` ← الطراز (ما ثبت حيّاً وحده: ‏`2011.2.248` = ‏MA5608T).
-  static const _huaweiObjectModels = {'1.3.6.1.4.1.2011.2.248': 'MA5608T'};
+  /// `sysObjectID` ← طراز البدالة — قائمة منتجات HUAWEI-MIB (‏oidref.com، ١٨ ديسمبر)؛ ‏`2011.2.248` = ‏MA5608T ثابتٌ حيّاً أيضاً.
+  static const _huaweiObjectModels = {
+    '1.3.6.1.4.1.2011.2.80': 'MA5600',
+    '1.3.6.1.4.1.2011.2.80.8': 'MA5600T',
+    '1.3.6.1.4.1.2011.2.115': 'MA5680T',
+    '1.3.6.1.4.1.2011.2.123': 'MA5603T',
+    '1.3.6.1.4.1.2011.2.133': 'MA5683T',
+    '1.3.6.1.4.1.2011.2.248': 'MA5608T',
+    '1.3.6.1.4.1.2011.2.294': 'MA5800-X17',
+    '1.3.6.1.4.1.2011.2.300': 'MA5800-X7',
+    '1.3.6.1.4.1.2011.2.316': 'MA5800-X15',
+    '1.3.6.1.4.1.2011.2.317': 'MA5800-X2',
+    '1.3.6.1.4.1.2011.2.327': 'EA5800-X17',
+    '1.3.6.1.4.1.2011.2.328': 'EA5800-X15',
+    '1.3.6.1.4.1.2011.2.329': 'EA5800-X7',
+    '1.3.6.1.4.1.2011.2.330': 'EA5800-X2',
+    '1.3.6.1.4.1.2011.2.337': 'MA5801-GP08',
+    '1.3.6.1.4.1.2011.2.338': 'EA5801-GP08',
+    '1.3.6.1.4.1.2011.2.339': 'MA5801-CG04',
+    '1.3.6.1.4.1.2011.2.340': 'EA5801-CG04',
+    '1.3.6.1.4.1.2011.2.380': 'EA5801E-GP16',
+    '1.3.6.1.4.1.2011.2.381': 'MA5801-GP16',
+  };
 
-  static String? huaweiModelOfObject(String? oid) => _huaweiObjectModels[oid?.trim()];
+  static String? huaweiModelOfObject(String? oid) => oid == null ? null : _huaweiObjectModels[_short(oid.trim())];
 
   /// «C-Data» / «CDATA» كلمةً، أو رمز سلسلتها EPON ‏(`FD1104S` · `FD1108SN` · `FD1216S`) — في طرازٍ كتبه المشغّل أو
   /// كشفه [ModelDetector] («C-Data OLT»).
@@ -373,7 +408,7 @@ class OltProfile {
       // NSCRTV معيارٌ لا مصنّع: طراز سجلّ C-Data (‏FD1204SN…) يبقى — وطراز VSOL كُتب خطأً لا.
       OltVendor.nscrtv => hint.vendor == OltVendor.cdata || hint.vendor == OltVendor.nscrtv ? hint.model : null,
       // هواوي: وصفها بلا طراز ⇒ من `sysObjectID`، ثمّ طراز سجلّ هواوي.
-      OltVendor.huawei => _huaweiObjectModels[oid] ?? (hint.vendor == OltVendor.huawei ? hint.model : null),
+      OltVendor.huawei => huaweiModelOfObject(oid) ?? (hint.vendor == OltVendor.huawei ? hint.model : null),
       _ => _vsolLiveModel.firstMatch(descr)?.group(1)?.toUpperCase() ??
           (hint.vendor == OltVendor.vsol ? hint.model : null),
     };

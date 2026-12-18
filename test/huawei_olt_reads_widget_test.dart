@@ -41,9 +41,15 @@ void main() {
   });
 
   var stateCalls = 0;
+  var saves = 0;
   var cliPass = 'x';
   final detailCalls = <String>[];
   setUp(() {
+    saves = 0;
+    HuaweiOltSave.debugSave = () async {
+      saves++;
+      return HuaweiSaveResult.saved;
+    };
     stateCalls = 0;
     cliPass = 'x';
     detailCalls.clear();
@@ -55,6 +61,7 @@ void main() {
     HuaweiOntCommand.debugRun = null;
     HuaweiOntCommand.debugCommand = null;
     HuaweiOntRename.debugRename = null;
+    HuaweiOltSave.debugSave = null;
   });
 
   HuaweiOltCliState liveState() => HuaweiOltCliState(
@@ -373,6 +380,8 @@ void main() {
     expect(renamed, ['0/0/6 #12 «مشترك جديد B2-1»']);
     expect(_has('سُمّي المشترك «مشترك جديد B2-1»'), findsOneWidget);
     expect(_has('مشترك جديد B2-1'), findsWidgets, reason: 'الصفّ بالاسم الجديد بلا انتظار مسحٍ كامل');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(saves, 1, reason: 'الاسم يُحفظ في إعداد البدالة');
     await finish(tester);
   });
 
@@ -415,6 +424,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ont-details-confirm')));
     await tester.pumpAndSettle();
     expect(cmds, ['ont port attribute 6 12 eth 2 operational-state off']);
+    expect(saves, 1, reason: 'مفتاح المنفذ يُحفظ');
     expect(_txt('أُطفئ المنفذ 2'), findsOneWidget);
     expect(reads, 2);
     // منفذ 1 عليه جهازٌ يعمل ⇒ التأكيد يحذّر من قطع الإنترنت.
@@ -434,6 +444,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ont-details-confirm')));
     await tester.pumpAndSettle();
     expect(cmds.last, 'undo mac-address mac a0b1-c2d3-000b vlan 1');
+    expect(saves, 1, reason: 'جدول الماك ليس إعداداً — لا حفظ له');
     expect(_has('مُسح الماك A0:B1:C2:D3:00:0B'), findsOneWidget);
     expect(reads, 3);
     await finish(tester);

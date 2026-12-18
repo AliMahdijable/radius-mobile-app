@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/bdcom_epon.dart';
 import 'package:rad_mysvcs/api/huawei_olt.dart';
 import 'package:rad_mysvcs/api/olt_get_tables.dart';
+import 'package:rad_mysvcs/api/network_devices_api.dart';
 import 'package:rad_mysvcs/api/olt_profile.dart';
 import 'package:rad_mysvcs/api/snmp_client.dart';
 import 'package:rad_mysvcs/api/vsol_olt_api.dart';
@@ -412,6 +413,42 @@ void main() {
     });
   });
 
+  group('كلّ بدالات هواوي في الفحص والتعرّف (١٨ ديسمبر)', () {
+    test('طراز كلّ بدالة من رقمها (قائمة HUAWEI-MIB)، بنقطةٍ في أوّله أو بلا', () {
+      for (final (oid, model) in [
+        ('1.3.6.1.4.1.2011.2.248', 'MA5608T'),
+        ('1.3.6.1.4.1.2011.2.133', 'MA5683T'),
+        ('1.3.6.1.4.1.2011.2.80.8', 'MA5600T'),
+        ('1.3.6.1.4.1.2011.2.317', 'MA5800-X2'),
+        ('.1.3.6.1.4.1.2011.2.300', 'MA5800-X7'),
+        ('1.3.6.1.4.1.2011.2.330', 'EA5800-X2'),
+        ('1.3.6.1.4.1.2011.2.381', 'MA5801-GP16'),
+      ]) {
+        expect(OltProfile.huaweiModelOfObject(oid), model, reason: oid);
+        expect(SnmpIdentity.brandOf(oid, descr), 'huawei', reason: oid);
+        expect(SnmpIdentity.modelOf(oid, descr), model, reason: oid);
+      }
+    });
+
+    test('جهاز هواوي الفرعيّ (MDU: ‏MA5620 · MA5626 · MA5821) بالوصف نفسه ليس بدالة', () {
+      for (final mdu in ['1.3.6.1.4.1.2011.2.185', '1.3.6.1.4.1.2011.2.186', '1.3.6.1.4.1.2011.2.262', '.1.3.6.1.4.1.2011.2.296']) {
+        expect(OltProfile.isHuaweiOlt(sysObjectId: mdu, sysDescr: descr), isFalse, reason: mdu);
+        expect(SnmpIdentity.brandOf(mdu, descr), isNot('huawei'), reason: mdu);
+      }
+      expect(OltProfile.isHuaweiOlt(sysObjectId: '1.3.6.1.4.1.2011.2.999', sysDescr: descr), isTrue,
+          reason: 'رقمٌ جديد بوصف SmartAX ⇒ بدالة (اسمها عامّ)');
+      expect(SnmpIdentity.modelOf('1.3.6.1.4.1.2011.2.999', descr), 'Huawei OLT');
+    });
+
+    test('الفحص التلقائي: ترحيب SSH ‏«DOPRA» ⇒ هواوي (طريقها SNMP ‏161) لا «يوبيكويتي»', () {
+      final g = NetworkDevicesApi.guessDeviceFromPort(22, banner: 'SSH-2.0-DOPRA-1.5');
+      expect((g.brand, g.protocol, g.apiPort, g.sure), ('huawei', 'snmp', 161, true));
+      expect(NetworkDevicesApi.brandFromBanner('SSH-2.0-HUAWEI-1.5'), isNot('huawei'),
+          reason: 'سويتشات VRP تعلن HUAWEI — ليست بدالة');
+      expect(NetworkDevicesApi.guessDeviceFromPort(22, banner: 'SSH-2.0-dropbear').brand, 'ubnt');
+    });
+  });
+
   group('علامة huawei', () {
     test('السجلّ بعلامة huawei يفتح لوحة الأولت، وطريقها SNMP 161', () {
       final p = OltProfile.fromRecord(brand: 'huawei', model: 'MA5608T');
@@ -427,7 +464,8 @@ void main() {
     test('فحص الشبكة: وصف SmartAX ⇒ huawei وطرازها، وسويتش هواوي لا', () {
       expect(SnmpIdentity.brandOf(oid, descr), 'huawei');
       expect(SnmpIdentity.modelOf(oid, descr), 'MA5608T');
-      expect(SnmpIdentity.modelOf('1.3.6.1.4.1.2011.2.80', descr), 'Huawei OLT');
+      expect(SnmpIdentity.modelOf('1.3.6.1.4.1.2011.2.80', descr), 'MA5600', reason: 'من قائمة HUAWEI-MIB');
+      expect(SnmpIdentity.modelOf('1.3.6.1.4.1.2011.2.999', descr), 'Huawei OLT', reason: 'رقمٌ لا نعرفه ⇒ اسمٌ عامّ');
       expect(SnmpIdentity.brandOf('1.3.6.1.4.1.2011.2.23.102', 'Huawei Versatile Routing Platform Software'), isNot('huawei'));
     });
   });
