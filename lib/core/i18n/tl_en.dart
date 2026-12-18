@@ -9013,6 +9013,7 @@ const Map<String, String> kTlEn = <String, String>{
   'هذا العنوان ليس من أجهزتك ولا مشتركيك': 'This address isn\'t one of your devices or subscribers',
   'هذا القسم غير موجود في شركتك': 'This section is not available for your company',
   'هذا القسم في «{0}»': 'This section is in “{0}”',
+  'هذا القسم لشركات الساس والشركات المُضافة': 'This section is for SAS companies and added companies',
   'هذا المدير له بوت تلغرام خاصّ به، والإشعارات تصله عبره. وإن ربطته ببوتك صارت تصله منك.': 'This manager has their own Telegram bot, and notifications reach them through it. If you link them to your bot, they\'ll get them from you.',
   'هذا المشترك ضمن «المستثنين من الرسائل» — لا يُرسَل له شيء': 'This subscriber is on the “Excluded from messages” list — nothing is sent to them',
   'هذا المشترك في قائمة «لا يُوقَف» — التذكير وحده': 'This subscriber is on the “Never suspend” list — reminder only',
