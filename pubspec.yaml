@@ -241,6 +241,8 @@ flutter:
     - assets/devices-images/hsgq/
     # أولتيات C-Data — صورة العائلة المقاربة بقرار المالك. device_image_cdata_catalog.dart
     - assets/devices-images/cdata/
+    # أولتيات هواوي — يدويّة من صفحات الموزّعين بطرازها. device_image_huawei_catalog.dart
+    - assets/devices-images/huawei/
     - assets/images/
     - assets/translations/
     # «أصوات الإشعارات» (٢٥ نوفمبر): نغمات الآيفون (caf) — تُنسخ إلى Library/Sounds حتى يرنّ بها الإشعار؛ أندرويد من res/raw.

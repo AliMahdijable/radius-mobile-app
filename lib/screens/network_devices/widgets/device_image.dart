@@ -1,6 +1,11 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'device_image_bdcom_catalog.dart';
+import 'device_image_bounds.dart';
 import 'device_image_cdata_catalog.dart';
 import 'device_image_hsgq_catalog.dart';
+import 'device_image_huawei_catalog.dart';
 import 'device_image_olt_catalog.dart';
 import 'device_image_ruijie_catalog.dart';
 import 'device_image_ubnt_catalog.dart';
@@ -415,6 +420,29 @@ class DeviceImage extends StatelessWidget {
     return kCdataFamilyPhoto;
   }
 
+  /// رمز طراز هواوي كلمةً كاملة: ‏`MA56xxT` و`MA5800-Xn` (الفاصل شرطةٌ أو مسافةٌ أو شرطةٌ سفليّة أو لا شيء) —
+  /// «SmartAX MA5608T R017» ← `MA5608T`، و«MA5800 X2» و«MA5800X2» ← `MA5800-X2`. لا يُلتقط من داخل كلمةٍ أطول
+  /// (‏EA5800-X2 ليس MA5800-X2)، ولا يصير MA5600T (اسم العائلة) طرازاً منها.
+  static final _huaweiModel = RegExp(r'(?<![A-Z0-9])(MA\d{4}T|MA5800[-_ ]?X\d{1,2})(?![A-Z0-9])');
+
+  static List<String> huaweiTokens(String model) => [
+        for (final m in _huaweiModel.allMatches(model.toUpperCase()))
+          m.group(1)!.replaceFirst(RegExp(r'^MA5800[-_ ]?X'), 'MA5800-X'),
+      ];
+
+  /// صورة بدالة هواوي — لسجلٍّ مصنّعه هواوي وحده (العلامة، أو other وطرازه أو اسمه يقول هواوي)، وبمطابقةٍ تامّةٍ للرمز
+  /// كـ[bdcomAssetFor]. ما ليس في [kHuaweiCatalog] يبقى بشارة «HW».
+  static String? huaweiAssetFor(String? model, {String? brand}) {
+    if (model == null || model.trim().isEmpty) return null;
+    final b = (brand == null || brand.trim().isEmpty) ? 'other' : brand;
+    if (OltProfile.fromRecord(brand: b, model: model).vendor != OltVendor.huawei) return null;
+    for (final t in huaweiTokens(model)) {
+      final f = kHuaweiCatalog[t];
+      if (f != null) return f;
+    }
+    return null;
+  }
+
   static String? assetFor(String? model, {String? brand}) {
     // C-Data أوّلاً: صورة طرازه أو صورة العائلة — ولو بلا طراز (الأولت لا يُبلّغه).
     final cd = cdataAssetFor(model, brand: brand);
@@ -424,6 +452,8 @@ class DeviceImage extends StatelessWidget {
     if (bd != null) return bd;
     final hs = hsgqAssetFor(model, brand: brand);
     if (hs != null) return hs;
+    final hw = huaweiAssetFor(model, brand: brand);
+    if (hw != null) return hw;
     if (brand == null || brand.isEmpty || brand.toLowerCase() == 'cisco') {
       final cisco = _ciscoFamily(model);
       if (cisco != null) return cisco;
@@ -514,27 +544,30 @@ class DeviceImage extends StatelessWidget {
     final file = assetFor(model, brand: brand);
     // لا صورة لطرازه (مجهولٌ أو مكتوبٌ خطأ) ⇒ شعار علامته — لا صندوقٌ فارغ.
     if (file == null) return BrandBadge(brand: badgeBrandFor(brand, model), size: size);
+    final cisco = brand.toLowerCase() == 'cisco';
+    // «تملي المربّع بلا تشويه» (المالك ١٨ ديسمبر — اختارها من ثلاثة): كانت الصورة بهامش ٨٪ و`contain`، فجهازٌ عريضٌ
+    // شريطٌ رفيع وسط فراغ. الآن الجهاز مقصوصٌ إلى حدوده ([kDeviceImageBounds]) ويملأ المربّع، والحدّ فوق الصورة.
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.08),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         // سطح فاتح ثابت خلف الصورة: صور المصنّعين على خلفيّة بيضاء
         // شفّافة، وعلى سطح داكن تختفي حوافّها.
-        color: brand.toLowerCase() == 'cisco'
-            ? Colors.transparent
-            : AppColors.surfaceSunken,
+        color: cisco ? Colors.transparent : AppColors.surfaceSunken,
         borderRadius: BorderRadius.circular(R.icon),
-        border: brand.toLowerCase() == 'cisco'
-            ? null
-            : Border.all(color: AppColors.borderSoft),
       ),
-      child: Image.asset(
-        'assets/devices-images/$file',
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.medium,
+      foregroundDecoration: cisco
+          ? null
+          : BoxDecoration(
+              borderRadius: BorderRadius.circular(R.icon),
+              border: Border.all(color: AppColors.borderSoft),
+            ),
+      child: DeviceImageFill(
+        file: file,
+        size: size,
         // ملفّ مفقود أو تالف لا يُسقط الشاشة — نعود للشارة.
-        errorBuilder: (_, __, ___) => BrandBadge(brand: badgeBrandFor(brand, model), size: size),
+        fallback: BrandBadge(brand: badgeBrandFor(brand, model), size: size),
       ),
     );
   }
@@ -574,6 +607,8 @@ class DeviceImage extends StatelessWidget {
     if (file.startsWith('bdcom/')) return null;
     // وصور HSGQ كذلك: بوّابتها المصنّع والرمز التامّ (`hsgqAssetFor`).
     if (file.startsWith('hsgq/')) return null;
+    // وصور هواوي كذلك: بوّابتها المصنّع والرمز التامّ (`huaweiAssetFor`).
+    if (file.startsWith('huawei/')) return null;
     // وصورة C-Data المقاربة: بوّابتها المصنّع وحده (`cdataAssetFor`).
     if (file.startsWith('cdata/')) return null;
     if (file.startsWith('vsol/')) {
@@ -608,6 +643,7 @@ class DeviceImage extends StatelessWidget {
       ...kOltCatalog.values,
       ...kBdcomCatalog.values,
       ...kHsgqCatalog.values,
+      ...kHuaweiCatalog.values,
       ...kCdataCatalog.values,
     }.toList()
       ..sort();
@@ -744,4 +780,69 @@ class DeviceImage extends StatelessWidget {
   'lhg60g': 'LHG 60G.webp',
   'wap60g': 'wAP 60G.webp',
   };
+}
+
+/// صورة الجهاز تملأ مربّعها بلا تشويه (١٨ ديسمبر — اختيار المالك من ثلاثة: «تمطيطٌ حرفيّ» يشوّه ٣١٠ صورةً عريضةً أو
+/// طويلة، و«قصّ الأطراف» يُبقي وسط السويتش وحده):
+/// - الجهاز مقصوصٌ إلى مستطيله داخل الصورة ([kDeviceImageBounds]) — لا هامش أبيض ولا شفّاف.
+/// - مستطيلٌ مربّعٌ تقريباً (النسبة 0.8–1.25) ⇒ يغطّي المربّع كلّه (يُقصّ منه ٢٠٪ على الأكثر).
+/// - عريضٌ أو طويل (سويتش، أولت، راك، هوائيّ) ⇒ بعرض المربّع أو طوله كاملاً، وخلفه الصورة نفسها تغطّي المربّع مضبّبةً
+///   تحت طبقةٍ من لون السطح (هادئة لا مشبعة) — فلا فراغ ولا تمطيط.
+/// - صورةٌ بلا حدودٍ محسوبة (أُضيفت ولم يُعَد المولِّد) ⇒ `contain` بلا هامش.
+class DeviceImageFill extends StatelessWidget {
+  const DeviceImageFill({super.key, required this.file, required this.size, required this.fallback});
+
+  final String file;
+  final double size;
+  final Widget fallback;
+
+  /// مربّعٌ تقريباً ⇒ يغطّي المربّع (القصّ ٢٠٪ على الأكثر).
+  static bool squareish(double aspect) => aspect >= 0.8 && aspect <= 1.25;
+
+  @override
+  Widget build(BuildContext context) {
+    final path = 'assets/devices-images/$file';
+    final b = kDeviceImageBounds[file];
+    if (b == null) {
+      return Image.asset(path,
+          fit: BoxFit.contain, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => fallback);
+    }
+    final w = b[0].toDouble(), h = b[1].toDouble();
+    final l = b[2].toDouble(), t = b[3].toDouble();
+    final cw = math.max(1.0, b[4] - l), ch = math.max(1.0, b[5] - t);
+    final cover = math.max(size / cw, size / ch);
+    final contain = math.min(size / cw, size / ch);
+
+    Widget placed(double scale, {bool front = false}) => Positioned(
+          left: (size - cw * scale) / 2 - l * scale,
+          top: (size - ch * scale) / 2 - t * scale,
+          width: w * scale,
+          height: h * scale,
+          child: Image.asset(
+            path,
+            fit: BoxFit.fill,
+            filterQuality: FilterQuality.medium,
+            errorBuilder: (_, __, ___) => front ? fallback : const SizedBox.shrink(),
+          ),
+        );
+
+    if (squareish(cw / ch)) {
+      return SizedBox.square(
+          dimension: size, child: Stack(clipBehavior: Clip.hardEdge, children: [placed(cover, front: true)]));
+    }
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(clipBehavior: Clip.hardEdge, children: [
+        Positioned.fill(
+          child: ImageFiltered(
+            imageFilter: ui.ImageFilter.blur(sigmaX: size * 0.16, sigmaY: size * 0.16),
+            child: SizedBox.square(
+                dimension: size, child: Stack(clipBehavior: Clip.hardEdge, children: [placed(cover)])),
+          ),
+        ),
+        Positioned.fill(child: ColoredBox(color: AppColors.surfaceSunken.withValues(alpha: 0.72))),
+        placed(contain, front: true),
+      ]),
+    );
+  }
 }

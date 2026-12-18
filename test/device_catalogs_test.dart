@@ -282,7 +282,8 @@ void main() {
     });
 
     test('ما ليس في الكتالوج يرجع null لا صورةً قريبة', () {
-      expect(DeviceImage.assetFor('MA5608T', brand: 'other'), isNull);
+      // MA5608T صار له صورة هواوي (١٨ ديسمبر، device_image_fill_test) — وMA5600T اسم العائلة لا طرازٌ له صورة.
+      expect(DeviceImage.assetFor('MA5600T', brand: 'other'), isNull);
       expect(DeviceImage.assetFor('C320', brand: 'other'), isNull);
     });
   });
