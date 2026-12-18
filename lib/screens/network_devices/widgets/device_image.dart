@@ -290,20 +290,20 @@ class DeviceImage extends StatelessWidget {
   static const _ciscoFiles = <String>{
     'WS-C2960-24TC-L.png',
     'WS-C2960-24TT-L.png',
-    'WS-C2960-48TC-L.jpg',
-    'WS-C2960-48TT-L.jpg',
-    'WS-C2960G-24TC-L.jpg',
+    'WS-C2960-48TC-L.webp',
+    'WS-C2960-48TT-L.webp',
+    'WS-C2960G-24TC-L.webp',
     'WS-C2960G-48TC-L.png',
-    'WS-C3750G-16TD.jpg',
+    'WS-C3750G-16TD.webp',
     // ١١ ديسمبر — طرازاتٌ مسجَّلةٌ عند الوكلاء بلا صورة (المصادر: docs/cisco-images.md).
     'WS-C2960-24TC-S.jpg',
     'WS-C2960-48TT-S.jpg',
     'WS-C2960-24LT-L.jpg',
-    'WS-C3750G-48TS.jpg',
-    'WS-C3750E-24TD.jpg',
-    'WS-C3850-48T.jpg',
-    'WS-C2950T-24.jpg',
-    'Catalyst 2960-S.jpg',
+    'WS-C3750G-48TS.webp',
+    'WS-C3750E-24TD.webp',
+    'WS-C3850-48T.webp',
+    'WS-C2950T-24.webp',
+    'Catalyst 2960-S.webp',
     'Catalyst 2960-CX.png',
     'Catalyst 2960-L.png',
     'Catalyst 2960-X.png',
@@ -330,7 +330,7 @@ class DeviceImage extends StatelessWidget {
           : r'(?=[- /]|$)';
       if (RegExp(r'(?:^|[^A-Z0-9]|C)' + pattern + suffix).hasMatch(m)) {
         return family == '2960-S'
-            ? 'Catalyst 2960-S.jpg'
+            ? 'Catalyst 2960-S.webp'
             : 'Catalyst $family.png';
       }
     }
@@ -554,9 +554,7 @@ class DeviceImage extends StatelessWidget {
       height: size,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        // سطح فاتح ثابت خلف الصورة: صور المصنّعين على خلفيّة بيضاء
-        // شفّافة، وعلى سطح داكن تختفي حوافّها.
-        color: cisco ? Colors.transparent : AppColors.surfaceSunken,
+        color: cisco ? Colors.transparent : tileColor,
         borderRadius: BorderRadius.circular(R.icon),
       ),
       foregroundDecoration: cisco
@@ -573,6 +571,12 @@ class DeviceImage extends StatelessWidget {
       ),
     );
   }
+
+  /// لون مربّع الصورة. خلفيّات الصور كلّها شفّافة منذ ١٨ ديسمبر (البيضاء والفاتحة شُفّفت، و٣٦٢ صورة يوبيكويتي استعادت
+  /// شفافيّةً فقدتها في تصغير ٤ أكتوبر فكانت مربّعاً فيروزيّاً)، فالجهاز يقف على هذا اللون مباشرة: بالنهاري رماديٌّ هادئ
+  /// أغمق قليلاً من السطح (borderSoft) لأنّ أجهزةً كثيرة بيضاء (يوبيكويتي، Ruijie) تكاد تختفي على السطح الفاتح؛ وبالليليّ
+  /// السطح الغائر كما كان — الأبيض عليه واضح.
+  static Color get tileColor => AppColors.isDark ? AppColors.surfaceSunken : AppColors.borderSoft;
 
   /// بوّابة العلامة: تمنع صورة طراز من علامة أخرى.
   ///
@@ -675,22 +679,22 @@ class DeviceImage extends StatelessWidget {
     'es24250w': 'ES-24-250W.png',
     'wsc296024tcl': 'WS-C2960-24TC-L.png',
     'wsc296024ttl': 'WS-C2960-24TT-L.png',
-    'wsc296048tcl': 'WS-C2960-48TC-L.jpg',
-    'wsc296048ttl': 'WS-C2960-48TT-L.jpg',
-    'wsc2960g24tcl': 'WS-C2960G-24TC-L.jpg',
+    'wsc296048tcl': 'WS-C2960-48TC-L.webp',
+    'wsc296048ttl': 'WS-C2960-48TT-L.webp',
+    'wsc2960g24tcl': 'WS-C2960G-24TC-L.webp',
     'wsc2960g48tcl': 'WS-C2960G-48TC-L.png',
-    'wsc3750g16td': 'WS-C3750G-16TD.jpg',
+    'wsc3750g16td': 'WS-C3750G-16TD.webp',
     // ١١ ديسمبر. «+» يسقط من المفتاح، فـWS-C2960+24TC-S (‏2960-Plus) يأخذ صورة
     // 24TC-S، كما يأخذ +24TC-L صورة 24TC-L — والصورة الرسميّة الواحدة تسمّي الاثنين.
     'wsc296024tcs': 'WS-C2960-24TC-S.jpg',
     'wsc296048tts': 'WS-C2960-48TT-S.jpg',
     'wsc296024ltl': 'WS-C2960-24LT-L.jpg',
     // بلا لاحقة الترخيص (-S/-E/-L عتادٌ واحد): الاحتواء يلتقط WS-C3750E-24TD-S وأخواتها.
-    'wsc3750g48ts': 'WS-C3750G-48TS.jpg',
-    'wsc3750e24td': 'WS-C3750E-24TD.jpg',
-    'wsc385048t': 'WS-C3850-48T.jpg',
-    'wsc2950t24': 'WS-C2950T-24.jpg',
-    'catalyst2960s': 'Catalyst 2960-S.jpg',
+    'wsc3750g48ts': 'WS-C3750G-48TS.webp',
+    'wsc3750e24td': 'WS-C3750E-24TD.webp',
+    'wsc385048t': 'WS-C3850-48T.webp',
+    'wsc2950t24': 'WS-C2950T-24.webp',
+    'catalyst2960s': 'Catalyst 2960-S.webp',
     'catalyst2960cx': 'Catalyst 2960-CX.png',
     'catalyst3560cx': 'Catalyst 3560-CX.png',
     'catalyst2960l': 'Catalyst 2960-L.png',
@@ -849,7 +853,7 @@ class DeviceImageFill extends StatelessWidget {
               errorBuilder: (_, __, ___) => const SizedBox.shrink(),
             ),
           ),
-        Positioned.fill(child: ColoredBox(color: AppColors.surfaceSunken.withValues(alpha: 0.72))),
+        Positioned.fill(child: ColoredBox(color: DeviceImage.tileColor.withValues(alpha: 0.72))),
         placed(contain),
       ]),
     );

@@ -222,12 +222,12 @@ void main() {
   group('الأولتيات — البوّابة', () {
     test('صور VSOL تُقبل على vsol — وعلى «أخرى» كذلك', () {
       expect(
-          DeviceImage.assetFor('V1600D8', brand: 'vsol'), 'vsol/V1600D8.jpg');
+          DeviceImage.assetFor('V1600D8', brand: 'vsol'), 'vsol/V1600D8.webp');
       // 🐛 أولتيات المستخدم سُجّلت `other` قبل أن يقبل الخادم `vsol`،
       // و`_isVsolOlt` تعتمد ذلك صراحةً. فالرفض هنا كان سيُخفي الصورة
       // عن الجهازين اللذين جُلبت الصور لهما أصلاً.
       expect(
-          DeviceImage.assetFor('V1600D8', brand: 'other'), 'vsol/V1600D8.jpg');
+          DeviceImage.assetFor('V1600D8', brand: 'other'), 'vsol/V1600D8.webp');
     });
 
     test('وتُرفض على علامات العتاد الأخرى', () {
@@ -260,9 +260,9 @@ void main() {
       // 🐛 `sysDescr` على V1600D فعليّ هو «V1600D» حرفيّاً، لا
       // «V1600D8». وبلا هذا المفتاح يبقى الجهازان بلا صورة رغم
       // وجود صورة أُسرتهما.
-      expect(DeviceImage.assetFor('V1600D', brand: 'vsol'), 'vsol/V1600D8.jpg');
+      expect(DeviceImage.assetFor('V1600D', brand: 'vsol'), 'vsol/V1600D8.webp');
       expect(
-          DeviceImage.assetFor('V1600D4', brand: 'vsol'), 'vsol/V1600D8.jpg');
+          DeviceImage.assetFor('V1600D4', brand: 'vsol'), 'vsol/V1600D8.webp');
     });
 
     test('الأطول يفوز — «FD1608S-B1» ليس «FD1608S»', () {

@@ -297,7 +297,7 @@ void main() {
         expect(String.fromCharCodes(bytes.sublist(8, 12)), 'WEBP', reason: f);
       }
       expect(DeviceImage.boardNameOf('bdcom/P3600-04.webp'), 'P3600-04');
-      expect(DeviceImage.boardNameOf('vsol/V1600D8.jpg'), 'V1600D8');
+      expect(DeviceImage.boardNameOf('vsol/V1600D8.webp'), 'V1600D8');
       final all = DeviceImage.allAssets;
       expect(all.toSet().length, all.length, reason: 'لا تكرار بعدد المرادفات');
       final picked = [

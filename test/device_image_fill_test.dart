@@ -9,6 +9,7 @@ import 'package:rad_mysvcs/screens/network_devices/widgets/brand_badge.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_image.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_image_bounds.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_image_huawei_catalog.dart';
+import 'package:rad_mysvcs/theme/colors.dart';
 
 /// «صور الأجهزة تملي مربّعها بلا تشويه» + «صور بدالات هواوي» (المالك ١٨ ديسمبر).
 void main() {
@@ -127,6 +128,23 @@ void main() {
       await pump(t, 'huawei', 'MA5600T');
       expect(find.byType(BrandBadge), findsOneWidget);
       expect(find.byType(DeviceImageFill), findsNothing);
+    });
+
+    testWidgets('لون المربّع: رماديٌّ هادئ بالنهاري (الأجهزة البيضاء تبين)، والسطح الغائر بالليليّ، وسيسكو بلا مربّع', (t) async {
+      Color? tile(String brand, String model) {
+        final c = t.widget<Container>(find.descendant(of: find.byType(DeviceImage), matching: find.byType(Container)).first);
+        return (c.decoration as BoxDecoration?)?.color;
+      }
+
+      addTearDown(() => AppColors.setDarkMode(false));
+      for (final dark in [false, true]) {
+        AppColors.setDarkMode(dark);
+        await pump(t, 'ubnt', 'NBE-5AC-16');
+        expect(tile('ubnt', 'NBE-5AC-16'), dark ? AppColors.surfaceSunken : AppColors.borderSoft);
+        expect(DeviceImage.tileColor, dark ? AppColors.surfaceSunken : AppColors.borderSoft);
+        await pump(t, 'cisco', 'WS-C3850-48T');
+        expect(tile('cisco', 'WS-C3850-48T'), Colors.transparent);
+      }
     });
 
     test('العتبة: 0.8–1.25 مربّعٌ تقريباً', () {

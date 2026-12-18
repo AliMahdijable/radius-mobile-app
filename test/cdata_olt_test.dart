@@ -330,9 +330,12 @@ void main() {
       final b = File('assets/devices-images/$file').readAsBytesSync();
       expect(ascii.decode(b.sublist(0, 4)), 'RIFF');
       expect(ascii.decode(b.sublist(8, 12)), 'WEBP');
-      expect(ascii.decode(b.sublist(12, 16)), 'VP8 ');
-      final w = (b[26] | (b[27] << 8)) & 0x3fff;
-      final h = (b[28] | (b[29] << 8)) & 0x3fff;
+      // ١٨ ديسمبر: خلفيّتها البيضاء شُفّفت (لا مربّع أبيض بالوضع الداكن) ⇒ WebP الموسّع (VP8X) بعلم الشفافيّة؛ ترويسته
+      // تحمل أبعاد اللوحة (‏24 بت لكلٍّ، ناقص واحد) — 481×66 كما في الكتالوج.
+      expect(ascii.decode(b.sublist(12, 16)), 'VP8X');
+      expect(b[20] & 0x10, 0x10, reason: 'علم الشفافيّة (ALPH)');
+      final w = (b[24] | (b[25] << 8) | (b[26] << 16)) + 1;
+      final h = (b[27] | (b[28] << 8) | (b[29] << 16)) + 1;
       expect('${w}x$h', '481x66');
     });
   });
