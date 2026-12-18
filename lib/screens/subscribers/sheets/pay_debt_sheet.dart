@@ -57,7 +57,7 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 ///
 /// ويبقى كلّ شيءٍ آخر مقروءاً بلا نت — وهو غرض الكاش أصلاً.
 Future<bool?> showPayDebtSheet(BuildContext context, Subscriber sub, {int? initialAmount}) {
-  if (mergedWriteBlocked(context, sub)) return Future.value(false);
+  if (mergedWriteBlocked(context, sub, money: true)) return Future.value(false);
   // ⚠️ حارسٌ قبل العرض لا داخله: الشيت المفتوح يحمل الرقم القديم في
   // حالته، فلا يكفي أن نُعطّل زرّ الإرسال.
   if (SubscribersApi.offlineSnapshotAt != null) {

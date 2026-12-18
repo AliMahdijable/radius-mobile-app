@@ -24,6 +24,8 @@ import 'sim_el/sim_harness.dart';
 ///   • صفحة مشتركها: ما لا يخدمه فايبر اكس مخفيّ كجلستها؛ المال المعروض (تسديد/دين/تفعيل) مقفلٌ بمكانه بسببه ولا يُرسل شيء؛
 ///     والملاحظة الخاصّة (برقمه uuid — لا تُوجَّه بعد) لا تُطلب.
 ///   • قائمة شركتها تُقرأ بمفتاحها وصفوفها بمفتاحها (uuid كما هو).
+/// المرحلة الثانية (١٨ ديسمبر — المالك: «فايبر اكس اكملها»؛ الخادم 1218fxm خلف fxw_routed): `fx_money` بردّ «شركاتي» ⇒ مالُ مشتركها
+/// (التجديد، التسديد، إضافة الدين) مفتوحٌ للمالك بمرجع نافذته كبقيّة الشركات؛ وكلّ ما سواه مقفلٌ كما كان، والموظّف دائماً.
 
 ResponseBody _json(int status, Object body, {Map<String, List<String>> headers = const {}}) => ResponseBody.fromString(jsonEncode(body), status, headers: {
       Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -43,6 +45,9 @@ const _fxText = 'عمليّات فايبر اكس من صفحتها الآن';
 class _Routed implements HttpClientAdapter {
   _Routed(this.inner);
   final HttpClientAdapter inner;
+  /// المرحلة الثانية: نافذة مشتركها تسكّ مرجعاً، والتسديد بالمرجع ينجح (وبلاه 409 كالخادم).
+  bool fxMoney = false;
+  static final mintedRef = 'r_${'F' * 22}';
   final requests = <RequestOptions>[];
 
   List<RequestOptions> of(String method, String path, [String? key]) => [
@@ -65,6 +70,22 @@ class _Routed implements HttpClientAdapter {
     };
     final path = o.uri.path;
     if (key == _kF) {
+      if (fxMoney && o.method == 'GET' && path == '/api/v2/subscribers/$_fxIdx') {
+        return _json(200, {
+          'success': true,
+          'data': {'idx': _fxIdx, 'username': 'fx.ali', 'firstname': 'علي', 'lastname': 'فايبر', 'notes': '-15000'},
+        }, headers: {...h, 'x-company-ref': [mintedRef]});
+      }
+      if (fxMoney && o.method == 'POST' && path == '/api/v2/subscribers/$_fxIdx/pay-debt') {
+        if (o.headers['x-company-ref'] != mintedRef) {
+          return _json(409, {'success': false, 'code': 'COMPANY_REF_REQUIRED', 'message': 'تغيّرت بيانات النافذة'}, headers: h);
+        }
+        return _json(200, {
+          'success': true,
+          'data': {'idx': _fxIdx, 'username': 'fx.ali', 'amount_paid': 5000, 'previous_balance': -15000, 'new_balance': -10000,
+            'remaining_debt': 10000, 'credit': 0},
+        }, headers: h);
+      }
       if (o.method == 'GET' && path == '/api/v2/subscribers') {
         return _json(200, {
           'success': true,
@@ -119,14 +140,17 @@ Subscriber _sasSub(String? key) => Subscriber.fromJson({
       'notes': '-15000',
     }).withCompany(key);
 
-Map<String, Object?> _companies({bool withFx = true}) => {
+Map<String, Object?> _companies({bool withFx = true, Object? fxMoney}) => {
       'routing': true,
       'writes': true,
       'companies': [
         {'key': _kA, 'code': 'supernet', 'username': 'admin@a', 'name': 'شركة ألف', 'status': 'ok', 'admin_id': '2', 'ns': 'nA'},
         {'key': _kB, 'code': 'jt', 'username': 'admin@b', 'name': 'شركة باء', 'status': 'ok', 'admin_id': 'jt:7', 'ns': 'nB'},
         if (withFx)
-          {'key': _kF, 'code': 'fiberx', 'provider': 'fiberx', 'username': 'fx@f', 'name': 'فايبر فاء', 'status': 'ok', 'admin_id': 'fiberx:9', 'ns': 'nF'},
+          {
+            'key': _kF, 'code': 'fiberx', 'provider': 'fiberx', 'username': 'fx@f', 'name': 'فايبر فاء', 'status': 'ok', 'admin_id': 'fiberx:9',
+            'ns': 'nF', if (fxMoney != null) 'fx_money': fxMoney,
+          },
         {'key': _kT, 'code': 'ftth-iq', 'provider': 'ftth', 'username': 'ft@t', 'name': 'الوطني القديم', 'status': 'ok', 'admin_id': 'ftth-iq:4', 'ns': 'nT'},
       ],
     };
@@ -155,8 +179,9 @@ void main() {
     CompanyRoute.debugReset();
   });
 
-  Future<void> enterMerged(WidgetTester t, {bool withFx = true}) async {
-    MergedMode.fetchRaw = () async => _companies(withFx: withFx);
+  Future<void> enterMerged(WidgetTester t, {bool withFx = true, Object? fxMoney}) async {
+    MergedMode.fetchRaw = () async => _companies(withFx: withFx, fxMoney: fxMoney);
+    srv.fxMoney = fxMoney == true;
     await t.runAsync(() => MergedMode.load(fresh: true));
     MergedMode.active.value = true;
   }
@@ -219,6 +244,73 @@ void main() {
         expect(rowProviderHidesAction(s, 'subscribers.extend'), isFalse);
         expect(rowProviderHidesAction(s, 'subscribers.private_note'), isFalse);
       }
+    });
+  });
+
+  group('المرحلة الثانية: التسديد والدين والتفعيل (fx_money)', () {
+    testWidgets('fx_money يُقرأ منطقيّاً وحده: true/false كما هو، وغيابه أو غير المنطقيّ ⇒ null', (t) async {
+      for (final (v, want) in <(Object?, bool?)>[(true, true), (false, false), (null, null), ('yes', null), (1, null)]) {
+        final l = MergedCompany.listFrom([
+          {'key': _kF, 'code': 'fiberx', 'provider': 'fiberx', 'username': 'fx@f', 'name': 'ف', 'status': 'ok', if (v != null) 'fx_money': v},
+          {'key': _kB, 'code': 'jt', 'username': 'b', 'name': 'ب', 'status': 'ok'},
+        ]);
+        expect(l.first.fxMoney, want, reason: '$v');
+        expect(l.last.fxMoney, isNull, reason: 'غير فايبر اكس بلا حقل');
+      }
+    });
+
+    testWidgets('القفل: مالُ مشترك فايبر اكس مفتوحٌ للمالك حين fx_money وحده؛ بقيّة كتاباته مقفلة؛ والموظّف دائماً؛ وغيرها كما كان', (t) async {
+      await enterMerged(t, fxMoney: true);
+      expect(MergedMode.companyOf(_kF)!.fxMoney, isTrue);
+      expect(MergedMode.writeLockFor(_kF, money: true), isNull);
+      expect(MergedOps.moneyLock(_fxSub()), isNull);
+      expect(MergedOps.moneyLockAt(_kF), isNull);
+      expect(MergedMode.writeLockFor(_kF), MergedMode.fiberxReadOnlyText, reason: 'بقيّة الكتابات مقفلة');
+      expect(MergedOps.writeLock(_fxSub()), MergedMode.fiberxReadOnlyText);
+      expect(MergedOps.moneyLock(_sasSub(_kB)), isNull, reason: 'الساس للمالك كما كان');
+      expect(MergedOps.moneyLock(_sasSub(null)), isNull);
+      PermissionsService.debugSet(isEmployee: true);
+      expect(MergedOps.moneyLock(_fxSub()), MergedMode.fiberxReadOnlyText, reason: 'الموظّف لا يوجَّه لفايبر اكس');
+      PermissionsService.debugSet(isEmployee: false);
+      for (final fm in <Object?>[false, null, 'yes']) {
+        await t.runAsync(() async {
+          MergedMode.reset();
+          MergedMode.fetchRaw = () async => _companies(fxMoney: fm);
+          await MergedMode.load(fresh: true);
+        });
+        expect(MergedOps.moneyLock(_fxSub()), MergedMode.fiberxReadOnlyText, reason: 'fx_money=$fm ⇒ مقفل');
+      }
+    });
+
+    testWidgets('التسديد موجَّهٌ لشركتها: نافذة المشترك (uuid) تسكّ المرجع أوّلاً ثمّ الكتابة بمرجعها ومفتاحها', (t) async {
+      await enterMerged(t, fxMoney: true);
+      final r = await t.runAsync(() => MergedOps.write(_fxSub(), () => SubscribersApi.payDebt(idx: _fxIdx, amount: 5000)));
+      expect(r!.ok, isTrue, reason: '${r.message}');
+      final get = srv.of('GET', '/api/v2/subscribers/$_fxIdx', _kF);
+      final pay = srv.of('POST', '/api/v2/subscribers/$_fxIdx/pay-debt', _kF);
+      expect([get.length, pay.length], [1, 1]);
+      expect(pay.single.headers['x-company-ref'], _Routed.mintedRef);
+      expect(server.calls('POST', '/api/v2/subscribers/$_fxIdx/pay-debt'), isEmpty, reason: 'لا شيء للمفتوحة');
+      expect(CompanyRefs.mintOf('GET', '/api/v2/subscribers/$_fxIdx/activation-data')?.kind, CompanyRefKind.activate);
+      expect(CompanyRefs.requireOf('POST', '/api/v2/subscribers/$_fxIdx/activate')?.kind, CompanyRefKind.activate);
+      expect(CompanyRefs.requireOf('POST', '/api/v2/subscribers/$_fxIdx/add-debt')?.idx, _fxIdx);
+    });
+
+    testWidgets('صفحة مشترك فايبر اكس وfx_money: «تسديد» يفتح نافذته بلا سبب القفل، و«تجديد الاشتراك» حيّ؛ بلا fx_money مقفلان كما كانا', (t) async {
+      await enterMerged(t, fxMoney: true);
+      await pumpSim(t, _v, home: (_) => SubscriberDetailScreen(sub: _fxSub()), settle: false);
+      await pumpMore(t);
+      expect(find.text('تمديد'), findsNothing, reason: 'فايبر اكس لا يخدم التمديد');
+      expect(find.text('تعديل'), findsNothing);
+      final pay = find.text('تسديد');
+      expect(pay, findsWidgets);
+      await t.tap(pay.first);
+      await pumpMore(t, 3);
+      expect(find.textContaining(_fxText), findsNothing, reason: 'لا قفل');
+      expect(find.text('تسديد دين'), findsWidgets, reason: 'نافذة التسديد');
+      expect(srv.writes, isEmpty, reason: 'لا كتابة قبل التأكيد');
+      expect(t.takeException(), isNull);
+      await close(t);
     });
   });
 

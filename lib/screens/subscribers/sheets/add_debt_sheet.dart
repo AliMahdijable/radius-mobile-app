@@ -36,7 +36,7 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 ///      saddling a subscriber.
 ///   7. Submit → /api/v2/subscribers/:idx/add-debt.
 Future<bool?> showAddDebtSheet(BuildContext context, Subscriber sub, {int? initialAmount}) {
-  if (mergedWriteBlocked(context, sub)) return Future.value(false);
+  if (mergedWriteBlocked(context, sub, money: true)) return Future.value(false);
   return showAppSheet<bool>(
     context: context,
     backgroundColor: Colors.transparent,
