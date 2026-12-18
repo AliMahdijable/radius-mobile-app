@@ -1059,76 +1059,82 @@ class _VsolLivePanelState extends State<VsolLivePanel>
 
   Future<void> _ontActions(VsolOnu o) async {
     final who = o.name?.isNotEmpty == true ? o.name! : o.label;
+    // تسعة أسطر لا تسعها حصّة الورقة الافتراضيّة (9/16 من الشاشة) على الهاتف ⇒ الورقة تأخذ ما تحتاجه حتى أعلى الشاشة
+    // وتتمرّر إن زادت (هاتفٌ صغير أو خطٌّ مكبَّر) — كانت عموداً ثابتاً ففاضت وانقطع «التعطيل/التشغيل/الحذف».
     final action = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       showDragHandle: true,
       barrierColor: AppColors.scrim,
       builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            title: Text(who, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.rowLabelBold()),
-            subtitle: Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text('${o.label}${o.serial != null ? ' · SN ${o.serial}' : ''}', textAlign: TextAlign.left),
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(
+              title: Text(who, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.rowLabelBold()),
+              subtitle: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text('${o.label}${o.serial != null ? ' · SN ${o.serial}' : ''}', textAlign: TextAlign.left),
+              ),
             ),
-          ),
-          ListTile(
-            key: const ValueKey('ont-details'),
-            leading: Icon(LucideIcons.listTree300, color: AppColors.brand),
-            title: Text(tl('التفاصيل من البدالة')),
-            subtitle: Text(tl('اتّصاله ومنافذ راوتره والأجهزة خلفه وسجلّ اتّصاله')),
-            onTap: () => Navigator.pop(ctx, 'details'),
-          ),
-          ListTile(
-            key: const ValueKey('ont-rename'),
-            leading: Icon(LucideIcons.pencilLine300, color: AppColors.brand),
-            title: Text(tl('تسمية المشترك على البدالة')),
-            subtitle: Text(tl('الاسم كما يظهر في البدالة وفي البرنامج')),
-            onTap: () => Navigator.pop(ctx, 'rename'),
-          ),
-          ListTile(
-            key: const ValueKey('ont-swap-sn'),
-            leading: Icon(LucideIcons.repeat2300, color: AppColors.brand),
-            title: Text(tl('تبديل جهاز المشترك (SN)')),
-            subtitle: Text(tl('حين يتبدّل جهازه — الاسم والخدمة كما هما')),
-            onTap: () => Navigator.pop(ctx, 'swap-sn'),
-          ),
-          ListTile(
-            key: const ValueKey('ont-reboot'),
-            leading: Icon(LucideIcons.rotateCw300, color: AppColors.warning),
-            title: Text(tl('إعادة تشغيل الـONT')),
-            subtitle: Text(tl('ينقطع المشترك دقيقةً تقريباً ثمّ يعود')),
-            onTap: () => Navigator.pop(ctx, 'reset'),
-          ),
-          ListTile(
-            key: const ValueKey('ont-reregister'),
-            leading: Icon(LucideIcons.refreshCcwDot300, color: AppColors.warning),
-            title: Text(tl('إعادة تسجيل الـONT')),
-            subtitle: Text(tl('ينقطع المشترك ثوانيَ ثمّ يعود — بلا إعادة تشغيل جهازه')),
-            onTap: () => Navigator.pop(ctx, 're-register'),
-          ),
-          ListTile(
-            key: const ValueKey('ont-deactivate'),
-            leading: Icon(LucideIcons.powerOff300, color: AppColors.error),
-            title: Text(tl('تعطيل الـONT')),
-            subtitle: Text(tl('ينقطع المشترك حتى تشغّله من هنا')),
-            onTap: () => Navigator.pop(ctx, 'deactivate'),
-          ),
-          ListTile(
-            key: const ValueKey('ont-activate'),
-            leading: Icon(LucideIcons.power300, color: AppColors.success),
-            title: Text(tl('تشغيل الـONT')),
-            subtitle: Text(tl('يعيد مشتركاً عُطّل من الأولت')),
-            onTap: () => Navigator.pop(ctx, 'activate'),
-          ),
-          ListTile(
-            key: const ValueKey('ont-delete'),
-            leading: Icon(LucideIcons.trash2300, color: AppColors.error),
-            title: Text(tl('حذف الـONT من البدالة'), style: TextStyle(color: AppColors.error)),
-            subtitle: Text(tl('بتأكيدين، وتُحفظ نسخةٌ تُرجعه كما كان')),
-            onTap: () => Navigator.pop(ctx, 'delete'),
-          ),
-        ]),
+            ListTile(
+              key: const ValueKey('ont-details'),
+              leading: Icon(LucideIcons.listTree300, color: AppColors.brand),
+              title: Text(tl('التفاصيل من البدالة')),
+              subtitle: Text(tl('اتّصاله ومنافذ راوتره والأجهزة خلفه وسجلّ اتّصاله')),
+              onTap: () => Navigator.pop(ctx, 'details'),
+            ),
+            ListTile(
+              key: const ValueKey('ont-rename'),
+              leading: Icon(LucideIcons.pencilLine300, color: AppColors.brand),
+              title: Text(tl('تسمية المشترك على البدالة')),
+              subtitle: Text(tl('الاسم كما يظهر في البدالة وفي البرنامج')),
+              onTap: () => Navigator.pop(ctx, 'rename'),
+            ),
+            ListTile(
+              key: const ValueKey('ont-swap-sn'),
+              leading: Icon(LucideIcons.repeat2300, color: AppColors.brand),
+              title: Text(tl('تبديل جهاز المشترك (SN)')),
+              subtitle: Text(tl('حين يتبدّل جهازه — الاسم والخدمة كما هما')),
+              onTap: () => Navigator.pop(ctx, 'swap-sn'),
+            ),
+            ListTile(
+              key: const ValueKey('ont-reboot'),
+              leading: Icon(LucideIcons.rotateCw300, color: AppColors.warning),
+              title: Text(tl('إعادة تشغيل الـONT')),
+              subtitle: Text(tl('ينقطع المشترك دقيقةً تقريباً ثمّ يعود')),
+              onTap: () => Navigator.pop(ctx, 'reset'),
+            ),
+            ListTile(
+              key: const ValueKey('ont-reregister'),
+              leading: Icon(LucideIcons.refreshCcwDot300, color: AppColors.warning),
+              title: Text(tl('إعادة تسجيل الـONT')),
+              subtitle: Text(tl('ينقطع المشترك ثوانيَ ثمّ يعود — بلا إعادة تشغيل جهازه')),
+              onTap: () => Navigator.pop(ctx, 're-register'),
+            ),
+            ListTile(
+              key: const ValueKey('ont-deactivate'),
+              leading: Icon(LucideIcons.powerOff300, color: AppColors.error),
+              title: Text(tl('تعطيل الـONT')),
+              subtitle: Text(tl('ينقطع المشترك حتى تشغّله من هنا')),
+              onTap: () => Navigator.pop(ctx, 'deactivate'),
+            ),
+            ListTile(
+              key: const ValueKey('ont-activate'),
+              leading: Icon(LucideIcons.power300, color: AppColors.success),
+              title: Text(tl('تشغيل الـONT')),
+              subtitle: Text(tl('يعيد مشتركاً عُطّل من الأولت')),
+              onTap: () => Navigator.pop(ctx, 'activate'),
+            ),
+            ListTile(
+              key: const ValueKey('ont-delete'),
+              leading: Icon(LucideIcons.trash2300, color: AppColors.error),
+              title: Text(tl('حذف الـONT من البدالة'), style: TextStyle(color: AppColors.error)),
+              subtitle: Text(tl('بتأكيدين، وتُحفظ نسخةٌ تُرجعه كما كان')),
+              onTap: () => Navigator.pop(ctx, 'delete'),
+            ),
+          ]),
+        ),
       ),
     );
     if (action == null || !mounted) return;
