@@ -149,4 +149,63 @@ void main() {
       expect(one.single.foundAt, DateTime.utc(2026, 12, 18, 13, 5, 44));
     });
   });
+
+
+  group('جودة الليف (display statistics ont-line-quality)', () {
+    test('المنفذ كاملاً بالنصّ الحيّ: ١٧ ONT بعدّاداتها، والدرجات الثلاث', () {
+      final q = HuaweiCliParse.lineQuality(f('lq_port'));
+      expect(q, hasLength(17));
+      final byId = {for (final x in q) x.ontId: x};
+      final three = byId[3]!;
+      expect((three.lofi, three.delimiter, three.bipUp, three.bipDown, three.hec, three.fecUncorrected),
+          (0, 1, 6, 0, 8, 0));
+      expect((three.berExp, three.berText, three.grade), (-9, '1E-9', HuaweiFiberGrade.good));
+      // ONT 13: ‏1E-4 و٥٤١ انقطاع إطار.
+      expect((byId[13]!.lofi, byId[13]!.berExp, byId[13]!.grade), (541, -4, HuaweiFiberGrade.bad));
+      expect(byId[9]!.grade, HuaweiFiberGrade.weak, reason: '1E-6');
+      final grades = q.map((x) => x.grade).toList();
+      expect(grades.where((g) => g == HuaweiFiberGrade.bad).length, 2, reason: 'ONT 11 و13 (1E-4)');
+      expect(grades.where((g) => g == HuaweiFiberGrade.weak).length, 1);
+    });
+
+    test('الحدود: 1E-8 سليم · 1E-7 و1E-6 ضعيف · 1E-5 فأكثر سيّئ · «0» و«-» سليم · وأحداث الإطار وFEC', () {
+      HuaweiLineQuality q(String ber, {int lofi = 0, int dowi = 0, int fecU = 0}) => HuaweiCliParse.lineQuality('''
+  Line quality statistic ONTID          : 1
+  LOFi alarm count                      : $lofi
+  DOWi alarm count                      : $dowi
+  Upstream frame FEC uncorrected blocks : $fecU
+  Upstream frame bit error rate         : $ber
+''').single;
+      expect(q('1E-10').grade, HuaweiFiberGrade.good);
+      expect(q('1E-8').grade, HuaweiFiberGrade.good);
+      expect(q('1E-7').grade, HuaweiFiberGrade.weak);
+      expect(q('1E-6').grade, HuaweiFiberGrade.weak);
+      expect(q('1E-5').grade, HuaweiFiberGrade.bad);
+      expect(q('1E-2').grade, HuaweiFiberGrade.bad);
+      expect((q('0').grade, q('0').berText), (HuaweiFiberGrade.good, '0'));
+      expect((q('-').grade, q('-').berText), (HuaweiFiberGrade.good, null));
+      expect(q('5E-6').berExp, -5, reason: 'التقريب لأقرب أُسّ');
+      expect(q('1E-9', lofi: 2).grade, HuaweiFiberGrade.weak);
+      expect(q('1E-9', lofi: 10).grade, HuaweiFiberGrade.bad);
+      expect(q('1E-9', dowi: 1).grade, HuaweiFiberGrade.weak);
+      expect(q('1E-9', fecU: 1).grade, HuaweiFiberGrade.bad);
+    });
+
+    test('الترتيب: الأسوأ أوّلاً — الدرجة ثمّ النسبة ثمّ أخطاء BIP', () {
+      final q = HuaweiCliParse.lineQuality(f('lq_port'))..sort(HuaweiLineQuality.worseFirst);
+      // ‏11 و13 كلاهما 1E-4 ⇒ الأكثر أخطاء BIP أوّلاً (11: ‏١٫٥ مليون)، ثمّ الضعيف 9، والسليم آخراً.
+      expect([q[0].ontId, q[1].ontId, q[2].ontId], [11, 13, 9]);
+      expect(q.last.grade, HuaweiFiberGrade.good);
+    });
+
+    test('الكتلة الأولى بلا إزاحة (المخرجات المقصوصة) تُقرأ كذلك', () {
+      final q = HuaweiCliParse.lineQuality('Line quality statistic ONTID          : 3\n'
+          '  LOFi alarm count                      : 2\n  Upstream frame bit error rate         : 1E-9\n');
+      expect(q.map((x) => (x.ontId, x.lofi, x.berExp)), [(3, 2, -9)]);
+    });
+
+    test('منفذٌ بلا ONT: «There is no ONT …» لا كتل', () {
+      expect(HuaweiCliParse.lineQuality(f('lq_none')), isEmpty);
+    });
+  });
 }

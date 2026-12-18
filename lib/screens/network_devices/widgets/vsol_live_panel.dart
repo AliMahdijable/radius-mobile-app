@@ -35,6 +35,7 @@ import '../../../core/util/bidi.dart';
 import '_grade.dart';
 import 'desk_device_kit.dart';
 import 'huawei_ont_admin_ui.dart';
+import 'huawei_fiber_sheet.dart';
 import 'huawei_ont_details_sheet.dart';
 import '../../../core/platform/desktop_layout.dart';
 import '../../../core/widgets/copyable.dart';
@@ -1523,6 +1524,9 @@ class _VsolLivePanelState extends State<VsolLivePanel>
 
   /// توقّفٌ بعد فشلٍ — مربوطٌ بالحساب الذي فشل: تصحيح الباسورد من تعديل الجهاز يلغيه فوراً.
   static final Map<int, ({DateTime until, int account})> _cliHold = {};
+
+  /// آخر فحصٍ لجودة الليف لكلّ جهاز (عند الطلب وحده — جلسةٌ بأمرٍ لكلّ منفذ، ~٢٠ث).
+  static final Map<int, HuaweiFiberScan> _fiberCache = {};
   HuaweiOltCliState? _cli;
   bool _cliLoading = false;
 
@@ -1562,6 +1566,34 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   static void _resetCli() {
     _cliCache.clear();
     _cliHold.clear();
+    _fiberCache.clear();
+  }
+
+  Future<void> _showFiber() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final id = widget.device.id;
+    try {
+      final creds = await NetworkDevicesApi.getCredentials(id);
+      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds);
+      if (!mounted) return;
+      if (target == null) {
+        messenger.showSnackBar(SnackBar(content: Text(tl('أضف يوزر وباسورد «دخول الأوامر» من تعديل الجهاز أوّلاً'))));
+        return;
+      }
+      await HuaweiFiberSheet.show(
+        context,
+        target: target,
+        onus: _stats?.onus ?? const <VsolOnu>[],
+        cached: _fiberCache[id],
+        onScanned: (s) {
+          _fiberCache[id] = s;
+          if (mounted) setState(() {});
+        },
+        onOpen: (o) => _showOntDetails(o, o.name?.isNotEmpty == true ? o.name! : o.label),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(tl('تعذّر فتح جودة الليف: {0}', [e]))));
+    }
   }
 
   /// اسم المشترك من لقطة اللوحة لـONT بعينها (`GPON0/1:3`).
@@ -1655,6 +1687,25 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           ], ' · '),
           onTap: () => _showAlarms(alarms),
         ),
+      () {
+        final scan = _fiberCache[widget.device.id];
+        final c = scan == null ? null : HuaweiFiberSheet.counts(scan, _stats?.onus ?? const <VsolOnu>[]);
+        final bad = c?[HuaweiFiberGrade.bad] ?? 0, weak = c?[HuaweiFiberGrade.weak] ?? 0;
+        return row(
+          key: const ValueKey('olt-fiber'),
+          icon: LucideIcons.cable300,
+          tone: bad > 0 ? AppColors.error : (weak > 0 ? AppColors.warning : AppColors.textHi),
+          text: c == null
+              ? tl('جودة الليف')
+              : (bad + weak == 0
+                  ? tl('جودة الليف — سليمٌ كلّه')
+                  : tl('جودة الليف — {0} سيّئ · {1} ضعيف', [bad, weak])),
+          sub: scan == null
+              ? tl('افحص الأخطاء في ليف كلّ المشتركين — يكشف الموصلة الوسخة والليف الضعيف قبل الانقطاع')
+              : tl('قُرئت {0}', [NetworkDeviceLabels.since(scan.readAt) ?? tl('الآن')]),
+          onTap: _showFiber,
+        );
+      }(),
       if (auto.isNotEmpty)
         row(
           key: const ValueKey('olt-autofind'),

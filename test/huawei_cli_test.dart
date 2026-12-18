@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/huawei_cli.dart';
+import 'package:rad_mysvcs/api/huawei_cli_reads.dart';
 
 /// سطر أوامر MA5608T وهميّ بقواعده المقيسة حيّاً (١٨ ديسمبر): المؤشّر `MA5608T>`، ‏`enable` ⇒ `#`، ‏`config` ⇒ `(config)#`،
 /// ‏`interface gpon 0/S` ⇒ `(config-if-gpon-0/S)#`، و`ont reset` يسأل «(y/n)[n]:»، والخروج `quit` يسأل كذلك. يسجّل كلّ ما كُتب.
@@ -28,6 +31,9 @@ class _FakeOlt implements HuaweiCliLink {
   /// كالجهاز حيّاً (١٨ ديسمبر): `ont remote-ping` يُرجع المؤشّر فوراً والنتيجة بعده على دفعتين — `ok` · `partial` · `fail`
   /// (لا ردّ من الهدف) · `offline` و`missing` (رفضٌ فوريّ) · `silent` (لا شيء).
   String pingMode = 'ok';
+
+  /// مخرجات أوامر العرض: «الوضع الأمر» (`0/0 display …`) أو الأمر وحده ⇒ النصّ. ما سواها «Unknown command».
+  final displays = <String, String>{};
 
   final Set<int> boards = const {0, 1};
   final Set<String> onts = const {'0/1/5', '1/3/7'};
@@ -148,6 +154,12 @@ class _FakeOlt implements HuaweiCliLink {
           for (var i = 0; i < steps.length; i++) {
             Future<void>.delayed(Duration(milliseconds: 30 * (i + 1)), () => _emit('\r\n${steps[i]}\r\n$_prompt'));
           }
+          return;
+        }
+        final shown = displays['$_mode $line'] ?? displays[line];
+        if (line.startsWith('display ') && shown != null) {
+          done.add('$_mode $line');
+          _emit('$echo$shown\r\n$_prompt');
           return;
         }
         final ping = RegExp(r'^ont remote-ping (\d+) (\d+) ip-address (\S+)$').firstMatch(line);
@@ -505,5 +517,63 @@ void main() {
             'Error Code           : 7'),
         '8.8.8.8')!;
     expect((z.none, z.avgMs, z.errorCode, z.lostPct), (true, null, '7', 100));
+  });
+
+  Map<String, dynamic> fixture() =>
+      jsonDecode(File('test/fixtures/huawei_cli_reads_r017.json').readAsStringSync()) as Map<String, dynamic>;
+
+  test('جودة الليف لكلّ المشتركين: جلسةٌ واحدة، أمرٌ لكلّ منفذ في واجهة لوحته، والمنفذ الفارغ ليس خطأً', () async {
+    final fx = fixture();
+    dev.displays['0/0 display statistics ont-line-quality 1'] = fx['lq_port'] as String;
+    dev.displays['0/0 display statistics ont-line-quality 2'] = fx['lq_none'] as String;
+    dev.displays['0/1 display statistics ont-line-quality 3'] = '  Failure: The board is busy\r\n';
+    final progress = <String>[];
+    final s = await HuaweiOltReads.fiberScan(t,
+        ports: {
+          5: {0},
+          0: {2, 1},
+          1: {3},
+        },
+        onProgress: (d, total) => progress.add('$d/$total'));
+    expect(s.byOnt, hasLength(17));
+    expect(s.of(0, 1, 13)!.lofi, 541);
+    expect(s.of(0, 1, 3)!.berExp, -9);
+    expect(s.of(0, 2, 0), isNull);
+    expect(s.failures.keys.toSet(), {'1/3', '5/0'}, reason: 'المنفذ الفارغ («There is no ONT») ليس فشلاً');
+    expect(progress, ['1/4', '2/4', '3/4', '4/4']);
+    // اللوحات بترتيبها والمنافذ بترتيبها، وكلّ لوحةٍ بواجهتها ثمّ خروجٌ منها.
+    final cmds = dev.written.where((w) => w.startsWith('interface') || w.startsWith('display') || w == 'quit').toList();
+    expect(cmds.take(8).toList(), [
+      'interface gpon 0/0',
+      'display statistics ont-line-quality 1',
+      'display statistics ont-line-quality 2',
+      'quit',
+      'interface gpon 0/1',
+      'display statistics ont-line-quality 3',
+      'quit',
+      'interface gpon 0/5',
+    ]);
+    expect(dev.closed, isTrue);
+    await expectLater(HuaweiOltReads.fiberScan(t, ports: {0: {100}}), throwsA(isA<HuaweiCliException>()));
+  });
+
+  test('التفاصيل: جودة الليف تُقرأ في واجهة المنفذ بعد السجلّ، وتعذّرها قسمٌ لا يُسقط الباقي', () async {
+    final port = fixture()['lq_port'] as String;
+    final one = port.split(RegExp(r'\n\s*-{10,}\n')).firstWhere((b) => RegExp(r'ONTID\s*:\s*3\n').hasMatch('$b\n'));
+    // كالجهاز حيّاً: الكتلة بين سطري شرطات.
+    const dash = '  ------------------------------------------------------------------';
+    dev.displays['0/0 display statistics ont-line-quality 1 3'] = '$dash\r\n  ${one.trim()}\r\n$dash\r\n';
+    final d = await HuaweiOltReads.ontDetails(t, slot: 0, port: 1, ontId: 3);
+    expect((d.lineQuality!.ontId, d.lineQuality!.berExp, d.lineQuality!.bipUp), (3, -9, 6));
+    expect(d.failures.containsKey('fiber'), isFalse);
+    final itf = dev.written.indexOf('interface gpon 0/0');
+    expect(dev.written.indexOf('display statistics ont-line-quality 1 3'), greaterThan(itf));
+    expect(dev.written.indexOf('display statistics ont-line-quality 1 3'),
+        greaterThan(dev.written.indexOf('display ont register-info 1 3')));
+    // جهازٌ لا يُعطي الجودة (نسخةٌ أقدم): القسم وحده يفشل.
+    dev = _FakeOlt();
+    final d2 = await HuaweiOltReads.ontDetails(t, slot: 0, port: 1, ontId: 3);
+    expect(d2.lineQuality, isNull);
+    expect(d2.failures['fiber'], contains('Unknown command'));
   });
 }

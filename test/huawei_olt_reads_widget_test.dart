@@ -13,6 +13,7 @@ import 'package:rad_mysvcs/api/network_devices_api.dart';
 import 'package:rad_mysvcs/api/olt_profile.dart';
 import 'package:rad_mysvcs/api/vsol_olt_api.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
+import 'package:rad_mysvcs/screens/network_devices/widgets/huawei_fiber_sheet.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/huawei_ont_details_sheet.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/vsol_live_panel.dart';
 import 'package:rad_mysvcs/services/device_stats_cache.dart';
@@ -63,6 +64,7 @@ void main() {
     HuaweiOntRename.debugRename = null;
     HuaweiOltSave.debugSave = null;
     HuaweiOntPing.debugPing = null;
+    HuaweiOltReads.debugFiberScan = null;
   });
 
   HuaweiOltCliState liveState() => HuaweiOltCliState(
@@ -603,5 +605,80 @@ void main() {
     await pumpSheet(tester, fixtureDetails());
     expect(find.byKey(const ValueKey('ont-ping-8.8.8.8')), findsOneWidget);
     expect(find.byKey(const ValueKey('ont-ping-gw')), findsNothing);
+  });
+
+  testWidgets('التفاصيل: جودة الليف بالحكم والأرقام — السيّئ بنصيحته، والسليم بلا نصيحة', (tester) async {
+    await pumpSheet(
+        tester,
+        const HuaweiOntDetails(
+            runState: 'online',
+            lineQuality: HuaweiLineQuality(ontId: 12, berExp: -4, bipUp: 1497265, bipDown: 0, lofi: 541)));
+    expect(_txt('جودة الليف'), findsOneWidget);
+    expect(_txt('أخطاءٌ كثيرة في الليف'), findsOneWidget);
+    expect(_has('افحص الموصلات'), findsOneWidget);
+    expect(_txt('1E-4'), findsOneWidget);
+    expect(_txt('الصاعد 1,497,265 · النازل 0'), findsOneWidget);
+    expect(_txt('541 مرّة'), findsOneWidget);
+    await pumpSheet(
+        tester,
+        const HuaweiOntDetails(
+            runState: 'online', lineQuality: HuaweiLineQuality(ontId: 12, berExp: -9, bipUp: 6, bipDown: 0, lofi: 0)));
+    expect(_txt('الليف سليم'), findsOneWidget);
+    expect(_has('افحص الموصلات'), findsNothing);
+    expect(_txt('انقطاع الإطار'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('جودة الليف للبدالة: صفٌّ تحت حالها ⇒ فحصٌ واحد ⇒ السيّئ بالاسم والإشارة ⇒ النقر يفتح تفاصيله، والنتيجة تبقى',
+      (tester) async {
+    HuaweiOltReads.debugOltState = () async => HuaweiOltCliState(readAt: DateTime.now());
+    final scans = <Map<int, Set<int>>>[];
+    HuaweiOltReads.debugFiberScan = (ports, onProgress) async {
+      scans.add(ports);
+      onProgress?.call(1, 1);
+      return HuaweiFiberScan(
+          byOnt: const {'0/6/12': HuaweiLineQuality(ontId: 12, berExp: -4, lofi: 3, bipUp: 1497265)},
+          readAt: DateTime.now());
+    };
+    HuaweiOltReads.debugOntDetails = (slot, port, ont) async {
+      detailCalls.add('0/$slot/$port #$ont');
+      return const HuaweiOntDetails(runState: 'online');
+    };
+    await pumpPanel(tester, 99210, withCli: true);
+    final row = find.byKey(const ValueKey('olt-fiber'));
+    await tester.ensureVisible(row);
+    expect(_txt('جودة الليف'), findsOneWidget);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(scans, [
+      {
+        0: {6}
+      }
+    ], reason: 'منافذ المشتركين المتّصلين في اللقطة');
+    expect(_txt('سيّئ 1'), findsOneWidget);
+    expect(_txt('ضعيف 0'), findsOneWidget);
+    expect(_txt('سليم 0'), findsOneWidget);
+    final ont = find.byKey(const ValueKey('fiber-ont-GPON0/6:12'));
+    expect(ont, findsOneWidget);
+    expect(_has('مشترك تجريبي'), findsWidgets);
+    expect(_has('BER 1E-4 · الإشارة -19.1 dBm · انقطاع الإطار 3 مرّات'), findsOneWidget);
+    await tester.tap(ont);
+    await tester.pumpAndSettle();
+    expect(detailCalls, ['0/0/6 #12']);
+    Navigator.of(tester.element(find.byType(HuaweiOntDetailsSheet))).pop();
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(HuaweiFiberSheet))).pop();
+    await tester.pumpAndSettle();
+    expect(_txt('جودة الليف — 1 سيّئ · 0 ضعيف'), findsOneWidget);
+    // إعادة الفتح بعد قليل: النتيجة المحفوظة بلا فحصٍ جديد.
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(scans, hasLength(1));
+    await tester.tap(find.byKey(const ValueKey('fiber-rescan')));
+    await tester.pumpAndSettle();
+    expect(scans, hasLength(2), reason: '«افحص من جديد»');
+    expect(tester.takeException(), isNull);
+    await finish(tester);
   });
 }

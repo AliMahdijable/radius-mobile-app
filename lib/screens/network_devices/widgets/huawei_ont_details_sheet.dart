@@ -13,6 +13,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 import 'desk_device_kit.dart' show deskUptimeAr;
+import 'huawei_fiber_sheet.dart' show HuaweiFiberView;
 
 /// «التفاصيل من البدالة» لمشتركٍ على أولت هواوي (١٨ ديسمبر): اتّصاله بالإنترنت، منافذ راوتره، الأجهزة خلفه، ماكاته على البدالة،
 /// جهازه، وسجلّ اتّصاله — بجلسة أوامر عرضٍ واحدة، والأقسام تظهر أوّلاً بأوّل. ولمن له «إدارة الأجهزة» ([canControl]): إطفاء
@@ -190,6 +191,14 @@ class _HuaweiOntDetailsSheetState extends State<HuaweiOntDetailsSheet> {
             failure: null,
             loading: d.runState == null,
             child: d.runState == null ? null : _pingBox(d),
+          ),
+          _section(
+            key: const ValueKey('ont-details-fiber'),
+            icon: LucideIcons.cable300,
+            title: tl('جودة الليف'),
+            failure: d.failures['fiber'],
+            loading: d.lineQuality == null,
+            child: d.lineQuality == null ? null : HuaweiFiberView(q: d.lineQuality!),
           ),
           _section(
             key: const ValueKey('ont-details-ports'),
