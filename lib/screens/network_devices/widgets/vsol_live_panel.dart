@@ -9,6 +9,8 @@ import '../../../api/bridge_fdb.dart';
 import '../../../api/hsgq_web.dart';
 import '../../../api/huawei_cli.dart';
 import '../../../api/huawei_cli_reads.dart';
+import '../../../api/huawei_olt.dart';
+import '../../../api/huawei_ont_admin.dart';
 import '../../../api/huawei_ont_rename.dart';
 import '../../../api/olt_get_tables.dart';
 import '../../../api/network_devices_api.dart';
@@ -32,6 +34,7 @@ import '../../desktop/desk_widgets.dart';
 import '../../../core/util/bidi.dart';
 import '_grade.dart';
 import 'desk_device_kit.dart';
+import 'huawei_ont_admin_ui.dart';
 import 'huawei_ont_details_sheet.dart';
 import '../../../core/platform/desktop_layout.dart';
 import '../../../core/widgets/copyable.dart';
@@ -222,6 +225,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     WidgetsBinding.instance.addObserver(this);
     _fetch();
     _arm();
+    unawaited(_loadBackups());
   }
 
   @override
@@ -962,6 +966,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
               Align(alignment: AlignmentDirectional.centerStart, child: chips),
               _boardsBlock(c.boards),
               if (_cli case final st?) _cliBlock(st),
+              ..._adminRows(),
             ]),
     );
   }
@@ -1078,6 +1083,13 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             onTap: () => Navigator.pop(ctx, 'rename'),
           ),
           ListTile(
+            key: const ValueKey('ont-swap-sn'),
+            leading: Icon(LucideIcons.repeat2300, color: AppColors.brand),
+            title: Text(tl('تبديل جهاز المشترك (SN)')),
+            subtitle: Text(tl('حين يتبدّل جهازه — الاسم والخدمة كما هما')),
+            onTap: () => Navigator.pop(ctx, 'swap-sn'),
+          ),
+          ListTile(
             key: const ValueKey('ont-reboot'),
             leading: Icon(LucideIcons.rotateCw300, color: AppColors.warning),
             title: Text(tl('إعادة تشغيل الـONT')),
@@ -1105,12 +1117,21 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             subtitle: Text(tl('يعيد مشتركاً عُطّل من الأولت')),
             onTap: () => Navigator.pop(ctx, 'activate'),
           ),
+          ListTile(
+            key: const ValueKey('ont-delete'),
+            leading: Icon(LucideIcons.trash2300, color: AppColors.error),
+            title: Text(tl('حذف الـONT من البدالة'), style: TextStyle(color: AppColors.error)),
+            subtitle: Text(tl('بتأكيدين، وتُحفظ نسخةٌ تُرجعه كما كان')),
+            onTap: () => Navigator.pop(ctx, 'delete'),
+          ),
         ]),
       ),
     );
     if (action == null || !mounted) return;
     if (action == 'details') return _showOntDetails(o, who);
     if (action == 'rename') return _renameOnt(o, who);
+    if (action == 'swap-sn') return _swapSn(o, who);
+    if (action == 'delete') return _deleteOnt(o, who);
     final (title, body, label, color) = switch (action) {
       'reset' => (
           tl('إعادة تشغيل الـONT؟'),
@@ -1223,13 +1244,208 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         setState(() => _stats = next);
         DeviceStatsCache.instance.putRaw(widget.device.id, next);
       }
-      messenger.showSnackBar(SnackBar(content: Text(tl('سُمّي المشترك «{0}»', [name]))));
+      messenger.showSnackBar(SnackBar(content: Text(tl('سُمّي المشترك «{0}»', [iso(name)]))));
     } catch (e) {
       messenger.showSnackBar(SnackBar(
         content: Text(e is HuaweiCliException ? e.message : tl('تعذّرت التسمية: {0}', [e])),
       ));
     } finally {
       if (mounted) setState(() => _ontBusy.remove(o.ifIndex));
+    }
+  }
+
+  /// رسالةٌ تزيح ما قبلها: «يُرجع…» ثمّ «أُرجع…» — لا تنتظر النتيجة في الطابور خلف رسالةٍ تقدّمت.
+  void _say(ScaffoldMessengerState m, SnackBar bar) => m
+    ..removeCurrentSnackBar()
+    ..showSnackBar(bar);
+
+  // ── إدارة الـONT (١٨ ديسمبر، بكلمة المالك): تبديل الجهاز · الحذف بنسخة · الإرجاع · الإضافة من «الأجهزة الجديدة» ──
+  List<HuaweiOntBackup> _backups = const [];
+
+  Future<void> _loadBackups() async {
+    if (!_profile.readsHuaweiTables) return;
+    final b = await HuaweiOntBackups.list(widget.device.id);
+    if (mounted) setState(() => _backups = b);
+  }
+
+  /// حساب «دخول الأوامر» والـcommunity — أو تنبيهٌ و`null`.
+  Future<({HuaweiCliTarget target, String community})?> _admin() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final creds = await NetworkDevicesApi.getCredentials(widget.device.id);
+    final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds);
+    if (target == null) {
+      _say(messenger, SnackBar(content: Text(tl('أضف يوزر وباسورد «دخول الأوامر» من تعديل الجهاز أوّلاً'))));
+      return null;
+    }
+    return (target: target, community: (creds['community'] ?? creds['pass'] ?? '').toString().trim());
+  }
+
+  void _patchOnus(List<VsolOnu> Function(List<VsolOnu>) f) {
+    final st = _stats;
+    if (st == null || !mounted) return;
+    final next = st.copyWith(onus: f(st.onus));
+    setState(() => _stats = next);
+    DeviceStatsCache.instance.putRaw(widget.device.id, next);
+  }
+
+  Future<void> _swapSn(VsolOnu o, String who) async {
+    final found = [
+      for (final a in _cli?.autofind ?? const <HuaweiAutofind>[])
+        if (a.slot == o.slot && a.port == o.ponPort) a,
+    ];
+    final sn = await HuaweiAdminUi.askSn(context, onu: o, found: found);
+    if (sn == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final a = await _admin();
+    if (a == null) return;
+    setState(() => _ontBusy.add(o.ifIndex));
+    try {
+      await HuaweiOntAdmin.swapSn(a.target, slot: o.slot, port: o.ponPort, ontId: o.onuId, sn: sn);
+      _patchOnus((l) => [for (final x in l) x.ifIndex == o.ifIndex ? x.copyWith(serial: sn) : x]);
+      _say(messenger, SnackBar(content: Text(tl('بُدّل جهاز «{0}» — يتّصل حين يُوصَل الجديد', [iso(who)]))));
+    } catch (e) {
+      _say(messenger, SnackBar(content: Text(e is HuaweiCliException ? e.message : tl('تعذّر التبديل: {0}', [e]))));
+    } finally {
+      if (mounted) setState(() => _ontBusy.remove(o.ifIndex));
+    }
+  }
+
+  Future<void> _deleteOnt(VsolOnu o, String who) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final a = await _admin();
+    if (a == null || !mounted) return;
+    setState(() => _ontBusy.add(o.ifIndex));
+    HuaweiOntConfig? cfg;
+    try {
+      cfg = await HuaweiOntAdmin.readConfig(a.target, slot: o.slot, port: o.ponPort, ontId: o.onuId);
+    } catch (e) {
+      _say(messenger, SnackBar(content: Text(e is HuaweiCliException ? e.message : tl('تعذّرت القراءة: {0}', [e]))));
+    } finally {
+      if (mounted) setState(() => _ontBusy.remove(o.ifIndex));
+    }
+    if (cfg == null || !mounted) {
+      if (cfg == null && mounted) _say(messenger, SnackBar(content: Text(tl('هذا الجهاز غير موجودٍ على البدالة'))));
+      return;
+    }
+    if (!cfg.restorable) {
+      _say(messenger, SnackBar(content: Text(tl('في إعداد هذا الجهاز ما لا يُستعاد آليّاً — احذفه من البدالة مباشرةً'))));
+      return;
+    }
+    final ok = await HuaweiAdminUi.confirmDelete(context, who: who, onu: o, config: cfg);
+    if (!ok || !mounted) return;
+    setState(() => _ontBusy.add(o.ifIndex));
+    try {
+      final backup = HuaweiOntBackup(
+          config: cfg,
+          at: DateTime.now(),
+          descHex: await HuaweiOntAdmin.readDescHex(widget.device.ip, widget.device.apiPort ?? 161, a.community, o.ifIndex),
+          name: o.name,
+          label: o.label);
+      await HuaweiOntBackups.save(widget.device.id, backup);
+      await HuaweiOntAdmin.delete(a.target, cfg);
+      _patchOnus((l) => [for (final x in l) if (x.ifIndex != o.ifIndex) x]);
+      await _loadBackups();
+      _say(messenger, SnackBar(
+        content: Text(tl('حُذف «{0}» — نسخته محفوظة', [iso(who)])),
+        action: SnackBarAction(label: tl('تراجع'), onPressed: () => _restore(backup)),
+      ));
+    } catch (e) {
+      _say(messenger, SnackBar(content: Text(e is HuaweiCliException ? e.message : tl('تعذّر الحذف: {0}', [e]))));
+    } finally {
+      if (mounted) setState(() => _ontBusy.remove(o.ifIndex));
+    }
+  }
+
+  Future<void> _restore(HuaweiOntBackup b) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final a = await _admin();
+    if (a == null) return;
+    final who = b.name?.isNotEmpty == true ? b.name! : b.label;
+    _say(messenger, SnackBar(content: Text(tl('يُرجع «{0}»…', [iso(who)]))));
+    try {
+      final c = b.config;
+      await HuaweiOntAdmin.add(a.target, c);
+      final hex = b.descHex;
+      if (hex != null && hex.isNotEmpty && !(c.desc != null && HuaweiOntRename.isAscii(c.desc!))) {
+        await HuaweiOntRename.setDescBytes(a.target,
+            snmpPort: widget.device.apiPort ?? 161,
+            readCommunity: a.community,
+            ontKey: HuaweiOlt.ontKey(HuaweiOlt.gponIfIndex(c.slot, c.port), c.ontId),
+            bytes: [for (var i = 0; i + 1 < hex.length; i += 2) int.parse(hex.substring(i, i + 2), radix: 16)]);
+      }
+      await HuaweiOntBackups.remove(widget.device.id, b);
+      await _loadBackups();
+      _say(messenger, SnackBar(content: Text(tl('أُرجع «{0}» كما كان', [iso(who)]))));
+      if (mounted) _refreshManually();
+    } catch (e) {
+      _say(messenger, SnackBar(content: Text(e is HuaweiCliException ? e.message : tl('تعذّر الإرجاع: {0}', [e]))));
+    }
+  }
+
+  Future<void> _addFound(HuaweiAutofind f) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final st = _stats;
+    if (st == null) return;
+    final onPort = [for (final o in st.onus) if (o.slot == f.slot && o.ponPort == f.port) o];
+    final id = HuaweiOntAdmin.freeOntId(onPort.map((o) => o.onuId));
+    if (id == null) {
+      _say(messenger, SnackBar(content: Text(tl('المنفذ ممتلئ — لا رقم ONT حرّ'))));
+      return;
+    }
+    // القالب: جارٌ على المنفذ نفسه (المتّصل أوّلاً)، وإلّا أيّ مشتركٍ متّصل.
+    final pool = [...onPort.where((o) => o.online), ...onPort, ...st.onus.where((o) => o.online)];
+    if (pool.isEmpty) {
+      _say(messenger, SnackBar(content: Text(tl('لا مشترك يُنسخ إعداده — أضفه من البدالة مباشرةً'))));
+      return;
+    }
+    final a = await _admin();
+    if (a == null || !mounted) return;
+    final tplOnu = pool.first;
+    HuaweiOntConfig? tpl;
+    try {
+      tpl = await HuaweiOntAdmin.readConfig(a.target, slot: tplOnu.slot, port: tplOnu.ponPort, ontId: tplOnu.onuId);
+    } catch (e) {
+      _say(messenger, SnackBar(content: Text(e is HuaweiCliException ? e.message : tl('تعذّرت القراءة: {0}', [e]))));
+      return;
+    }
+    if (tpl == null || !tpl.restorable || tpl.servicePorts.isEmpty || !mounted) {
+      if (mounted) {
+        _say(messenger, SnackBar(content: Text(tl('إعداد المشترك القالب غير مألوف — أضفه من البدالة مباشرةً'))));
+      }
+      return;
+    }
+    final name = await HuaweiAdminUi.askAdd(context, found: f, ontId: id, template: tpl, templateLabel: tplOnu.label);
+    if (name == null || !mounted) return;
+    final ascii = name.isNotEmpty && HuaweiOntRename.isAscii(name);
+    final cfg = tpl.retarget(slot: f.slot, port: f.port, ontId: id, sn: f.sn, desc: ascii ? name : null);
+    _say(messenger, SnackBar(content: Text(tl('يُضيف المشترك…'))));
+    try {
+      await HuaweiOntAdmin.add(a.target, cfg);
+      if (name.isNotEmpty && !ascii) {
+        await HuaweiOntRename.rename(a.target,
+            snmpPort: widget.device.apiPort ?? 161,
+            readCommunity: a.community,
+            slot: f.slot,
+            port: f.port,
+            ontId: id,
+            ontKey: HuaweiOlt.ontKey(HuaweiOlt.gponIfIndex(f.slot, f.port), id),
+            name: name);
+      }
+      final cur = _cli;
+      if (cur != null && mounted) {
+        setState(() => _cli = HuaweiOltCliState(
+              alarms: cur.alarms,
+              fans: cur.fans,
+              autofind: [for (final x in cur.autofind ?? const <HuaweiAutofind>[]) if (x.sn != f.sn) x],
+              failures: cur.failures,
+              readAt: cur.readAt,
+            ));
+      }
+      _say(messenger, SnackBar(
+          content: Text(tl('أُضيف {0} على {1} — يتّصل خلال لحظات', [name.isEmpty ? iso(HuaweiOntAdmin.snLabel(f.sn)) : '«${iso(name)}»', iso('GPON${f.slot}/${f.port}:$id')]))));
+      if (mounted) _refreshManually();
+    } catch (e) {
+      _say(messenger, SnackBar(content: Text(e is HuaweiCliException ? e.message : tl('تعذّرت الإضافة: {0}', [e]))));
     }
   }
 
@@ -1401,6 +1617,68 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     ]);
   }
 
+  /// «أجهزة متروكة» (من اللقطة — لا تحتاج سطر الأوامر) و«المحذوفة مؤخّراً» (نسخ هذا الهاتف) — هواوي.
+  List<Widget> _adminRows() {
+    if (!_profile.readsHuaweiTables) return const [];
+    final st = _stats;
+    final aband = st == null ? const <({VsolOnu onu, int? days})>[] : HuaweiAdminUi.abandoned(st.onus, oltUptime: st.uptime);
+    Widget row({required Key key, required IconData icon, required Color tone, required String text, required String sub,
+            required VoidCallback onTap}) =>
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: key,
+            borderRadius: BorderRadius.circular(R.sm),
+            onTap: onTap,
+            child: Container(
+              margin: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSunken,
+                borderRadius: BorderRadius.circular(R.sm),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(children: [
+                Icon(icon, size: 16, color: tone),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.microBold(color: tone)),
+                    Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+                  ]),
+                ),
+                Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+              ]),
+            ),
+          ),
+        );
+    return [
+      if (aband.isNotEmpty)
+        row(
+          key: const ValueKey('olt-abandoned'),
+          icon: LucideIcons.unplug300,
+          tone: AppColors.textHi,
+          text: tl('أجهزة متروكة ({0})', [aband.length]),
+          sub: tl('مفصولةٌ منذ شهرٍ فأكثر أو لم تتّصل قطّ'),
+          onTap: () => HuaweiAdminUi.showAbandoned(context,
+              items: aband,
+              oltUptime: st?.uptime,
+              canControl: _canControlOnts,
+              onDelete: (o) => _deleteOnt(o, o.name?.isNotEmpty == true ? o.name! : o.label)),
+        ),
+      if (_backups.isNotEmpty)
+        row(
+          key: const ValueKey('olt-deleted'),
+          icon: LucideIcons.archiveRestore300,
+          tone: AppColors.textHi,
+          text: tl('المحذوفة مؤخّراً ({0})', [_backups.length]),
+          sub: tl('نسخٌ على هذا الهاتف تُرجع الجهاز كما كان'),
+          onTap: () => HuaweiAdminUi.showDeleted(context,
+              backups: _backups, canControl: _canControlOnts, onRestore: _restore),
+        ),
+    ];
+  }
+
   Future<void> _showAlarms(List<HuaweiAlarm> alarms) => showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
@@ -1455,7 +1733,18 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             Text(tl('اكتشفها المنفذ ولم تُضف للبدالة بعد'), style: AppType.muted()),
             for (final a in auto)
               ListTile(
+                key: ValueKey('autofind-${a.sn}'),
                 contentPadding: EdgeInsets.zero,
+                trailing: _canControlOnts
+                    ? FilledButton(
+                        key: ValueKey('autofind-add-${a.sn}'),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          _addFound(a);
+                        },
+                        child: Text(tl('إضافة')),
+                      )
+                    : null,
                 leading: Icon(LucideIcons.router300, color: AppColors.brand),
                 title: Directionality(
                   textDirection: TextDirection.ltr,

@@ -46,6 +46,17 @@ class _FakeOlt implements HuaweiCliLink {
   @override
   Stream<List<int>> get output => _out.stream;
 
+  /// كالجهاز حيّاً: صدى الأمر يُلفّ عند العمود ٨٠ مع المؤشّر («ont-linepr ofile-id»).
+  String _wrapEcho(String line) {
+    final first = 80 - _prompt.length;
+    if (line.length <= first) return '$line\r\n';
+    final b = StringBuffer(line.substring(0, first));
+    for (var i = first; i < line.length; i += 80) {
+      b.write('\r\n${line.substring(i, i + 80 > line.length ? line.length : i + 80)}');
+    }
+    return '$b\r\n';
+  }
+
   @override
   void write(String text) {
     final line = text.replaceAll('\r', '').replaceAll('\n', '');
@@ -77,7 +88,7 @@ class _FakeOlt implements HuaweiCliLink {
       }
       return;
     }
-    final echo = '$line\r\n';
+    final echo = _wrapEcho(line);
     switch (line) {
       case 'enable':
         _mode = '#';
@@ -234,6 +245,22 @@ void main() {
         HuaweiOntCommand.clearMac(t, mac: 'e4fa-c400-0001', vlan: 4095), throwsA(isA<HuaweiCliException>()));
   });
 
+  test('أمرٌ طويلٌ يلفّ صداه عند العمود ٨٠: يُنجَز بلا «لم يردّ» (الإضافة الحيّة تمّت وقيل فشلت)', () async {
+    await HuaweiOntCommand.renameCli(t, slot: 0, port: 1, ontId: 3, desc: 'Ali Hassan Mohammed Abdullah Kadhim B2-1');
+    expect(dev.done, ['0/0 ont modify 1 3 desc "Ali Hassan Mohammed Abdullah Kadhim B2-1"']);
+    const cmd = 'ont add 0 0 sn-auth 48575443FFFFFF02 omci ont-lineprofile-id 100 ont-srvprofile-id 100';
+    for (final echo in [
+      'ont add 0 0 sn-auth 48575443FFFFFF02 omci ont-linepr ofile-id 100 ont-srvprofile-id 100\n  Number',
+      'ont add 0 0 sn-auth 48575443FFFFFF02 omci ont-linepr\nofile-id 100 ont-srvprofile-id 100\n  Number',
+      'ont add 0 0 sn-auth 48575443FFFFFF02 omci ont-linepr \x08ofile-id 100 ont-srvprofile-id 100\n  Number',
+    ]) {
+      final end = HuaweiCli.echoEnd(echo, cmd);
+      expect(end, greaterThan(0), reason: echo);
+      expect(echo.substring(end).trim(), 'Number');
+    }
+    expect(HuaweiCli.echoEnd('something else', cmd), -1);
+  });
+
   test('إعادة التسجيل: الأمر الكامل في واجهة المنفذ', () async {
     await HuaweiOntCommand.reRegister(t, slot: 0, port: 1, ontId: 3);
     expect(dev.done, ['re-register 0/0 1 3']);
@@ -252,8 +279,9 @@ void main() {
   test('القائمة البيضاء: لا save ولا delete ولا undo ولا نصٌّ حرّ', () async {
     for (final bad in [
       'save',
-      'ont delete 1 5',
-      'undo service-port 3',
+      // الحذف برقمٍ واحد مسموحٌ منذ إدارة الـONT (بكلمة المالك ١٨ ديسمبر) — والجماعيّ لا أبداً.
+      'ont delete 1 all',
+      'undo service-port all',
       'ont add 1 sn-auth 48575443A18D189A',
       'reboot',
       'ont reset 1 5; save',
@@ -261,7 +289,7 @@ void main() {
       'ont modify 1 5 desc x',
       'ont modify 1 5 desc "علي"',
       'ont modify 1 5 desc "a"b"',
-      'ont modify 1 5 sn 48575443A18D189A',
+      'ont modify 1 5 sn HWTC-A18D189A',
       'ont port attribute 1 3 eth 2 operational-state maybe',
       'ont port attribute 1 3 eth 2 speed 100',
       'undo mac-address mac e4fa-c400-0001',
@@ -282,6 +310,9 @@ void main() {
       'ont port attribute 1 3 eth 2 operational-state off',
       'undo mac-address mac e4fa-c400-0001 vlan 1',
       'ont modify 1 3 desc "Ali B2-1"',
+      'ont delete 1 5',
+      'undo service-port 3',
+      'ont modify 1 5 sn 48575443A18D189A',
     ]) {
       expect(HuaweiCli.allowed(ok), isTrue, reason: ok);
     }

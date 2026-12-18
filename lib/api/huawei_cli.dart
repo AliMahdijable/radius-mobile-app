@@ -124,6 +124,15 @@ class HuaweiCli {
     RegExp(r'^undo mac-address mac [0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4} vlan \d{1,4}$'),
     // الاسم من سطر الأوامر بالإنجليزيّ وحده (يرفض الجهاز ما فوق ASCII بصفّارة) وبلا علامة تنصيص — العربيّ بالـSNMP.
     RegExp(r'^ont modify \d{1,2} \d{1,3} desc "[ !#-~]{1,64}"$'),
+    // إدارة الـONT (١٨ ديسمبر، بكلمة المالك): تبديل SN، الإضافة وإعداد منافذها وخدمتها، والحذف (رقمٌ واحد — لا «all» أبداً).
+    RegExp(r'^ont modify \d{1,2} \d{1,3} sn [0-9A-F]{16}$'),
+    RegExp(r'^ont add \d{1,2} \d{1,3} sn-auth [0-9A-F]{16} omci ont-lineprofile-id \d{1,4} ont-srvprofile-id \d{1,4}'
+        r'( desc "[ !#-~]{1,64}")?$'),
+    RegExp(r'^ont port native-vlan \d{1,2} \d{1,3} eth \d{1,2} vlan \d{1,4} priority [0-7]$'),
+    RegExp(r'^ont delete \d{1,2} \d{1,3}$'),
+    RegExp(r'^service-port( \d{1,5})? vlan \d{1,4} gpon 0/\d{1,2}/\d{1,2} ont \d{1,3} gemport \d{1,4} multi-service '
+        r'user-vlan \d{1,4} tag-transform translate inbound traffic-table index \d{1,5} outbound traffic-table index \d{1,5}$'),
+    RegExp(r'^undo service-port \d{1,5}$'),
     RegExp(r'^display [ -~]{1,120}$'),
   ];
 
@@ -175,8 +184,8 @@ class HuaweiCli {
       // 🐛 (١٨ ديسمبر، حيّاً): بعد الدخول يطبع الأولت تحذير «default user password» **ومؤشّراً ثانياً متأخّراً** — فكان كلّ أمرٍ
       // يأخذ مؤشّر ما قبله، وسؤال «(y/n)» لإعادة التشغيل وصل وقت `quit` فأُجيب n. فالمؤشّر يُقبل بعد صدى الأمر نفسه وحده.
       if (after != null) {
-        final i = text.indexOf(after);
-        text = i < 0 ? '' : text.substring(i + after.length);
+        final end = echoEnd(text, after);
+        text = end < 0 ? '' : text.substring(end);
       }
       final p = _prompt.firstMatch(text);
       if (p != null) return p.group(3)!;
@@ -246,10 +255,21 @@ class HuaweiCli {
 
   /// المخرجات بلا صدى الأمر ولا سطر المؤشّر الأخير.
   static String _strip(String text, String cmd) {
-    final lines = text.split('\n');
-    if (lines.isNotEmpty && lines.first.trim().endsWith(cmd)) lines.removeAt(0);
+    final end = echoEnd(text, cmd);
+    final lines = (end < 0 ? text : text.substring(end)).split('\n');
     if (lines.isNotEmpty && _prompt.hasMatch('\n${lines.last}')) lines.removeLast();
     return lines.join('\n').trim();
+  }
+
+  /// 🐛 (١٨ ديسمبر، حيّاً): الجهاز يلفّ **صدى** الأمر الطويل عند العمود ٨٠ (مع المؤشّر) — «ont-linepr ofile-id» — فبحثٌ حرفيّ عن
+  /// الأمر لا يجده: الإضافة تمّت («success: 1») والتطبيق انتظر حتى المهلة وقال «لم يردّ». فالصدى يُطابَق حرفاً حرفاً مع أيّ فراغٍ
+  /// أو قطعٍ بينها. يُرجع موضع ما بعد الصدى، أو ‎-1.
+  @visibleForTesting
+  static int echoEnd(String text, String cmd) {
+    final chars = cmd.split('').where((c) => c.trim().isNotEmpty).map(RegExp.escape).toList();
+    if (chars.isEmpty) return -1;
+    final m = RegExp(chars.join(r'[\s\x08]*')).firstMatch(text);
+    return m?.end ?? -1;
   }
 
   /// سطر الخطأ في المخرجات («% Unknown command» · «% Parameter error» · «Failure: …») أو `null`.

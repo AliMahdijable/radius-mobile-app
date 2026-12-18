@@ -42,6 +42,44 @@ class HuaweiOntRename {
   @visibleForTesting
   static Future<HuaweiRenameVia> Function(int slot, int port, int ontId, String name)? debugRename;
 
+  /// الاختبارات: بايتات الاسم المُعادة (إرجاع ONT محذوفة).
+  @visibleForTesting
+  static Future<void> Function(int ontKey, List<int> bytes)? debugSetBytes;
+
+  /// community الكتابة من الجهاز (`display snmp-agent community write`)، أو `null` — لا تُحفظ ولا تُطبع.
+  static Future<String?> _writeCommunity(HuaweiCliTarget t) async {
+    final cli = await HuaweiCli.open(host: t.host, port: t.port, user: t.user, pass: t.pass);
+    try {
+      return HuaweiCliParse.writeCommunity(await cli.run('display snmp-agent community write'));
+    } on HuaweiCliException {
+      return null;
+    } finally {
+      await cli.close();
+    }
+  }
+
+  static Future<void> _setAndVerify(
+      HuaweiCliTarget t, int snmpPort, String readCommunity, String write, int ontKey, List<int> bytes) async {
+    final oid = HuaweiOlt.colOid(HuaweiOlt.descOid, ontKey);
+    await SnmpV2c(host: t.host, port: snmpPort, community: write, timeout: const Duration(seconds: 5))
+        .setOctets(oid, bytes);
+    final back = await SnmpV2c(host: t.host, port: snmpPort, community: readCommunity, timeout: const Duration(seconds: 5))
+        .get([oid]);
+    if (back.isEmpty || back.first.isAbsent || !listEquals(back.first.rawBytes, bytes)) {
+      throw const HuaweiCliException('أُرسل الاسم لكنّ البدالة لم تحفظه كما هو — أعد المحاولة');
+    }
+  }
+
+  /// الاسم ببايتاته كما كانت (إرجاع ONT محذوفة: مسافة البداية وكلّ شيء) — بالـSNMP وحده.
+  static Future<void> setDescBytes(HuaweiCliTarget t,
+      {required int snmpPort, required String readCommunity, required int ontKey, required List<int> bytes}) async {
+    final hook = debugSetBytes;
+    if (hook != null) return hook(ontKey, bytes);
+    final w = await _writeCommunity(t);
+    if (w == null) throw const HuaweiCliException('لا كتابة SNMP في هذه البدالة — أُرجع الجهاز بلا اسمه');
+    await _setAndVerify(t, snmpPort, readCommunity, w, ontKey, bytes);
+  }
+
   /// يسمّي الـONT ‏[ontKey] (مفتاحها في اللقطة) ويتحقّق من الحفظ. [readCommunity] و[snmpPort] من بيانات الجهاز.
   static Future<HuaweiRenameVia> rename(
     HuaweiCliTarget t, {
@@ -82,15 +120,7 @@ class HuaweiOntRename {
       await cli.close();
     }
 
-    final bytes = utf8.encode(n);
-    final oid = HuaweiOlt.colOid(HuaweiOlt.descOid, ontKey);
-    await SnmpV2c(host: t.host, port: snmpPort, community: write, timeout: const Duration(seconds: 5))
-        .setOctets(oid, bytes);
-    final back = await SnmpV2c(host: t.host, port: snmpPort, community: readCommunity, timeout: const Duration(seconds: 5))
-        .get([oid]);
-    if (back.isEmpty || back.first.isAbsent || !listEquals(back.first.rawBytes, bytes)) {
-      throw const HuaweiCliException('أُرسل الاسم لكنّ البدالة لم تحفظه كما هو — أعد المحاولة');
-    }
+    await _setAndVerify(t, snmpPort, readCommunity, write, ontKey, utf8.encode(n));
     return HuaweiRenameVia.snmp;
   }
 }
