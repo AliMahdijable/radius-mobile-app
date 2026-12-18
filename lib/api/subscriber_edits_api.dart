@@ -172,16 +172,19 @@ class ManagerAliasApi {
   /// أقصى طول (يفرضه الخادم أيضاً).
   static const int maxChars = 40;
 
-  static Future<({bool ok, String? alias, String? message})> get() async {
+  /// [alias] = المكتوب لهذه الصفحة؛ [shown] = ما يظهر الآن بالسجلّات حين يختلف عنه (١٩ ديسمبر، الخادم 725c49bc: بلا اسمٍ هنا
+  /// يظهر اسمه في «أصدره» بالوصل، وإلّا يوزر الصفحة) — خادمٌ أقدم لا يرسله ⇒ null كما كان.
+  static Future<({bool ok, String? alias, String? shown, String? message})> get() async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(path);
       final b = r.data ?? const {};
-      if (b['success'] != true) return (ok: false, alias: null, message: b['message']?.toString());
+      if (b['success'] != true) return (ok: false, alias: null, shown: null, message: b['message']?.toString());
       final a = b['alias']?.toString().trim();
-      return (ok: true, alias: (a == null || a.isEmpty) ? null : a, message: null);
+      final s = b['shown']?.toString().trim();
+      return (ok: true, alias: (a == null || a.isEmpty) ? null : a, shown: (s == null || s.isEmpty) ? null : s, message: null);
     } catch (e) {
       if (!kReleaseMode) debugPrint('🔴 manager alias GET: $e');
-      return (ok: false, alias: null, message: _msgOf(e, 'تعذّرت قراءة الاسم'));
+      return (ok: false, alias: null, shown: null, message: _msgOf(e, 'تعذّرت قراءة الاسم'));
     }
   }
 

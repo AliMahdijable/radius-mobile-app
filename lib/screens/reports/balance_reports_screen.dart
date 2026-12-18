@@ -171,9 +171,14 @@ class BalanceReportsController extends ChangeNotifier {
 }
 
 class BalanceReportsScreen extends StatefulWidget {
-  const BalanceReportsScreen({super.key});
+  const BalanceReportsScreen({super.key, this.focusPeriodId, this.askClose = false});
 
   static final title = tl('تقارير الأرصدة');
+
+  /// من إشعار «الفترة جاهزة للإغلاق» (١٩ ديسمبر — المالك: «يدزلي اشعار مباشرة ويكلي هل تحب غلق الفترة؟»): حين تصل اللوحة تُفتح
+  /// تفاصيل هذه الفترة، و[askClose] يسأل فوقها «إغلاق الفترة؟» بحالها الآن ([BalancePeriodScreen.askClose]).
+  final int? focusPeriodId;
+  final bool askClose;
 
   /// «كل الشركات»: تقارير الشركة المختارة في الشريط بمكانها — قراءتها وكتابتها موجَّهة لها صراحةً (الخادم c41c8de:
   /// balance-reports-* · balance-period-* · balance-adjustment-*؛ الكتابة خلف balance_routed). المشروع الوطنيّ وفايبر اكس من صفحتهما.
@@ -208,7 +213,7 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
     if (_started) return;
     _started = true;
     _c = BalanceReportsController(companyKey: MergedSection.routeKeyOf(context));
-    _c.load();
+    _c.load().then((_) => _openFocused());
     _folds.load().then((_) {
       if (mounted) setState(() {});
     });
@@ -283,8 +288,25 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
   }
 
   /// تفاصيل الفترة — و[filter] حين فُتحت من رقمٍ («ديون الفترة» ⇒ «ديون باقية»: لمس الرقم يفتح حركاته كبقيّة التقارير).
-  void _detail(BalancePeriod p, {BalanceFilter filter = BalanceFilter.all}) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => BalancePeriodScreen(controller: _c, periodId: p.id, initialFilter: filter)));
+  void _detail(BalancePeriod p, {BalanceFilter filter = BalanceFilter.all, bool askClose = false}) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => BalancePeriodScreen(controller: _c, periodId: p.id, initialFilter: filter, askClose: askClose)));
+  }
+
+  /// فترة الإشعار ([BalanceReportsScreen.focusPeriodId]) بعد أوّل لوحة — مرّةً واحدة. لم تُقرأ اللوحة ⇒ الشاشة برسالتها كما هي؛
+  /// حُذفت الفترة منذ الإشعار ⇒ يُقال ذلك والقائمة كما هي.
+  bool _focusDone = false;
+  void _openFocused() {
+    final id = widget.focusPeriodId;
+    if (id == null || _focusDone || !mounted) return;
+    _focusDone = true;
+    final data = _c.data;
+    if (data == null) return;
+    final p = data.periodOf(id);
+    if (p == null) {
+      showSheetSnack(context, tl('لم تعد هذه الفترة موجودة — حُذف شحنها'), isError: true);
+      return;
+    }
+    _detail(p, askClose: widget.askClose);
   }
 
   @override
