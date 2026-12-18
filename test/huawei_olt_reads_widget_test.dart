@@ -8,6 +8,7 @@ import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/bdcom_epon.dart';
 import 'package:rad_mysvcs/api/huawei_cli.dart';
 import 'package:rad_mysvcs/api/huawei_cli_reads.dart';
+import 'package:rad_mysvcs/api/network_devices_api.dart';
 import 'package:rad_mysvcs/api/olt_profile.dart';
 import 'package:rad_mysvcs/api/vsol_olt_api.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
@@ -39,9 +40,11 @@ void main() {
   });
 
   var stateCalls = 0;
+  var cliPass = 'x';
   final detailCalls = <String>[];
   setUp(() {
     stateCalls = 0;
+    cliPass = 'x';
     detailCalls.clear();
     VsolLivePanel.debugResetCli();
   });
@@ -92,7 +95,7 @@ void main() {
           'success': true,
           'credentials': <String, dynamic>{
             'community': 'fixture',
-            if (withCli) ...{'cli_user': 'root', 'cli_pass': 'x'},
+            if (withCli) ...{'cli_user': 'root', 'cli_pass': cliPass},
           },
         }));
       } else {
@@ -229,6 +232,21 @@ void main() {
     }
     expect(stateCalls, 1, reason: 'نبضات اللوحة تتوالى ولا دخول ثانٍ');
     expect(find.byKey(const ValueKey('olt-alarms')), findsNothing);
+    // إعادة فتح اللوحة بالباسورد نفسه: التوقّف باقٍ للجهاز (لا دخول خاطئ جديد).
+    await finish(tester);
+    await pumpPanel(tester, 99203, withCli: true);
+    expect(stateCalls, 1, reason: 'التوقّف محفوظٌ للجهاز عبر الفتحات');
+    // صُحّح الباسورد من تعديل الجهاز (يمسح المخزّن) ⇒ يُعاد فوراً لا بعد ساعة.
+    await finish(tester);
+    NetworkDevicesApi.invalidateCredentialsCache(99203);
+    cliPass = 'y';
+    HuaweiOltReads.debugOltState = () async {
+      stateCalls++;
+      return liveState();
+    };
+    await pumpPanel(tester, 99203, withCli: true);
+    expect(stateCalls, 2, reason: 'حسابٌ غير الذي رُفض');
+    expect(_txt('إنذارات البدالة (3)'), findsOneWidget);
     await finish(tester);
   });
 

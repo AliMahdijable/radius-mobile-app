@@ -1184,15 +1184,15 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   // للجهاز ٥ دقائق فلا تُعاد عند الرجوع. ⚠️ رفض الباسورد يوقف المحاولة ساعة (محاولات دخولٍ خاطئة متكرّرة قد تقفل الحساب).
   static const _cliEvery = Duration(minutes: 5);
   static final Map<int, HuaweiOltCliState> _cliCache = {};
-  static final Map<int, DateTime> _cliHold = {};
+
+  /// توقّفٌ بعد فشلٍ — مربوطٌ بالحساب الذي فشل: تصحيح الباسورد من تعديل الجهاز يلغيه فوراً.
+  static final Map<int, ({DateTime until, int account})> _cliHold = {};
   HuaweiOltCliState? _cli;
   bool _cliLoading = false;
 
   Future<void> _refreshHuaweiCli() async {
     if (!_profile.readsHuaweiTables || _cliLoading || !_foreground) return;
     final id = widget.device.id;
-    final hold = _cliHold[id];
-    if (hold != null && DateTime.now().isBefore(hold)) return;
     final cached = _cliCache[id];
     if (cached != null && !_due(cached.readAt, _cliEvery)) {
       if (!identical(_cli, cached) && mounted) setState(() => _cli = cached);
@@ -1200,18 +1200,24 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     }
     _cliLoading = true;
     try {
+      // البيانات مخزّنةٌ مؤقّتاً (والتعديل يمسحها) — فسؤالها كلّ نبضةٍ رخيص.
       final creds = await NetworkDevicesApi.getCredentials(id);
       final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds);
-      if (target == null) {
-        _cliHold[id] = DateTime.now().add(_cliEvery);
-        return;
+      if (target == null) return;
+      final account = Object.hash(target.host, target.port, target.user, target.pass);
+      final hold = _cliHold[id];
+      if (hold != null && hold.account == account && DateTime.now().isBefore(hold.until)) return;
+      try {
+        final st = await HuaweiOltReads.oltState(target);
+        _cliHold.remove(id);
+        _cliCache[id] = st;
+        if (mounted) setState(() => _cli = st);
+      } catch (e) {
+        final denied = e is HuaweiCliException && e.message.contains('رُفض');
+        _cliHold[id] = (until: DateTime.now().add(denied ? const Duration(hours: 1) : _cliEvery), account: account);
       }
-      final st = await HuaweiOltReads.oltState(target);
-      _cliCache[id] = st;
-      if (mounted) setState(() => _cli = st);
-    } catch (e) {
-      final denied = e is HuaweiCliException && e.message.contains('رُفض');
-      _cliHold[id] = DateTime.now().add(denied ? const Duration(hours: 1) : _cliEvery);
+    } catch (_) {
+      // بيانات الجهاز لم تُقرأ الآن — النبضة التالية تعيد.
     } finally {
       _cliLoading = false;
     }
