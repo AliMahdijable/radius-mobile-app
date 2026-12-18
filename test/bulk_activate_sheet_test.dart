@@ -8,10 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/bulk_activate_api.dart';
-import 'package:rad_mysvcs/core/widgets/design_sheet.dart' show SheetCloseButton;
+import 'package:rad_mysvcs/core/widgets/design_sheet.dart'
+    show SheetCloseButton, SheetFooterBar;
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/bulk_activate_sheet.dart';
 import 'package:rad_mysvcs/screens/subscribers/subscribers_screen.dart';
+import 'package:rad_mysvcs/services/permissions_service.dart';
 import 'package:rad_mysvcs/theme/colors.dart';
 
 import 'sim_el/sim_harness.dart' show simText;
@@ -26,6 +28,10 @@ import 'visual_perm/visual_perm_harness.dart';
 /// - الدفعة تقف عند أوّل رفضٍ قاطع ولا ترسل بعده، والحصيلة واضحة
 ///   (تمّ · رُفض · لم يُنفَّذ)، والمتمّ لا يُعاد أبداً.
 /// - الفحص المسبق للرصيد يقصر الدفعة على ما يكفيه.
+/// - (١٨ ديسمبر — المالك: «شكد كلفة وشكد الرصيد وشكد متبقي واذا ميكفي ميتحقق
+///   امر تفعيل») الكلفة · رصيدك · المتبقّي فوق الزرّ دائماً؛ لا يكفي الكلّ ⇒ «جدّد
+///   أوّل K فقط» بلا «جرّب الكلّ»؛ لا يكفي ولا الأوّل ⇒ الزرّ مقفل ولا يُرسَل شيء؛
+///   رصيدٌ سالب أو كلفةٌ مجهولة ⇒ لا منع (الساس يحكم).
 /// - الجلب المسبق محدود التزامن ويقف عند 403 — بلا «تعذّر الجلب» لصلاحيّة.
 /// - (مراجعة ١٨ أكتوبر) الرفض الذي يخصّ صفّاً لا يحبس «تجديد الباقين»؛ ومن
 ///   لم يُفعَّل يبقى محدّداً بعد الإغلاق (كالويب) أيّاً كان طريق الإغلاق؛
@@ -225,8 +231,21 @@ Future<void> _submit(WidgetTester t, String footer, String confirm) async {
   await t.tap(_footer(footer));
   await settle(t, seconds: 1);
   expect(find.byType(AlertDialog), findsOneWidget);
-  await t.tap(find.text(confirm));
+  await t.tap(_inDialog(confirm));
   await settle(t, seconds: 3);
+}
+
+/// نصٌّ داخل حوار التأكيد وحده (الشريط تحته قد يحمل النصّ نفسه).
+Finder _inDialog(String text) =>
+    find.descendant(of: find.byType(AlertDialog), matching: find.text(text));
+
+/// نصّ مفتاحٍ في سطر الرصيد — في الحوار أو (حين لا حوار) فوق الزرّ.
+String _pf(WidgetTester t, String key, {bool inDialog = false}) {
+  final f = find.byKey(ValueKey(key));
+  final w = t.widget<Text>(inDialog
+      ? find.descendant(of: find.byType(AlertDialog), matching: f)
+      : f);
+  return w.data ?? '';
 }
 
 void main() {
@@ -376,18 +395,20 @@ void main() {
           : (200, {'success': true});
       await _openSheet(t, _subs(3));
       expect(server.activationCalls.toSet(), {'1', '2', '3'});
-      expect(find.byKey(const ValueKey('bulk-preflight')), findsNothing,
-          reason: 'الرصيد يكفي ⇒ لا تحذير فوق الزرّ');
+      // المالك ١٨ ديسمبر: الكلفة والرصيد والمتبقّي فوق الزرّ دائماً — بلا تحذير حين يكفي.
+      expect(find.byKey(const ValueKey('bulk-preflight')), findsOneWidget);
+      expect(_pf(t, 'bulk-pf-cost'), 'IQD 30,000');
+      expect(_pf(t, 'bulk-pf-balance'), 'IQD 1,000,000');
+      expect(_pf(t, 'bulk-pf-after'), 'IQD 970,000');
+      expect(find.byKey(const ValueKey('bulk-pf-note')), findsNothing,
+          reason: 'الرصيد يكفي ⇒ لا تحذير');
 
       await t.tap(_footer('تجديد 3 اشتراك'));
       await settle(t, seconds: 1);
-      expect(
-          find.descendant(
-              of: find.byType(AlertDialog),
-              matching: simText(
-                  'رصيدك IQD 1,000,000 · الكلفة عليك IQD 30,000')),
-          findsOneWidget,
+      expect(_pf(t, 'bulk-pf-cost', inDialog: true), 'IQD 30,000',
           reason: 'الرصيد والكلفة معروفان ⇒ يُقالان قبل التأكيد');
+      expect(_pf(t, 'bulk-pf-after', inDialog: true), 'IQD 970,000');
+      expect(find.text('جرّب الكلّ (3)'), findsNothing);
       await t.tap(find.text('تجديد الآن'));
       await settle(t, seconds: 3);
       expect(server.activateCalls, ['1', '2'], reason: 'لا شيء بعد الرفض القاطع');
@@ -437,18 +458,25 @@ void main() {
       server.capability = _capBody(supported: true);
       server.activationData = shortData(balance: 25000, cost: 10000);
       await _openSheet(t, _subs(3));
-      // السطر فوق الزرّ يقولها قبل الضغط.
+      // السطر فوق الزرّ يقولها قبل الضغط: الكلفة · رصيدك · ينقصك، والمنع.
       expect(find.byKey(const ValueKey('bulk-preflight')), findsOneWidget);
+      expect(_pf(t, 'bulk-pf-cost'), 'IQD 30,000');
+      expect(_pf(t, 'bulk-pf-balance'), 'IQD 25,000');
+      expect(_pf(t, 'bulk-pf-short'), 'IQD 5,000');
       expect(
           simText(
-              'رصيدك لا يكفي الكلّ — يكفي 2 من 3، وينقصك IQD 5,000'),
+              'رصيدك يكفي أوّل 2 من 3 — «تجديد الكلّ» مقفلٌ حتى يُشحن الرصيد'),
           findsOneWidget);
+      expect(_footer('تجديد 3 اشتراك'), findsNothing,
+          reason: 'المالك ١٨ ديسمبر: لا يكفي الكلّ ⇒ لا «تجديد الكلّ»');
 
-      await t.tap(_footer('تجديد 3 اشتراك'));
+      await t.tap(_footer('جدّد 2 فقط'));
       await settle(t, seconds: 1);
-      expect(find.text('جرّب الكلّ (3)'), findsOneWidget,
-          reason: 'تنبيهٌ لا منع — بعض الساسات تسمح برصيدٍ سالب');
-      await t.tap(find.text('جدّد 2 فقط'));
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('جرّب الكلّ (3)'), findsNothing,
+          reason: 'منعٌ لا تنبيه — «فعّل اللي يكفيهم» وحده');
+      expect(find.text('تجديد الآن'), findsNothing);
+      await t.tap(_inDialog('جدّد 2 فقط'));
       await settle(t, seconds: 3);
       expect(server.activateCalls, ['1', '2']);
       expect(simText('لم يُنفَّذ — رصيدك لا يكفيه'), findsOneWidget);
@@ -456,19 +484,109 @@ void main() {
       await _drain(t);
     });
 
-    testWidgets('«جرّب الكلّ»: ساسٌ يسمح بالرصيد السالب يجدّد الثلاثة', (t) async {
+    testWidgets('🚨 رصيدٌ سالب (ساسٌ يسمح بالسالب): لا منع ولا «لا يكفي» — تُجدَّد الثلاثة',
+        (t) async {
       final server = await _setUp(s1bSasOwner);
       server.capability = _capBody(supported: true);
-      server.activationData = shortData(balance: 25000, cost: 10000);
+      server.activationData = shortData(balance: -110378803, cost: 10000);
       await _openSheet(t, _subs(3));
-      await _submit(t, 'تجديد 3 اشتراك', 'جرّب الكلّ (3)');
+      expect(_pf(t, 'bulk-pf-balance'), 'IQD −110,378,803',
+          reason: 'درس ١٦ نوفمبر: الرصيد بإشارته لا «110,378,803»');
+      expect(_pf(t, 'bulk-pf-after'), 'IQD −110,408,803');
+      expect(find.byKey(const ValueKey('bulk-pf-neg')), findsOneWidget);
+      expect(find.byKey(const ValueKey('bulk-pf-note')), findsNothing,
+          reason: 'لا «لا يكفي» لحسابٍ بالسالب');
+      await _submit(t, 'تجديد 3 اشتراك', 'تجديد الآن');
       expect(server.activateCalls, ['1', '2', '3']);
       expect(find.byType(BottomSheet), findsNothing, reason: 'اكتملت ⇒ تُغلق');
       await _drain(t);
     });
 
+    testWidgets('كلفةٌ مجهولة لصفّ: لا منع — «جرّب الكلّ» يبقى والساس يحكم',
+        (t) async {
+      final server = await _setUp(s1bSasOwner);
+      server.capability = _capBody(supported: true);
+      server.activationData = (idx) => {
+            ...shortData(balance: 15000, cost: 10000)(idx),
+            if (idx == '2') 'manager_cost': null,
+          };
+      await _openSheet(t, _subs(3));
+      expect(_footer('تجديد 3 اشتراك'), findsOneWidget,
+          reason: 'لا يقين بالكلفة ⇒ لا قفل (كالموقع)');
+      await _submit(t, 'تجديد 3 اشتراك', 'جرّب الكلّ (3)');
+      expect(server.activateCalls, ['1', '2', '3']);
+      await _drain(t);
+    });
+
+    testWidgets('🚨 لا يكفي ولا الأوّل: الزرّ مقفل، ولا حوار ولا إرسال',
+        (t) async {
+      final server = await _setUp(s1bSasOwner);
+      server.capability = _capBody(supported: true);
+      server.activationData = shortData(balance: 5000, cost: 10000);
+      await _openSheet(t, _subs(3));
+      expect(_pf(t, 'bulk-pf-short'), 'IQD 25,000');
+      expect(
+          simText('رصيدك لا يكفي ولا تجديداً واحداً — اشحن رصيدك في الساس أوّلاً'),
+          findsOneWidget);
+      expect(t.widget<SheetFooterBar>(find.byType(SheetFooterBar)).enabled,
+          isFalse,
+          reason: 'الزرّ نفسه مقفل — لا الحارس الداخليّ وحده');
+      await t.tap(_footer('تجديد 3 اشتراك'), warnIfMissed: false);
+      await settle(t, seconds: 1);
+      expect(find.byType(AlertDialog), findsNothing, reason: 'الزرّ مقفل');
+      expect(server.activateCalls, isEmpty);
+      await _drain(t);
+    });
+
+    testWidgets('لا يكفي الأوّل وصفٌّ بعده يكفيه: النصّ يسمّي الأوّل لا «أحداً»',
+        (t) async {
+      final server = await _setUp(s1bSasOwner);
+      server.capability = _capBody(supported: true);
+      server.activationData = (idx) =>
+          shortData(balance: 40000, cost: idx == '1' ? 50000 : 10000)(idx);
+      await _openSheet(t, _subs(3));
+      expect(
+          simText(
+              'رصيدك لا يكفي المشترك الأوّل في القائمة — اشحن رصيدك، أو ألغِ تحديده وأعد فتح النافذة'),
+          findsOneWidget);
+      expect(t.widget<SheetFooterBar>(find.byType(SheetFooterBar)).enabled,
+          isFalse,
+          reason: 'الزرّ نفسه مقفل — لا الحارس الداخليّ وحده');
+      await t.tap(_footer('تجديد 3 اشتراك'), warnIfMissed: false);
+      await settle(t, seconds: 1);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(server.activateCalls, isEmpty);
+      await _drain(t);
+    });
+
+    testWidgets('موظّفٌ لا يرى الأسعار: رصيده وحده والأعداد بلا كلفة، والمنع نفسه',
+        (t) async {
+      final server = await _setUp(s1bSasOwner);
+      PermissionsService.debugSet(
+        isEmployee: true,
+        permissions: const {'subscribers.view': true, 'subscribers.activate': true},
+        hidden: const {'prices'},
+      );
+      server.capability = _capBody(supported: true);
+      server.activationData = shortData(balance: 25000, cost: 10000);
+      await _openSheet(t, _subs(3));
+      expect(find.byKey(const ValueKey('bulk-pf-cost')), findsNothing,
+          reason: '«ما يراه الموظّف»: الكلفة مخفيّة');
+      expect(find.byKey(const ValueKey('bulk-pf-short')), findsNothing,
+          reason: 'الرصيد − الناقص يكشف الكلفة');
+      expect(simText('رصيدك في الساس IQD 25,000'), findsOneWidget);
+      expect(
+          simText(
+              'رصيدك يكفي أوّل 2 من 3 — «تجديد الكلّ» مقفلٌ حتى يُشحن الرصيد'),
+          findsOneWidget);
+      await _submit(t, 'جدّد 2 فقط', 'جدّد 2 فقط');
+      expect(server.activateCalls, ['1', '2']);
+      PermissionsService.debugReset();
+      await _drain(t);
+    });
+
     testWidgets(
-        '🚨 رصيدٌ صفر (مديرٌ بالكارت): لا «تجديد الآن» — «جرّب الكلّ» وحده، ويقف عند أوّل رفض',
+        '🚨 رصيدٌ صفر (مديرٌ بالكارت): الزرّ مقفل — وبرصيدٍ يكفي يقف عند أوّل رفض',
         (t) async {
       final server = await _setUp(s1bSasOwner);
       server.capability = _capBody(supported: true);
@@ -478,23 +596,30 @@ void main() {
             {'success': false, 'message': 'فشل التفعيل', 'sas4_code': ''}
           );
       await _openSheet(t, _subs(3));
-      await t.tap(_footer('تجديد 3 اشتراك'));
-      await settle(t, seconds: 1);
-      expect(find.byType(AlertDialog), findsOneWidget);
       expect(
-          find.descendant(
-              of: find.byType(AlertDialog),
-              matching: simText(
-                  'رصيدك لا يكفي ولا تجديداً واحداً — اشحن رصيدك في الساس أوّلاً')),
+          simText('رصيدك لا يكفي ولا تجديداً واحداً — اشحن رصيدك في الساس أوّلاً'),
           findsOneWidget);
-      expect(find.text('تجديد الآن'), findsNothing);
-      expect(find.textContaining('فقط'), findsNothing);
-      await t.tap(find.text('إلغاء'));
+      expect(t.widget<SheetFooterBar>(find.byType(SheetFooterBar)).enabled,
+          isFalse,
+          reason: 'الزرّ نفسه مقفل — لا الحارس الداخليّ وحده');
+      await t.tap(_footer('تجديد 3 اشتراك'), warnIfMissed: false);
       await settle(t, seconds: 1);
-      expect(server.activateCalls, isEmpty, reason: 'الإلغاء لا يرسل شيئاً');
+      expect(find.byType(AlertDialog), findsNothing,
+          reason: 'المالك ١٨ ديسمبر: لا يكفي ولا واحداً ⇒ لا يبدأ');
+      expect(server.activateCalls, isEmpty);
+      await _drain(t);
+    });
 
-      // «جرّب الكلّ»: الساس يرفض الأوّل (403 فارغ) ⇒ تقف، ولا ثاني.
-      await _submit(t, 'تجديد 3 اشتراك', 'جرّب الكلّ (3)');
+    testWidgets('رفضٌ عامّ من الساس (403 فارغ) برصيدٍ يكفي: تقف عند الأوّل، ولا ثاني',
+        (t) async {
+      final server = await _setUp(s1bSasOwner);
+      server.capability = _capBody(supported: true);
+      server.activate = (_) => (
+            403,
+            {'success': false, 'message': 'فشل التفعيل', 'sas4_code': ''}
+          );
+      await _openSheet(t, _subs(3));
+      await _submit(t, 'تجديد 3 اشتراك', 'تجديد الآن');
       expect(server.activateCalls, ['1']);
       expect(_inReport('تمّ 0 · رُفض 1 · لم يُنفَّذ 2'), findsOneWidget);
       expect(
@@ -865,7 +990,7 @@ void main() {
               );
         await _openSheet(t, _subs(3), device: d);
         expect(find.byKey(const ValueKey('bulk-preflight')), findsOneWidget);
-        await _submit(t, 'تجديد 3 اشتراك', 'جدّد 1 فقط');
+        await _submit(t, 'جدّد 1 فقط', 'جدّد 1 فقط');
         expect(server.activateCalls, ['1']);
         expect(find.byKey(const ValueKey('bulk-report')), findsOneWidget);
         expect(t.takeException(), isNull);

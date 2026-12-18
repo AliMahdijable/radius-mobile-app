@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:easy_localization/easy_localization.dart';
+// `hide TextDirection`: الحزمة تصدّر نوع intl الذي يحجب نوع dart:ui (مبلغ سطر الرصيد LTR).
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -617,7 +618,10 @@ class _BulkActivateSheetState extends State<_BulkActivateSheet> {
 
   bool get _canSubmit {
     if (_loading || _submitting || _blockedReason != null) return false;
-    return _readyRows.isNotEmpty;
+    final ready = _readyRows;
+    if (ready.isEmpty) return false;
+    // المنع بالرصيد (المالك ١٨ ديسمبر): لا يكفي ولا الأوّل ⇒ لا يبدأ.
+    return _preflightFor(ready).gate.block != BulkBalanceBlock.all;
   }
 
   /// بعد دفعة: صفوفٌ يجوز إرسالها ثانيةً (رُفضت أو لم تُنفَّذ).
@@ -627,11 +631,19 @@ class _BulkActivateSheetState extends State<_BulkActivateSheet> {
     final ready = _readyRows;
     if (ready.isEmpty) return;
     final pf = _preflightFor(ready);
-    // لا يكفي الرصيد (تقديرٌ من رصيد الساس وكلفة كلّ صفّ): الخيار الأوّل
-    // دفعةٌ مقصورة على ما يكفيه من رأسها. و«جرّب الكلّ» يبقى — بعض الساسات
-    // تسمح برصيدٍ سالب، والتقدير تنبيهٌ لا منع؛ والدفعة تقف عند أوّل رفض.
-    final short = pf.insufficient;
-    final fit = short ? (pf.fitCount ?? 0) : ready.length;
+    final gate = pf.gate;
+    // المنع بالرصيد (المالك ١٨ ديسمبر «اذا ميكفي ميتحقق امر تفعيل» ⇒ «منع +
+    // فعّل اللي يكفيهم»): لا يكفي ولا الأوّل ⇒ لا يبدأ (الزرّ مقفلٌ أصلاً)؛ يكفي
+    // أوّل K ⇒ الدفعة مقصورةٌ عليهم بلا «جرّب الكلّ». ويبقى «جرّب الكلّ» حين لا
+    // حكم: كلفةٌ مجهولة لبعض الصفوف (الساس يحكم، والدفعة تقف عند أوّل رفض). ورصيدٌ
+    // سالب ليس «لا يكفي»: ساسٌ يسمح لحسابه بالسالب.
+    if (gate.block == BulkBalanceBlock.all) return;
+    final short = pf.insufficient && !pf.negative;
+    final fit = gate.block == BulkBalanceBlock.partial
+        ? gate.fit
+        : short
+            ? (pf.fitCount ?? 0)
+            : ready.length;
     const cur = kCurrencyCode;
     Widget summary(Iterable<_RenewRow> rows) {
       final s = _methodsOf(rows);
@@ -673,7 +685,7 @@ class _BulkActivateSheetState extends State<_BulkActivateSheet> {
             onPressed: () => Navigator.of(ctx).pop(),
             child: Text('common.cancel'.tr()),
           ),
-          if (short)
+          if (short && !gate.locked)
             TextButton(
               key: const ValueKey('bulk-try-all'),
               onPressed: () => Navigator.of(ctx).pop(_RunChoice.all),
@@ -876,6 +888,12 @@ class _BulkActivateSheetState extends State<_BulkActivateSheet> {
               'total': '$_runTotal',
             });
     }
+    // المنع بالرصيد: يكفي أوّل K وحدهم ⇒ الزرّ يقولها («جدّد K فقط»).
+    final ready = _readyRows;
+    final gate = ready.isEmpty ? BulkBalanceGate.none : _preflightFor(ready).gate;
+    if (gate.block == BulkBalanceBlock.partial) {
+      return 'sheets.bulk_renew_fit_only'.tr(namedArgs: {'n': '${gate.fit}'});
+    }
     final cash = Sees.prices && s.cashTotal > 0 // «ما يراه الموظّف»: مجموع أسعار
         ? ' ($kCurrencyCode ${formatIQD(s.cashTotal.round())} ${'sheets.cash_word'.tr()})'
         : '';
@@ -933,9 +951,10 @@ class _BulkActivateSheetState extends State<_BulkActivateSheet> {
                 enabled: _canSubmit,
                 busy: _submitting,
                 onPressed: _confirmAndSubmit,
-                // تحذيرٌ وحده فوق الزرّ (رصيدٌ لا يكفي الكلّ) — والسطر الكامل
-                // (رصيدك · الكلفة) في حوار التأكيد، فلا يطول الشريط بلا داعٍ.
-                above: (!_submitting && pf != null && pf.insufficient)
+                // الكلفة · رصيدك · المتبقّي فوق الزرّ دائماً حين يُعرف الرصيد
+                // (المالك ١٨ ديسمبر: «شكد كلفة وشكد الرصيد وشكد متبقي»)، ومعه
+                // سبب المنع حين لا يكفي.
+                above: (!_submitting && pf != null && pf.balance != null)
                     ? _PreflightLine(preflight: pf)
                     : null,
                 leading: _submitting
@@ -1064,7 +1083,11 @@ class _BlockedPanel extends StatelessWidget {
   }
 }
 
-/// سطر الفحص المسبق: رصيدك · الكلفة عليك — وتحذيرٌ حين لا يكفي.
+/// سطر الفحص المسبق (المالك ١٨ ديسمبر: «شكد كلفة وشكد الرصيد وشكد متبقي»):
+/// الكلفة عليك · رصيدك · المتبقّي بعد التجديد (أو «ينقصك») — وحين لا يكفي سببُ
+/// المنع ([BulkPreflight.gate]): يكفي أوّل K و«تجديد الكلّ» مقفل، أو لا يبدأ.
+/// «ما يراه الموظّف»: الكلفة مخفيّة ⇒ الرصيد وحده، والأعداد بلا مبالغ (الرصيد −
+/// المتبقّي يكشف الكلفة).
 class _PreflightLine extends StatelessWidget {
   const _PreflightLine({required this.preflight});
   final BulkPreflight preflight;
@@ -1074,34 +1097,73 @@ class _PreflightLine extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final pf = preflight;
     const cur = kCurrencyCode;
-    final bad = pf.insufficient;
+    final gate = pf.gate;
+    // «لا يكفي» يقيناً — والرصيد السالب ليس «لا يكفي» (ساسٌ يسمح بالسالب).
+    final bad = pf.insufficient && !pf.negative;
     final color = bad ? AppColors.error : AppColors.textMid;
-    final balance = formatIQD((pf.balance ?? 0).round());
-    // «ما يراه الموظّف»: الكلفة مخفيّة ⇒ الرصيد وحده، والنقص بلا مبلغه (الرصيد − الكلفة يكشفها)
-    final line = pf.knownCost <= 0 || !Sees.prices
-        ? 'sheets.bulk_balance_only'
-            .tr(namedArgs: {'balance': balance, 'currency': cur})
-        : (pf.costKnown
-                ? 'sheets.bulk_balance_line'
-                : 'sheets.bulk_balance_line_partial')
-            .tr(namedArgs: {
-            'balance': balance,
-            'cost': formatIQD(pf.knownCost.round()),
-            'currency': cur,
-          });
-    final fit = pf.fitCount ?? 0;
-    final warn = !bad
+    final balanceText = formatIQDSigned((pf.balance ?? 0).round());
+    final remainingOrNull = pf.remaining;
+    // الجدول الكامل حين تُعرف الكلفة كلّها ويرى الأسعار؛ وإلّا السطر كما كان.
+    final full = Sees.prices && remainingOrNull != null && pf.knownCost > 0;
+    final remaining = remainingOrNull ?? 0.0;
+    final String? line = full
         ? null
-        : fit > 0 && !Sees.prices
-            ? tl('رصيدك لا يكفي الكلّ — يكفي {0} من {1}', [fit, pf.count])
-        : fit > 0
-            ? 'sheets.bulk_balance_short'.tr(namedArgs: {
-                'fit': '$fit',
-                'n': '${pf.count}',
-                'short': formatIQD((pf.shortfall ?? 0).round()),
+        : pf.knownCost <= 0 || !Sees.prices
+            ? 'sheets.bulk_balance_only'
+                .tr(namedArgs: {'balance': balanceText, 'currency': cur})
+            : 'sheets.bulk_balance_line_partial'.tr(namedArgs: {
+                'balance': balanceText,
+                'cost': formatIQD(pf.knownCost.round()),
                 'currency': cur,
-              })
-            : 'sheets.bulk_balance_none'.tr();
+              });
+    final fit = pf.fitCount ?? 0;
+    final String? warn = switch (gate.block) {
+      BulkBalanceBlock.partial => tl(
+          'رصيدك يكفي أوّل {0} من {1} — «تجديد الكلّ» مقفلٌ حتى يُشحن الرصيد',
+          [gate.fit, pf.count]),
+      BulkBalanceBlock.all => gate.someFit
+          ? tl('رصيدك لا يكفي المشترك الأوّل في القائمة — اشحن رصيدك، أو ألغِ تحديده وأعد فتح النافذة')
+          : 'sheets.bulk_balance_none'.tr(),
+      // لا منع: يكفي، أو لا حكم (كلفةٌ مجهولة لبعض الصفوف — الساس يحكم) — والتنبيه كما كان.
+      BulkBalanceBlock.none => !bad
+          ? null
+          : fit > 0 && !Sees.prices
+              ? tl('رصيدك لا يكفي الكلّ — يكفي {0} من {1}', [fit, pf.count])
+              : fit > 0
+                  ? 'sheets.bulk_balance_short'.tr(namedArgs: {
+                      'fit': '$fit',
+                      'n': '${pf.count}',
+                      'short': formatIQD((pf.shortfall ?? 0).round()),
+                      'currency': cur,
+                    })
+                  : 'sheets.bulk_balance_none'.tr(),
+    };
+    final labelStyle = AppType.muted(color: color).copyWith(
+      fontSize: 11.5,
+      fontWeight: FontWeight.w600,
+    );
+    Widget amountRow(Key key, String label, String amount, {Color? tone}) =>
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: Text(label, style: labelStyle)),
+              const SizedBox(width: 8),
+              // المبلغ بإشارته LTR بأرقامٍ ثابتة العرض — لا يُقصّ (التسمية تلتفّ).
+              Text(
+                '$cur $amount',
+                key: key,
+                textDirection: TextDirection.ltr,
+                style: AppType.muted(color: tone ?? AppColors.textHi).copyWith(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        );
     return Container(
       key: const ValueKey('bulk-preflight'),
       width: double.infinity,
@@ -1126,17 +1188,46 @@ class _PreflightLine extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  line,
-                  style: AppType.muted(color: color).copyWith(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
+                if (full) ...[
+                  amountRow(const ValueKey('bulk-pf-cost'), tl('الكلفة عليك'),
+                      formatIQD(pf.knownCost.round())),
+                  amountRow(const ValueKey('bulk-pf-balance'), tl('رصيدك'),
+                      balanceText),
+                  if (pf.negative)
+                    amountRow(const ValueKey('bulk-pf-after'),
+                        tl('رصيدك بعد التجديد'), formatIQDSigned(remaining.round()))
+                  else if (remaining > -0.5)
+                    amountRow(const ValueKey('bulk-pf-after'),
+                        tl('المتبقّي بعد التجديد'), formatIQD(remaining.round()),
+                        tone: AppColors.success)
+                  else
+                    amountRow(const ValueKey('bulk-pf-short'), tl('ينقصك'),
+                        formatIQD((-remaining).round()),
+                        tone: AppColors.error),
+                ] else
+                  Text(
+                    line!,
+                    style: AppType.muted(color: color).copyWith(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
+                if (full && pf.negative) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    tl('رصيدك سالب — الساس يسمح لحسابك بالتجديد على السالب، والقرار له'),
+                    key: const ValueKey('bulk-pf-neg'),
+                    style: AppType.muted(color: AppColors.info).copyWith(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 if (warn != null) ...[
                   const SizedBox(height: 2),
                   Text(
                     warn,
+                    key: const ValueKey('bulk-pf-note'),
                     style: AppType.muted(color: AppColors.error).copyWith(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
