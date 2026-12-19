@@ -183,6 +183,8 @@ class FinanceKPIs {
     this.empSalariesSum = 0,
     this.ownSalariesSum = 0,
     this.ownSalariesCount = 0,
+    this.ownExpensesSum = 0,
+    this.ownExpensesCount = 0,
     this.empGivenSum = 0,
     this.empBackSum = 0,
     this.empOutstanding = 0,
@@ -230,6 +232,11 @@ class FinanceKPIs {
   /// `salaries_own_sum/count` حين يوجد وحده (كانت emp_salaries_own_* قبله «منها» داخل المصاريف — لم يعد الخادم يرسلها).
   final num ownSalariesSum;
   final int ownSalariesCount;
+
+  /// «مصاريف من مالك الخاص» (١٩ ديسمبر — «من وين انسحبت الفلوس؟»): صرفيّاتٌ عاديّة دفعها المدير من ماله — **خارج** [expensesSum]
+  /// والصافي وكلّ رقم (الخادم أخرجها بشرط الرواتب نفسه). سطرٌ للعلم من `expenses_own_sum/count` حين يوجد وحده.
+  final num ownExpensesSum;
+  final int ownExpensesCount;
 
   /// سلف وسحوبات وقروض خرجت بالفترة.
   final num empGivenSum;
@@ -379,6 +386,8 @@ class FinanceKPIs {
       empSalariesSum: _n(j['emp_salaries_sum']),
       ownSalariesSum: _n(j['salaries_own_sum']),
       ownSalariesCount: _n(j['salaries_own_count']).toInt(),
+      ownExpensesSum: _n(j['expenses_own_sum']),
+      ownExpensesCount: _n(j['expenses_own_count']).toInt(),
       empGivenSum: _n(j['emp_given_sum']),
       empBackSum: _n(j['emp_recovered_sum']) + _n(j['emp_repaid_sum']),
       empOutstanding: _n(j['emp_receivable_outstanding']),

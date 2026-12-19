@@ -8,11 +8,33 @@ import 'company_route.dart';
 
 /// ردّ قائمة الصرفيّات ([ExpensesApi.list]) — نوعٌ واحد يسمّيه كلّ مستدعٍ (زاد حقلاً فكسر شاشةً تكتب السجلّ بشكله مرّتين).
 /// [ownSalariesSum]/[ownSalariesCount] («رواتب من مالك الخاص»، ١٣ ديسمبر): خارج [rows] و[total] — سطرٌ للعلم.
-typedef ExpensesList = ({List<ExpenseRow> rows, num total, ArchiveInfo? archive, bool? routedWrites, bool ownOnly, num ownSalariesSum, int ownSalariesCount});
+/// [ownExpensesSum]/[ownExpensesCount] («مصاريف من مالك الخاص»، ١٩ ديسمبر): صرفيّاتٌ عاديّة دفعها المدير من ماله — مثلها.
+/// [sources] («من وين انسحبت الفلوس؟»): ما يستطيع اختياره لهذه الشركة — null: خادمٌ أقدم (الخياران يُعرضان والخادم يحكم).
+typedef ExpensesList = ({List<ExpenseRow> rows, num total, ArchiveInfo? archive, bool? routedWrites, bool ownOnly, num ownSalariesSum, int ownSalariesCount, num ownExpensesSum, int ownExpensesCount, ExpenseSourceOptions? sources});
 
 /// ردٌّ فارغ (تعذّر أو بلا صرفيّات).
 const ExpensesList expensesListEmpty =
-    (rows: <ExpenseRow>[], total: 0, archive: null, routedWrites: null, ownOnly: false, ownSalariesSum: 0, ownSalariesCount: 0);
+    (rows: <ExpenseRow>[], total: 0, archive: null, routedWrites: null, ownOnly: false, ownSalariesSum: 0, ownSalariesCount: 0, ownExpensesSum: 0, ownExpensesCount: 0, sources: null);
+
+/// «من وين انسحبت الفلوس؟» (١٩ ديسمبر ٢٠٢٦ — المالك: «ميخير المدير او الموظف … منين انسحب المصروف»): مصدر الصرفيّة.
+///   box  من الصندوق (كما كانت كلّ الصرفيّات) · hand من النقد الذي بيد موظّف (يَنقص ما يسلّمه) · own من مال المدير الخاص (خارج الصندوق
+///   والمصاريف والصافي — سطرٌ للعلم).
+class ExpenseSource {
+  ExpenseSource._();
+  static const box = 'box';
+  static const hand = 'hand';
+  static const own = 'own';
+  static String of(Object? v) => v == hand || v == own ? v as String : box;
+}
+
+/// ما يستطيع اختياره (source_options من الخادم): «من النقد الذي بيد موظف» و«من مالك الخاص».
+class ExpenseSourceOptions {
+  const ExpenseSourceOptions({required this.hand, required this.own});
+  final bool hand;
+  final bool own;
+  static ExpenseSourceOptions? fromJson(Object? raw) =>
+      raw is Map ? ExpenseSourceOptions(hand: raw['hand'] == true, own: raw['own'] == true) : null;
+}
 
 /// One row from /api/admin/expenses. Backend returns ISO dates; we
 /// parse to DateTime so the UI can sort and format consistently.
@@ -29,6 +51,9 @@ class ExpenseRow {
     this.payslipNumber,
     this.payslipEmployee,
     this.payslipOwn = false,
+    this.paidFrom = ExpenseSource.box,
+    this.paidFromEmployeeId,
+    this.paidFromEmployeeName,
   });
   final int id;
   final num amount;
@@ -61,6 +86,11 @@ class ExpenseRow {
   final bool payslipOwn;
   bool get isPayslip => payslipNumber != null;
 
+  /// «من وين انسحبت الفلوس؟» (١٩ ديسمبر): [ExpenseSource] — وموظّف النقد واسمه حين hand.
+  final String paidFrom;
+  final int? paidFromEmployeeId;
+  final String? paidFromEmployeeName;
+
   static ExpenseRow? fromJson(Map<String, dynamic> j) {
     final id = j['id'];
     if (id == null) return null;
@@ -89,6 +119,9 @@ class ExpenseRow {
       payslipNumber: j['payslip'] is Map ? int.tryParse('${(j['payslip'] as Map)['number'] ?? ''}') : null,
       payslipEmployee: j['payslip'] is Map ? (j['payslip'] as Map)['employee_name']?.toString() : null,
       payslipOwn: j['payslip'] is Map && (j['payslip'] as Map)['source'] == 'own',
+      paidFrom: ExpenseSource.of(j['paid_from']),
+      paidFromEmployeeId: int.tryParse(j['paid_from_employee_id']?.toString() ?? ''),
+      paidFromEmployeeName: j['paid_from_employee_name']?.toString(),
     );
   }
 }
@@ -141,7 +174,8 @@ class ExpensesApi {
       final rw = body['routed_writes'] is bool ? body['routed_writes'] as bool : null;
       final list = body['expenses'];
       final own = body['own_only'] == true;
-      if (list is! List) return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: rw, ownOnly: own, ownSalariesSum: 0, ownSalariesCount: 0);
+      final sources = ExpenseSourceOptions.fromJson(body['source_options']);
+      if (list is! List) return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: rw, ownOnly: own, ownSalariesSum: 0, ownSalariesCount: 0, ownExpensesSum: 0, ownExpensesCount: 0, sources: sources);
       final rows = list
           .whereType<Map>()
           .map((m) => ExpenseRow.fromJson(Map<String, dynamic>.from(m)))
@@ -154,6 +188,9 @@ class ExpensesApi {
       // «رواتب من مالك الخاص» (١٣ ديسمبر): صافي كشوفٍ دفعها المدير من ماله — خارج القائمة والإجمالي (الخادم أخرجها)، سطرٌ للعلم
       final ownSum = body['salaries_own_sum'];
       final ownCount = body['salaries_own_count'];
+      // «مصاريف من مالك الخاص» (١٩ ديسمبر): صرفيّاتٌ عاديّة من مال المدير الخاص — خارج القائمة والإجمالي، سطرٌ للعلم
+      final ownExp = body['expenses_own_sum'];
+      final ownExpN = body['expenses_own_count'];
       return (
         rows: rows,
         total: total,
@@ -162,6 +199,9 @@ class ExpensesApi {
         ownOnly: own,
         ownSalariesSum: ownSum is num ? ownSum : num.tryParse(ownSum?.toString() ?? '') ?? 0,
         ownSalariesCount: ownCount is num ? ownCount.toInt() : int.tryParse(ownCount?.toString() ?? '') ?? 0,
+        ownExpensesSum: ownExp is num ? ownExp : num.tryParse(ownExp?.toString() ?? '') ?? 0,
+        ownExpensesCount: ownExpN is num ? ownExpN.toInt() : int.tryParse(ownExpN?.toString() ?? '') ?? 0,
+        sources: sources,
       );
     } on DioException catch (e) {
       _log('admin/expenses (GET)', e);
@@ -182,6 +222,8 @@ class ExpensesApi {
     String? note,
     String? expenseDate,
     required String? companyKey,
+    String? paidFrom,
+    int? paidFromEmployeeId,
   }) async {
     try {
       final r = await ApiClient.dio.put<Map<String, dynamic>>(
@@ -190,6 +232,9 @@ class ExpensesApi {
           'amount': amount,
           'note': note,
           'expenseDate': expenseDate,
+          // «من وين انسحبت الفلوس؟»: غيابه ⇒ يبقى مصدرها (خادمٌ أقدم يتجاهله)
+          if (paidFrom != null) 'paid_from': paidFrom,
+          if (paidFrom == ExpenseSource.hand && paidFromEmployeeId != null) 'paid_from_employee_id': paidFromEmployeeId,
         },
         options: CompanyRoute.explicit(companyKey),
       );
@@ -242,6 +287,8 @@ class ExpensesApi {
     String? note,
     String? expenseDate,
     required String? companyKey,
+    String? paidFrom,
+    int? paidFromEmployeeId,
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
@@ -251,6 +298,9 @@ class ExpensesApi {
           if (note != null && note.isNotEmpty) 'note': note,
           if (expenseDate != null && expenseDate.isNotEmpty)
             'expenseDate': expenseDate,
+          // «من وين انسحبت الفلوس؟» (١٩ ديسمبر): الصندوق لا يُرسل (كما كان حرفاً)
+          if (paidFrom != null && paidFrom != ExpenseSource.box) 'paid_from': paidFrom,
+          if (paidFrom == ExpenseSource.hand && paidFromEmployeeId != null) 'paid_from_employee_id': paidFromEmployeeId,
         },
         options: CompanyRoute.explicit(companyKey),
       );

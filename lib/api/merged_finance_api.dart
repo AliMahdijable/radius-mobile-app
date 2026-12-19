@@ -244,6 +244,8 @@ class MergedFinanceApi {
       empSalariesSum: n((k) => k.empSalariesSum),
       ownSalariesSum: n((k) => k.ownSalariesSum),
       ownSalariesCount: n((k) => k.ownSalariesCount).toInt(),
+      ownExpensesSum: n((k) => k.ownExpensesSum),
+      ownExpensesCount: n((k) => k.ownExpensesCount).toInt(),
       empGivenSum: n((k) => k.empGivenSum),
       empBackSum: n((k) => k.empBackSum),
       empOutstanding: n((k) => k.empOutstanding),

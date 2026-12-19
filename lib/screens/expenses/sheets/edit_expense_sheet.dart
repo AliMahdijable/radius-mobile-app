@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../api/expenses_api.dart';
+import '../../../services/merged_mode.dart';
+import '../../../services/permissions_service.dart';
+import '../widgets/expense_source_fields.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
@@ -23,22 +26,25 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 ///
 /// [companyKey] («كل الشركات»، ٩ نوفمبر — مراجعة 179): شركة الصرفيّة كما كانت لحظة فتح الشيت (null = المفتوحة) — الحفظ لها
 /// صراحةً ([ExpensesApi.update]) مهما تبدّل تحته. [companyName] اسمها تحت العنوان.
-Future<bool?> showEditExpenseSheet(BuildContext context, ExpenseRow row, {required String? companyKey, String? companyName}) {
+/// [sourceOptions] («من أين دُفع المبلغ؟»، ١٩ ديسمبر): ما يقبله خادمها — null: لا حقل، والتعديل يُبقي مصدرها.
+Future<bool?> showEditExpenseSheet(BuildContext context, ExpenseRow row,
+    {required String? companyKey, String? companyName, ExpenseSourceOptions? sourceOptions}) {
   return showAppSheet<bool>(
     barrierColor: AppColors.scrim,
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => _EditExpenseSheet(row: row, companyKey: companyKey, companyName: companyName),
+    builder: (_) => _EditExpenseSheet(row: row, companyKey: companyKey, companyName: companyName, sourceOptions: sourceOptions),
   );
 }
 
 class _EditExpenseSheet extends StatefulWidget {
-  const _EditExpenseSheet({required this.row, required this.companyKey, this.companyName});
+  const _EditExpenseSheet({required this.row, required this.companyKey, this.companyName, this.sourceOptions});
   final ExpenseRow row;
   final String? companyKey;
   final String? companyName;
+  final ExpenseSourceOptions? sourceOptions;
 
   @override
   State<_EditExpenseSheet> createState() => _EditExpenseSheetState();
@@ -51,6 +57,12 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
   late DateTime _date;
   bool _submitting = false;
   bool _suppressFormat = false;
+  // «من أين دُفع المبلغ؟»: مصدرها الآن، وما يُختار (يُرسل حين يقبله خادمها وحده — وإلّا يبقى كما هو)
+  late String _source = widget.row.paidFrom;
+  late int? _employeeId = widget.row.paidFromEmployeeId;
+
+  /// الموظّف يختار «من النقد الذي بيدي» بلا قائمة (الخادم يجعله هو).
+  bool get _selfHand => _source == ExpenseSource.hand && (PermissionsService.isEmployee || MergedMode.employeeSession);
 
   @override
   void initState() {
@@ -108,6 +120,11 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
       showSheetSnack(context, tl('أدخل المبلغ'), isError: true);
       return;
     }
+    final withSource = widget.sourceOptions != null;
+    if (withSource && _source == ExpenseSource.hand && _employeeId == null && !_selfHand) {
+      showSheetSnack(context, tl('اختر الموظف الذي دفعها من النقد الذي بيده'), isError: true);
+      return;
+    }
     setState(() => _submitting = true);
     String two(int n) => n.toString().padLeft(2, '0');
     final dateStr = '${_date.year}-${two(_date.month)}-${two(_date.day)}';
@@ -117,6 +134,8 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
       note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
       expenseDate: dateStr,
       companyKey: widget.companyKey,
+      paidFrom: withSource ? _source : null,
+      paidFromEmployeeId: withSource && _source == ExpenseSource.hand && !_selfHand ? _employeeId : null,
     );
     if (!mounted) return;
     setState(() => _submitting = false);
@@ -172,6 +191,20 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
                   suffixText: kCurrencyCode,
                 ),
               )),
+          if (widget.sourceOptions != null) ...[
+            const SizedBox(height: Sp.md),
+            ExpenseSourceField(
+              employeesOf: widget.companyKey,
+              options: widget.sourceOptions!,
+              source: _source,
+              employeeId: _employeeId,
+              enabled: !_submitting,
+              onChanged: (s, e) => setState(() {
+                _source = s;
+                _employeeId = e;
+              }),
+            ),
+          ],
           const SizedBox(height: Sp.md),
           _label(tl('التاريخ')),
           Look.shadowed(radius: R.sm, child: Material(

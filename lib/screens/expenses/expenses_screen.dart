@@ -22,6 +22,7 @@ import '../../theme/typography.dart';
 import 'recurring_expenses_section.dart';
 import 'sheets/add_expense_sheet.dart';
 import 'sheets/edit_expense_sheet.dart';
+import 'widgets/expense_source_fields.dart';
 import '../desktop/desk_widgets.dart';
 import '../../core/platform/desktop_layout.dart';
 import '../../widgets/merged_section.dart';
@@ -75,6 +76,12 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
   /// «رواتب من مالك الخاص» (١٣ ديسمبر): صافي كشوفٍ دفعها المدير من ماله — خارج القائمة والإجمالي، سطرٌ للعلم تحت الإجمالي.
   num _ownSalariesSum = 0;
+
+  /// «مصاريف من مالك الخاص» (١٩ ديسمبر — «من أين دُفع المبلغ؟»): صرفيّاتٌ عاديّة دفعها المدير من ماله — مثلها.
+  num _ownExpensesSum = 0;
+
+  /// ما يقبله خادم هذه الشركة لمصدر الصرفيّة (source_options) — null: خادمٌ أقدم (لا حقل في الشيت).
+  ExpenseSourceOptions? _sourceOptions;
 
   /// شركةٌ معروضة غير المفتوحة (من [MergedSection]) — تُقرأ في build.
   MergedSectionInfo? _section;
@@ -161,6 +168,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       _routedWrites = r.routedWrites;
       _ownOnly = r.ownOnly;
       _ownSalariesSum = r.ownSalariesSum;
+      _ownExpensesSum = r.ownExpensesSum;
+      _sourceOptions = r.sources;
       _loading = false;
     });
   }
@@ -180,7 +189,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       showNoPermission(context, action: true, message: tl('لا تملك صلاحيّة «المصروفات — إضافة»'));
       return;
     }
-    final added = await showAddExpenseSheet(context, companyKey: _companyKey, companyName: _companyName);
+    final added = await showAddExpenseSheet(context, companyKey: _companyKey, companyName: _companyName, sourceOptions: _sourceOptions);
     // القسم قد يكون أُعيد بناؤه لشركةٍ أخرى أو أُخفي وهو مفتوح — لا تحديث لشاشةٍ زالت.
     if (added == true && mounted) _load();
   }
@@ -207,7 +216,12 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       showSheetSnack(context, 'exp.payslip_locked'.tr(), isError: true);
       return;
     }
-    final changed = await showEditExpenseSheet(context, row, companyKey: _companyKey, companyName: _companyName);
+    // «من مالي الخاص» يعدّله المدير وحده (الخادم يرفض الموظّف 403 — يُقال قبل الشيت)
+    if (row.paidFrom == ExpenseSource.own && (PermissionsService.isEmployee || MergedMode.employeeSession)) {
+      showNoPermission(context, action: true, message: tl('هذه صرفيّةٌ من مال المدير الخاص — يعدّلها المدير وحده'));
+      return;
+    }
+    final changed = await showEditExpenseSheet(context, row, companyKey: _companyKey, companyName: _companyName, sourceOptions: _sourceOptions);
     if (changed == true && mounted) _load();
   }
 
@@ -335,6 +349,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       Text(
                         tl('رواتب دفعتها من مالك الخاص: {0} — خارج إجمالي المصاريف', [formatIQD(_ownSalariesSum)]),
                         key: const ValueKey('exp-own-salaries'),
+                        style: AppType.micro(color: AppColors.textMid),
+                      ),
+                    ],
+                    if (_ownExpensesSum > 0) ...[
+                      const SizedBox(height: Sp.sm),
+                      Text(
+                        tl('مصاريف دفعتها من مالك الخاص: {0} — خارج إجمالي المصاريف', [formatIQD(_ownExpensesSum)]),
+                        key: const ValueKey('exp-own-expenses'),
                         style: AppType.micro(color: AppColors.textMid),
                       ),
                     ],
@@ -516,6 +538,16 @@ class _ExpenseTile extends StatelessWidget {
                             '${row.payslipOwn ? ' · من مال المدير' : ''}',
                         icon: LucideIcons.users300,
                         tone: AppTone.brand,
+                      ),
+                    ],
+                    // «من أين دُفع المبلغ؟» (١٩ ديسمبر): «من نقد علي» · «من مالي الخاص» — الصندوق بلا شارة (كما كانت كلّ الصرفيّات)
+                    if (expenseSourceBadge(row) != null) ...[
+                      const SizedBox(height: 3),
+                      _Tag(
+                        key: ValueKey('exp-src-tag-${row.id}'),
+                        label: expenseSourceBadge(row)!,
+                        icon: LucideIcons.wallet300,
+                        tone: row.paidFrom == ExpenseSource.own ? AppTone.info : AppTone.brand,
                       ),
                     ],
                     if (row.isRecurring) ...[

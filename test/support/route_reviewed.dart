@@ -259,6 +259,11 @@ const reviewedMoneyLiteral = {
   // «شراء» بسجلّ حركات المشترك (١٨ نوفمبر — openSaleVoidById): زرّه لا يظهر إلّا لصفٍّ بلا مفتاح شركة (movements_sheet `_voidHere`
   // = sub.companyKey == null) ⇒ بيعه بيع المفتوحة، فـ«إلغاء البيع» لها صراحةً (و«كل الشركات» لا زرّ — الخادم لا يوجّه الإلغاء).
   'lib/screens/sales/sales_screen.dart _VoidSheet': 'null',
+  // «في أيّ شركة؟» داخل شيت الصرفيّة وشيت القالب (١٩ ديسمبر — المالك: «ميخير المدير او الموظف بوضع الشركه او الشركتين منين انسحب
+  // المصروف»): _picked = ما حمله الشيت لحظة فتحه (شجرة القسم أو «في أيّ شركة؟» قبله)، ولا يتبدّل إلّا باختيار المستخدم الصريح داخل
+  // الشيت (ExpenseCompanyField — اسم المختارة ظاهرٌ بالاختيار وبعنوان الشيت، ومقفلٌ أثناء الحفظ) — لا من الشريط ولا ممّا تحته.
+  'lib/screens/expenses/sheets/add_expense_sheet.dart ExpensesApi.create': '_picked',
+  'lib/screens/expenses/recurring_expenses_section.dart RecurringExpensesApi.create': '_picked',
 };
 
 /// كلّ نداء كتابة مالٍ/شيت مالٍ خارج lib/api بمصدر شركته.
@@ -267,7 +272,9 @@ const reviewedMoneyKeys = <String, int>{
   'lib/screens/expenses/expenses_screen.dart showAddExpenseSheet companyKey: _companyKey': 1,
   'lib/screens/expenses/expenses_screen.dart showEditExpenseSheet companyKey: _companyKey': 1,
   'lib/screens/expenses/recurring_expenses_section.dart RecurringExpensesApi.confirm companyKey: widget.companyKey': 1,
-  'lib/screens/expenses/recurring_expenses_section.dart RecurringExpensesApi.create companyKey: widget.companyKey': 1,
+  // «في أيّ شركة؟» في شيت القالب (١٩ ديسمبر — المالك: «من أيّ شركة» للعاديّة والثابتة): _co = ما حمله الشيت لحظة فتحه، ولا يتغيّر
+  // إلّا باختيار المستخدم الصريح داخله (اسمها ظاهرٌ بالاختيار) — لا من الشريط ولا ممّا تحته
+  'lib/screens/expenses/recurring_expenses_section.dart RecurringExpensesApi.create companyKey: _picked': 1,
   'lib/screens/expenses/recurring_expenses_section.dart RecurringExpensesApi.delete companyKey: key': 1,
   'lib/screens/expenses/recurring_expenses_section.dart RecurringExpensesApi.pause companyKey: _companyKey': 1,
   'lib/screens/expenses/recurring_expenses_section.dart RecurringExpensesApi.payNow companyKey: widget.companyKey': 1,
@@ -277,7 +284,8 @@ const reviewedMoneyKeys = <String, int>{
   'lib/screens/expenses/recurring_expenses_section.dart _ConfirmRunSheet companyKey: _companyKey': 1,
   'lib/screens/expenses/recurring_expenses_section.dart _PayNowSheet companyKey: _companyKey': 1,
   'lib/screens/expenses/recurring_expenses_section.dart _TemplateSheet companyKey: _companyKey': 1,
-  'lib/screens/expenses/sheets/add_expense_sheet.dart ExpensesApi.create companyKey: widget.companyKey': 1,
+  // «في أيّ شركة؟» في شيت الصرفيّة (١٩ ديسمبر): _co = ما حمله الشيت، ويتبدّل باختيار المستخدم الصريح داخله وحده (عنوان الشيت يسمّيها)
+  'lib/screens/expenses/sheets/add_expense_sheet.dart ExpensesApi.create companyKey: _picked': 1,
   'lib/screens/expenses/sheets/add_expense_sheet.dart _AddExpenseSheet companyKey: companyKey': 1,
   'lib/screens/expenses/sheets/edit_expense_sheet.dart ExpensesApi.update companyKey: widget.companyKey': 1,
   'lib/screens/expenses/sheets/edit_expense_sheet.dart _EditExpenseSheet companyKey: companyKey': 1,

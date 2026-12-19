@@ -6,6 +6,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/company_route.dart';
 import '../../api/recurring_expenses_api.dart';
+import '../../api/expenses_api.dart';
+import '../../services/merged_mode.dart';
+import '../../core/widgets/permission_locked.dart';
+import 'widgets/expense_source_fields.dart';
 import '../../core/util/amount_input.dart';
 import '../../core/util/format.dart';
 import '../../core/widgets/app_sheet.dart';
@@ -124,7 +128,13 @@ class _RecurringExpensesSectionState extends State<RecurringExpensesSection> {
   Future<void> _openTemplate(RecurringTemplate? t) async {
     final page = _page;
     if (page == null) return;
-    final done = await _sheet<bool>(context, _TemplateSheet(template: t, today: page.today, companyKey: _companyKey));
+    // «من مالي الخاص» يعدّله المدير وحده (الخادم يرفض الموظّف 403 — يُقال قبل الشيت)
+    if (t != null && t.isOwn && (PermissionsService.isEmployee || MergedMode.employeeSession)) {
+      showNoPermission(context, action: true, message: tl('هذا مصروفٌ ثابت من مال المدير الخاص — يعدّله المدير وحده'));
+      return;
+    }
+    final done = await _sheet<bool>(
+        context, _TemplateSheet(template: t, today: page.today, companyKey: _companyKey, ownAllowed: page.ownAllowed == true));
     if (done == true) _changed();
   }
 
@@ -642,8 +652,11 @@ class _Money extends StatelessWidget {
 }
 
 class _TemplateSheet extends StatefulWidget {
-  const _TemplateSheet({required this.template, required this.today, required this.companyKey});
+  const _TemplateSheet({required this.template, required this.today, required this.companyKey, this.ownAllowed = false});
   final RecurringTemplate? template;
+
+  /// «من أين يُدفع؟» (١٩ ديسمبر): خادمها يقبل «من مالي الخاص» للقالب (source_options.own) — وإلّا لا حقل (الصندوق كما كان).
+  final bool ownAllowed;
 
   /// شركة القالب لحظة فتح الشيت (null = المفتوحة) — الحفظ لها صراحةً.
   final String? companyKey;
@@ -664,10 +677,32 @@ class _TemplateSheetState extends State<_TemplateSheet> {
   late String _start = widget.template?.startPeriod ?? _thisMonth;
   late String? _end = widget.template?.endPeriod;
   late String? _mode = widget.template?.mode;
+  // «من أين يُدفع؟»: من الصندوق أو من مالي الخاص — كلّ استحقاقٍ يُكتب بمصدره
+  late String _paidFrom = widget.template?.paidFrom ?? 'box';
+  // «في أيّ شركة؟» (كل الشركات، للإنشاء وحده): المختارة (null = المفتوحة)
+  late String? _picked = widget.companyKey;
+  List<ExpenseCompanyOption> _companies = const [];
   bool _busy = false;
   final String _ref = List.generate(24, (_) => Random.secure().nextInt(16).toRadixString(16)).join();
 
   bool get _isEdit => widget.template != null;
+  bool get _sourceShown => widget.ownAllowed && !(PermissionsService.isEmployee || MergedMode.employeeSession);
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_isEdit) _initCompanies();
+  }
+
+  Future<void> _initCompanies() async {
+    final open = await MergedMode.openKey();
+    if (!mounted) return;
+    final list = expenseCompanyOptions(open);
+    setState(() {
+      _companies = list;
+      if (_picked != null && _picked == open) _picked = null;
+    });
+  }
   String get _thisMonth => widget.today.length >= 7 ? widget.today.substring(0, 7) : '';
 
   @override
@@ -694,6 +729,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
         'end_period': _end,
         'mode': _mode,
         'note': note.isEmpty ? null : note,
+        if (_sourceShown) 'paid_from': _paidFrom,
       }, companyKey: widget.companyKey);
     } else {
       r = await RecurringExpensesApi.create(
@@ -706,7 +742,8 @@ class _TemplateSheetState extends State<_TemplateSheet> {
         mode: _mode!,
         note: note,
         clientRef: _ref,
-        companyKey: widget.companyKey,
+        companyKey: _picked,
+        paidFrom: _sourceShown ? _paidFrom : null,
       );
     }
     if (!mounted) return;
@@ -753,6 +790,10 @@ class _TemplateSheetState extends State<_TemplateSheet> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (!_isEdit && _companies.isNotEmpty) ...[
+            ExpenseCompanyField(options: _companies, selected: _picked, onChanged: (k) => setState(() => _picked = k), enabled: !_busy),
+            const SizedBox(height: Sp.lg),
+          ],
           SheetSection(
             label: '${'rexp.f_name'.tr()} *',
             child: SheetBox(
@@ -868,6 +909,18 @@ class _TemplateSheetState extends State<_TemplateSheet> {
               ],
             ),
           ),
+          if (_sourceShown) ...[
+            const SizedBox(height: Sp.lg),
+            ExpenseSourceField(
+              key: const ValueKey('rexp-source'),
+              employeesOf: _picked,
+              options: const ExpenseSourceOptions(hand: false, own: true),
+              source: _paidFrom,
+              employeeId: null,
+              enabled: !_busy,
+              onChanged: (s, _) => setState(() => _paidFrom = s == ExpenseSource.own ? 'own' : 'box'),
+            ),
+          ],
           const SizedBox(height: Sp.lg),
           SheetSection(
             label: 'rexp.f_note'.tr(),

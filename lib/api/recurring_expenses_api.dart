@@ -86,6 +86,7 @@ class RecurringTemplate {
     this.nextPeriod,
     this.nextDueDate,
     this.last,
+    this.paidFrom = 'box',
   });
 
   final int id;
@@ -109,6 +110,10 @@ class RecurringTemplate {
   final String? nextPeriod;
   final String? nextDueDate;
   final RecurringRun? last;
+
+  /// «من وين انسحبت الفلوس؟» (١٩ ديسمبر): 'own' (من مال المدير الخاص) أو 'box' — كلّ استحقاقٍ يُكتب بمصدره.
+  final String paidFrom;
+  bool get isOwn => paidFrom == 'own';
 
   bool get isActive => status == 'active';
   bool get isPaused => status == 'paused';
@@ -135,13 +140,17 @@ class RecurringTemplate {
       nextPeriod: _str(nd['period']),
       nextDueDate: _str(nd['due_date']),
       last: last,
+      paidFrom: _str(j['paid_from']) == 'own' ? 'own' : 'box',
     );
   }
 }
 
 class RecurringPage {
-  const RecurringPage({required this.enabled, required this.today, required this.templates, required this.pending});
+  const RecurringPage({required this.enabled, required this.today, required this.templates, required this.pending, this.ownAllowed});
   final bool enabled;
+
+  /// «من مالك الخاص» للقالب (source_options.own) — null: خادمٌ أقدم (لا يُعرض الخيار).
+  final bool? ownAllowed;
 
   /// اليوم بتوقيت بغداد من الخادم ('YYYY-MM-DD').
   final String today;
@@ -175,6 +184,7 @@ class RecurringExpensesApi {
           today: _str(body['today']) ?? '',
           templates: rows(body['data'], RecurringTemplate.fromJson),
           pending: rows(body['pending'], RecurringRun.fromJson),
+          ownAllowed: body['source_options'] is Map ? (body['source_options'] as Map)['own'] == true : null,
         ),
         error: null,
       );
@@ -196,6 +206,7 @@ class RecurringExpensesApi {
     String? note,
     required String clientRef,
     required String? companyKey,
+    String? paidFrom,
   }) =>
       _write(() => ApiClient.dio.post<Object?>(_base, data: {
             'name': name,
@@ -207,6 +218,8 @@ class RecurringExpensesApi {
             'mode': mode,
             if (note != null && note.isNotEmpty) 'note': note,
             'client_ref': clientRef,
+            // «من وين انسحبت الفلوس؟» (١٩ ديسمبر): «من مالك الخاص» وحده يُرسل — الصندوق كما كان حرفاً
+            if (paidFrom == 'own') 'paid_from': 'own',
           }, options: CompanyRoute.explicit(companyKey)));
 
   /// تعديل — للقادم وحده (المضافة سابقاً كما هي).

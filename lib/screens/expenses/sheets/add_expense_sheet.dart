@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../api/company_route.dart';
 import '../../../api/expenses_api.dart';
+import '../../../services/merged_mode.dart';
+import '../../../services/permissions_service.dart';
+import '../widgets/expense_source_fields.dart';
 import '../../../core/util/ar_date.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/design_sheet.dart';
@@ -26,21 +30,25 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// (الإضافة السريعة بعد «في أيّ شركة؟»، أو قسم الصرفيات يعرض المفتوحة). التسجيل لها صراحةً ([ExpensesApi.create]) مهما تبدّل
 /// تحته وهو مفتوح: الشريط، أو إخفاء جزء القسم (الحاسبة)، أو صفحةٌ فوقه من إشعار — كان يُحسم لحظة «تسجيل» فيذهب لغيرها.
 /// [companyName] اسمها تحت العنوان (شركةٌ غير المفتوحة).
-Future<bool?> showAddExpenseSheet(BuildContext context, {required String? companyKey, String? companyName}) {
+///
+/// «من أيّ شركة؟» و«من أين دُفع المبلغ؟» (١٩ ديسمبر — المالك: «ميخير المدير او الموظف … منين انسحب المصروف»): في «كل الشركات»
+/// يختار الشركة هنا (المبدوءة = [companyKey])، والمصدر حين يقبله خادمها ([sourceOptions] من قائمة القسم، وإلّا يُسأل خادمها).
+Future<bool?> showAddExpenseSheet(BuildContext context, {required String? companyKey, String? companyName, ExpenseSourceOptions? sourceOptions}) {
   return showAppSheet<bool>(
     barrierColor: AppColors.scrim,
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => _AddExpenseSheet(companyKey: companyKey, companyName: companyName),
+    builder: (_) => _AddExpenseSheet(companyKey: companyKey, companyName: companyName, sourceOptions: sourceOptions),
   );
 }
 
 class _AddExpenseSheet extends StatefulWidget {
-  const _AddExpenseSheet({required this.companyKey, this.companyName});
+  const _AddExpenseSheet({required this.companyKey, this.companyName, this.sourceOptions});
   final String? companyKey;
   final String? companyName;
+  final ExpenseSourceOptions? sourceOptions;
 
   @override
   State<_AddExpenseSheet> createState() => _AddExpenseSheetState();
@@ -54,10 +62,65 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
   bool _submitting = false;
   bool _suppressFormat = false;
 
+  // «من أيّ شركة؟» (كل الشركات): المختارة (null = المفتوحة) والخيارات
+  late String? _picked = widget.companyKey;
+  List<ExpenseCompanyOption> _companies = const [];
+  // «من أين دُفع المبلغ؟»: ما يقبله خادم الشركة المختارة (null: لا حقل — خادمٌ أقدم يسجّل الصندوق) والاختيار
+  final Map<String, ExpenseSourceOptions?> _optionsBy = {};
+  String _source = ExpenseSource.box;
+  int? _employeeId;
+
+  ExpenseSourceOptions? get _options => _optionsBy[_picked ?? ''];
+  bool get _isEmployee => PermissionsService.isEmployee || MergedMode.employeeSession;
+
   @override
   void initState() {
     super.initState();
     _amountCtrl.addListener(_onAmountChanged);
+    if (widget.sourceOptions != null) _optionsBy[widget.companyKey ?? ''] = widget.sourceOptions;
+    _initCompanies();
+  }
+
+  Future<void> _initCompanies() async {
+    final open = await MergedMode.openKey();
+    if (!mounted) return;
+    final list = expenseCompanyOptions(open);
+    setState(() {
+      _companies = list;
+      // مفتاح المفتوحة ⇒ null (تُرسل كما كانت)
+      if (_picked != null && _picked == open) _picked = null;
+    });
+    if (!_optionsBy.containsKey(_picked ?? '')) await _loadOptions(_picked);
+  }
+
+  /// ما يقبله خادم الشركة (source_options) من قائمة صرفيّات اليوم بصفٍّ واحد — قراءةٌ موجَّهة لشركتها.
+  Future<void> _loadOptions(String? key) async {
+    final k = key ?? '';
+    if (_optionsBy.containsKey(k)) return;
+    _optionsBy[k] = null;
+    String two(int n) => n.toString().padLeft(2, '0');
+    final now = DateTime.now();
+    final day = '${now.year}-${two(now.month)}-${two(now.day)}';
+    final r = await CompanyRoute.run(key, () => ExpensesApi.list(from: day, to: day, limit: 1));
+    if (!mounted) return;
+    setState(() => _optionsBy[k] = r.sources);
+  }
+
+  void _pickCompany(String? key) {
+    if (key == _picked) return;
+    setState(() {
+      _picked = key;
+      _employeeId = null; // موظّفو شركةٍ أخرى
+    });
+    _loadOptions(key);
+  }
+
+  String? _companyNameOf(String? key) {
+    if (key == null) return null;
+    for (final c in _companies) {
+      if (c.key == key) return c.name;
+    }
+    return key == widget.companyKey ? widget.companyName : null;
   }
 
   @override
@@ -112,19 +175,30 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
       showSheetSnack(context, tl('أدخل المبلغ'), isError: true);
       return;
     }
+    final withSource = _options != null;
+    if (withSource && _source == ExpenseSource.hand && !_isEmployee && _employeeId == null) {
+      showSheetSnack(context, tl('اختر الموظف الذي دفعها من النقد الذي بيده'), isError: true);
+      return;
+    }
     setState(() => _submitting = true);
     String two(int n) => n.toString().padLeft(2, '0');
     final dateStr = '${_date.year}-${two(_date.month)}-${two(_date.day)}';
+    final key = _picked;
     final result = await ExpensesApi.create(
       amount: _amount,
       note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
       expenseDate: dateStr,
-      companyKey: widget.companyKey,
+      companyKey: _picked,
+      paidFrom: withSource ? _source : null,
+      paidFromEmployeeId: withSource && _source == ExpenseSource.hand ? _employeeId : null,
     );
     if (!mounted) return;
     setState(() => _submitting = false);
+    final elsewhere = key != widget.companyKey ? _companyNameOf(key) ?? (key == null ? tl('الشركة المفتوحة') : null) : null;
     showSheetSnack(context,
-        result.ok ? tl('تم تسجيل المصروف') : (result.message ?? tl('تعذّر التسجيل')),
+        result.ok
+            ? (elsewhere != null ? tl('تم تسجيل المصروف في «{0}»', [elsewhere]) : tl('تم تسجيل المصروف'))
+            : (result.message ?? tl('تعذّر التسجيل')),
         isError: (result.ok) ? false : true);
     if (result.ok) Navigator.of(context).pop(true);
   }
@@ -139,7 +213,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.receipt300,
         title: tl('مصروف جديد'),
-        subtitle: _companyLine(widget.companyName),
+        subtitle: _companyLine(_picked == widget.companyKey ? widget.companyName : _companyNameOf(_picked)),
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
@@ -158,6 +232,10 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Sp.xl, Sp.lg, Sp.xl, Sp.xxl),
         children: [
+          if (_companies.isNotEmpty) ...[
+            ExpenseCompanyField(options: _companies, selected: _picked, onChanged: _pickCompany, enabled: !_submitting),
+            const SizedBox(height: Sp.md),
+          ],
           _Lbl(tl('المبلغ *')),
           _AmountField(
             controller: _amountCtrl,
@@ -171,6 +249,21 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
             chips: const [5000, 10000, 25000, 50000, 100000],
             onChipTap: _addToAmount,
           ),
+          if (_options != null) ...[
+            const SizedBox(height: Sp.md),
+            ExpenseSourceField(
+              key: ValueKey('exp-source-${_picked ?? 'open'}'),
+              employeesOf: _picked,
+              options: _options!,
+              source: _source,
+              employeeId: _employeeId,
+              enabled: !_submitting,
+              onChanged: (s, e) => setState(() {
+                _source = s;
+                _employeeId = e;
+              }),
+            ),
+          ],
           const SizedBox(height: Sp.md),
           _Lbl(tl('التاريخ')),
           Look.shadowed(radius: R.sm, child: Material(

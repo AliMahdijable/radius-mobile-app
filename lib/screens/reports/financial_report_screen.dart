@@ -795,6 +795,10 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
       if (k.ownSalariesSum > 0)
         _KpiItem(tl('رواتب من مالك الخاص'), formatIQD(k.ownSalariesSum),
             AppColors.textMid, LucideIcons.wallet300),
+      // «مصاريف من مالك الخاص» (١٩ ديسمبر): صرفيّاتٌ دفعها المدير من ماله — خارج المصاريف والصافي أعلاه، للعلم
+      if (k.ownExpensesSum > 0)
+        _KpiItem(tl('مصاريف من مالك الخاص'), formatIQD(k.ownExpensesSum),
+            AppColors.textMid, LucideIcons.wallet300),
       if (k.showEmployeeReceivable)
         _KpiItem(tl('سلف وقروض الموظفين'), formatIQD(k.empOutstanding),
             AppColors.warning, LucideIcons.handCoins300,

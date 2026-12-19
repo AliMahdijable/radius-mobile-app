@@ -35,6 +35,7 @@ class FinanceKpiIds {
   static const packageCost = 'package_cost';
   static const salaries = 'salaries';
   static const salariesOwn = 'salaries_own';
+  static const expensesOwn = 'expenses_own';
   static const empOutstanding = 'emp_outstanding';
 }
 
@@ -208,6 +209,17 @@ class FinanceView {
           tone: RpTone.neutral,
           hint: tl('خارج المصاريف والصافي'),
         ),
+      // «مصاريف من مالك الخاص» (١٩ ديسمبر — «من وين انسحبت الفلوس؟»): صرفيّاتٌ دفعها المدير من ماله — خارج المصاريف والصافي
+      // كالرواتب أعلاه، للعلم وحده (لا تُفتح — [FinanceView.tappable]).
+      if (k.ownExpensesSum > 0)
+        RpKpi(
+          id: FinanceKpiIds.expensesOwn,
+          label: tl('مصاريف من مالك الخاص'),
+          value: k.ownExpensesSum,
+          icon: LucideIcons.wallet300,
+          tone: RpTone.neutral,
+          hint: tl('خارج المصاريف والصافي'),
+        ),
       if (k.showEmployeeReceivable)
         m(FinanceKpiIds.empOutstanding, tl('سلف وقروض الموظفين'), (x) => x.empOutstanding, LucideIcons.handCoins300, RpTone.debt,
             upIsGood: false),
@@ -215,7 +227,7 @@ class FinanceView {
   }
 
   /// أيّ البطاقات تُفتح بحركاتها — «رواتب من مالك الخاص» للعلم وحده (حركاتها خارج التقرير).
-  static bool tappable(RpKpi k) => k.id != FinanceKpiIds.salariesOwn;
+  static bool tappable(RpKpi k) => k.id != FinanceKpiIds.salariesOwn && k.id != FinanceKpiIds.expensesOwn;
 
   /// الأعداد بصفٍّ واحد.
   static List<RpKpi> counts(FinanceKPIs k) => [
@@ -244,6 +256,7 @@ class FinanceView {
         return (l) => t(l, 'ADMIN_EXPENSE');
       // «رواتب من مالك الخاص» (١٣ ديسمبر): خارج التقرير — لا سطور لها فيه (والبطاقة لا تُفتح أصلاً: [FinanceView.tappable])
       case FinanceKpiIds.salariesOwn:
+      case FinanceKpiIds.expensesOwn:
         return (l) => false;
       case FinanceKpiIds.creditCash:
         return (l) => at(l) == 'BALANCE_ADD' && l.isCredit && l.creditKind == 'cash';
