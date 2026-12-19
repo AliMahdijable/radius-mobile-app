@@ -16,6 +16,7 @@ import 'widgets/message_format_card.dart';
 import 'widgets/message_weight_card.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/delivery_channels.dart';
+import 'widgets/wa_follow_notice.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Label عربي لكل متغير قالب — يظهر بـtooltip + كـsubtitle داخل
@@ -386,6 +387,8 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
             children: [
+              // «التابعة تتبع الرئيسيّة» (١٩ ديسمبر): القوالب وشكل الرسائل من الصفحة الرئيسيّة — يُقال قبل التعديل
+              const WaFollowNotice(),
               // «سُمك خطّ الرسائل» (٢ نوفمبر): العريض في واتساب وتلغرام بدرجة الحساب — تختفي مع خادمٍ أقدم
               const MessageWeightCard(),
               // «شكل المبالغ والتاريخ» (١٣ ديسمبر): IQD أو «دينار عراقي» والتاريخ بثلاث صيغ — لكلّ وكيلٍ اختياره

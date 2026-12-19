@@ -28,7 +28,9 @@ Map<String, dynamic> _page(String id, String label,
         {bool enabled = true, bool connected = true, String? tail, String? from, List<String> sharers = const []}) =>
     {
       'admin_id': id,
-      'label': label,
+      // ١٩ ديسمبر: الاسم بـname («اسم الوكيل») والرابط بـlabel — صفحات الشركة الواحدة رابطها واحد
+      'name': label,
+      'label': 'reseller-supernet.net',
       'sas_code': 'supernet',
       'username': 'u$id',
       'enabled': enabled,
@@ -229,6 +231,14 @@ void main() {
         isEmpty,
         reason: 'صفٌّ بلا معرّف يُهمل');
     expect(WaSharePage.fromJson({'admin_id': '7', 'label': '', 'username': ''})!.name, '7');
+    // ١٩ ديسمبر: الاسم ⇒ اليوزر ⇒ الرابط ⇒ المعرّف؛ وسطر التعريف «اليوزر · الرابط» بلا تكرار ما صار اسماً
+    expect(st.page('900002')!.idLine, 'u900002 · reseller-supernet.net');
+    final noName = WaSharePage.fromJson({'admin_id': '8', 'label': 'reseller-supernet.net', 'username': 'admin@poox', 'name': '  '})!;
+    expect(noName.name, 'admin@poox', reason: 'اسمٌ فارغ ⇒ اليوزر');
+    expect(noName.idLine, 'reseller-supernet.net');
+    final linkOnly = WaSharePage.fromJson({'admin_id': '9', 'label': 'reseller-supernet.net'})!;
+    expect(linkOnly.name, 'reseller-supernet.net');
+    expect(linkOnly.idLine, '', reason: 'لا يتكرّر الاسم بسطر التعريف');
     expect(_clean(waPhoneTail('0568')), '…0568');
     expect(waPhoneTail('0568').startsWith('\u2066'), isTrue, reason: 'معزولٌ LTR داخل الجملة العربيّة');
     expect(waPhoneTail(null), '');
@@ -306,19 +316,20 @@ void main() {
 
     // الإلغاء أوّلاً
     await tapIt(t, find.byKey(const ValueKey('wa-share-toggle-900003')));
-    expect(find.text('نعم، ترسل من هذا الرقم'), findsOneWidget);
+    expect(find.text('نعم، تتبعها'), findsOneWidget);
+    expect(find.textContaining('وقوالبها ورسائلها المجدولة وإعدادات واتسابها تصير نسخةً من هذه الصفحة'), findsOneWidget);
     await tapIt(t, find.text('common.cancel'.tr()));
     expect(account.calls('PUT', '/api/account/wa-share'), isEmpty, reason: 'رفض التأكيد ⇒ لا طلب');
 
     await tapIt(t, find.byKey(const ValueKey('wa-share-toggle-900003')));
-    await tapIt(t, find.text('نعم، ترسل من هذا الرقم'));
+    await tapIt(t, find.text('نعم، تتبعها'));
     expect(account.bodies('PUT', '/api/account/wa-share').single, {'admin_id': '900003', 'host_admin_id': '900001'});
     expect(switchOn(t, 'wa-share-toggle-900003'), isTrue);
     expect(changed, 1);
     await simDrain(t);
   });
 
-  testWidgets('د المشارِك: «ترسل من واتساب «صفحة الكرادة»» وإيقاف المشاركة ⇒ DELETE لهذه الصفحة', (t) async {
+  testWidgets('د التابعة: «تتبع واتساب «صفحة الكرادة»» + يوزرها ورابطها، و«اربط واتساب مستقلّ» ⇒ DELETE لهذه الصفحة', (t) async {
     await phone(t);
     account.reply('GET', '/api/account/wa-share', 200,
         _state([_page('900001', 'الصفحة الرئيسيّة', tail: '0568', from: '900002'), _page('900002', 'صفحة الكرادة', tail: '0568', sharers: ['900001'])]));
@@ -326,10 +337,13 @@ void main() {
         _state([_page('900001', 'الصفحة الرئيسيّة', connected: false), _page('900002', 'صفحة الكرادة', tail: '0568')]));
     await t.pumpWidget(app(const WaShareCard()));
     await settle(t);
-    expect(textOf(t, 'wa-share-from'), 'هذه الصفحة ترسل من واتساب «صفحة الكرادة» …0568');
+    expect(textOf(t, 'wa-share-from'), 'هذه الصفحة تتبع واتساب «صفحة الكرادة» …0568');
+    expect(textOf(t, 'wa-share-from-id'), 'u900002 · reseller-supernet.net');
+    expect(find.text('اربط واتساب مستقلّ'), findsOneWidget);
     expect(find.byKey(const ValueKey('wa-share-list')), findsNothing);
     await tapIt(t, find.byKey(const ValueKey('wa-share-stop')));
-    await tapIt(t, find.text('نعم، أوقف المشاركة'));
+    expect(find.textContaining('ترجع قوالبها ورسائلها المجدولة وإعدادات واتسابها كما كانت قبل المتابعة'), findsOneWidget);
+    await tapIt(t, find.text('نعم، مستقلّة'));
     expect(account.calls('DELETE', '/api/account/wa-share/900001').length, 1);
     expect(find.byKey(const ValueKey('wa-share-from')), findsNothing, reason: 'عادت لواتسابها');
     await simDrain(t);
@@ -362,7 +376,7 @@ void main() {
     expect(find.byKey(const ValueKey('wa-share-card')), findsNothing, reason: 'خادمٌ أقدم');
   });
 
-  testWidgets('و صفحةٌ بلا واتساب: «أرسل من رقم صفحةٍ أخرى» ⇒ الاختيار ⇒ تأكيد ⇒ PUT هذه الصفحة من رقمها؛ ورفض الخادم بنصّه',
+  testWidgets('و صفحةٌ بلا واتساب: «اتبع صفحةً أخرى» ⇒ الاختيار (اسمها ويوزرها ورابطها) ⇒ تأكيد ⇒ PUT؛ ورفض الخادم بنصّه',
       (t) async {
     await phone(t);
     account.reply('GET', '/api/account/wa-share', 200,
@@ -373,8 +387,9 @@ void main() {
     await settle(t);
     expect(find.byKey(const ValueKey('wa-share-row-900003')), findsNothing, reason: 'غير متّصلة ⇒ لا قائمة «ترسل من رقمي»');
     await tapIt(t, find.byKey(const ValueKey('wa-share-use')));
+    expect(find.textContaining('u900003 · reseller-supernet.net'), findsOneWidget, reason: 'تحت الاسم يوزرها ورابطها');
     await tapIt(t, find.byKey(const ValueKey('wa-share-host-900003')));
-    await tapIt(t, find.text('نعم، استعمل رقمها'));
+    await tapIt(t, find.text('نعم، اتبعها'));
     expect(account.bodies('PUT', '/api/account/wa-share').single, {'admin_id': '900001', 'host_admin_id': '900003'});
     expect(find.textContaining('اربطه من تلك الصفحة أوّلاً'), findsOneWidget);
     await simDrain(t);
@@ -382,7 +397,7 @@ void main() {
 
   // ───────────────────────────── شاشة الواتساب ─────────────────────────────
 
-  testWidgets('ز شاشة الواتساب للمشارِك: سطر «ترسل من واتساب «karada@shots»» ولا اتّصال/فصل/فكّ ولا طريقة ربط', (t) async {
+  testWidgets('ز شاشة الواتساب للتابعة: سطر «تتبع واتساب «karada@shots»» وطريق الاستقلال، ولا اتّصال/فصل/فكّ ولا طريقة ربط', (t) async {
     await phone(t);
     api.reply('GET', '/api/whatsapp/connection-status/900001', 200, {
       'success': true,
@@ -395,6 +410,8 @@ void main() {
     await settle(t, ticks: 20);
     expect(find.byKey(const ValueKey('wa-shared-line')), findsOneWidget);
     expect(find.textContaining('karada@shots'), findsWidgets);
+    expect(find.textContaining('هذه الصفحة تتبع واتساب «'), findsOneWidget);
+    expect(find.textContaining('«اربط واتساب مستقلّ» من بطاقة «واتساب واحد لكلّ صفحاتك»'), findsOneWidget);
     expect(find.text('wa.connect_btn'.tr()), findsNothing, reason: 'لا زرّ اتّصال للمشارِك');
     expect(find.text('wa.disconnect_short'.tr()), findsNothing);
     expect(find.text('wa.unlink_btn'.tr()), findsNothing);

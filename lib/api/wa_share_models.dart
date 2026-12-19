@@ -5,10 +5,14 @@
 ///   PUT    /api/account/wa-share             { admin_id, host_admin_id }
 ///   DELETE /api/account/wa-share/:adminId
 /// طبقة الحساب ([AccountApi]): توكن الحساب وحده، والخادم يتحقّق أنّ الصفحتين من صفحات هذا الحساب.
+/// ١٩ ديسمبر (تجربة المالك): «الصفحة التابعة تتبع الرئيسيّة» — قوالب التابعة ورسائلها المجدولة وإعدادات واتسابها نسخةٌ من مضيفها
+/// (الخادم يزامنها ويرفض تعديلها من التابعة)، وترجع كما كانت حين تعود مستقلّة. وكلّ صفحةٍ باسمها ([pageName]) ويوزر أدمنها ورابطها —
+/// كانت صفحات الشركة الواحدة كلّها «رابطها» (label).
 class WaSharePage {
   const WaSharePage({
     required this.adminId,
     this.label,
+    this.pageName,
     this.sasCode,
     this.username,
     required this.enabled,
@@ -19,7 +23,12 @@ class WaSharePage {
   });
 
   final String adminId;
+
+  /// رابط ساسها (يتكرّر لصفحات الشركة الواحدة).
   final String? label;
+
+  /// اسم الصفحة («اسم الوكيل») من الخادم — null بلا اسمٍ أو من خادمٍ أقدم.
+  final String? pageName;
   final String? sasCode;
   final String? username;
 
@@ -39,12 +48,24 @@ class WaSharePage {
   bool get isSharer => (sharesFrom ?? '').isNotEmpty;
   bool get isHost => sharers.isNotEmpty;
 
-  /// اسمها كما يعرفه المدير: اسمها بـ«شركاتي»، وإلّا يوزرها، وإلّا معرّفها.
+  /// اسمها كما يعرفه المدير: اسمها («اسم الوكيل»)، وإلّا يوزر أدمنها، وإلّا رابطها، وإلّا معرّفها.
   String get name {
-    final l = label?.trim() ?? '';
-    if (l.isNotEmpty) return l;
+    final n = pageName?.trim() ?? '';
+    if (n.isNotEmpty) return n;
     final u = username?.trim() ?? '';
-    return u.isNotEmpty ? u : adminId;
+    if (u.isNotEmpty) return u;
+    final l = label?.trim() ?? '';
+    return l.isNotEmpty ? l : adminId;
+  }
+
+  /// سطر التعريف تحت الاسم: «يوزر الأدمن · الرابط» — بلا تكرار ما صار هو الاسم. فارغ ⇒ لا سطر.
+  String get idLine {
+    final n = name;
+    final parts = <String>[];
+    for (final x in [username?.trim() ?? '', label?.trim() ?? '']) {
+      if (x.isNotEmpty && x != n && !parts.contains(x)) parts.add(x);
+    }
+    return parts.join(' · ');
   }
 
   static WaSharePage? fromJson(Object? d) {
@@ -56,6 +77,7 @@ class WaSharePage {
     return WaSharePage(
       adminId: id,
       label: d['label']?.toString(),
+      pageName: (d['name']?.toString().trim() ?? '').isEmpty ? null : d['name'].toString().trim(),
       sasCode: d['sas_code']?.toString(),
       username: d['username']?.toString(),
       enabled: d['enabled'] == true,

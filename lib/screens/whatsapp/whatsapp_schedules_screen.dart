@@ -22,6 +22,7 @@ import '../../widgets/debt_filter_panel.dart';
 import '../../widgets/list_kit.dart';
 import '../desktop/desk_widgets.dart';
 import '../../widgets/skeleton.dart';
+import 'widgets/wa_follow_notice.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// جدولة إشعارات WhatsApp — كارت لكل نوع (تحذير قرب انتهاء + تذكير ديون).
@@ -454,6 +455,8 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
             children: [
+              // «التابعة تتبع الرئيسيّة» (١٩ ديسمبر): الرسائل المجدولة من الصفحة الرئيسيّة — يُقال قبل التعديل
+              const WaFollowNotice(),
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 48),

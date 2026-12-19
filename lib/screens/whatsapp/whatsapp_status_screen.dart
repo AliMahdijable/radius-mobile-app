@@ -1171,7 +1171,8 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(
-              tl('هذه الصفحة ترسل من واتساب «{0}» — الربط والفصل من تلك الصفحة.', [iso(host)]),
+              // «التابعة تتبع الرئيسيّة» (١٩ ديسمبر): الرقم والقوالب والجدولات من تلك الصفحة، والتعديل هنا مرفوض ما دامت تابعة
+              tl('هذه الصفحة تتبع واتساب «{0}» — الرقم والقوالب والرسائل المجدولة وإعدادات الواتساب تُعدَّل من تلك الصفحة وتسري هنا على مشتركيك باسمك ومعلوماتك. لتعدّلها هنا: «اربط واتساب مستقلّ» من بطاقة «واتساب واحد لكلّ صفحاتك».', [iso(host)]),
               style: AppType.micro(color: AppColors.textBody).copyWith(height: 1.6),
             ),
           ),

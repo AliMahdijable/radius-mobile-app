@@ -18,6 +18,9 @@ import '../../../theme/typography.dart';
 /// بطاقة «واتساب واحد لكلّ صفحاتك» بصفحة الواتساب (١٨ ديسمبر ٢٠٢٦ — [WaShareState]): المدير يجعل صفحاته الأخرى ترسل من واتساب
 /// هذه الصفحة (مفتاحٌ لكلّ صفحة)، أو يجعل هذه الصفحة ترسل من رقم صفحةٍ أخرى. لمدير الحساب وحده (لا الموظّف)، وحين يكون مفتاح
 /// المالك مفتوحاً لهذه الصفحة ولصفحةٍ أخرى على الأقلّ — وإلّا لا بطاقة. [onChanged]: بعد كلّ تغيير (الشاشة تعيد قراءة حال الاتّصال).
+/// ١٩ ديسمبر (تجربة المالك — «التابعة تتبع الرئيسيّة»): الصفحة التابعة تأخذ من الرئيسيّة رقمها وقوالبها ورسائلها المجدولة وإعدادات
+/// واتسابها (الخادم يزامنها)، وترجع بإعداداتها السابقة حين تعود مستقلّة («اربط واتساب مستقلّ»). كلّ صفحةٍ باسمها وتحته يوزر أدمنها
+/// ورابطها ([WaSharePage.idLine]) — كانت صفحات الشركة الواحدة كلّها «رابطها».
 class WaShareCard extends StatefulWidget {
   const WaShareCard({super.key, this.onChanged});
 
@@ -71,32 +74,32 @@ class _WaShareCardState extends State<WaShareCard> {
     if (on) {
       final tail = waPhoneTail(me.phoneTail);
       final ok = await _confirm(
-        tl('ترسل «{0}» من رقم هذه الصفحة؟', [name]),
-        tl('رسائلها تخرج من رقم هذه الصفحة {0} بقوالبها واسمها. واتسابها الخاصّ يتوقّف (لا يُفكّ ربطه) ويعود حين توقف المشاركة، والحدّ اليوميّ للأرقام الجديدة يصير واحداً للرقم.',
+        tl('تتبع «{0}» هذه الصفحة؟', [name]),
+        tl('ترسل من رقمها {0}، وقوالبها ورسائلها المجدولة وإعدادات واتسابها تصير نسخةً من هذه الصفحة (ترجع كما كانت إن عادت مستقلّة). واتسابها الخاصّ يتوقّف (لا يُفكّ ربطه)، والحدّ اليوميّ للأرقام الجديدة يصير واحداً للرقم.',
             [tail]),
-        tl('نعم، ترسل من هذا الرقم'),
+        tl('نعم، تتبعها'),
       );
       if (!ok || !mounted) return;
-      await _apply('on:${p.adminId}', () => AccountApi.startWaShare(p.adminId, me.adminId), tl('«{0}» ترسل الآن من هذا الرقم', [name]));
+      await _apply('on:${p.adminId}', () => AccountApi.startWaShare(p.adminId, me.adminId), tl('«{0}» تتبع هذه الصفحة الآن', [name]));
     } else {
       final ok = await _confirm(
-        tl('تعود «{0}» لواتسابها؟', [name]),
-        tl('إن كان رقمها مربوطاً يعود وحده، وإلّا تربطه من صفحتها. ورسائلها المنتظرة تخرج من رقمها حين يعود.'),
-        tl('نعم، أوقف المشاركة'),
+        tl('تعود «{0}» مستقلّة؟', [name]),
+        tl('ترجع قوالبها ورسائلها المجدولة وإعدادات واتسابها كما كانت قبل المتابعة. إن كان رقمها مربوطاً يعود وحده، وإلّا تربطه من صفحتها. ورسائلها المنتظرة تخرج من رقمها حين يعود.'),
+        tl('نعم، مستقلّة'),
       );
       if (!ok || !mounted) return;
-      await _apply('off:${p.adminId}', () => AccountApi.stopWaShare(p.adminId), tl('عادت «{0}» لواتسابها', [name]));
+      await _apply('off:${p.adminId}', () => AccountApi.stopWaShare(p.adminId), tl('صارت «{0}» مستقلّة بإعداداتها السابقة', [name]));
     }
   }
 
   Future<void> _stopMine(WaSharePage me) async {
     final ok = await _confirm(
-      tl('تعود هذه الصفحة لواتسابها؟'),
-      tl('إن كان رقمها مربوطاً يعود وحده، وإلّا تربطه من هنا. ورسائلها المنتظرة تخرج من رقمها حين يعود.'),
-      tl('نعم، أوقف المشاركة'),
+      tl('تعود هذه الصفحة مستقلّة؟'),
+      tl('ترجع قوالبها ورسائلها المجدولة وإعدادات واتسابها كما كانت قبل المتابعة. وواتسابها الخاصّ: إن كان رقمها مربوطاً يعود وحده، وإلّا تربطه من هنا. ورسائلها المنتظرة تخرج من رقمها حين يعود.'),
+      tl('نعم، مستقلّة'),
     );
     if (!ok || !mounted) return;
-    await _apply('stop:${me.adminId}', () => AccountApi.stopWaShare(me.adminId), tl('عادت الصفحة لواتسابها'));
+    await _apply('stop:${me.adminId}', () => AccountApi.stopWaShare(me.adminId), tl('صارت الصفحة مستقلّة بإعداداتها السابقة'));
   }
 
   Future<void> _useHost(WaSharePage me, List<WaSharePage> hosts) async {
@@ -108,8 +111,8 @@ class _WaShareCardState extends State<WaShareCard> {
       builder: (ctx) => DesignSheet(
         header: SheetHeaderBar(
           icon: LucideIcons.link2300,
-          title: tl('أرسل من رقم صفحةٍ أخرى'),
-          subtitle: tl('اختر الصفحة صاحبة الرقم'),
+          title: tl('اتبع صفحةً أخرى'),
+          subtitle: tl('رقمها وقوالبها ورسائلها المجدولة وإعدادات واتسابها'),
           onClose: () => Navigator.of(ctx).pop(),
         ),
         // Material شفّاف: الورقة صندوقٌ ملوّن، وبلا Material تحته يختفي أثر لمس ListTile (تحذير الإطار)
@@ -122,7 +125,10 @@ class _WaShareCardState extends State<WaShareCard> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(LucideIcons.messageCircle300, color: AppColors.channelWhatsApp),
                 title: Text(h.name, style: AppType.rowValue()),
-                subtitle: Text(tl('واتسابها متّصل {0}', [waPhoneTail(h.phoneTail)]), style: AppType.muted()),
+                subtitle: Text(
+                  [if (h.idLine.isNotEmpty) iso(h.idLine), tl('واتسابها متّصل {0}', [waPhoneTail(h.phoneTail)]).trim()].join('\n'),
+                  style: AppType.muted(),
+                ),
                 onTap: () => Navigator.of(ctx).pop(h),
               ),
           ]),
@@ -132,16 +138,17 @@ class _WaShareCardState extends State<WaShareCard> {
     if (picked == null || !mounted) return;
     final name = iso(picked.name);
     final ok = await _confirm(
-      tl('ترسل هذه الصفحة من رقم «{0}»؟', [name]),
+      tl('تتبع هذه الصفحة «{0}»؟', [name]),
       me.connected
-          ? tl('رسائلها تخرج من رقم {0} {1} بقوالبها واسمها. واتساب هذه الصفحة الخاصّ يتوقّف (لا يُفكّ ربطه) ويعود حين توقف المشاركة.',
+          ? tl('ترسل من رقم {0} {1}، وقوالب هذه الصفحة ورسائلها المجدولة وإعدادات واتسابها تصير نسخةً من «{0}» (ترجع كما كانت إن عادت مستقلّة)، وتسري على مشتركيك باسمك ومعلوماتك. واتساب هذه الصفحة الخاصّ يتوقّف (لا يُفكّ ربطه) ويعود حين تعود مستقلّة.',
               [name, waPhoneTail(picked.phoneTail)])
-          : tl('رسائلها تخرج من رقم {0} {1} بقوالبها واسمها، وتوقفها متى شئت.', [name, waPhoneTail(picked.phoneTail)]),
-      tl('نعم، استعمل رقمها'),
+          : tl('ترسل من رقم {0} {1}، وقوالب هذه الصفحة ورسائلها المجدولة وإعدادات واتسابها تصير نسخةً من «{0}» (ترجع كما كانت إن عادت مستقلّة)، وتسري على مشتركيك باسمك ومعلوماتك. تعود مستقلّة متى شئت.',
+              [name, waPhoneTail(picked.phoneTail)]),
+      tl('نعم، اتبعها'),
     );
     if (!ok || !mounted) return;
     await _apply('use:${picked.adminId}', () => AccountApi.startWaShare(me.adminId, picked.adminId),
-        tl('هذه الصفحة ترسل الآن من رقم «{0}»', [name]));
+        tl('هذه الصفحة تتبع «{0}» الآن', [name]));
   }
 
   @override
@@ -177,19 +184,22 @@ class _WaShareCardState extends State<WaShareCard> {
     );
   }
 
-  /// هذه الصفحة ترسل من واتساب صفحةٍ أخرى.
+  /// هذه الصفحة تتبع صفحةً أخرى: رقمها وقوالبها ورسائلها المجدولة وإعدادات واتسابها.
   List<Widget> _sharerBody(WaShareState st, WaSharePage me) {
     final host = st.page(me.sharesFrom);
     final name = iso(host?.name ?? me.sharesFrom!);
+    final idLine = host?.idLine ?? '';
     return [
       Text(
-        tl('هذه الصفحة ترسل من واتساب «{0}» {1}', [name, waPhoneTail(host?.phoneTail)]).trim(),
+        tl('هذه الصفحة تتبع واتساب «{0}» {1}', [name, waPhoneTail(host?.phoneTail)]).trim(),
         key: const ValueKey('wa-share-from'),
         style: AppType.body(color: AppColors.textBody).copyWith(height: 1.6),
       ),
+      if (idLine.isNotEmpty)
+        Text(iso(idLine), key: const ValueKey('wa-share-from-id'), style: AppType.muted(color: AppColors.textHint)),
       const SizedBox(height: Sp.xs),
       Text(
-        tl('الربط والفصل وإعدادات الإرسال والحدّ اليوميّ للأرقام الجديدة لذلك الرقم تُضبط من صفحته.'),
+        tl('الرقم والقوالب والرسائل المجدولة وإعدادات الواتساب تُضبط من تلك الصفحة، وتسري هنا على مشتركيك باسمك ومعلوماتك.'),
         style: AppType.micro(color: AppColors.textMid).copyWith(height: 1.6),
       ),
       const SizedBox(height: Sp.sm),
@@ -199,7 +209,7 @@ class _WaShareCardState extends State<WaShareCard> {
           key: const ValueKey('wa-share-stop'),
           onPressed: _busy != null ? null : () => _stopMine(me),
           icon: Icon(LucideIcons.unlink300, size: 16, color: AppColors.error),
-          label: Text(tl('إيقاف المشاركة'), style: TextStyle(color: AppColors.error)),
+          label: Text(tl('اربط واتساب مستقلّ'), style: TextStyle(color: AppColors.error)),
         ),
       ),
     ];
@@ -214,7 +224,7 @@ class _WaShareCardState extends State<WaShareCard> {
     final out = <Widget>[];
     if (me.connected) {
       out.add(Text(
-        tl('صفحاتك الأخرى ترسل من رقم هذه الصفحة {0} بقوالبها واسمها، والحدّ اليوميّ للأرقام الجديدة واحدٌ للرقم.',
+        tl('صفحاتك الأخرى تتبع هذه الصفحة: ترسل من رقمها {0} وبقوالبها ورسائلها المجدولة وإعدادات واتسابها، لمشتركيها هي وباسمها. والحدّ اليوميّ للأرقام الجديدة واحدٌ للرقم.',
             [waPhoneTail(me.phoneTail)]),
         style: AppType.micro(color: AppColors.textMid).copyWith(height: 1.6),
       ));
@@ -223,11 +233,11 @@ class _WaShareCardState extends State<WaShareCard> {
         final on = p.sharesFrom == me.adminId;
         final elsewhere = p.isSharer && !on;
         final why = elsewhere
-            ? tl('ترسل من واتساب «{0}» — أوقفها من هناك أوّلاً', [iso(st.page(p.sharesFrom)?.name ?? p.sharesFrom!)])
+            ? tl('تتبع «{0}» — أوقفها من هناك أوّلاً', [iso(st.page(p.sharesFrom)?.name ?? p.sharesFrom!)])
             : p.isHost
-                ? tl('صفحاتٌ أخرى ترسل من رقمها')
+                ? tl('صفحاتٌ أخرى تتبعها')
                 : on
-                    ? tl('ترسل من هذا الرقم')
+                    ? tl('تتبع هذه الصفحة')
                     : p.connected
                         ? tl('واتسابها متّصل {0}', [waPhoneTail(p.phoneTail)]).trim()
                         : tl('واتسابها غير متّصل');
@@ -238,6 +248,8 @@ class _WaShareCardState extends State<WaShareCard> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(p.name, style: AppType.rowValue()),
+                if (p.idLine.isNotEmpty)
+                  Text(iso(p.idLine), key: ValueKey('wa-share-id-${p.adminId}'), style: AppType.micro(color: AppColors.textHint)),
                 const SizedBox(height: Sp.xxs),
                 Text(why, style: AppType.muted(color: on ? AppColors.success : AppColors.textHint)),
               ]),
@@ -255,7 +267,7 @@ class _WaShareCardState extends State<WaShareCard> {
       }
     } else {
       out.add(Text(
-        tl('واتساب هذه الصفحة غير متّصل — اربطه لتستعمله صفحاتك الأخرى، أو أرسل من رقم صفحةٍ أخرى من صفحاتك.'),
+        tl('واتساب هذه الصفحة غير متّصل — اربطه لتتبعه صفحاتك الأخرى، أو اتبع صفحةً أخرى من صفحاتك.'),
         style: AppType.micro(color: AppColors.textMid).copyWith(height: 1.6),
       ));
     }
@@ -267,7 +279,7 @@ class _WaShareCardState extends State<WaShareCard> {
           key: const ValueKey('wa-share-use'),
           onPressed: _busy != null ? null : () => _useHost(me, hosts),
           icon: const Icon(LucideIcons.arrowLeftRight300, size: 16),
-          label: Text(me.connected ? tl('أو أرسل من رقم صفحةٍ أخرى') : tl('أرسل من رقم صفحةٍ أخرى')),
+          label: Text(me.connected ? tl('أو اتبع صفحةً أخرى') : tl('اتبع صفحةً أخرى')),
         ),
       ));
     } else if (!me.connected && hosts.isEmpty) {
