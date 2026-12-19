@@ -1319,6 +1319,30 @@ void main() {
       expect((b['expected'] as Map)['cash_in'], 350000);
     });
 
+    test('«من أين دُفع المبلغ؟» (١٩ ديسمبر): hand_expenses — منها صرفيّاتٌ دفعها من يده، وغيابه صفر', () {
+      final p = SettlementPreview.fromJson({'cut': {'head_id': 3}, 'cash_in': 350000, 'hand_taken': 75000, 'hand_expenses': 25000, 'to_hand_over': 275000})!;
+      expect((p.handTaken, p.handExpenses, p.toHandOver), (75000, 25000, 275000));
+      expect(SettlementPreview.fromJson({'cut': {'head_id': 3}, 'cash_in': 1, 'hand_taken': 5})!.handExpenses, 0);
+      final s = EmployeeLimitStatus.fromJson({'employee': {'id': 7}, 'hand_taken': 75000, 'hand_expenses': 25000})!;
+      expect((s.handTaken, s.handExpenses), (75000, 25000));
+      expect(EmployeeLimitStatus.fromJson({'employee': {'id': 7}})!.handExpenses, 0);
+    });
+
+    testWidgets('المعاينة: «منها صرفيّات دفعها» تحت ما أخذه، ولا يُعاد للخادم', (t) async {
+      await phone(t);
+      server.settlePreviewExtra = {'hand_taken': 75000, 'hand_expenses': 25000, 'to_hand_over': 275000};
+      await opener(t, (c) => showEmployeeSettleSheet(c, employeeId: 7, name: 'أحمد'), (_) {});
+      await t.pumpAndSettle();
+      expect(t.widget<Text>(find.byKey(const ValueKey('emp-settle-cash'))).data, 'IQD 275,000');
+      expect(find.text('أخذ منه (سحب، سلفة، راتب، صرفيّات)'), findsOneWidget);
+      expect(t.widget<Text>(find.byKey(const ValueKey('emp-settle-hand-expenses'))).data, 'منها صرفيّات دفعها: IQD 25,000');
+      await t.tap(find.text('تأكيد التسوية — تصفير النقد'));
+      await settle(t, frames: 40);
+      final b = server.bodiesOf('POST', '/api/v2/employee-limits/7/settlement').single;
+      expect((b['expected'] as Map)['hand_taken'], 75000);
+      expect((b['expected'] as Map).containsKey('hand_expenses'), isFalse);
+    });
+
     testWidgets('بلا الحقل ⇒ الورقة والطلب كما كانا حرفاً', (t) async {
       await phone(t);
       await opener(t, (c) => showEmployeeSettleSheet(c, employeeId: 7, name: 'أحمد'), (_) {});

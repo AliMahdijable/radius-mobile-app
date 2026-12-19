@@ -86,6 +86,7 @@ class EmployeeLimitStatus {
     this.statusUnavailable = false,
     this.note,
     this.handTaken = 0,
+    this.handExpenses = 0,
     this.toHandOver,
     this.pages = const [],
     this.routedWrites,
@@ -107,6 +108,9 @@ class EmployeeLimitStatus {
   /// «حركات الموظف» (١٣ نوفمبر): ما أخذه من النقد الذي بيده في هذه الفترة (سحب، سلفة أو راتب من يده، ناقص ما سدّده) —
   /// للعرض وحده، السقف لا يتغيّر به. صفر من خادمٍ قبله أو حين لا شيء.
   final double handTaken;
+
+  /// «من أين دُفع المبلغ؟» (١٩ ديسمبر): منها صرفيّاتٌ دفعها من النقد الذي بيده (داخل [handTaken] أصلاً) — للعرض. صفر من خادمٍ قبله.
+  final double handExpenses;
 
   /// ما يسلّمه فعلاً = النقد الذي استلمه − [handTaken]. null = الخادم لم يرسله.
   final double? toHandOver;
@@ -200,6 +204,7 @@ class EmployeeLimitStatus {
       statusUnavailable: raw['status_unavailable'] == true,
       note: raw['note']?.toString(),
       handTaken: EmployeeLimits._n(raw['hand_taken']) ?? 0,
+      handExpenses: EmployeeLimits._n(raw['hand_expenses']) ?? 0,
       toHandOver: EmployeeLimits._n(raw['to_hand_over']),
       pages: (raw['pages'] is List)
           ? (raw['pages'] as List).map(EmployeePersonPage.fromJson).whereType<EmployeePersonPage>().toList()
@@ -392,9 +397,13 @@ class SettlementPreview {
     this.periodStart,
     this.breakdown = const {},
     this.handTaken,
+    this.handExpenses = 0,
     this.toHandOver,
   });
   final Map<String, dynamic> cut;
+
+  /// «من أين دُفع المبلغ؟» (١٩ ديسمبر): منها صرفيّاتٌ دفعها من النقد الذي بيده (داخل [handTaken]) — للعرض وحده (لا يُعاد للخادم).
+  final double handExpenses;
 
   /// «حركات الموظف»: ما أخذه من النقد الذي بيده — يُعاد للخادم مع التأكيد فيرفض التسوية إن تغيّر منذ المعاينة.
   /// null = الخادم لم يرسله (ميزةٌ مطفأة أو خادمٌ قبلها) ⇒ لا يُرسل ولا يُعرض.
@@ -444,6 +453,7 @@ class SettlementPreview {
       periodStart: period is Map ? EmployeeLimitStatus._d(period['start_at']) : null,
       breakdown: bd,
       handTaken: EmployeeLimits._n(raw['hand_taken']),
+      handExpenses: EmployeeLimits._n(raw['hand_expenses']) ?? 0,
       toHandOver: EmployeeLimits._n(raw['to_hand_over']),
     );
   }

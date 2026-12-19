@@ -860,11 +860,17 @@ class _EmployeeSettleSheetState extends State<EmployeeSettleSheet> {
                         padding: const EdgeInsets.symmetric(vertical: 3),
                         child: Row(
                           children: [
-                            Expanded(child: Text(tl('أخذ منه (سحب، سلفة، راتب)'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textMid))),
+                            Expanded(
+                                child: Text(p.handExpenses > 0 ? tl('أخذ منه (سحب، سلفة، راتب، صرفيّات)') : tl('أخذ منه (سحب، سلفة، راتب)'),
+                                    maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textMid))),
                             Text('$kCurrencyCode -${formatIQD(p.handTaken!)}', key: const ValueKey('emp-settle-hand-taken'), style: AppType.body(color: AppColors.error)),
                           ],
                         ),
                       ),
+                      // «من أين دُفع المبلغ؟» (١٩ ديسمبر): منها صرفيّاتٌ دفعها من النقد الذي بيده
+                      if (p.handExpenses > 0)
+                        Text(tl('منها صرفيّات دفعها: {0}', ['$kCurrencyCode ${formatIQD(p.handExpenses)}']),
+                            key: const ValueKey('emp-settle-hand-expenses'), style: AppType.micro(color: AppColors.textMid)),
                       const Divider(),
                     ],
                     if (_dueRow != null) _salaryDueBox(_dueRow!),

@@ -286,6 +286,17 @@ class EmployeeLimitsPanel extends StatelessWidget {
               key: const ValueKey('emp-hand-taken'),
               style: AppType.micro(color: AppColors.textMid),
             ),
+            // «من أين دُفع المبلغ؟» (١٩ ديسمبر): منها صرفيّاتٌ دفعها من النقد الذي بيده — المصروف لا «أخذ» لنفسه
+            if (s.handExpenses > 0) ...[
+              const SizedBox(height: 2),
+              Text(
+                selfView
+                    ? tl('منها صرفيّات دفعتها: {0}', ['$kCurrencyCode ${formatIQD(s.handExpenses)}'])
+                    : tl('منها صرفيّات دفعها: {0}', ['$kCurrencyCode ${formatIQD(s.handExpenses)}']),
+                key: const ValueKey('emp-hand-expenses'),
+                style: AppType.micro(color: AppColors.textMid),
+              ),
+            ],
           ],
           if (blocked) ...[
             const SizedBox(height: Sp.md),
