@@ -641,7 +641,7 @@ void main() {
     });
   });
 
-  group('الماك: صفحة الجهاز بحجمها الحقيقيّ مهما كان حجم الواجهة', () {
+  group('الحاسبة (ماك وويندوز): صفحة الجهاز بحجمها الحقيقيّ مهما كان حجم الواجهة', () {
     testWidgets('حجم ٨٠٪ ⇒ تُبنى بمقاسها على الشاشة (× ٠٫٨) وتُكبَّر بعكسه فتملأ مكانها', (t) async {
       DeviceWebScreen.debugUnscaleNative = true;
       DeskUiScale.current = 0.8;
@@ -658,11 +658,17 @@ void main() {
       expect(r.height, closeTo(body.height, 0.5));
     });
 
-    testWidgets('حجم ١٠٠٪، أو غير الماك ⇒ كما كانت بلا تحويل', (t) async {
+    testWidgets('حجم ١٠٠٪ ⇒ الشكل نفسه بتحويلٍ بواحد (لا تغيير)، وغير الحاسبة ⇒ كما كانت بلا غلاف', (t) async {
       DeviceWebScreen.debugUnscaleNative = true;
       DeskUiScale.current = 1;
       await openWith(t, saved: const []);
-      expect(find.byKey(const ValueKey('device-web-native-scale')), findsNothing);
+      // الغلاف باقٍ بواحد: تغيير الحجم والصفحة مفتوحة لا يُنشئ منظراً جديداً (الماك: صفحةٌ سوداء — ١٩ ديسمبر)
+      final wrap = t.widget<Transform>(find.byKey(const ValueKey('device-web-native-scale')));
+      expect(wrap.transform.isIdentity(), isTrue);
+      final web = find.byKey(const ValueKey('fake-web'));
+      final body = t.getRect(find.descendant(of: find.byType(DeviceWebScreen), matching: find.byType(OverflowBox)));
+      expect(t.renderObject<RenderBox>(web).size, body.size);
+      expect(t.getRect(web), body);
       await t.tap(find.byKey(const ValueKey('device-web-close')));
       await t.pump(const Duration(milliseconds: 800));
       DeviceWebScreen.debugUnscaleNative = false;

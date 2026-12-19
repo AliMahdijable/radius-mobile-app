@@ -1185,18 +1185,22 @@ class _NativeScale extends StatelessWidget {
     return ValueListenableBuilder<double?>(
       valueListenable: DeskUiScale.choice,
       builder: (context, _, __) => LayoutBuilder(builder: (context, c) {
+        if (!c.hasBoundedWidth || !c.hasBoundedHeight) return child;
         final s = DeskUiScale.current;
-        if ((s - 1).abs() < 0.001 || !c.hasBoundedWidth || !c.hasBoundedHeight || s <= 0) return child;
+        // ١٠٠٪ (أو حجمٌ غير صالح) ⇒ تحويلٌ بواحد **بالشكل نفسه**: تغيير الحجم والصفحة مفتوحة (Ctrl/⌘ و+ أو −، أو نقل النافذة
+        // لشاشةٍ أخرى) لا ينقل المنظر إلى موضعٍ آخر من الشجرة — نقله يُنشئ منظراً أصليّاً جديداً بلا صفحة على الماك (قيس على
+        // الماك ١٩ ديسمبر: الصفحة مفتوحة بـ٨٥٪ ثمّ ١٠٠٪ ⇒ سوداء، وبين ٨٠ و١٢٥٪ دون المرور بـ١٠٠ ⇒ تبقى). بواحدٍ لا طبقة تحويل.
+        final k = (s - 1).abs() < 0.001 || s <= 0 ? 1.0 : s;
         // من البداية (يمين العربيّة): المنظر يملأ مكانه تماماً فالربط بين نقطةٍ فيه ونقطةٍ على الشاشة واحدٌ أيّاً كانت الزاوية
         return OverflowBox(
           alignment: AlignmentDirectional.topStart,
-          minWidth: c.maxWidth * s,
-          maxWidth: c.maxWidth * s,
-          minHeight: c.maxHeight * s,
-          maxHeight: c.maxHeight * s,
+          minWidth: c.maxWidth * k,
+          maxWidth: c.maxWidth * k,
+          minHeight: c.maxHeight * k,
+          maxHeight: c.maxHeight * k,
           child: Transform.scale(
             key: const ValueKey('device-web-native-scale'),
-            scale: 1 / s,
+            scale: 1 / k,
             alignment: AlignmentDirectional.topStart,
             child: child,
           ),

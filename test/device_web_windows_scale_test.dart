@@ -178,6 +178,29 @@ void main() {
       await close(t);
     });
 
+    testWidgets('تغيير الحجم والصفحة مفتوحة (١٠٠ ⇒ ٨٥ ⇒ ١٠٠ ⇒ ١٢٥٪): المتصفّح نفسه لا يُنشأ من جديد، وصورته تتبع مكانها', (t) async {
+      // كان الغلاف يُترك عند ١٠٠٪ فيتغيّر شكل الشجرة عند عبوره: منظرٌ جديد — على الماك صفحةٌ سوداء بلا محتوى (قيس ١٩ ديسمبر)
+      final r = await openAt(t, 1.0);
+      expect(r.onScreen.width / r.own.width, closeTo(1, 1e-6));
+      final first = t.state(find.byType(Webview));
+      for (final s in const [0.85, 1.0, 1.25]) {
+        calls.clear();
+        DeskUiScale.choice.value = s;
+        await t.pump();
+        await settle(t, seconds: 2); // ومضة «حجم الواجهة» ثانيةٌ ونصف
+        expect(DeskUiScale.current, s);
+        expect(identical(t.state(find.byType(Webview)), first), isTrue, reason: 'المتصفّح نفسه عند ${(s * 100).round()}٪');
+        final rect = t.getRect(find.byType(Webview));
+        final own = t.renderObject<RenderBox>(find.byType(Webview)).size;
+        expect(rect.width / own.width, closeTo(1, 1e-6));
+        expect(calls.where((c) => c.method == 'setSize'), isNotEmpty, reason: 'مكانه على الشاشة تغيّر بتغيّر شريط الصفحة');
+        final size = lastSize();
+        expect(size[0], closeTo(rect.width, 0.01));
+        expect(size[1], closeTo(rect.height, 0.01));
+      }
+      await close(t);
+    });
+
     testWidgets('الضابط (ما كان قبل ١٩ ديسمبر): بلا العكس عند ٨٠٪ تأتي الصورة أكبر من مكانها بالرُّبع ثمّ تُصغَّر', (t) async {
       DeviceWebScreen.debugUnscaleNative = false;
       final r = await openAt(t, 0.8);
