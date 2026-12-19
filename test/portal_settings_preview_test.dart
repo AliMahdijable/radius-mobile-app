@@ -11,8 +11,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
+import 'package:rad_mysvcs/api/portal_services_api.dart' show ServiceImage;
 import 'package:rad_mysvcs/screens/portal_settings/portal_settings_screen.dart';
 import 'package:rad_mysvcs/screens/portal_settings/widgets/link_image_preview.dart';
+import 'package:rad_mysvcs/screens/portal_settings/widgets/package_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/app_fonts.dart';
@@ -24,6 +26,9 @@ import 'support/app_fonts.dart';
 ///   • المعاينة كانت تتبع **أوّل** حرفٍ وحده (`_mark` لا يعيد البناء بعده).
 ///   • رابط صفحةٍ (ibb.co · postimg…) يُعرض بأيقونة الحقل الفارغ — صامتاً.
 ///   • والخادم صار يرفض رابط الصفحة برسالةٍ عربيّة، والشاشة تقول «فشل الحفظ».
+/// ٢٠ ديسمبر (المالك: «رابط URL للشركة، هاي الغيها سويها صورة مضغوطة»): لا حقل رابطٍ للشعار — صورةٌ تُختار وتُضغط وتُرسل مع
+/// «حفظ» (`logo_data`)، والمعاينة تعرضها قبل الحفظ ثمّ ما خزّنه الخادم.
+const _hostedLogo = 'https://pro.mysvcs.net/api/portal/logo-img/7-0123456789ab.png';
 const _pageLink = 'https://ibb.co/page-abc';
 const _imageLink = 'https://i.ibb.co/x/logo.png';
 const _refusal =
@@ -44,6 +49,15 @@ void main() {
     WidgetController.hitTestWarningShouldBeFatal = true;
   });
 
+  // شعارٌ «مختار» بلا معرض: PNG بكسلٍ واحد (المعاينة تعرض بايتاته).
+  final logoPng = Uint8List.fromList(base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+  var picks = 0;
+  Future<PreparedPackageImage?> fakeLogo() async {
+    picks++;
+    return PreparedPackageImage(ServiceImage(logoPng, 'image/png'), 1, 1);
+  }
+
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues(
         {'auth.token': 'sim-token', 'auth.admin_id': '2251'});
@@ -55,6 +69,7 @@ void main() {
       ..clear()
       ..clearLiveImages();
     LinkImagePreview.imageFor = (url) => _FakeImage(url, pixel);
+    picks = 0;
   });
 
   tearDown(() => LinkImagePreview.imageFor = original);
@@ -76,7 +91,7 @@ void main() {
           locale: ctx.locale,
           supportedLocales: ctx.supportedLocales,
           localizationsDelegates: ctx.localizationDelegates,
-          home: const PortalSettingsScreen(),
+          home: PortalSettingsScreen(logoImagePicker: fakeLogo),
         ),
       ),
     ));
@@ -111,7 +126,7 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  // الحقول بترتيبها: 0 الاسم · 1 الشعار · 4 واتساب.
+  // الحقول بترتيبها: 0 الاسم · 1 النبذة · 3 واتساب (لا حقل للشعار بعد ٢٠ ديسمبر).
   Finder field(int i) => find.byType(TextField).at(i);
   TextEditingController ctrl(WidgetTester t, int i) =>
       t.widget<TextField>(field(i)).controller!;
@@ -136,39 +151,79 @@ void main() {
       expect(inPreview(find.text('اسم الشركة سيظهر هنا')), findsOneWidget);
     });
 
-    testWidgets('🚨 شعارٌ رابطه صفحة: «الرابط ليس صورة» — والمباشر يُعرض',
-        (t) async {
+    testWidgets('🚨 لا حقل رابطٍ للشعار — «اختيار صورة» يضعها بالمعاينة قبل الحفظ', (t) async {
       await open(t);
-      await t.enterText(field(1), _pageLink);
-      await settle(t);
-      expect(inPreview(find.text(_notImage)), findsOneWidget);
-      expect(inPreview(find.byIcon(LucideIcons.imageOff300)), findsOneWidget);
-
-      await t.enterText(field(1), _imageLink);
-      await settle(t);
-      expect(find.text(_notImage), findsNothing);
-      expect(inPreview(find.byType(RawImage)), findsOneWidget);
+      expect(find.text('https://example.com/logo.png'), findsNothing, reason: 'حقل الرابط أُلغي');
+      expect(find.text('اختيار صورة'), findsOneWidget);
+      expect(find.byKey(const ValueKey('logo-remove')), findsNothing, reason: 'بلا شعار');
+      await t.tap(find.byKey(const ValueKey('logo-pick')));
+      await t.pumpAndSettle();
+      expect(picks, 1);
+      final mem = find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage);
+      expect(mem, findsOneWidget, reason: 'الصورة المختارة بالمعاينة');
+      expect(find.text('تغيير الشعار'), findsOneWidget);
+      expect(find.textContaining('بعد الضغط'), findsOneWidget);
+      expect(find.text(_save), findsOneWidget, reason: 'تغييرٌ ينتظر الحفظ');
     });
 
     testWidgets('شعارٌ محفوظ رابطه صفحة يُكشف حال فتح الشاشة', (t) async {
       server.branding = {'logo_url': _pageLink};
       await open(t);
       expect(inPreview(find.text(_notImage)), findsOneWidget);
+      expect(inPreview(find.byIcon(LucideIcons.imageOff300)), findsOneWidget);
+      expect(find.text('تغيير الشعار'), findsOneWidget, reason: 'يُستبدل بصورة');
     });
   });
 
   group('الحفظ', () {
-    testWidgets('🚨 رفض الخادم رابط الصفحة: رسالته تظهر لا «فشل الحفظ»',
-        (t) async {
-      server.putBranding = (400, {'success': false, 'message': _refusal});
+    testWidgets('🚨 الشعار المختار يُرسل logo_data لا logo_url، وبعد الحفظ يُعرض رابطه على خادمنا', (t) async {
+      server.branding = {'logo_url': _imageLink, 'display_name': 'شبكة'};
+      server.putBranding = (200, {
+        'success': true,
+        'branding': {'logo_url': _hostedLogo, 'display_name': 'شبكة'},
+      });
       await open(t);
-      await t.enterText(field(1), _pageLink);
-      await t.pump();
+      await t.tap(find.byKey(const ValueKey('logo-pick')));
+      await t.pumpAndSettle();
       await save(t);
-      expect(find.text(_refusal), findsOneWidget);
+      final body = server.brandingBodies.single;
+      expect(body.containsKey('logo_url'), isFalse, reason: 'الرابط القديم لا يُرسل مع صورةٍ جديدة');
+      expect(body['logo_data'], startsWith('data:image/png;base64,'));
+      expect(body['display_name'], 'شبكة', reason: 'بقيّة الحقول كما هي');
+      expect(find.text('تم الحفظ'), findsOneWidget);
+      expect(find.text(_save), findsNothing, reason: 'محفوظ');
+      await settle(t);
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage), findsNothing,
+          reason: 'المعاينة على ما خزّنه الخادم');
+      expect(inPreview(find.byType(RawImage)), findsOneWidget);
+      await drain(t);
+    });
+
+    testWidgets('🚨 رفض الخادم الشعار: رسالته تظهر لا «فشل الحفظ»، والصورة باقيةٌ تنتظر', (t) async {
+      server.putBranding = (413, {'success': false, 'code': 'IMAGE_TOO_BIG', 'message': 'الصورة كبيرة — اختر صورةً أصغر'});
+      await open(t);
+      await t.tap(find.byKey(const ValueKey('logo-pick')));
+      await t.pumpAndSettle();
+      await save(t);
+      expect(find.text('الصورة كبيرة — اختر صورةً أصغر'), findsOneWidget);
       expect(find.text(_saveFailed), findsNothing);
       expect(find.text(_save), findsOneWidget, reason: 'لم يُحفظ — الزرّ باقٍ');
-      expect(server.brandingBodies.single['logo_url'], _pageLink);
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage), findsOneWidget);
+      await drain(t);
+    });
+
+    testWidgets('«إزالة» الشعار ترسل logo_url: null', (t) async {
+      server.branding = {'logo_url': _hostedLogo};
+      server.putBranding = (200, {'success': true, 'branding': {'logo_url': null}});
+      await open(t);
+      await t.tap(find.byKey(const ValueKey('logo-remove')));
+      await t.pumpAndSettle();
+      expect(find.text('اختيار صورة'), findsOneWidget);
+      await save(t);
+      final body = server.brandingBodies.single;
+      expect(body.containsKey('logo_url'), isTrue);
+      expect(body['logo_url'], isNull);
+      expect(body.containsKey('logo_data'), isFalse);
       await drain(t);
     });
 
@@ -196,14 +251,14 @@ void main() {
           },
         }
       );
+      server.branding = {'logo_url': _pageLink};
       await open(t);
-      await t.enterText(field(1), _pageLink);
-      await t.enterText(field(4), '07701234567');
+      await t.enterText(field(3), '07701234567');
       await t.pump();
       await save(t);
       expect(server.brandingBodies.single['whatsapp_number'], '07701234567');
-      expect(ctrl(t, 1).text, _imageLink);
-      expect(ctrl(t, 4).text, '9647701234567');
+      expect(server.brandingBodies.single['logo_url'], _pageLink, reason: 'الشعار كما هو');
+      expect(ctrl(t, 3).text, '9647701234567');
       expect(find.text('تم الحفظ'), findsOneWidget);
       expect(find.text(_save), findsNothing, reason: 'محفوظ');
       await settle(t);

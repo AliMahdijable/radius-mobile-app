@@ -19,6 +19,22 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// «خدماتنا» (١٦ نوفمبر ٢٠٢٦): تطبيقات الوكيل وصفحاته لمشتركيه — اسمٌ ورابطٌ وصورةٌ يضغطها التطبيق، يراها المشترك في «وكيلي»
 /// بتطبيق MyServices ويفتح الرابط بنقرة. الصفّ كلّه يفتح التعديل (والحذف داخله بتأكيد)، وسهما الترتيب بجانبه، وبطاقة «كما يراها
 /// مشتركوك» تحت القائمة. التبويب بـ`settings.edit` (مقفلٌ بمكانه بدونه — portal_settings_screen).
+/// روابط متعدّدة (٢٠ ديسمبر): حتى ٥ لكلّ خدمة، كلّ رابطٍ بأيقونة نوعه (سوق بلاي، آب ستور، الموقع…) يُعرف من عنوانه، والمشترك يُفتح
+/// له رابط جهازه مباشرةً وإلّا يختار.
+
+/// أيقونة نوع الرابط — lucide بلا شعارات العلامات (كالموقع): إشارةٌ هادئة، والاسم بجانبها يحسم.
+IconData serviceLinkIcon(ServiceLinkKind k) => switch (k) {
+      ServiceLinkKind.play => LucideIcons.play300,
+      ServiceLinkKind.appstore => LucideIcons.apple300,
+      ServiceLinkKind.telegram => LucideIcons.send300,
+      ServiceLinkKind.whatsapp => LucideIcons.messageCircle300,
+      ServiceLinkKind.youtube => LucideIcons.circlePlay300,
+      ServiceLinkKind.facebook => LucideIcons.thumbsUp300,
+      ServiceLinkKind.instagram => LucideIcons.camera300,
+      ServiceLinkKind.tiktok => LucideIcons.music2300,
+      ServiceLinkKind.x => LucideIcons.atSign300,
+      ServiceLinkKind.web => LucideIcons.globe300,
+    };
 
 // ─────────────── ضغط الصورة ───────────────
 
@@ -97,11 +113,8 @@ Future<ServiceImage?> pickServiceImage() async {
   return r.$1;
 }
 
-/// فحص الحقول كالخادم (رسالةٌ عربيّة أو null) — الخادم يبقى الحَكَم.
-String? validateService(String name, String url) {
-  final n = name.replaceAll(RegExp(r'\s+'), ' ').trim();
-  if (n.isEmpty) return tl('اكتب اسم الخدمة');
-  if (n.runes.length > PortalServicesApi.nameMax) return tl('الاسم طويل — حتى {0} حرفاً', [PortalServicesApi.nameMax]);
+/// فحص رابطٍ واحد كالخادم ⇒ رسالةٌ عربيّة أو null.
+String? validateServiceUrl(String url) {
   final raw = url.trim();
   if (raw.isEmpty) return tl('الصق رابط الخدمة أو التطبيق');
   if (raw.contains(RegExp(r'\s'))) return tl('الرابط فيه مسافات — الصقه كما هو');
@@ -109,6 +122,26 @@ String? validateService(String name, String url) {
   final u = Uri.tryParse(withScheme);
   if (u == null || (u.scheme != 'https' && u.scheme != 'http') || !u.host.contains('.')) {
     return tl('الرابط غير صالح — الصق رابط التطبيق أو الصفحة (يبدأ بـ https://)');
+  }
+  return null;
+}
+
+/// فحص الحقول كالخادم ⇒ (رسالةٌ عربيّة، رقم حقل الرابط المرفوض بين كلّ الحقول) أو null — الخادم يبقى الحَكَم.
+/// الحقل الفارغ يُسقط (إلّا إن لم يبقَ رابط).
+({String message, int? index})? validateService(String name, List<String> links) {
+  final n = name.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (n.isEmpty) return (message: tl('اكتب اسم الخدمة'), index: null);
+  if (n.runes.length > PortalServicesApi.nameMax) {
+    return (message: tl('الاسم طويل — حتى {0} حرفاً', [PortalServicesApi.nameMax]), index: null);
+  }
+  final filled = [for (final (i, l) in links.indexed) if (l.trim().isNotEmpty) i];
+  if (filled.isEmpty) return (message: tl('الصق رابط الخدمة أو التطبيق'), index: 0);
+  if (filled.length > PortalServicesApi.linksMax) {
+    return (message: tl('حتى {0} روابط للخدمة الواحدة', [PortalServicesApi.linksMax]), index: null);
+  }
+  for (final i in filled) {
+    final bad = validateServiceUrl(links[i]);
+    if (bad != null) return (message: bad, index: i);
   }
   return null;
 }
@@ -403,9 +436,7 @@ class _ServiceRow extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(s.name, style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 14)),
                       const SizedBox(height: 2),
-                      Text(s.host,
-                          textDirection: TextDirection.ltr,
-                          style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11.5)),
+                      _LinkKinds(links: s.links),
                     ]),
                   ),
                   if (onEdit != null) Icon(LucideIcons.pencil300, size: 16, color: AppColors.textMid),
@@ -431,6 +462,31 @@ class _ServiceRow extends StatelessWidget {
         ]),
       ),
     ));
+  }
+}
+
+/// سطر الروابط تحت اسم الخدمة: أيقونة كلّ رابطٍ واسم نوعه (والمضيف للموقع) — ينزل لسطرٍ ثانٍ ولا يُقصّ.
+class _LinkKinds extends StatelessWidget {
+  const _LinkKinds({required this.links});
+  final List<ServiceLink> links;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11.5);
+    return Wrap(spacing: Sp.md, runSpacing: 2, children: [
+      for (final l in links)
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(serviceLinkIcon(l.kind), size: 13, color: AppColors.textMid),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              l.label,
+              textDirection: l.kind == ServiceLinkKind.web ? TextDirection.ltr : null,
+              style: style,
+            ),
+          ),
+        ]),
+    ]);
   }
 }
 
@@ -473,6 +529,14 @@ class _Preview extends StatelessWidget {
                       style: AppType.subtitle(color: AppColors.textHi).copyWith(fontSize: 11.5, fontWeight: FontWeight.w600),
                     ),
                   ),
+                  if (s.links.length > 1) ...[
+                    const SizedBox(height: 4),
+                    ExcludeSemantics(
+                      child: Wrap(spacing: 4, runSpacing: 2, alignment: WrapAlignment.center, children: [
+                        for (final l in s.links) Icon(serviceLinkIcon(l.kind), size: 12, color: AppColors.textMid),
+                      ]),
+                    ),
+                  ],
                 ]),
               ),
           ]);
@@ -497,7 +561,12 @@ class ServiceEditorSheet extends StatefulWidget {
 
 class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
   late final _name = TextEditingController(text: widget.service?.name ?? '');
-  late final _url = TextEditingController(text: widget.service?.url ?? '');
+  // روابط الخدمة بترتيب الوكيل (الفارغ يُسقط عند الحفظ) — خدمةٌ جديدة تبدأ بحقلٍ واحد
+  late final List<String> _prevLinks = [for (final l in widget.service?.links ?? const <ServiceLink>[]) l.url];
+  late final List<TextEditingController> _links = [
+    for (final u in (_prevLinks.isEmpty ? const [''] : _prevLinks)) TextEditingController(text: u),
+  ];
+  int? _errIndex;
   ServiceImage? _image;
   bool _removeImage = false;
   bool _busy = false;
@@ -509,8 +578,28 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
   @override
   void dispose() {
     _name.dispose();
-    _url.dispose();
+    for (final c in _links) {
+      c.dispose();
+    }
     super.dispose();
+  }
+
+  List<String> get _filled => [for (final c in _links) if (c.text.trim().isNotEmpty) c.text.trim()];
+
+  void _addLink() {
+    if (_links.length >= PortalServicesApi.linksMax) return;
+    setState(() => _links.add(TextEditingController()));
+  }
+
+  void _removeLink(int i) {
+    setState(() {
+      if (_links.length > 1) {
+        _links.removeAt(i).dispose();
+      } else {
+        _links.first.clear();
+      }
+      _errIndex = null;
+    });
   }
 
   Future<void> _pick() async {
@@ -535,24 +624,33 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
   }
 
   Future<void> _save() async {
-    final bad = validateService(_name.text, _url.text);
-    if (bad != null) return setState(() => _err = bad);
+    final bad = validateService(_name.text, [for (final c in _links) c.text]);
+    if (bad != null) {
+      return setState(() {
+        _err = bad.message;
+        _errIndex = bad.index;
+      });
+    }
     setState(() {
       _busy = true;
       _err = null;
+      _errIndex = null;
     });
     final s = widget.service;
+    final sent = _filled;
+    // رقم كلّ رابطٍ مرسَل ⇒ حقله (الفارغ لا يُرسل) — لتلوين ما رفضه الخادم
+    final fieldOf = [for (final (i, c) in _links.indexed) if (c.text.trim().isNotEmpty) i];
     final ServiceWrite r;
     if (s == null) {
-      r = await PortalServicesApi.create(name: _name.text, url: _url.text, image: _image);
+      r = await PortalServicesApi.create(name: _name.text, links: sent, image: _image);
     } else {
       final name = _name.text.trim() != s.name ? _name.text : null;
-      final url = _url.text.trim() != s.url ? _url.text : null;
-      if (name == null && url == null && _image == null && !_removeImage) {
+      final links = sent.join('\n') != _prevLinks.join('\n') ? sent : null;
+      if (name == null && links == null && _image == null && !_removeImage) {
         if (mounted) Navigator.of(context).pop(false);
         return;
       }
-      r = await PortalServicesApi.update(s.id, name: name, url: url, image: _image, removeImage: _removeImage);
+      r = await PortalServicesApi.update(s.id, name: name, links: links, image: _image, removeImage: _removeImage);
     }
     if (!mounted) return;
     if (r.ok) {
@@ -561,6 +659,8 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
     }
     setState(() {
       _busy = false;
+      final idx = r.index;
+      _errIndex = idx != null && idx >= 0 && idx < fieldOf.length ? fieldOf[idx] : null;
       _err = r.denied
           ? tl('ليس لديك صلاحيّة لتغيير هذا الإعداد — اطلب صلاحيّة «تعديل إعدادات النظام» من مديرك')
           : (r.message ?? tl('تعذّر الحفظ — حاول مرّة ثانية'));
@@ -630,7 +730,7 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.layoutGrid300,
         title: _isNew ? tl('خدمة جديدة') : tl('تعديل الخدمة'),
-        subtitle: tl('تظهر لمشتركيك بصورتها واسمها، وتفتح الرابط بنقرة'),
+        subtitle: tl('تظهر لمشتركيك بصورتها واسمها، وتفتح لكلّ مشتركٍ رابط جهازه بنقرة'),
         onClose: _busy ? () {} : () => Navigator.of(context).pop(false),
       ),
       footer: SheetFooterBar(
@@ -711,20 +811,74 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
                   decoration: _dec(tl('مثلاً: تطبيق الأفلام')).copyWith(counterText: ''),
                 ),
                 const SizedBox(height: Sp.md),
-                Text(tl('الرابط'), style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11)),
+                Text(tl('الروابط'), style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11)),
                 const SizedBox(height: 4),
-                TextField(
-                  controller: _url,
-                  keyboardType: TextInputType.url,
-                  textDirection: TextDirection.ltr,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  style: AppType.subtitle(color: AppColors.textHi),
-                  decoration: _dec('https://play.google.com/store/apps/details?id=…'),
-                ),
-                const SizedBox(height: 4),
+                for (final (i, c) in _links.indexed) ...[
+                  Row(children: [
+                    // أيقونة النوع تتبع ما يُكتب
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: c,
+                      builder: (_, v, __) {
+                        final kind = linkKindOf(v.text);
+                        return Tooltip(
+                          message: v.text.trim().isEmpty ? '' : kind.label,
+                          child: Container(
+                            key: ValueKey('svc-link-kind-$i'),
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: AppColors.surfaceInput, borderRadius: BorderRadius.circular(R.sm)),
+                            child: Icon(serviceLinkIcon(kind), size: 18, color: AppColors.textMid),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(width: Sp.sm),
+                    Expanded(
+                      child: TextField(
+                        key: ValueKey('svc-link-$i'),
+                        controller: c,
+                        keyboardType: TextInputType.url,
+                        textDirection: TextDirection.ltr,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        style: AppType.subtitle(color: AppColors.textHi),
+                        onChanged: (_) {
+                          if (_errIndex == i) setState(() => _errIndex = null);
+                        },
+                        decoration: _dec(i == 0 ? 'https://play.google.com/store/apps/details?id=…' : 'https://apps.apple.com/…').copyWith(
+                          enabledBorder: _errIndex == i
+                              ? OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(R.sm),
+                                  borderSide: BorderSide(color: AppColors.error),
+                                )
+                              : null,
+                        ),
+                      ),
+                    ),
+                    if (_links.length > 1 || c.text.trim().isNotEmpty)
+                      IconButton(
+                        key: ValueKey('svc-link-remove-$i'),
+                        tooltip: tl('حذف الرابط'),
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(LucideIcons.x300, size: 18),
+                        onPressed: _busy ? null : () => _removeLink(i),
+                      ),
+                  ]),
+                  const SizedBox(height: Sp.sm),
+                ],
+                if (_links.length < PortalServicesApi.linksMax)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      key: const ValueKey('svc-link-add'),
+                      onPressed: _busy ? null : _addLink,
+                      icon: const Icon(LucideIcons.plus300, size: 16),
+                      label: Text(tl('إضافة رابط  {0}/{1}', [_links.length, PortalServicesApi.linksMax])),
+                    ),
+                  ),
                 Text(
-                  tl('رابط التطبيق في المتجر، أو صفحة، أو قناة — يفتح عند المشترك بنقرة'),
+                  tl('الصق رابط سوق بلاي، وآب ستور، والموقع (أو قناةً وصفحة) — يُعرف نوع كلّ رابطٍ تلقائيّاً، ويُفتح للمشترك رابط جهازه بنقرة'),
                   style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11.5),
                 ),
                 if (_err != null) ...[
