@@ -215,9 +215,11 @@ void main() async {
 bool transientNetworkError(Object? e) {
   if (e is SocketException || e is HttpException || e is HandshakeException || e is TlsException) return true;
   if (e is WebSocketException || e is TimeoutException) return true;
-  // package:http يغلّف SocketException بـClientException (غير مستورَد هنا — الاسم وحده يكفي).
-  if (e != null && e.runtimeType.toString() == 'ClientException') {
-    final m = e.toString();
+  // package:http يغلّف SocketException بـClientException (غير مستورَد هنا). يُعرف من نصّه لا من اسم صنفه: «تشويش الكود»
+  // (المالك ١٩ ديسمبر) يبدّل أسماء الأصناف (runtimeType ⇒ «Ki») فتسقط مقارنة الاسم، ونصّ الخطأ حرفٌ ثابت في مكتبة http
+  // («ClientException: …») لا يمسّه التشويش — الحارس test/obfuscation_guard_test.dart.
+  final m = e?.toString() ?? '';
+  if (m.startsWith('ClientException')) {
     return m.contains('SocketException') || m.contains('Connection closed') || m.contains('HandshakeException');
   }
   return false;
