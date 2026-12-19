@@ -559,7 +559,7 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
         SubsCheckCat.healthy => (LucideIcons.arrowDownWideNarrow300, tl('الأقرب إلى حدّ المشكلة أوّلاً')),
         // «مشترك بجهازين» (١٤ نوفمبر): النانو يحكم، والراوتر معلومة
         SubsCheckCat.atSubscriber => (LucideIcons.router300, tl('نانوهم سليم وراوترهم لا يردّ — عند المشترك، ليس عطل شبكة')),
-        SubsCheckCat.noReply => (LucideIcons.info300, tl('متّصلون وأجهزتهم ما ردّت — السبب بجانب كلّ مشترك')),
+        SubsCheckCat.noReply => (LucideIcons.info300, tl('متّصلون لم تُقرأ أجهزتهم — السبب بجانب كلّ مشترك')),
         SubsCheckCat.offline => (LucideIcons.info300, tl('غير متّصلين الآن — ليس عطلاً بأجهزتهم')),
         SubsCheckCat.noMetrics => (LucideIcons.info300, tl('أجهزتهم تردّ بلا مقاييس — ليست نانو ولا وحدةً ضوئيّة')),
         SubsCheckCat.unchecked => (
@@ -1332,11 +1332,11 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
         if (r.count(c) > 0) '«${c.label}» ${formatIQD(r.count(c))}',
     ];
     if (unread.isNotEmpty) {
-      return _notice(LucideIcons.info300, tl('لا أحد جهازه ما ردّ\nمتّصلون بلا قراءة: {0}', [unread.join(' · ')]));
+      return _notice(LucideIcons.info300, tl('لا أحد لم يُقرأ جهازه\nمتّصلون بلا قراءة: {0}', [unread.join(' · ')]));
     }
     return [...r.rows, ...r.healthy].any((x) => x.sub.isOnline)
         ? _notice(LucideIcons.circleCheck300, tl('كلّ المتّصلين قُرئت أجهزتهم ✓'), good: true)
-        : _notice(LucideIcons.info300, tl('لا أحد جهازه ما ردّ'));
+        : _notice(LucideIcons.info300, tl('لا أحد لم يُقرأ جهازه'));
   }
 
   /// «غير متّصل الآن» فارغاً: «الكلّ متّصل» حين لا غير متّصلٍ في المعروض أصلاً — من له قراءةٌ سابقة يُعدّ بقسمها

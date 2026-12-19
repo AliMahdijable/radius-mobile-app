@@ -207,7 +207,7 @@ void main() {
       final c = SubscriberVoiceCheck(_sub('auth.u', company: b.key), company: b);
       await c.run();
       expect(c.row, isNull);
-      expect(c.deviceLine, 'جهازه ما ردّ — يردّ، ما انفتح برمزه المحفوظ');
+      expect(c.deviceLine, 'جهازه لم يُقرأ — يردّ، ما انفتح برمزه المحفوظ');
       expect(c.cat, SubsCheckCat.noReply);
       expect(runs, 0, reason: 'آخر قراءةٍ تكفي — لا فحص VPN جديد');
 
@@ -221,7 +221,7 @@ void main() {
       await p.run();
       expect(runs, 1);
       expect(p.row, isNull);
-      expect(p.deviceLine, 'جهازه ما ردّ — يردّ، لم تُقرأ مقاييسه');
+      expect(p.deviceLine, 'جهازه لم يُقرأ — يردّ، لم تُقرأ مقاييسه');
     });
 
     test('لا طريق ⇒ «لم يُفحص» بسببه (كان «بلا إدارة»)', () async {
@@ -257,8 +257,8 @@ void main() {
       final m = r.missing.single;
       expect(c.cat, SubscribersCheck.catOf(m.why));
       expect(c.deviceLine, '${SubsCheckCat.noReply.label} — ${SubscribersCheck.missText(m)}');
-      expect(c.deviceLine, 'جهازه ما ردّ — لا يستجيب');
-      expect(c.spoken, 'فعّال ومتّصل · باقي 20 يوماً · جهازه ما ردّ — لا يستجيب');
+      expect(c.deviceLine, 'جهازه لم يُقرأ — لا يستجيب');
+      expect(c.spoken, 'فعّال ومتّصل · باقي 20 يوماً · جهازه لم يُقرأ — لا يستجيب');
     });
 
     test('١٠ نوفمبر: ما ردّ من شبكتك (بلا VPN لك، أو والخادم لم يقرأه) · ردّ بلا مقاييس · الخادم لم يسأله أو تعذّر الفحص ⇒ «لم يُفحص»', () async {
@@ -267,7 +267,7 @@ void main() {
       SubscriberVoiceCheck.debugProbe = (_) async => null;
       final a = SubscriberVoiceCheck(_sub('a'));
       await a.run();
-      expect([a.cat, a.deviceLine], [SubsCheckCat.noReply, 'جهازه ما ردّ — من شبكتك']);
+      expect([a.cat, a.deviceLine], [SubsCheckCat.noReply, 'جهازه لم يُقرأ — من شبكتك']);
 
       // جهازٌ ردّ بلا مقاييس (ليس نانو ولا ضوئيّاً) ⇒ «بلا مقاييس» لا «ما ردّ»
       SubscriberVoiceCheck.debugProbe = (_) async => const DeviceHealthSnapshot(kind: DeviceKind.other, ip: '10.0.0.7');
@@ -282,7 +282,7 @@ void main() {
           VpnNow.debugApply(VpnNowKind.subscribers, const VpnNowResult(ok: true, message: 'تم', readings: {'other': VpnSubReading(src: 'dead')}));
       final v = SubscriberVoiceCheck(_sub('v'));
       await v.run();
-      expect([v.cat, v.deviceLine], [SubsCheckCat.noReply, 'جهازه ما ردّ — من شبكتك'],
+      expect([v.cat, v.deviceLine], [SubsCheckCat.noReply, 'جهازه لم يُقرأ — من شبكتك'],
           reason: 'سُئل من شبكتك وما ردّ؛ والخادم لم يسأله فلا يُقال «ولا عبر VPN»');
 
       // خارج شبكتك (لا فحص من الهاتف) والخادم اكتمل بلا قراءةٍ له ⇒ لم يُسأل جهازه ⇒ «لم يُفحص» لا «ما ردّ»
@@ -306,7 +306,7 @@ void main() {
       SubscriberVoiceCheck.debugIsOpen = (_) async => true;
       final p = SubscriberVoiceCheck(_sub('p', company: b.key), company: b);
       await p.run();
-      expect([p.cat, p.deviceLine], [SubsCheckCat.noReply, 'جهازه ما ردّ — من شبكتك']);
+      expect([p.cat, p.deviceLine], [SubsCheckCat.noReply, 'جهازه لم يُقرأ — من شبكتك']);
       SubscriberVoiceCheck.debugIsOpen = null;
 
       // الفحص عبر الـVPN تعذّر ⇒ لم يُفحص بسببه (لا «ما ردّ» كاذبة)
@@ -368,7 +368,7 @@ void main() {
       c.addListener(() => told++);
       await c.run();
       expect([c.cat, c.deviceLine], [SubsCheckCat.unchecked, 'لم يُفحص بعد — بانتظار الفحص']);
-      expect(c.spoken, isNot(contains('ما ردّ')), reason: 'كان «جهازه ما ردّ — من شبكتك» والفحص لم يبلغه');
+      expect(c.spoken, isNot(contains('ما ردّ')), reason: 'كان «جهازه لم يُقرأ — من شبكتك» والفحص لم يبلغه');
       // «الفحص العامّ» في اللحظة نفسها: القسم والسبب نفسهما
       final m = SubscribersCheck.mixed([c.sub], (_) => c.limits,
           peek: (_) => (snap: null, stale: false, at: DateTime.now()), localFailsFor: (k) => k == a.key).missing.single;
@@ -509,7 +509,7 @@ void main() {
       // يردّ بلا مقاييس من القراءة نفسها ⇒ بعمرها كذلك
       final p = SubscriberVoiceCheck(_sub('ping.u', company: b.key), company: b);
       await p.run();
-      expect(p.spoken, endsWith('جهازه ما ردّ — يردّ، لم تُقرأ مقاييسه · عبر VPN الشركة · منذ 12 دقيقة'));
+      expect(p.spoken, endsWith('جهازه لم يُقرأ — يردّ، لم تُقرأ مقاييسه · عبر VPN الشركة · منذ 12 دقيقة'));
       // وفحص الهاتف الطازج بلا عمر
       SubscriberVoiceCheck.debugLocalAllowed = () => true;
       SubscriberVoiceCheck.debugProbe =
@@ -544,8 +544,8 @@ void main() {
       await t.pump(SubscriberVoiceCheck.vpnTimeout + const Duration(seconds: 1));
       await run;
       final m = screen().missing.single;
-      expect([c.cat, c.deviceLine], [SubscribersCheck.catOf(m.why), 'جهازه ما ردّ — ${SubscribersCheck.missText(m)}']);
-      expect(c.deviceLine, 'جهازه ما ردّ — لا يستجيب');
+      expect([c.cat, c.deviceLine], [SubscribersCheck.catOf(m.why), 'جهازه لم يُقرأ — ${SubscribersCheck.missText(m)}']);
+      expect(c.deviceLine, 'جهازه لم يُقرأ — لا يستجيب');
       // دورها يكتمل وقرأه سليماً ⇒ الجواب يتحدّث وحده كصفّه (كان يبقى «جهازه ما ردّ»)
       final before = told;
       VpnNow.debugApplyCompany(
@@ -637,7 +637,7 @@ void main() {
       await m.run();
       await p.run();
       expect(runs, 0, reason: 'آخر قراءةٍ تكفي — لا فحص جديد');
-      expect([m.deviceLine, p.deviceLine], ['الإشارة، CCQ والكيبل سليمة', 'جهازه ما ردّ — يردّ، لم تُقرأ مقاييسه']);
+      expect([m.deviceLine, p.deviceLine], ['الإشارة، CCQ والكيبل سليمة', 'جهازه لم يُقرأ — يردّ، لم تُقرأ مقاييسه']);
       // دور ايرث لنك يكتمل: الاثنان «لا يستجيب» ⇒ الجوابان يتحدّثان وحدهما كصفّيهما
       final before = told;
       VpnNow.debugApplyCompany(
@@ -652,8 +652,8 @@ void main() {
         final r = SubscribersCheck.mixed([c.sub], (_) => c.limits, peek: (_) => null, localFailsFor: (_) => false);
         final row = r.missing.single;
         expect([c.row, c.cat, c.deviceLine],
-            [null, SubscribersCheck.catOf(row.why), 'جهازه ما ردّ — ${SubscribersCheck.missText(row)}']);
-        expect(c.deviceLine, 'جهازه ما ردّ — لا يستجيب');
+            [null, SubscribersCheck.catOf(row.why), 'جهازه لم يُقرأ — ${SubscribersCheck.missText(row)}']);
+        expect(c.deviceLine, 'جهازه لم يُقرأ — لا يستجيب');
       }
       expect([runs, job.busy], [0, false], reason: 'بلا فحصٍ جديد');
       m.dispose();
@@ -721,7 +721,7 @@ void main() {
       final o = await ask('o.u', a);
       final oRow = rowOf(o.sub, local: true, phoneAsked: true);
       expect([o.cat, SubscribersCheck.missText(oRow)], [SubscribersCheck.catOf(oRow.why), 'ما ردّ من شبكتك']);
-      expect(o.deviceLine, 'جهازه ما ردّ — من شبكتك');
+      expect(o.deviceLine, 'جهازه لم يُقرأ — من شبكتك');
       VpnNow.debugNote(a.key, null);
     });
   });

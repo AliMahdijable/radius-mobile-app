@@ -161,6 +161,9 @@ void main() {
       expect(VpnSubReading.fromJson({'src': 'ping', 'ms': 4})!.err, isNull);
       expect(VpnSubReading.fromJson({'src': 'ping', 'err': 'no_web'})!.err, 'no_web');
       expect(SubscribersCheck.unmeasuredLabel(const VpnSubReading(src: 'ping', err: 'no_web')), 'يردّ، لكنّ واجهة إدارته لا تفتح');
+      // ٢٠ ديسمبر (الخادم ad264d87): سأل الجهاز نفسه وليس نانو يوبيكويتي
+      expect(SubscribersCheck.unmeasuredLabel(const VpnSubReading(src: 'ping', err: 'not_airos')), 'يردّ، وجهازه ليس نانو يوبيكويتي — يُقرأ بالنقر عليه');
+      expect(SubscribersCheck.catOf(SubsMissWhy.unmeasured).label, 'جهازه لم يُقرأ', reason: 'من ردّ ولم يُقرأ ليس «ما ردّ»');
       expect(const VpnSubReading(src: 'ping', ms: 4).measured, isFalse);
       expect(const VpnSubReading(src: 'cpe', sig: -60).measured, isTrue);
       expect(const VpnSubReading(src: 'cpe', lan: 'ok').measured, isTrue);
@@ -553,9 +556,9 @@ void main() {
       final lines = text.split('\n');
       expect(lines[0], 'الفحص العامّ للمشتركين — عبر VPN');
       expect(lines[1], 'انتهى الفحص — 6 مشترك · منذ 3 دقائق');
-      expect(lines[2], 'بمشكلة 1 · سليم 1 · جهازه ما ردّ 2 · غير متّصل الآن 1 · لم يُفحص 1');
+      expect(lines[2], 'بمشكلة 1 · سليم 1 · جهازه لم يُقرأ 2 · غير متّصل الآن 1 · لم يُفحص 1');
       expect(text, contains('بمشكلة (1):\n• weak (weak) — '));
-      expect(text, contains('جهازه ما ردّ (2):\n• dead (dead) — لا يستجيب\n• auth (auth) — يردّ، ما انفتح برمزه المحفوظ'));
+      expect(text, contains('جهازه لم يُقرأ (2):\n• dead (dead) — لا يستجيب\n• auth (auth) — يردّ، ما انفتح برمزه المحفوظ'));
       expect(text, contains('لم يُفحص (1):\n• new (new) — لم يُفحص بعد عبر VPN'));
       expect(text, isNot(contains('• off')), reason: 'غير المتّصل عددٌ وحده — ليس عطلاً يُتابَع');
       expect(text, isNot(contains('• fine')));

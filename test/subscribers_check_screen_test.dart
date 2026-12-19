@@ -449,11 +449,12 @@ void main() {
       expect(_inSeg('problems', '4'), findsOneWidget);
       expect(_inSeg('healthy', '54'), findsOneWidget);
       expect(_inSeg('noReply', '12'), findsOneWidget);
-      expect(_inSeg('noReply', 'جهازه ما ردّ'), findsOneWidget);
+      expect(_inSeg('noReply', 'جهازه لم يُقرأ'), findsOneWidget);
       expect(_inSeg('offline', '43'), findsOneWidget);
       expect(_inSeg('offline', 'غير متّصل الآن'), findsOneWidget);
       expect(find.byKey(const ValueKey('subs-check-seg-noMetrics')), findsNothing, reason: 'صفرٌ ⇒ لا حبّة');
-      expect(find.textContaining('لم يُقرأ'), findsNothing);
+      // ٢٠ ديسمبر: القسم صار «جهازه لم يُقرأ» — المقصود هنا سبب «لم يُقرأ عبر VPN» لا عنوان القسم
+      expect(find.textContaining('لم يُقرأ عبر'), findsNothing);
       expect(find.text('51%'), findsNothing);
       expect(_progressText(t), 'انتهى الفحص — 113 مشترك');
       expect(_barValue(t), 1.0);
@@ -479,8 +480,8 @@ void main() {
       final lines = copied!.split('\n');
       expect(lines[0], 'الفحص العامّ للمشتركين — من هاتفك على الشبكة');
       expect(lines[1], 'انتهى الفحص — 113 مشترك · منذ دقيقتين');
-      expect(lines[2], 'بمشكلة 4 · سليم 54 · جهازه ما ردّ 12 · غير متّصل الآن 43');
-      expect(copied, contains('جهازه ما ردّ (12):\n• تجريبي 58 (demo058) — ما ردّ من شبكتك'));
+      expect(lines[2], 'بمشكلة 4 · سليم 54 · جهازه لم يُقرأ 12 · غير متّصل الآن 43');
+      expect(copied, contains('جهازه لم يُقرأ (12):\n• تجريبي 58 (demo058) — ما ردّ من شبكتك'));
       expect(copied, isNot(contains('demo070')), reason: 'غير المتّصل عددٌ وحده');
       expect(t.takeException(), isNull);
       SubscribersCheck.debugPeek = null;

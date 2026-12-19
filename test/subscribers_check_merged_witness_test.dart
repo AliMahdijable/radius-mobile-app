@@ -85,12 +85,12 @@ void main() {
           for (final m in r.missing)
             m.sub.username: '${SubscribersCheck.catOf(m.why).label} — ${SubscribersCheck.missText(m)}',
         };
-    const dead = 'جهازه ما ردّ — لا يستجيب';
+    const dead = 'جهازه لم يُقرأ — لا يستجيب';
     // عبر الـVPN: الهاتف لا يشهد على أيّ شركة
     final viaVpn = check((_) => false);
     expect(cats(viaVpn), {
       'e.dead': dead,
-      'e.ping': 'جهازه ما ردّ — يردّ، لم تُقرأ مقاييسه',
+      'e.ping': 'جهازه لم يُقرأ — يردّ، لم تُقرأ مقاييسه',
       'e.cpe': 'سليم',
       'e.after': 'سليم',
       's.dead': dead,

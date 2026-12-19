@@ -108,7 +108,7 @@ void main() {
       await _tapSeg(t, 'noReply');
       expect(find.textContaining('قُرئت أجهزتهم'), findsNothing, reason: 'لم يُقرأ أحد');
       expect(find.textContaining('✓'), findsNothing);
-      expect(find.text('لا أحد جهازه ما ردّ\nمتّصلون بلا قراءة: «لم يُفحص» 2'), findsOneWidget);
+      expect(find.text('لا أحد لم يُقرأ جهازه\nمتّصلون بلا قراءة: «لم يُفحص» 2'), findsOneWidget);
       await _done(t);
     });
 
@@ -139,7 +139,7 @@ void main() {
       await settle(t, seconds: 1);
       await _tapSeg(t, 'noReply');
       expect(find.textContaining('✓'), findsNothing, reason: 'مشتركو ايرث لنك لم يُفحصوا — شركتهم تحتاج VPN');
-      expect(find.text('لا أحد جهازه ما ردّ\nمتّصلون بلا قراءة: «لم يُفحص» 2'), findsOneWidget);
+      expect(find.text('لا أحد لم يُقرأ جهازه\nمتّصلون بلا قراءة: «لم يُفحص» 2'), findsOneWidget);
 
       // سوبرنت: كلّ متّصليها قُرئوا ⇒ ✓ صادقة
       await t.tap(find.byKey(const ValueKey('subs-check-company-$_kS')));
@@ -194,7 +194,7 @@ void main() {
       await settle(t, seconds: 1);
       await _tapSeg(t, 'noReply');
       expect(find.textContaining('قُرئت أجهزتهم'), findsNothing, reason: 's.router بلا مقاييس وs.noip بلا عنوان');
-      expect(find.text('لا أحد جهازه ما ردّ\nمتّصلون بلا قراءة: «لم يُفحص» 1 · «بلا مقاييس» 1'), findsOneWidget);
+      expect(find.text('لا أحد لم يُقرأ جهازه\nمتّصلون بلا قراءة: «لم يُفحص» 1 · «بلا مقاييس» 1'), findsOneWidget);
 
       // غير متّصل الآن: s.off (بلا قراءة) — ثمّ ايرث لنك وحدها: e.off.read غير متّصل وقراءته السابقة في «سليم»
       await _tapSeg(t, 'offline');
@@ -236,7 +236,7 @@ void main() {
           home: (_) => SubscribersCheckScreen(subscribers: () => subs, viaVpn: false, wave: wave, onForceAll: () {}));
       await settle(t, seconds: 1);
       expect(find.textContaining('يُفحص المشتركون الآن'), findsNothing, reason: 'الموجة انتهت');
-      expect(find.text('انتهى الفحص بلا قراءات\nجهازه ما ردّ 2 · غير متّصل الآن 1'), findsOneWidget);
+      expect(find.text('انتهى الفحص بلا قراءات\nجهازه لم يُقرأ 2 · غير متّصل الآن 1'), findsOneWidget);
       expect(bar(t), 'انتهى الفحص — 3 مشترك');
       expect(title(t), 'لا قراءات');
       await _done(t);
@@ -260,7 +260,7 @@ void main() {
       expect(find.descendant(of: find.byKey(const ValueKey('subs-check-progress')), matching: find.text('منذ 3 دقائق')),
           findsOneWidget);
       expect(find.textContaining('يُفحص المشتركون الآن'), findsNothing);
-      expect(find.text('انتهى الفحص بلا قراءات\nجهازه ما ردّ 2'), findsOneWidget);
+      expect(find.text('انتهى الفحص بلا قراءات\nجهازه لم يُقرأ 2'), findsOneWidget);
       await _done(t);
     });
 
@@ -278,7 +278,7 @@ void main() {
       await pumpVisual(t, _phone, home: (_) => SubscribersCheckScreen(subscribers: () => subs, viaVpn: true));
       await settle(t, seconds: 1);
       expect(find.textContaining('ليفحص الخادم'), findsNothing, reason: 'الخادم فحص للتوّ');
-      expect(find.text('انتهى الفحص بلا قراءات\nجهازه ما ردّ 2 · غير متّصل الآن 1'), findsOneWidget);
+      expect(find.text('انتهى الفحص بلا قراءات\nجهازه لم يُقرأ 2 · غير متّصل الآن 1'), findsOneWidget);
       expect(bar(t), 'انتهى الفحص — 3 مشترك');
       expect(title(t), 'لا قراءات');
       await _done(t);
