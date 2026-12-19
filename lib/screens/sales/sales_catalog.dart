@@ -1215,7 +1215,7 @@ class _SalesPoolSheetState extends State<_SalesPoolSheet> {
                                 _holder = p.adminId;
                                 _error = null;
                               }),
-                      child: Text(tl('صاحبه')),
+                      child: Text(tl('اجعلها صاحبته')),
                     ),
                 ],
               ),
