@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'pdf_kit.dart';
 import 'print_output.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -96,15 +97,11 @@ class LabelPrint {
           pw.Row(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Expanded(
-                child: pw.Text(name,
-                    maxLines: 2,
-                    style: pw.TextStyle(fontSize: _nameSize, fontWeight: pw.FontWeight.bold),
-                    textDirection: pw.TextDirection.rtl),
-              ),
+              // الاسم المختلط («راوتر Tenda F3») بأداة الوصولات — مكتبة pdf وحدها تُسقط المسافة عند تبدّل الاتّجاه
+              pw.Expanded(child: PdfKit.text(name, PdfKit.st(size: _nameSize, bold: true))),
               if (shop != null && shop.isNotEmpty) ...[
                 pw.SizedBox(width: 1.5 * PdfPageFormat.mm),
-                pw.Text(shop, style: const pw.TextStyle(fontSize: _shopSize, color: PdfColors.grey700)),
+                PdfKit.text(shop, PdfKit.st(size: _shopSize, color: PdfColors.grey700), align: pw.TextAlign.left),
               ],
             ],
           ),
