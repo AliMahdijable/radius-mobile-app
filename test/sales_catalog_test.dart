@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +8,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/sales_api.dart';
 import 'package:rad_mysvcs/core/widgets/design_sheet.dart';
+import 'package:rad_mysvcs/screens/sales/camera_scan.dart';
 import 'package:rad_mysvcs/screens/sales/sales_screen.dart';
 import 'package:rad_mysvcs/services/barcode_scanner.dart';
 import 'package:rad_mysvcs/services/label_print.dart';
@@ -518,6 +518,37 @@ void main() {
       _expectWrite(server.writes.last, 'PUT', '/api/v2/sales/items/13', {'code_auto': true});
       expect(find.byKey(const ValueKey('sales-label-preview')), findsOneWidget);
       expect(find.text('MS-00013'), findsOneWidget);
+      await settle(t, seconds: 4);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('الكاميرا (الهاتف): بالصفحة ⇒ نتيجة المسح؛ بنافذة البيع ⇒ سطرٌ جديد؛ بنافذة المادّة ⇒ خانة الكود', (t) async {
+      final codes = ['MS-00012', 'CAT6-305', '6901443400017'];
+      CameraScan.debugAvailable = true;
+      CameraScan.debugOpen = (_) async => codes.removeAt(0);
+      addTearDown(() {
+        CameraScan.debugAvailable = null;
+        CameraScan.debugOpen = null;
+      });
+      await open(t);
+      await t.tap(find.byKey(const ValueKey('sales-camera-scan')));
+      await settle(t, seconds: 1);
+      expect(find.text('وُجدت المادّة'), findsOneWidget);
+      await t.tap(find.descendant(of: find.byKey(const ValueKey('sales-scan-sell')), matching: find.text('بيع')));
+      await settle(t, seconds: 1);
+      await t.ensureVisible(find.byKey(const ValueKey('sale-camera-scan')));
+      await t.tap(find.byKey(const ValueKey('sale-camera-scan')));
+      await settle(t, seconds: 1);
+      expect(_inSheet(find.textContaining('كيبل Cat6')), findsWidgets, reason: 'الكاميرا تضيف المادّة لسلّة البيع');
+      Navigator.of(t.element(find.byType(DesignSheet).last)).pop();
+      await settle(t, seconds: 1);
+      await t.tap(find.byType(FloatingActionButton));
+      await settle(t, seconds: 1);
+      await t.ensureVisible(find.byKey(const ValueKey('item-camera-scan')));
+      await t.tap(find.byKey(const ValueKey('item-camera-scan')));
+      await settle(t, seconds: 1);
+      final texts = t.widgetList<EditableText>(_inSheet(find.byType(EditableText))).map((e) => e.controller.text).toList();
+      expect(texts, contains('6901443400017'));
       await settle(t, seconds: 4);
       expect(t.takeException(), isNull);
     });

@@ -27,7 +27,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>لحفظ صورة الوصل أو رمز QR الخاصّ بالمشترك في الصور حين تختار ذلك. To save a receipt image or a subscriber's QR code to your photos when you choose to.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>تُستخدم الكاميرا فقط إن اخترت التقاط صورة لإرفاقها برسالة، أو لتصوير بطاقتَي المشترك حين تقدّم له طلب اشتراكٍ جديد. The camera is used only if you choose to take a photo to attach to a message, or to photograph a subscriber's ID cards when you submit a new subscription request for them.</string>
+	<string>تُستخدم الكاميرا فقط إن اخترت التقاط صورة لإرفاقها برسالة، أو لتصوير بطاقتَي المشترك حين تقدّم له طلب اشتراكٍ جديد، أو لمسح باركود الموادّ في قسم المبيعات. The camera is used only if you choose to take a photo to attach to a message, to photograph a subscriber's ID cards when you submit a new subscription request for them, or to scan item barcodes in the Sales section.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>لتحديد موقع المشترك على الخريطة عند إضافته أو تعديله. To set a subscriber's location on the map when you add or edit them.</string>
 	<!-- 2026-08-28: Apple validator (90683) يطلب المفتاح "always and when in use"

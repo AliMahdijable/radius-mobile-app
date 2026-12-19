@@ -31,6 +31,8 @@ void main() {
           'بطاقة QR — الأبيض والحبر شرط لقراءة الرمز بالكاميرا',
       'lib/screens/telegram/sheets/telegram_link_generator_sheet.dart':
           'بطاقة QR — نفس السبب',
+      'lib/screens/sales/camera_scan.dart':
+          'شاشة المسح بالكاميرا — سوداء وإطارٌ أبيض فوق الصورة الحيّة في الوضعين',
       'lib/screens/sales/label_preview.dart':
           'معاينة ملصق المادّة المطبوع — ورقٌ أبيض وحبرٌ أسود في الوضعين، والباركود يُقرأ بالقارئ',
       'lib/screens/field_team/field_team_qr.dart':

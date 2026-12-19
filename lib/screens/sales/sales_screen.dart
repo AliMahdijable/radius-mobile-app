@@ -54,6 +54,7 @@ import '../../services/barcode_scanner.dart';
 import '../../services/label_print.dart';
 import '../../services/receipt_service.dart';
 import '../../services/sale_categories.dart';
+import 'camera_scan.dart';
 import 'label_preview.dart';
 
 part 'store_tab.dart';
@@ -1287,6 +1288,8 @@ class _SalesScreenState extends State<SalesScreen> {
               style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5),
             ),
           ),
+          // الهاتف: الكاميرا قارئٌ أيضاً (المرحلة ٢) — الكود نفسه لمسار القارئ
+          CameraScanButton(key: const ValueKey('sales-camera-scan'), onCode: (c) => unawaited(_onScan(c))),
         ],
       ),
       const SizedBox(height: Sp.sm),
@@ -2923,6 +2926,11 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
                   const SizedBox(height: Sp.sm),
                 ],
                 if (available.isNotEmpty && !_locked) _itemPicker(available, more: _lines.isNotEmpty),
+                if (!_locked && CameraScan.available)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: CameraScanButton(key: const ValueKey('sale-camera-scan'), onCode: _onScan),
+                  ),
               ],
             ),
           ),
@@ -4111,6 +4119,18 @@ class _ItemSheetState extends State<_ItemSheet> {
                     onChanged: (_) => setState(() => _codeAuto = false),
                   ),
                 ),
+                if (CameraScan.available) ...[
+                  const SizedBox(width: Sp.sm),
+                  CameraScanButton(
+                    key: const ValueKey('item-camera-scan'),
+                    compact: true,
+                    enabled: !_busy,
+                    onCode: (c) => setState(() {
+                      _code.text = c;
+                      _codeAuto = false;
+                    }),
+                  ),
+                ],
                 if (cats != null && _code.text.trim().isEmpty) ...[
                   const SizedBox(width: Sp.sm),
                   _AutoCodeToggle(on: _codeAuto, onTap: () => setState(() => _codeAuto = !_codeAuto)),
