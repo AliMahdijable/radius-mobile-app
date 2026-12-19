@@ -22,8 +22,8 @@ Future<void> _settle(WidgetTester t, [int n = 12]) async {
   }
 }
 
-Future<void> _openList(WidgetTester t) async {
-  await visualSetUp(s1bSasOwner);
+Future<void> _openList(WidgetTester t, [Scenario scenario = s1bSasOwner]) async {
+  await visualSetUp(scenario);
   KnownSlowList.adminId = () async => 'supernet:12';
   KnownSlowList.now = DateTime.now;
   SubscribersApi.clearAllCaches();
@@ -110,5 +110,43 @@ void main() {
     expect(find.byKey(const ValueKey('card-mode-medium')), findsNothing, reason: 'الورقة تُغلق بالاختيار');
     expect(find.descendant(of: row, matching: find.text('متوسط')), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  group('نقرة شارة الأيّام ⇒ «تفعيل» (المالك ١٩ ديسمبر) على القائمة الحقيقيّة', () {
+    testWidgets('المالك: البلاطة تفتح شيت «تجديد الاشتراك» نفسه، بالكارت والمختصر', (t) async {
+      await _openList(t);
+      for (final mode in [SubscriberCardMode.card, SubscriberCardMode.compact]) {
+        SubscriberCardModePref.mode.value = mode;
+        await _settle(t, 4);
+        final tap = find.byKey(const ValueKey('sub-days-activate'));
+        expect(tap, findsWidgets, reason: mode.name);
+        await t.tap(tap.first);
+        await _settle(t);
+        expect(find.text('تجديد الآن'), findsOneWidget, reason: 'شيت التفعيل — ${mode.name}');
+        // يُغلق بلا تفعيل (لا شيء يُرسل)
+        Navigator.of(t.element(find.text('تجديد الآن'))).pop();
+        await _settle(t, 4);
+        expect(find.text('تجديد الآن'), findsNothing);
+      }
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('وضع التحديد: لا اختصار — الشارة تحدّد كبقيّة الكارت ولا تفتح شيئاً', (t) async {
+      await _openList(t);
+      await t.longPress(find.byType(SubscriberCardV3).first);
+      await _settle(t, 4);
+      expect(find.byKey(const ValueKey('sub-days-activate')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('sub-days-tile')).at(1));
+      await _settle(t, 4);
+      expect(find.text('تجديد الآن'), findsNothing);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('موظّفٌ بلا صلاحيّة التفعيل: الشارة كما كانت (تفتح المشترك) — لا اختصار', (t) async {
+      await _openList(t, s2ElEmpSubs);
+      expect(find.byType(SubscriberCardV3), findsWidgets);
+      expect(find.byKey(const ValueKey('sub-days-activate')), findsNothing);
+      expect(t.takeException(), isNull);
+    });
   });
 }

@@ -57,6 +57,7 @@ import '../setup/section_help.dart';
 import '../top_actions.dart';
 import 'fiberx_entertainment_view.dart';
 import 'sheets/add_subscriber_sheet.dart';
+import 'sheets/activate_sheet.dart';
 import 'sheets/bulk_activate_sheet.dart';
 import 'sheets/bulk_pay_debt_sheet.dart';
 import 'sheets/pay_debt_sheet.dart';
@@ -1982,6 +1983,27 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     await showPayDebtSheet(context, s);
   }
 
+  /// «نقرة شارة الأيّام» (المالك ١٩ ديسمبر: «شاره الايام اي خلي النقر يفتح تفعيل») ⇒ شيت «تجديد الاشتراك» بصفحة المشترك نفسه
+  /// وبشروطه: يوزر الفري ⇒ «بيع فري» بصلاحيّته وقفل صفحته (الشيت يحوّله)؛ وغيره ⇒ مزوّدٌ لا يُخفي التفعيل + صلاحيّة التفعيل في
+  /// صفحة الصفّ + لا قفل مالٍ لشركته. وضع التحديد بلا اختصار (النقرة تحدّد). ما لا يُسمح ⇒ نقرة الشارة نقرة الكارت كما كانت.
+  /// ⚠️ لا بثّ هنا: الشيت يُطلق `SubscriberEvents.notifyChange` عند النجاح (كالتسديد أعلاه).
+  bool _canActivateFromList(Subscriber s) {
+    if (_selectionMode) return false;
+    if (FreeUsersState.itemFor(s) != null) {
+      return Perms.has('free.sell') && MergedOps.writeLock(s) == null;
+    }
+    final hides = s.companyKey == null
+        ? providerHidesAction('subscribers.activate')
+        : rowProviderHidesAction(s, 'subscribers.activate');
+    return !hides &&
+        MergedMode.can(s.companyKey, 'subscribers.activate') &&
+        MergedOps.moneyLock(s) == null;
+  }
+
+  Future<void> _activateFromList(Subscriber s) async {
+    await showActivateSheet(context, s);
+  }
+
   Future<void> _openSortSheet() async {
     final r = await showSortSheet(
       context,
@@ -2777,6 +2799,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                             MergedOps.moneyLock(s) == null
                                         ? () => _payDebtFromList(s)
                                         : null,
+                                    // «نقرة شارة الأيّام» ⇒ «تفعيل» (المالك ١٩ ديسمبر) — بشروط زرّ صفحة المشترك ([_canActivateFromList])
+                                    onActivate: _canActivateFromList(s) ? () => _activateFromList(s) : null,
                                     // الموقع من القائمة مباشرةً — كان
                                     // يتطلّب فتح الكارت ثمّ «إجراءات
                                     // أخرى». الشيت يعرض جوجل وWaze.

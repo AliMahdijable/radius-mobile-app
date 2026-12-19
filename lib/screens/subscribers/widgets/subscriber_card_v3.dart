@@ -97,6 +97,7 @@ class SubscriberCardV3 extends StatelessWidget {
     required this.onLongPress,
     this.onSendDebtReminder,
     this.onPayDebt,
+    this.onActivate,
     this.onOpenLocation,
     this.onAlertConnection,
     this.hasTelegram = false,
@@ -133,6 +134,11 @@ class SubscriberCardV3 extends StatelessWidget {
 
   /// زرّ «تسديد» في شريط الدين. null = الزرّ يختفي (صلاحيّات).
   final VoidCallback? onPayDebt;
+
+  /// «نقرة شارة الأيّام» (المالك ١٩ ديسمبر: «شاره الايام اي خلي النقر يفتح تفعيل»): بلاطة الأيّام (الكارت والمتوسط) وشارتها
+  /// (المختصر) تفتح شيت التفعيل نفسه الذي يفتحه «تجديد الاشتراك» بصفحة المشترك — بلا تغييرٍ في شكلهما ولا مقاسهما.
+  /// null (لا صلاحيّة · وضع التحديد · قفل شركة الصفّ) ⇒ نقرتها نقرة الكارت كما كانت (تفتح المشترك، أو تحدّده في وضع التحديد).
+  final VoidCallback? onActivate;
 
   /// فتح موقع المشترك في خرائط جوجل أو Waze. يُمرَّر فقط لمن له موقع
   /// محفوظ — والزرّ لا يُبنى بدونه، فلا يشغل مكاناً في السطر.
@@ -359,40 +365,62 @@ class SubscriberCardV3 extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 11),
-        Container(
-          // ⚠️ سقفٌ **وأرضيّة**: كان `minWidth` وحده.
-          //
-          // 🐛 والبلاطة ابنٌ غير مرنٍ في الصفّ، فتُقاس بعرضٍ غير محدود
-          // وتنمو إلى ما تشاء. و«منتهي الاشتراك» (السطر ٥٦٦) يوسّعها إلى
-          // نحو ٩٧ نقطةً بدل ٦٢ — والفارق يُقتطع من `Expanded` الاسم
-          // بجانبها. سرقةٌ لا قصّ: البلاطة سليمةٌ والاسم هو من يُقصّ.
-          constraints: const BoxConstraints(minWidth: 62, maxWidth: 92),
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-          decoration: BoxDecoration(
-            color: days.bg,
-            borderRadius: BorderRadius.circular(R.icon),
-            border: Border.all(color: days.border),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(days.big, style: AppType.daysNumber(color: days.color).copyWith(fontSize: Look.num(19))),
-              const SizedBox(height: 1),
-              Text(
-                days.small,
-                style: AppType.daysWord(
-                  color: days.color.withValues(alpha: 0.8),
+        // نقرة البلاطة ⇒ «تفعيل» حين يُسمح ([onActivate])؛ وإلّا نقرة الكارت كما كانت
+        _daysTap(
+          radius: BorderRadius.circular(R.icon),
+          child: Container(
+            // ⚠️ سقفٌ **وأرضيّة**: كان `minWidth` وحده.
+            //
+            // 🐛 والبلاطة ابنٌ غير مرنٍ في الصفّ، فتُقاس بعرضٍ غير محدود
+            // وتنمو إلى ما تشاء. و«منتهي الاشتراك» (السطر ٥٦٦) يوسّعها إلى
+            // نحو ٩٧ نقطةً بدل ٦٢ — والفارق يُقتطع من `Expanded` الاسم
+            // بجانبها. سرقةٌ لا قصّ: البلاطة سليمةٌ والاسم هو من يُقصّ.
+            key: const ValueKey('sub-days-tile'),
+            constraints: const BoxConstraints(minWidth: 62, maxWidth: 92),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+            decoration: BoxDecoration(
+              color: days.bg,
+              borderRadius: BorderRadius.circular(R.icon),
+              border: Border.all(color: days.border),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(days.big, style: AppType.daysNumber(color: days.color).copyWith(fontSize: Look.num(19))),
+                const SizedBox(height: 1),
+                Text(
+                  days.small,
+                  style: AppType.daysWord(
+                    color: days.color.withValues(alpha: 0.8),
+                  ),
+                  maxLines: 1,
+                  // ⚠️ `maxLines` بلا `overflow` تعني `clip` — بترٌ من
+                  // منتصف الحرف بلا «…»، فتبدو الكلمة تامّةً وهي مبتورة.
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                 ),
-                maxLines: 1,
-                // ⚠️ `maxLines` بلا `overflow` تعني `clip` — بترٌ من
-                // منتصف الحرف بلا «…»، فتبدو الكلمة تامّةً وهي مبتورة.
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
+    );
+  }
+
+  /// شارة الأيّام قابلةٌ للنقر ⇒ «تفعيل» (المالك ١٩ ديسمبر). لا تغيّر مقاساً ولا شكلاً: [InkWell] بلا حشوة فوق الشارة نفسها، والنقرة
+  /// تُحسم للأعمق فلا تصل نقرة الكارت (فتح المشترك)؛ والضغط المطوّل يبقى للكارت (وضع التحديد). بلا [onActivate] ⇒ الشارة كما كانت.
+  Widget _daysTap({required Widget child, required BorderRadius radius}) {
+    final activate = onActivate;
+    if (activate == null) return child;
+    return Semantics(
+      button: true,
+      label: tl('تفعيل'),
+      child: InkWell(
+        key: const ValueKey('sub-days-activate'),
+        onTap: activate,
+        borderRadius: radius,
+        child: child,
+      ),
     );
   }
 
@@ -1256,7 +1284,11 @@ class SubscriberCardV3 extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    _DaysPill(text: days.text, visual: days.visual),
+                    // نقرتها ⇒ «تفعيل» كبلاطة الكارت؛ وشارة الدين بجانب الاسم ⇒ «تسديد» — هدفان منفصلان لا يتداخلان
+                    _daysTap(
+                      radius: BorderRadius.circular(R.sm),
+                      child: _DaysPill(text: days.text, visual: days.visual),
+                    ),
                   ],
                 ),
                 if (showUsage && sub.idx != null)

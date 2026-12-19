@@ -348,4 +348,96 @@ void main() {
       }
     }
   });
+
+  group('نقرة شارة الأيّام ⇒ «تفعيل» (المالك ١٩ ديسمبر: «شاره الايام اي خلي النقر يفتح تفعيل»)', () {
+    Widget card(Subscriber s, SubscriberCardMode mode,
+            {VoidCallback? onActivate, VoidCallback? onTap, VoidCallback? onLongPress, VoidCallback? onPay}) =>
+        SubscriberCardV3(
+          key: ValueKey('days|${mode.name}|${s.username}'),
+          sub: s,
+          selected: false,
+          onTap: onTap ?? () {},
+          onLongPress: onLongPress ?? () {},
+          onPayDebt: s.hasDebt ? (onPay ?? () {}) : null,
+          onActivate: onActivate,
+          mode: mode,
+        );
+    // الكارت والمتوسط: البلاطة بصفّ الهويّة؛ المختصر: الشارة آخر السطر
+    Finder days(SubscriberCardMode m) =>
+        find.byKey(ValueKey(m == SubscriberCardMode.compact ? 'sub-days-pill' : 'sub-days-tile'));
+    const activate = ValueKey('sub-days-activate');
+
+    for (final mode in SubscriberCardMode.values) {
+      testWidgets('${mode.name}: نقرة الشارة ⇒ «تفعيل» وحده، وبقيّة الكارت تفتح المشترك كما كانت', (t) async {
+        var act = 0, open = 0;
+        await _pump(t, card(_subs['expired']!, mode, onActivate: () => act++, onTap: () => open++), width: 480);
+        expect(days(mode), findsOneWidget);
+        expect(find.byKey(activate), findsOneWidget);
+        await t.tap(days(mode));
+        await t.pump();
+        expect((act, open), (1, 0), reason: 'الشارة لا تفتح المشترك');
+        await t.tap(find.text('مصطفى جاسم'));
+        await t.pump();
+        expect((act, open), (1, 1), reason: 'الاسم يفتح المشترك كما كان');
+      });
+
+      testWidgets('${mode.name}: بلا «تفعيل» (صلاحيّة · وضع التحديد · قفل) ⇒ الشارة نقرة الكارت كما كانت', (t) async {
+        var open = 0;
+        await _pump(t, card(_subs['expired']!, mode, onTap: () => open++), width: 480);
+        expect(find.byKey(activate), findsNothing);
+        await t.tap(days(mode));
+        await t.pump();
+        expect(open, 1);
+      });
+
+      testWidgets('${mode.name}: الضغط المطوّل على الشارة يبقى للكارت (وضع التحديد) — لا تفعيل', (t) async {
+        var act = 0, held = 0;
+        await _pump(t, card(_subs['healthy']!, mode, onActivate: () => act++, onLongPress: () => held++), width: 480);
+        await t.longPress(days(mode));
+        await t.pump();
+        expect((act, held), (0, 1));
+      });
+
+      testWidgets('${mode.name}: الشكل والمقاس كما كانا بالحرف (320 × 1.2 و480)', (t) async {
+        for (final (w, scale) in [(320.0, 1.2), (480.0, 1.0)]) {
+          for (final k in ['expired', 'long', 'hours', 'disabled']) {
+            await _pump(t, card(_subs[k]!, mode), width: w, scale: scale);
+            final before = t.getRect(days(mode));
+            final cardBefore = t.getSize(find.byType(SubscriberCardV3));
+            await _pump(t, card(_subs[k]!, mode, onActivate: () {}), width: w, scale: scale);
+            expect(t.takeException(), isNull);
+            expect(t.getRect(days(mode)), before, reason: '$k ${mode.name} $w ×$scale');
+            expect(t.getSize(find.byType(SubscriberCardV3)), cardBefore, reason: '$k ${mode.name} $w ×$scale');
+          }
+        }
+      });
+    }
+
+    testWidgets('مختصر: شارة الدين ⇒ «تسديد» وشارة الأيّام ⇒ «تفعيل» — هدفان منفصلان لا يتداخلان', (t) async {
+      var act = 0, paid = 0, open = 0;
+      await _pump(
+          t,
+          card(_subs['debt']!, SubscriberCardMode.compact,
+              onActivate: () => act++, onPay: () => paid++, onTap: () => open++),
+          width: 390);
+      final debt = t.getRect(find.byKey(const ValueKey('sub-debt-pill')));
+      final pill = t.getRect(days(SubscriberCardMode.compact));
+      expect(debt.overlaps(pill), isFalse);
+      await t.tap(find.byKey(const ValueKey('sub-debt-pill')));
+      await t.pump();
+      expect((act, paid, open), (0, 1, 0));
+      await t.tap(days(SubscriberCardMode.compact));
+      await t.pump();
+      expect((act, paid, open), (1, 1, 0));
+    });
+
+    testWidgets('قارئ الشاشة: الشارة زرٌّ اسمه «تفعيل» حين تُتاح', (t) async {
+      final h = t.ensureSemantics();
+      await _pump(t, card(_subs['expired']!, SubscriberCardMode.compact, onActivate: () {}), width: 480);
+      expect(find.bySemanticsLabel(RegExp('تفعيل')), findsOneWidget);
+      await _pump(t, card(_subs['expired']!, SubscriberCardMode.compact), width: 480);
+      expect(find.bySemanticsLabel(RegExp('تفعيل')), findsNothing);
+      h.dispose();
+    });
+  });
 }
