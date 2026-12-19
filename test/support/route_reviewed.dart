@@ -234,10 +234,14 @@ const expectedMoneyWriters = {
   'ExpensesApi.create', 'ExpensesApi.update', 'ExpensesApi.delete', 'RecurringExpensesApi.create', 'RecurringExpensesApi.update',
   'RecurringExpensesApi.pause', 'RecurringExpensesApi.resume', 'RecurringExpensesApi.delete', 'RecurringExpensesApi.payNow',
   'RecurringExpensesApi.confirm', 'RecurringExpensesApi.skip',
+  // «الأفرع» والكود (١٩ ديسمبر): كتاباتٌ تحت /api/v2/sales بلا مال (فروعٌ وكود) — بشركتها الصريحة كبقيّة القسم
+  'SalesApi.generateCode', 'SalesApi.createCategory', 'SalesApi.updateCategory', 'SalesApi.deleteCategory',
 };
 
 const expectedMoneySheets = {
   '_VoidSheet', '_ResolveSheet', '_ItemSheet', '_StockSheet', '_DefectSheet', '_MovesSheet', '_NewSaleSheet', '_TemplateSheet',
+  // «الأفرع» والمسح والملصق (١٩ ديسمبر، sales_catalog.dart): شركة الشاشة لحظة الفتح (_co) — نتيجة المسح تفتح ما بعدها بها نفسها
+  '_CategorySheet', '_ScanResultSheet', '_LabelSheet',
   '_PayNowSheet', '_ConfirmRunSheet', '_SettleSheet', '_DetailSheet', '_AddExpenseSheet', '_EditExpenseSheet',
   'showAddExpenseSheet', 'showEditExpenseSheet', 'showSettleSheet', 'showSettlementDetailSheet', 'showSellToSubscriber',
   // «البحث بكلّ التسويات» (٢٨ نوفمبر): نتائجٌ للعرض وحده (GET search بـCompanyRoute.pin على شركة من فتحها) — لا كتابة ولا زرّ إلغاء
@@ -298,16 +302,26 @@ const reviewedMoneyKeys = <String, int>{
   'lib/screens/sales/sales_screen.dart SalesApi.updateItem companyKey: widget.companyKey': 1,
   'lib/screens/sales/sales_screen.dart SalesApi.voidMove companyKey: widget.companyKey': 1,
   'lib/screens/sales/sales_screen.dart SalesApi.voidSale companyKey: widget.companyKey': 1,
+  // «الأفرع» والمسح والملصق (١٩ ديسمبر): ما حمله الشيت لحظة فتحه
+  'lib/screens/sales/sales_catalog.dart SalesApi.updateItem companyKey: widget.companyKey': 1,
+  'lib/screens/sales/sales_catalog.dart SalesApi.generateCode companyKey: widget.companyKey': 1,
+  'lib/screens/sales/sales_catalog.dart SalesApi.createCategory companyKey: widget.companyKey': 1,
+  'lib/screens/sales/sales_catalog.dart SalesApi.updateCategory companyKey: widget.companyKey': 1,
+  'lib/screens/sales/sales_catalog.dart SalesApi.deleteCategory companyKey: widget.companyKey': 1,
   'lib/screens/sales/sales_screen.dart _DefectSheet companyKey: _co': 1,
-  'lib/screens/sales/sales_screen.dart _ItemSheet companyKey: _co': 3,
+  'lib/screens/sales/sales_screen.dart _ItemSheet companyKey: _co': 5,
   'lib/screens/sales/sales_screen.dart _MovesSheet companyKey: _co': 1,
   // +١ «متجر الوكيل» (٢٣ نوفمبر): «بيع» من طلب المتجر — بشركة التبويب (_co: المفتوحة null، أو الشركة المعروضة بمفتاحها منذ ١١ ديسمبر)
-  'lib/screens/sales/sales_screen.dart _NewSaleSheet companyKey: _co': 3,
+  'lib/screens/sales/sales_screen.dart _NewSaleSheet companyKey: _co': 4,
   // «متجر الوكيل» لشركة القسم (١١ ديسمبر — الدفعة د): التبويب بشركة القسم نفسها التي تُقرأ بها مبيعاته (_co)، ومفتاحه شركته
   'lib/screens/sales/sales_screen.dart _StoreTab companyKey: _co': 1,
   'lib/screens/sales/sales_screen.dart _NewSaleSheet companyKey: companyKey': 1,
   'lib/screens/sales/sales_screen.dart _ResolveSheet companyKey: _co': 1,
-  'lib/screens/sales/sales_screen.dart _StockSheet companyKey: _co': 1,
+  'lib/screens/sales/sales_screen.dart _StockSheet companyKey: _co': 2,
+  // «الأفرع» (فرعٌ جديد/تعديله)، نتيجة المسح، الملصق — شركة الشاشة المعروضة (_co) كبقيّة شيتات القسم
+  'lib/screens/sales/sales_screen.dart _CategorySheet companyKey: _co': 2,
+  'lib/screens/sales/sales_screen.dart _ScanResultSheet companyKey: _co': 1,
+  'lib/screens/sales/sales_screen.dart _LabelSheet companyKey: _co': 1,
   'lib/screens/sales/sales_screen.dart _VoidSheet companyKey: _co': 1,
   'lib/screens/sales/sales_screen.dart _VoidSheet companyKey: null': 1,
   // بطاقة الطلب (صورة الحوالة) وورقة الرفض: ما حمله التبويب لحظة بنائهما/فتحها

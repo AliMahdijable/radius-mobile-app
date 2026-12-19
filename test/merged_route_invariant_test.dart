@@ -295,16 +295,21 @@ void main() {
         await RecurringExpensesApi.payNow(1, amount: 1, companyKey: key);
         await RecurringExpensesApi.confirm(1, amount: 1, companyKey: key);
         await RecurringExpensesApi.skip(1, companyKey: key);
+        // «الأفرع» والكود (١٩ ديسمبر)
+        await SalesApi.generateCode(1, companyKey: key);
+        await SalesApi.createCategory(name: 'x', companyKey: key);
+        await SalesApi.updateCategory(1, const {'name': 'y'}, companyKey: key);
+        await SalesApi.deleteCategory(1, companyKey: key);
       }
 
       await all(null);
       final open = srv.asked.where((a) => !a.startsWith('GET ')).toList();
-      expect(open.length, 22);
+      expect(open.length, 26);
       expect(open.every((a) => a.endsWith(' -')), isTrue, reason: 'null = المفتوحة صراحةً: $open');
       srv.asked.clear();
       await all(_kB);
       final routed = srv.asked.where((a) => !a.startsWith('GET ')).toList();
-      expect(routed.length, 22);
+      expect(routed.length, 26);
       expect(routed.every((a) => a.endsWith(' $_kB')), isTrue, reason: 'المفتاح الصريح: $routed');
     });
   });
