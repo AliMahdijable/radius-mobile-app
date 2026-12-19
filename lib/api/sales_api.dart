@@ -497,6 +497,33 @@ class SalesPage {
   final bool truncated;
 }
 
+/// «المخزن المشترك» (٢٠ ديسمبر — المالك: «مخزون واحد لأكثر من شركة»): صفحاتٌ من الحساب تبيع من مخزونٍ واحد — في ردّ قائمة
+/// الموادّ حين تشاركه الصفحة. البيع وربحه ونقده لكلّ صفحةٍ وحدها.
+class StockPool {
+  const StockPool({required this.holder, required this.members, required this.isHolder});
+
+  /// صاحب المخزن (الصفحة التي تحمل الموادّ).
+  final String holder;
+  final List<String> members;
+
+  /// هذه الصفحة صاحبته.
+  final bool isHolder;
+
+  int get pages => {holder, ...members}.length;
+
+  static StockPool? fromJson(Object? v) {
+    if (v is! Map) return null;
+    final h = '${v['holder'] ?? ''}'.trim();
+    if (h.isEmpty) return null;
+    final m = v['members'];
+    return StockPool(
+      holder: h,
+      members: m is List ? m.map((e) => '${e ?? ''}'.trim()).where((e) => e.isNotEmpty).toList() : const [],
+      isHolder: v['is_holder'] == true,
+    );
+  }
+}
+
 class SaleItemsPage {
   const SaleItemsPage({
     required this.enabled,
@@ -507,8 +534,12 @@ class SaleItemsPage {
     this.defectiveItems = 0,
     this.defectiveValue = 0,
     this.routedWrites,
+    this.pool,
   });
   final bool enabled;
+
+  /// «المخزن المشترك» — null حين المخزون للصفحة وحدها (أو خادمٌ أقدم).
+  final StockPool? pool;
 
   /// كـ[SalesPage.routedWrites].
   final bool? routedWrites;
@@ -544,9 +575,15 @@ class StockMove {
     this.defectiveAfter,
     this.loss,
     this.refund,
+    this.otherPage = false,
+    this.pageAdminId,
   });
 
   final int id;
+
+  /// «المخزن المشترك» (٢٠ ديسمبر): حركة صفحةٍ أخرى على المخزن نفسه — للعرض، وتُلغى من صفحتها وحدها.
+  final bool otherPage;
+  final String? pageAdminId;
 
   /// `purchase` · `sale` · `return` (رجوع للمخزون) · `adjust` (فرق عدّ) · `purchase_void` (إلغاء شراء) ·
   /// `damage` (تالف) · `defect` (عطلان) · `repair` (تصلّح) · `defect_writeoff` (ما يتصلّح) ·
@@ -600,6 +637,8 @@ class StockMove {
       defectiveAfter: j['defective_after'] == null ? null : _num(j['defective_after']),
       loss: j['loss'] == null ? null : _num(j['loss']),
       refund: j['refund'] == null ? null : _num(j['refund']),
+      otherPage: j['other_page'] == true,
+      pageAdminId: _str(j['page_admin_id']),
     );
   }
 }
@@ -711,6 +750,7 @@ class SalesApi {
           defectiveItems: _int(t['defective_items']) ?? 0,
           defectiveValue: _num(t['defective_value']),
           routedWrites: body['routed_writes'] is bool ? body['routed_writes'] as bool : null,
+          pool: StockPool.fromJson(body['pool']),
         ),
         error: null,
       );

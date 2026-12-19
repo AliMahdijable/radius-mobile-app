@@ -1005,3 +1005,327 @@ class _AutoCodeToggle extends StatelessWidget {
     );
   }
 }
+
+// ─────────────── «المخزن المشترك» (٢٠ ديسمبر ٢٠٢٦) ───────────────
+// المالك: «مخزون واحد لأكثر من شركة» ثمّ قراره «كلّ المخزون»، والربح والصندوق للبائعة. صفحاتٌ من حساب Pro تبيع من مخزونٍ واحد —
+// الموادّ والكمّيّة والكلفة لصاحب المخزن، والبيع وحركته ونقده لكلّ صفحةٍ وحدها. الإدارة بتوكن الحساب (AccountApi.salesPool) لصاحب
+// الحساب وحده؛ الخادم يحرس الصفحات والتكرار والجلسة — هنا الاختيار والشرح.
+
+/// سطرٌ فوق الموادّ: المخزون مشتركٌ بين كذا صفحة (موادّه عند …) أو لهذه الصفحة وحدها، وزرّ الإدارة لصاحب الحساب.
+class _PoolBanner extends StatelessWidget {
+  const _PoolBanner({required this.pool, required this.account, this.onManage});
+  final StockPool? pool;
+  final SalesPoolAccount? account;
+  final VoidCallback? onManage;
+
+  String get _text {
+    final p = pool;
+    if (p == null) return tl('مخزون هذه الصفحة لها وحدها — تستطيع جعله مشتركاً مع صفحاتك الأخرى');
+    final holder = p.isHolder ? tl('هذه الصفحة') : (account?.nameOf(p.holder) ?? tl('صفحةٍ أخرى من حسابك'));
+    return tl('المخزون مشترك بين {0} صفحات — الموادّ عند «{1}»، والبيع ونقده لكلّ صفحةٍ وحدها', [p.pages, holder]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return Container(
+      key: const ValueKey('sales-pool-banner'),
+      padding: const EdgeInsets.fromLTRB(Sp.md, Sp.sm, Sp.md, Sp.sm),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSunken,
+        borderRadius: BorderRadius.circular(R.lg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: 2, end: Sp.sm),
+                child: Icon(LucideIcons.boxes300, size: 16, color: AppColors.textMid),
+              ),
+              Expanded(
+                child: Text(
+                  _text,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.5),
+                ),
+              ),
+            ],
+          ),
+          if (onManage != null)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                key: const ValueKey('sales-pool-manage'),
+                onPressed: onManage,
+                icon: const Icon(LucideIcons.settings2300, size: 15),
+                label: Text(pool == null ? tl('مخزنٌ مشترك') : tl('إدارة المخزن المشترك')),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// نافذة «المخزن المشترك»: صفحات الحساب بخانات الاختيار، وصاحب المخزن، وحفظٌ/فكّ — يرجع true حين تغيّر شيء.
+class _SalesPoolSheet extends StatefulWidget {
+  const _SalesPoolSheet({required this.account, required this.pageId});
+  final SalesPoolAccount account;
+
+  /// الصفحة المفتوحة — تُختار افتراضاً.
+  final String pageId;
+
+  @override
+  State<_SalesPoolSheet> createState() => _SalesPoolSheetState();
+}
+
+class _SalesPoolSheetState extends State<_SalesPoolSheet> {
+  SalesPoolAccount get _a => widget.account;
+  bool get _hasPool => _a.holder != null;
+  late String _holder = _a.holder ??
+      (_a.pages.any((p) => p.adminId == widget.pageId) ? widget.pageId : (_a.pages.isEmpty ? '' : _a.pages.first.adminId));
+  late final Set<String> _picked = {..._a.members, _holder};
+  bool _busy = false;
+  bool _confirmDissolve = false;
+  String? _error;
+
+  bool _isPage(String id) => _a.pages.any((p) => p.adminId == id);
+  List<String> get _chosen => [_holder, ..._picked.where((id) => id != _holder)].where(_isPage).toList();
+
+  /// صفحةٌ بمخزنٍ مشتركٍ غير هذا — لا تُختار (تخرج منه أوّلاً).
+  bool _elsewhere(SalesPoolPage p) => p.poolHolder != null && p.poolHolder != (_a.holder ?? _holder);
+
+  bool get _changed {
+    final c = _chosen;
+    if (!_hasPool) return c.length >= 2;
+    return _a.holder != _holder || c.length != _a.members.length || c.any((id) => !_a.members.contains(id));
+  }
+
+  void _toggle(SalesPoolPage p) {
+    if (p.adminId == _holder || _busy) return;
+    setState(() {
+      if (!_picked.remove(p.adminId)) _picked.add(p.adminId);
+      _error = null;
+    });
+  }
+
+  Future<void> _save() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final r = await AccountApi.setSalesPool(holder: _holder, members: _chosen);
+    if (!mounted) return;
+    if (r.ok) {
+      showSheetSnack(context, _hasPool ? tl('تمّ تعديل المخزن المشترك') : tl('صار المخزون مشتركاً بين الصفحات المختارة'));
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _error = r.message ??
+          (r.unsure
+              ? tl('تعذّر التأكّد من النتيجة — أعد فتح «المخزن المشترك» لترى حاله الآن قبل أيّ إعادة')
+              : tl('تعذّرت العمليّة — حاول بعد قليل'));
+    });
+  }
+
+  Future<void> _dissolve() async {
+    final h = _a.holder;
+    if (h == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final r = await AccountApi.dissolveSalesPool(h);
+    if (!mounted) return;
+    if (r.ok) {
+      showSheetSnack(context, tl('فُكّ المخزن — كلّ صفحةٍ استردّت موادّها'));
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _confirmDissolve = false;
+      _error = r.message ??
+          (r.unsure
+              ? tl('تعذّر التأكّد من النتيجة — أعد فتح «المخزن المشترك» لترى حاله الآن قبل أيّ إعادة')
+              : tl('تعذّرت العمليّة — حاول بعد قليل'));
+    });
+  }
+
+  Widget _pageRow(SalesPoolPage p) {
+    final isHolder = p.adminId == _holder;
+    final on = isHolder || _picked.contains(p.adminId);
+    final other = _elsewhere(p);
+    final full = !on && _chosen.length >= _a.maxPages;
+    final off = other || full;
+    final note = other
+        ? tl('بمخزنٍ مشتركٍ آخر')
+        : !p.salesEnabled
+            ? tl('المبيعات غير مفعّلة لها')
+            : null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Sp.xs),
+      child: Material(
+        color: on ? AppColors.brandSoftBg : AppColors.surface,
+        borderRadius: BorderRadius.circular(R.md),
+        child: InkWell(
+          key: ValueKey('pool-page-${p.adminId}'),
+          borderRadius: BorderRadius.circular(R.md),
+          onTap: isHolder || off || _busy ? null : () => _toggle(p),
+          child: Opacity(
+            opacity: off ? 0.55 : 1,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xs),
+              child: Row(
+                children: [
+                  Checkbox(value: on, onChanged: isHolder || off || _busy ? null : (_) => _toggle(p)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textHi)),
+                        if (p.company != null || note != null)
+                          Text(
+                            [if (p.company != null) p.company!, if (note != null) note].join(' · '),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (isHolder)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: Sp.xs),
+                      child: _Chip(tl('صاحب المخزن'), AppTone.brand),
+                    )
+                  else if (on && !_hasPool && !off)
+                    TextButton(
+                      key: ValueKey('pool-holder-${p.adminId}'),
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() {
+                                _picked.add(p.adminId);
+                                _holder = p.adminId;
+                                _error = null;
+                              }),
+                      child: Text(tl('صاحبه')),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final pages = _a.pages;
+    final n = _chosen.length;
+    return DesignSheet(
+      header: SheetHeaderBar(
+        icon: LucideIcons.boxes300,
+        title: tl('المخزن المشترك'),
+        subtitle: tl('صفحاتٌ تبيع من مخزونٍ واحد — والبيع ونقده لكلّ صفحةٍ وحدها'),
+        onClose: () {
+          if (!_busy) Navigator.of(context).pop();
+        },
+      ),
+      footer: pages.length < 2
+          ? null
+          : SheetFooterBar(
+              key: const ValueKey('pool-save'),
+              label: _hasPool ? tl('حفظ التعديل') : tl('اجعل المخزون مشتركاً ({0})', [n]),
+              icon: LucideIcons.boxes300,
+              enabled: !_busy && _changed && n >= 2,
+              busy: _busy,
+              onPressed: _save,
+            ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            tl('الصفحات المختارة تبيع وتشتري من مخزونٍ واحد. البيع وربحه ونقده وصندوقه لكلّ صفحةٍ وحدها كما الآن. الصفحة التي تخرج تستردّ موادّها بكمّيّتها ساعتها.'),
+            style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.6),
+          ),
+          const SizedBox(height: Sp.md),
+          if (pages.length < 2)
+            _BranchNote(tl('تحتاج صفحتين على الأقلّ في «شركاتي» تدعمان المبيعات'))
+          else ...[
+            for (final p in pages) _pageRow(p),
+            const SizedBox(height: Sp.xs),
+            Text(
+              tl('صاحب المخزن «{0}» تبقى عنده موادّه دائماً. مادّتان بالاسم نفسه أو بالكود نفسه بين صفحتين تمنع الانضمام حتى تغيّر أحدهما. الأفرع بالاسم نفسه تصير فرعاً واحداً.',
+                  [_a.nameOf(_holder)]),
+              style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.6),
+            ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: Sp.md),
+            Container(
+              key: const ValueKey('pool-error'),
+              padding: const EdgeInsets.all(Sp.md),
+              decoration: BoxDecoration(color: AppColors.dangerSoftBg, borderRadius: BorderRadius.circular(R.md)),
+              child: Text(_error!, style: AppType.body(color: AppColors.error).copyWith(fontSize: 12.5, height: 1.6)),
+            ),
+          ],
+          if (_hasPool) ...[
+            const SizedBox(height: Sp.md),
+            if (!_confirmDissolve)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  key: const ValueKey('pool-dissolve'),
+                  onPressed: _busy ? null : () => setState(() => _confirmDissolve = true),
+                  icon: Icon(LucideIcons.unlink300, size: 16, color: AppColors.error),
+                  label: Text(tl('فكّ المخزن'), style: AppType.label(color: AppColors.error)),
+                ),
+              )
+            else
+              Container(
+                padding: const EdgeInsets.all(Sp.md),
+                decoration: BoxDecoration(color: AppColors.warningSoftBg, borderRadius: BorderRadius.circular(R.md)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      tl('كلّ صفحةٍ تستردّ الموادّ التي أدخلتها بكمّيّتها الآن، و«{0}» تبقى بموادّها. البيوع والحركات السابقة لا تتغيّر.',
+                          [_a.nameOf(_a.holder!)]),
+                      style: AppType.body(color: AppColors.textHi).copyWith(fontSize: 12.5, height: 1.6),
+                    ),
+                    const SizedBox(height: Sp.sm),
+                    Wrap(
+                      spacing: Sp.sm,
+                      runSpacing: Sp.xs,
+                      children: [
+                        FilledButton.icon(
+                          key: const ValueKey('pool-dissolve-confirm'),
+                          style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+                          onPressed: _busy ? null : _dissolve,
+                          icon: const Icon(LucideIcons.unlink300, size: 16),
+                          label: Text(tl('نعم، فكّ المخزن')),
+                        ),
+                        TextButton(
+                          onPressed: _busy ? null : () => setState(() => _confirmDissolve = false),
+                          child: Text(tl('تراجع')),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}

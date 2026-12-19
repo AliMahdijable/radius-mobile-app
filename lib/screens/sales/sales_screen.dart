@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../api/merged_dashboard_api.dart';
 import '../../api/portal_store_api.dart';
+import '../../api/account_api.dart';
 import '../../api/sales_api.dart';
 import '../../core/platform/desktop_layout.dart';
 import '../../core/util/ar_date.dart';
@@ -102,6 +103,10 @@ class _SalesScreenState extends State<SalesScreen> {
 
   /// الفرع المفتوح بالتصفّح (null = «كلّ الموادّ»).
   int? _cat;
+
+  // ─── «المخزن المشترك» (٢٠ ديسمبر — sales_catalog.dart _PoolBanner/_SalesPoolSheet) ───
+  /// حساب المالك مفعّلٌ له المخزن: صفحاته ومخزنه — null للموظّف، وفي «كل الشركات» الموجَّه، أو مطفأ/تعذّر (لا زرّ؛ اللافتة من القائمة).
+  SalesPoolAccount? _poolAcct;
 
   /// «الترتيب بالنقر» (المرحلة ٤ — كالموقع): البيوع بـ«التاريخ» الأحدث كما كانت (مجمّعةً يوماً بيوم)، وغيره قائمةٌ واحدة على الفترة
   /// كلّها — المقصوصة (أحدث ٣٠٠) تُجلب كاملةً حتى ١٠٠٠ ([_salesFull]) — والتاريخ على كلّ سطر؛ والموادّ بثلاث نقرات.
@@ -447,6 +452,7 @@ class _SalesScreenState extends State<SalesScreen> {
   Future<void> _loadItems() async {
     final gen = _gen;
     unawaited(_loadCats());
+    unawaited(_loadPoolAcct());
     final r = await SalesApi.items(includeInactive: _showInactive, companyKey: _co);
     if (!mounted || gen != _gen) return;
     setState(() {
@@ -461,6 +467,24 @@ class _SalesScreenState extends State<SalesScreen> {
     if (r.page == null && _items != null) {
       showSheetSnack(context, r.error ?? 'sales.load_failed'.tr(), isError: true);
     }
+  }
+
+  /// «المخزن المشترك»: بتوكن الحساب لصاحبه وحده (الموظّف لا حساب له، والموجَّه يُدار من صفحته) — مطفأٌ أو تعذّر ⇒ لا زرّ.
+  Future<void> _loadPoolAcct() async {
+    if (Perms.isEmployee || _co != null) return;
+    try {
+      final a = await AccountApi.salesPool();
+      if (!mounted) return;
+      setState(() => _poolAcct = a.enabled ? a : null);
+    } catch (_) {
+      // لا حساب بهذه الجلسة أو تعذّر الآن — اللافتة من ردّ القائمة وحدها
+    }
+  }
+
+  Future<void> _openPool() async {
+    final a = _poolAcct;
+    if (a == null) return;
+    await _after(_showSheet(context, _SalesPoolSheet(account: a, pageId: _openAdmin ?? '')));
   }
 
   /// «الأفرع»: تعذّرها يبقي آخر شجرةٍ مقروءة (لا تختفي الأفرع لانقطاعٍ عابر)، وخادمٌ بلا المسار ⇒ null من أوّلها.
@@ -1213,7 +1237,12 @@ class _SalesScreenState extends State<SalesScreen> {
     // «رتّب حسب» (المرحلة ٤): الأنفع ثمّ يقلب ثمّ ترتيب الخادم (الفعّالة أوّلاً بالاسم)
     final shown = sortOrKeep<SaleItem>(matched, _itemSort, itemSort,
         (i, k) => itemSortValue(k, name: i.name, qty: i.qty, salePrice: i.salePrice, stockValue: i.stockValue));
+    final poolShown = page.pool != null || (_poolAcct != null && canItems);
     return [
+      if (poolShown) ...[
+        _PoolBanner(pool: page.pool, account: _poolAcct, onManage: _poolAcct != null && canItems ? _openPool : null),
+        const SizedBox(height: Sp.sm),
+      ],
       Row(
         children: [
           Expanded(
@@ -4968,6 +4997,8 @@ class _MovesSheetState extends State<_MovesSheet> {
                                             m.paidFrom == 'box' ? AppTone.warning : AppTone.neutral,
                                           ),
                                         if (m.voided) _Chip('sales.st_void'.tr(), AppTone.neutral),
+                                        // «المخزن المشترك»: حركة صفحةٍ أخرى — نقدها بصندوقها، وتُلغى من صفحتها وحدها
+                                        if (m.otherPage) _Chip(tl('من صفحةٍ أخرى'), AppTone.info),
                                       ],
                                     ),
                                     Text(
