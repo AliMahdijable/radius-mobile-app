@@ -840,5 +840,70 @@ void main() {
       expect(find.byKey(const ValueKey('renew-exec-confirm')), findsOneWidget);
       await simDrain(t);
     });
+
+    // «ملاحظة العمليّة» (١٩ ديسمبر — المالك: «… ان كان طلب من برا من بورتال، او ان كان انه تفعيل داخلي»): ملاحظتك على هذا التفعيل
+    // تخرج `note` مع التنفيذ (وملاحظة المشترك من طلبه ينقلها الخادم وحده)؛ التسديد بلا خانة.
+    group('ملاحظة العمليّة', () {
+      void statusOn() =>
+          server.reply('GET', '/api/v2/op-notes/status', 200, {'success': true, 'enabled': true, 'max': 300});
+      Map<String, Object?> done({bool debt = false}) => {
+            'success': true,
+            'message': 'تمّ',
+            'result': {'status': 'applied', 'done': 1, 'months': 1, 'message': 'تمّ'},
+            'request': _req(41, 'done', debt: debt, doneSource: 'executed'),
+          };
+
+      testWidgets('التفعيل: الخانة قبل «تفعيل الآن»، والنصّ `note` بطلب التنفيذ', (t) async {
+        statusOn();
+        server.reply('GET', pre, 200, {'success': true, 'check': _chk(lines: _okLines), 'request': _req(41, 'pending')});
+        server.reply('POST', exe, 200, done());
+        await open(t, RenewRequest.fromJson(_req(41, 'pending'))!);
+        expect(find.byKey(const ValueKey('op-note-field')), findsOneWidget);
+        final field = find.descendant(of: find.byKey(const ValueKey('op-note-field')), matching: find.byType(TextField));
+        await t.ensureVisible(field);
+        await t.enterText(field, '  حوّل بزين كاش للرقم الثاني ');
+        await t.pump();
+        await tapKey(t, 'renew-exec');
+        await tapKey(t, 'renew-exec-yes');
+        final sent = server.bodies('POST', exe).single;
+        expect(sent['note'], 'حوّل بزين كاش للرقم الثاني');
+        expect(sent['expect'], isA<Map>(), reason: 'بقيّة الطلب كما كانت');
+        await simDrain(t);
+      });
+
+      testWidgets('التفعيل بلا نصّ ⇒ لا حقل بالطلب', (t) async {
+        statusOn();
+        server.reply('GET', pre, 200, {'success': true, 'check': _chk(lines: _okLines), 'request': _req(41, 'pending')});
+        server.reply('POST', exe, 200, done());
+        await open(t, RenewRequest.fromJson(_req(41, 'pending'))!);
+        await tapKey(t, 'renew-exec');
+        await tapKey(t, 'renew-exec-yes');
+        expect(server.bodies('POST', exe).single.containsKey('note'), isFalse);
+        await simDrain(t);
+      });
+
+      testWidgets('تسديد الدين ⇒ لا خانة ولا حقل', (t) async {
+        statusOn();
+        server.reply('GET', pre, 200, {'success': true, 'check': _chk(kind: 'debt', amount: 25000, debtNow: 40000, via: 'zaincash', lines: _okLines)});
+        server.reply('POST', exe, 200, done(debt: true));
+        await open(t, RenewRequest.fromJson(_req(41, 'pending', debt: true, amount: 25000, pay: 'zaincash'))!);
+        expect(find.byKey(const ValueKey('op-note-field')), findsNothing);
+        await tapKey(t, 'renew-exec');
+        await tapKey(t, 'renew-exec-yes');
+        expect(server.bodies('POST', exe).single.containsKey('note'), isFalse);
+        await simDrain(t);
+      });
+
+      testWidgets('خادمٌ أقدم (لا ردّ للحال) ⇒ لا خانة، والطلب كما كان', (t) async {
+        server.reply('GET', pre, 200, {'success': true, 'check': _chk(lines: _okLines), 'request': _req(41, 'pending')});
+        server.reply('POST', exe, 200, done());
+        await open(t, RenewRequest.fromJson(_req(41, 'pending'))!);
+        expect(find.byKey(const ValueKey('op-note-field')), findsNothing);
+        await tapKey(t, 'renew-exec');
+        await tapKey(t, 'renew-exec-yes');
+        expect(server.bodies('POST', exe).single.containsKey('note'), isFalse);
+        await simDrain(t);
+      });
+    });
   });
 }

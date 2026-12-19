@@ -649,7 +649,7 @@ class RenewRequestsApi {
 
   /// «تفعيل الآن» / «تسديد الآن»: [expect] كما جاء بالفحص الذي رآه الوكيل، و[force] لـ«رغم ذلك». بلا ردٍّ مفهوم (مهلة، انقطاع،
   /// 5xx) ⇒ «لم يتأكّد» (unknown) لا «فشل» — قد يكون نُفّذ؛ الفحص التالي يقول الحقيقة من يوميّة الخادم.
-  static Future<RenewExecReply> execute(int id, Map<String, dynamic> expect, {bool force = false}) async {
+  static Future<RenewExecReply> execute(int id, Map<String, dynamic> expect, {bool force = false, String? opNote}) async {
     RenewExecReply parse(Object? raw, int? status) {
       final d = raw is Map ? raw : null;
       final result = RenewExecResult.fromJson(d?['result']);
@@ -664,7 +664,8 @@ class RenewRequestsApi {
 
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/v2/portal/renew-requests/$id/execute',
-          data: {'expect': expect, if (force) 'force': true},
+          // «ملاحظة العمليّة» (١٩ ديسمبر): ملاحظتك على هذا التفعيل — وملاحظة المشترك من طلبه ينقلها الخادم وحده
+          data: {'expect': expect, if (force) 'force': true, if (opNote != null && opNote.trim().isNotEmpty) 'note': opNote.trim()},
           // عدّة أشهر = تفعيلٌ وقراءةٌ لكلّ شهر على ساس الشركة — لا تُقطع النتيجة قبل وصولها
           options: Options(receiveTimeout: const Duration(minutes: 4), sendTimeout: const Duration(seconds: 30)));
       final reply = parse(r.data, r.statusCode);

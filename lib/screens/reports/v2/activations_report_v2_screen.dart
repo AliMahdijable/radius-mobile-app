@@ -11,6 +11,8 @@ import '../../../api/merged_dashboard_api.dart';
 import '../../../api/report_people_api.dart';
 import '../../../api/reports_api.dart';
 import '../../../api/activation_debt_state_api.dart';
+import '../../../api/op_notes_api.dart';
+import '../../../widgets/op_note_widgets.dart';
 import '../../../api/transfer_pay_api.dart' show TransferPayApi, TwRowStatus;
 import '../../../core/util/ar_date.dart';
 import '../../../core/util/order_rules.dart';
@@ -211,6 +213,66 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
   Map<int, ActivationDebtState>? _ds;
   int _dsSeq = 0;
 
+  // «ملاحظة العمليّة» (١٩ ديسمبر — المالك: «تمام ابدي»): ملاحظات سطور التفعيل/التمديد/الدين/التسديد من الخادم (بتعديلاتها وصلاحيّة
+  // الإضافة) — وبلاها ما كُتب مع العمليّة نفسها (بيانات السطر). «كل الشركات»: كلّ شركةٍ بمفتاحها؛ أرقام السطور فريدةٌ بالسجلّ كلّه.
+  Map<int, OpNote>? _notes;
+  int _notesSeq = 0;
+  static const _noteTypes = {'SUBSCRIBER_ACTIVATE', 'SUBSCRIBER_EXTEND', 'BALANCE_ADD', 'BALANCE_DEDUCT'};
+  static const _notesCap = 1000;
+
+  List<String> _noteIds(List<ActivityRow>? rows) => [
+        for (final r in (rows ?? const <ActivityRow>[]).take(_notesCap))
+          if (_noteTypes.contains(r.actionType.toUpperCase())) '${r.id}'
+      ];
+
+  Map<int, OpNote> _byInt(Map<String, OpNote> m) => {
+        for (final e in m.entries)
+          if (int.tryParse(e.key) != null) int.parse(e.key): e.value
+      };
+
+  Future<void> _loadNotes(List<ActivityRow>? rows) async {
+    final seq = ++_notesSeq;
+    final ids = _merged ? const <String>[] : _noteIds(rows);
+    if (ids.isEmpty) {
+      if (_notes != null && mounted) setState(() => _notes = null);
+      return;
+    }
+    final m = await OpNotesApi.fetch(ids);
+    if (!mounted || seq != _notesSeq || _merged || m == null) return;
+    setState(() => _notes = _byInt(m));
+  }
+
+  Future<void> _loadNotesCo(MergedCompany c, List<ActivityRow>? rows, int seq) async {
+    final ids = _noteIds(rows);
+    if (ids.isEmpty) return;
+    final m = await OpNotesApi.fetch(ids, key: c.key);
+    if (!mounted || seq != _seq || !_merged || m == null || m.isEmpty) return;
+    setState(() => _notes = {...?_notes, ..._byInt(m)});
+  }
+
+  OpNote? _noteOf(ActivityRow r) {
+    final n = _notes?[r.id];
+    if (n != null) return n;
+    if ((r.opNote ?? '').isEmpty && (r.opNoteSub ?? '').isEmpty) return null;
+    return OpNote(note: r.opNote, sub: r.opNoteSub);
+  }
+
+  Widget? _noteLine(ActivityRow r, {String? key}) {
+    final n = _noteOf(r);
+    if (n == null || (!n.has && !n.canEdit)) return null;
+    return OpNoteRowLine(note: n, onTap: () => _openNote(r, n, key));
+  }
+
+  Future<void> _openNote(ActivityRow r, OpNote n, String? key) async {
+    final res = await showOpNoteSheet(context,
+        id: '${r.id}',
+        companyKey: key,
+        title: rpSubjectTitle(fullName: r.userFullName, target: r.targetName, username: r.userUsername, fallback: ''),
+        subtitle: ActivationsView.kindWithVia(r, ActivationsView.kindOf(r)),
+        note: n);
+    if (res != null && mounted) setState(() => _notes = {...?_notes, r.id: res});
+  }
+
   Future<void> _loadDs(List<ActivityRow>? rows) async {
     final seq = ++_dsSeq;
     final ids = _merged || rows == null ? const <int>[] : [for (final r in rows) if (ActivationsView.hasDebt(r)) r.id];
@@ -392,6 +454,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     });
     unawaited(_loadTw(cur.ok ? cur.rows : null));
     unawaited(_loadDs(cur.ok ? cur.rows : null));
+    unawaited(_loadNotes(cur.ok ? cur.rows : null));
     if (!f.compare || _todayOnly || !cur.ok) return;
     final prev = await _fetch(f.range.previous, group: _open, ids: ids);
     if (!mounted || seq != _seq || _merged) return;
@@ -429,6 +492,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
       }
       _visible = _page;
       _ds = null;
+      _notes = null;
       _tw = null;
       _commCos.clear();
     });
@@ -454,6 +518,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     if (!mounted || seq != _seq) return;
     setState(() => _cos[c.key] = _Co(c, rows: r.ok ? r.rows : null, reason: r.ok ? null : r.error, complete: r.complete));
     unawaited(_loadDsCo(c, r.ok ? r.rows : null, seq));
+    unawaited(_loadNotesCo(c, r.ok ? r.rows : null, seq));
     unawaited(_loadExtrasCo(c, r.ok ? r.rows : null, seq));
     if (!f.compare || _todayOnly || !r.ok) return;
     final p = await CompanyRoute.run(c.key, () => _fetch(f.range.previous, group: c.key, ids: ids));
@@ -1031,13 +1096,15 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
               limit: _visible,
               commissionOf: _commOf,
               twOf: (r) => _tw?[r.id],
-              debtOf: (r) => _ds?[r.id])
+              debtOf: (r) => _ds?[r.id],
+              noteOf: (r) => _noteLine(r, key: _merged ? v.co[r] : null))
           : rpFlat(rows, _visible,
               (r) => ActivationsView.row(r,
                   company: _merged ? _coOf(r, v.co) : null,
                   commission: _commOf(r),
                   tw: _tw?[r.id],
-                  debt: _ds?[r.id]),
+                  debt: _ds?[r.id],
+                  noteLine: _noteLine(r, key: _merged ? v.co[r] : null)),
               _dateOf),
       sort: RpRowsSort(fields: _rowFields, value: _rowSort, onPick: _pickSort),
       more: rows.length > _visible ? tl('عرض المزيد ({0})', [rows.length - _visible]) : null,

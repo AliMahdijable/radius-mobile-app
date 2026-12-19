@@ -9,6 +9,8 @@ import '../../../api/company_route.dart';
 import '../../../api/employee_commissions_api.dart';
 import '../../../api/expenses_api.dart';
 import '../../../api/merged_dashboard_api.dart';
+import '../../../api/op_notes_api.dart';
+import '../../../widgets/op_note_widgets.dart';
 import '../../../api/pay_fixes_api.dart';
 import '../../../api/payment_voids_api.dart' show PaymentVoidAction;
 import '../../../api/report_people_api.dart';
@@ -33,6 +35,7 @@ import '../widgets/action_labels.dart';
 import '../widgets/report_export.dart';
 import '../widgets/report_permission_gate.dart';
 import '../widgets/scope_helper.dart';
+import 'activations_view.dart' show ActivationsView;
 import 'activity_log_view.dart';
 import 'report_kit.dart';
 import 'report_period.dart';
@@ -222,6 +225,66 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
   /// «لم تُسحب / سُحبت» لسطور الحوالة (٢٦ نوفمبر): للصفحة المفتوحة وحدها، ومن له «تسوية الحساب» — غيره/تعذّر ⇒ null فلا كلمة.
   Map<int, TwRowStatus>? _tw;
   int _twSeq = 0;
+
+  // «ملاحظة العمليّة» (١٩ ديسمبر — المالك: «تمام ابدي»): ملاحظات سطور التفعيل/التمديد/الدين/التسديد من الخادم (بتعديلاتها وصلاحيّة
+  // الإضافة) — وبلاها ما كُتب مع العمليّة نفسها (بيانات السطر). «كل الشركات»: كلّ شركةٍ بمفتاحها؛ أرقام السطور فريدةٌ بالسجلّ كلّه.
+  Map<int, OpNote>? _notes;
+  int _notesSeq = 0;
+  static const _noteTypes = {'SUBSCRIBER_ACTIVATE', 'SUBSCRIBER_EXTEND', 'BALANCE_ADD', 'BALANCE_DEDUCT'};
+  static const _notesCap = 1000;
+
+  List<String> _noteIds(List<ActivityRow>? rows) => [
+        for (final r in (rows ?? const <ActivityRow>[]).take(_notesCap))
+          if (_noteTypes.contains(r.actionType.toUpperCase())) '${r.id}'
+      ];
+
+  Map<int, OpNote> _byInt(Map<String, OpNote> m) => {
+        for (final e in m.entries)
+          if (int.tryParse(e.key) != null) int.parse(e.key): e.value
+      };
+
+  Future<void> _loadNotes(List<ActivityRow>? rows) async {
+    final seq = ++_notesSeq;
+    final ids = _merged ? const <String>[] : _noteIds(rows);
+    if (ids.isEmpty) {
+      if (_notes != null && mounted) setState(() => _notes = null);
+      return;
+    }
+    final m = await OpNotesApi.fetch(ids);
+    if (!mounted || seq != _notesSeq || _merged || m == null) return;
+    setState(() => _notes = _byInt(m));
+  }
+
+  Future<void> _loadNotesCo(MergedCompany c, List<ActivityRow>? rows, int seq) async {
+    final ids = _noteIds(rows);
+    if (ids.isEmpty) return;
+    final m = await OpNotesApi.fetch(ids, key: c.key);
+    if (!mounted || seq != _seq || !_merged || m == null || m.isEmpty) return;
+    setState(() => _notes = {...?_notes, ..._byInt(m)});
+  }
+
+  OpNote? _noteOf(ActivityRow r) {
+    final n = _notes?[r.id];
+    if (n != null) return n;
+    if ((r.opNote ?? '').isEmpty && (r.opNoteSub ?? '').isEmpty) return null;
+    return OpNote(note: r.opNote, sub: r.opNoteSub);
+  }
+
+  Widget? _noteLine(ActivityRow r, {String? key}) {
+    final n = _noteOf(r);
+    if (n == null || (!n.has && !n.canEdit)) return null;
+    return OpNoteRowLine(note: n, onTap: () => _openNote(r, n, key));
+  }
+
+  Future<void> _openNote(ActivityRow r, OpNote n, String? key) async {
+    final res = await showOpNoteSheet(context,
+        id: '${r.id}',
+        companyKey: key,
+        title: rpSubjectTitle(fullName: r.userFullName, target: r.targetName, username: r.userUsername, fallback: ''),
+        subtitle: ActivityLogView.headOf(r).replaceAll('\n', ' '),
+        note: n);
+    if (res != null && mounted) setState(() => _notes = {...?_notes, r.id: res});
+  }
 
   Future<void> _loadTw(List<ActivityRow>? rows) async {
     final seq = ++_twSeq;
@@ -496,6 +559,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
       _visible = _page;
     });
     unawaited(_loadTw(acts.ok ? acts.rows : null));
+    unawaited(_loadNotes(acts.ok ? acts.rows : null));
     unawaited(_loadFixes(acts.ok ? acts.rows : null));
   }
 
@@ -521,6 +585,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
       }
       _visible = _page;
       _tw = null;
+      _notes = null;
       _commCos.clear();
     });
     if (f.managers.isNotEmpty) await _loadPeople([for (final c in cs) c.key]);
@@ -545,6 +610,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
     if (!mounted || seq != _seq) return;
     setState(() => _cos[c.key] = _Co(c, rows: r.ok ? r.rows : null, reason: r.ok ? null : r.error, complete: r.complete));
     unawaited(_loadExtrasCo(c, r.ok ? r.rows : null, seq));
+    unawaited(_loadNotesCo(c, r.ok ? r.rows : null, seq));
   }
 
   void _retry(String key) {
@@ -998,11 +1064,15 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
       // بالتاريخ يوماً بيوم كما كانت؛ وبغيره قائمةٌ واحدة وتاريخ كلّ سطرٍ عليه
       days: _rowSort.key == 'date'
           ? ActivityLogView.days(rows,
-              companyOf: _merged ? (r) => _coOf(r, v.co) : null, limit: _visible, commissionOf: _commOf, twOf: _twOf, extraOf: _fixOf)
+              companyOf: _merged ? (r) => _coOf(r, v.co) : null,
+              limit: _visible,
+              commissionOf: _commOf,
+              twOf: _twOf,
+              extraOf: (r) => ActivationsView.joinExtra(_fixOf(r), _noteLine(r, key: _merged ? v.co[r] : null)))
           : rpFlat(
               rows,
               _visible,
-              (r) => ActivityLogView.row(r, company: _merged ? _coOf(r, v.co) : null, commission: _commOf(r), tw: _twOf(r), extra: _fixOf(r)),
+              (r) => ActivityLogView.row(r, company: _merged ? _coOf(r, v.co) : null, commission: _commOf(r), tw: _twOf(r), extra: ActivationsView.joinExtra(_fixOf(r), _noteLine(r, key: _merged ? v.co[r] : null))),
               _dateOf),
       sort: RpRowsSort(fields: _rowFields, value: _rowSort, onPick: _pickSort),
       more: rows.length > _visible ? tl('عرض المزيد ({0})', [rows.length - _visible]) : null,

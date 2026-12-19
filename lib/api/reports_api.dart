@@ -750,7 +750,14 @@ class ActivityRow {
     this.backdatedNote,
     this.creditFee = 0,
     this.payFix = false,
+    this.opNote,
+    this.opNoteSub,
   });
+
+  /// «ملاحظة العمليّة» (١٩ ديسمبر — server/opNotes.js): ما كُتب مع التفعيل/التمديد نفسه (action_data.op_note)، وملاحظة المشترك من طلبه
+  /// بالبوّابة (op_note_sub) — العرض الأوّل؛ التعديلات اللاحقة وصلاحيّة الإضافة من OpNotesApi.fetch.
+  final String? opNote;
+  final String? opNoteSub;
 
   /// «تصحيح الدفع» (١٠ ديسمبر — server/payFixes.js): سطر التصحيح نفسه — تسديدٌ سالب بالفرق (نقد تفعيلٍ صار ديناً) يعلّمه الخادم
   /// `pay_fix` (ومعه `pay_void` للنسخ الأقدم). يُسمّى «تصحيح الدفع» ومبلغه بسالبه — لا «تسديد دين».
@@ -841,6 +848,8 @@ class ActivityRow {
       backdatedNote: OpDate.backdatedNote(_data(j)),
       creditFee: _creditFeeOf(_data(j), j['action_description']?.toString()),
       payFix: FinanceLog._truthy(j['pay_fix']),
+      opNote: _str(_data(j)['op_note']),
+      opNoteSub: _str(_data(j)['op_note_sub']),
     );
   }
 

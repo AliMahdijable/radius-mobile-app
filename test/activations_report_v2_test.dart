@@ -100,6 +100,13 @@ class _Server implements HttpClientAdapter {
   final commKeys = <String?>[];
   final comm = <String?, Map<String, Object?>>{};
 
+  /// «ملاحظة العمليّة» (١٩ ديسمبر): ردّ /api/v2/op-notes لسطور شركة الطلب وحدها (null = الحاضنة لا تُجيب)، والمعرّفات المطلوبة
+  /// ومفاتيحها، وكلّ حفظٍ (PUT …/:id) بمفتاحه وجسمه — الحفظ يحدّث الخريطة كالخادم.
+  Map<String, Map<String, Object?>>? noteRows;
+  final noteAsked = <String>[];
+  final noteKeys = <String?>[];
+  final notePuts = <(String, String?, Map<String, dynamic>)>[];
+
   ResponseBody _json(Object body, String? key) => ResponseBody.fromString(jsonEncode(body), 200, headers: {
         Headers.contentTypeHeader: ['application/json'],
         if (key != null) 'x-company-key': [key],
@@ -122,6 +129,29 @@ class _Server implements HttpClientAdapter {
       commKeys.add(key);
       final c = comm[key];
       if (c != null) return _json({'success': true, 'data': c}, key);
+    }
+    if (noteRows != null && o.uri.path == '/api/v2/op-notes') {
+      noteAsked.add('${o.queryParameters['ids']}');
+      noteKeys.add(key);
+      final own = {for (final r in rows[key] ?? const <Map<String, Object?>>[]) '${r['id']}'};
+      return _json({'success': true, 'data': {'rows': {for (final e in noteRows!.entries) if (own.contains(e.key)) e.key: e.value}}}, key);
+    }
+    final notePut = RegExp(r'^/api/v2/op-notes/(\d+)$').firstMatch(o.uri.path);
+    if (noteRows != null && notePut != null && o.method.toUpperCase() == 'PUT') {
+      final b = Map<String, dynamic>.from(o.data as Map);
+      notePuts.add((notePut.group(1)!, key, b));
+      final text = '${b['note'] ?? ''}'.trim();
+      final saved = <String, Object?>{
+        'note': text.isEmpty ? null : text,
+        'visible': false,
+        'sub': null,
+        'by': 'admin@sup',
+        'at': '2026-11-22T15:05:00.000Z',
+        'edited': true,
+        'can_edit': true,
+      };
+      noteRows![notePut.group(1)!] = saved;
+      return _json({'success': true, 'data': saved}, key);
     }
     if (o.uri.path == '/api/v2/activations/debt-state') {
       dsAsked.add('${o.queryParameters['ids']}');
@@ -793,6 +823,116 @@ void main() {
         await t.pump(const Duration(milliseconds: 200));
         expect(find.textContaining('تفعيل نقدي · ماستر — لم تُسحب'), findsOneWidget);
         expect(find.textContaining('عمولة الموظف IQD 5,000'), findsNWidgets(2), reason: 'عمولةٌ لكلّ شركة');
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
+    testWidgets('«ملاحظة العمليّة» (١٩ ديسمبر): ملاحظات سطور العمليّات بطلبٍ واحد (لا الإشعارات)، سطرها تحت الحركة، والإضافة تحفظ وتظهر', (t) async {
+      await up(prefs: {
+        'report.v2.activations': jsonEncode({'p': 'thisMonth', 'c': false}),
+      });
+      final day = _day(DateTime(2026, 11, 22));
+      final cash = day[0], credit = day[4], ext = day[6];
+      server.rows[null] = day;
+      server.noteRows = {
+        '${cash['id']}': {'note': 'دفع بحوالة زين', 'visible': false, 'sub': 'حوّلت ٣٥ ألف', 'by': 'admin@sup', 'edited': false, 'can_edit': true},
+        '${credit['id']}': {'note': null, 'visible': false, 'sub': null, 'edited': false, 'can_edit': true},
+        '${ext['id']}': {'note': 'كتبها الموظّف', 'visible': false, 'sub': null, 'by': 'زينب', 'edited': false, 'can_edit': false},
+      };
+      try {
+        await open(t);
+        expect(server.noteAsked, hasLength(1), reason: 'طلبٌ واحد لكلّ السطور');
+        final asked = server.noteAsked.single.split(',').toSet();
+        final ops = {for (final r in day) if (r['action_type'] != 'EXPIRY_NOTIFICATION') '${r['id']}'};
+        expect(asked, ops, reason: 'التفعيلات والتمديدات وحدها — لا الإشعارات');
+        expect(server.noteKeys, [null], reason: 'المفتوحة بلا مفتاح');
+        await unfold(t, RpRowsCard);
+        await t.pump(const Duration(milliseconds: 200));
+        expect(find.text('دفع بحوالة زين · ملاحظة المشترك: حوّلت ٣٥ ألف'), findsOneWidget);
+        expect(find.text('كتبها الموظّف'), findsOneWidget);
+        expect(find.byKey(const ValueKey('op-note-line')), findsNWidgets(2));
+        expect(find.byKey(const ValueKey('op-note-add')), findsOneWidget, reason: 'سطر الدين بلا ملاحظة ⇒ «ملاحظة» لمن يضيفها');
+        // ملاحظة غيرك ⇒ تُقرأ ولا تُعدَّل
+        await t.ensureVisible(find.text('كتبها الموظّف'));
+        await t.tap(find.text('كتبها الموظّف'));
+        await t.pumpAndSettle();
+        expect(find.byKey(const ValueKey('op-note-sheet')), findsOneWidget);
+        expect(find.text('تعديل ملاحظة عمليّةٍ لغيرك للمدير وحده'), findsOneWidget);
+        expect(find.text('حفظ الملاحظة'), findsNothing);
+        await t.tapAt(const Offset(10, 10));
+        await t.pumpAndSettle();
+        // الإضافة على سطر الدين ⇒ PUT برقم السطر للمفتوحة ⇒ السطر يعرضها
+        await t.ensureVisible(find.byKey(const ValueKey('op-note-add')));
+        await t.tap(find.byKey(const ValueKey('op-note-add')));
+        await t.pumpAndSettle();
+        await t.enterText(find.descendant(of: find.byKey(const ValueKey('op-note-text')), matching: find.byType(TextField)), '  دفعها نقداً لاحقاً ');
+        await t.pump();
+        await t.tap(find.text('حفظ الملاحظة'));
+        await t.pumpAndSettle();
+        expect(server.notePuts, hasLength(1));
+        final put = server.notePuts.single;
+        expect([put.$1, put.$2, put.$3], ['${credit['id']}', null, {'note': 'دفعها نقداً لاحقاً', 'note_visible': false}]);
+        expect(find.byKey(const ValueKey('op-note-sheet')), findsNothing, reason: 'النافذة تُغلق بعد الحفظ');
+        expect(find.text('دفعها نقداً لاحقاً'), findsOneWidget);
+        expect(find.byKey(const ValueKey('op-note-add')), findsNothing);
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
+    testWidgets('«ملاحظة العمليّة»: خادمٌ أقدم (لا ردّ) ⇒ ما كُتب مع العمليّة نفسها يظهر قراءةً وحدها، بلا «ملاحظة» للإضافة', (t) async {
+      await up(prefs: {
+        'report.v2.activations': jsonEncode({'p': 'thisMonth', 'c': false}),
+      });
+      final day = _day(DateTime(2026, 11, 22));
+      final cash = Map<String, Object?>.from(day[0]);
+      cash['action_data'] = jsonEncode({'package_name': 'FTTH 50', 'payment_type': 'نقدي', 'user_price': 35000, 'op_note': 'من السجلّ نفسه'});
+      server.rows[null] = [cash, ...day.skip(1)];
+      try {
+        await open(t);
+        await unfold(t, RpRowsCard);
+        await t.pump(const Duration(milliseconds: 200));
+        expect(find.text('من السجلّ نفسه'), findsOneWidget);
+        expect(find.byKey(const ValueKey('op-note-add')), findsNothing, reason: 'لا قدرة إضافة بلا ردّ الخادم');
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
+    testWidgets('كل الشركات: «ملاحظة العمليّة» لكلّ شركةٍ بمفتاحها، والحفظ لشركة السطر', (t) async {
+      await up(prefs: {
+        'report.v2.activations': jsonEncode({'p': 'thisMonth', 'c': false}),
+      });
+      final sup = _day(DateTime(2026, 11, 22));
+      final earth = _day(DateTime(2026, 11, 21));
+      server.rows[_kSup] = sup;
+      server.rows[_kEarth] = earth;
+      server.noteRows = {
+        '${sup[0]['id']}': {'note': 'ملاحظة سوبرنت', 'visible': false, 'can_edit': true, 'by': 'admin@sup'},
+        '${earth[4]['id']}': {'note': null, 'visible': false, 'can_edit': true},
+      };
+      try {
+        await merged(t);
+        await open(t);
+        expect(server.noteKeys.toSet(), {_kSup, _kEarth}, reason: 'كلّ شركةٍ بمفتاحها');
+        expect(server.noteKeys, isNot(contains(null)), reason: 'لا شيء للمفتوحة');
+        await unfold(t, RpRowsCard);
+        await t.pump(const Duration(milliseconds: 200));
+        expect(find.text('ملاحظة سوبرنت'), findsOneWidget);
+        await t.ensureVisible(find.byKey(const ValueKey('op-note-add')));
+        await t.tap(find.byKey(const ValueKey('op-note-add')));
+        await t.pumpAndSettle();
+        await t.enterText(find.descendant(of: find.byKey(const ValueKey('op-note-text')), matching: find.byType(TextField)), 'ملاحظة ايرث لنك');
+        await t.pump();
+        await t.tap(find.text('حفظ الملاحظة'));
+        await t.pumpAndSettle();
+        expect(server.notePuts.single.$1, '${earth[4]['id']}');
+        expect(server.notePuts.single.$2, _kEarth, reason: 'الحفظ لشركة السطر');
+        expect(find.text('ملاحظة ايرث لنك'), findsOneWidget);
         expect(t.takeException(), isNull);
       } finally {
         await down(t);

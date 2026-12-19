@@ -862,6 +862,8 @@ class SubscribersApi {
     int? offerPrice,
     // ── «زيادة الآجل» (٩ ديسمبر): ما عرضته النافذة (0 = لا تسري لهذا النوع أو أُزيلت) — null ⇒ لا يُرسل (الطلب كما كان حرفاً) ──
     int? creditFee,
+    // ── «ملاحظة العمليّة» (١٩ ديسمبر — OpNotesApi): على هذا التفعيل نفسه — null/فارغ ⇒ لا حقل (الطلب كما كان حرفاً) ──
+    String? opNote,
   }) async =>
       (await activateDetailed(
         idx: idx,
@@ -886,6 +888,7 @@ class SubscribersApi {
         offerId: offerId,
         offerPrice: offerPrice,
         creditFee: creditFee,
+        opNote: opNote,
       ))
           .result;
 
@@ -948,6 +951,7 @@ class SubscribersApi {
     String? offerId,
     int? offerPrice,
     int? creditFee,
+    String? opNote,
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
@@ -988,6 +992,8 @@ class SubscribersApi {
           if (offerId != null && offerId.isNotEmpty && offerPrice != null) 'offerPrice': offerPrice,
           // «زيادة الآجل»: ما عرضته النافذة — الخادم يطابقه قبل أيّ نداءٍ للشركة (غيره ⇒ 409 CREDIT_FEE_CHANGED بلا تفعيل)
           if (creditFee != null) 'creditFee': creditFee,
+          // «ملاحظة العمليّة»: الخادم يفحصها (≤٣٠٠، وإلّا 422 بلا تنفيذ) ويضعها بسطر هذا التفعيل وحده
+          if (opNote != null && opNote.trim().isNotEmpty) 'note': opNote.trim(),
         },
         // الخادم قد ينتظر قفل كارتات الوكيل ثمّ الساس (حتى ٩٠ث للتفعيل نفسه):
         // مهلة الثلاثين كانت تقطع طلباً يكمله الخادم بعدها، فيقول التطبيق
@@ -1144,6 +1150,7 @@ class SubscribersApi {
     required String method, // 'balance' | 'points'
     bool skipAutoWa = false,
     bool confirmRepeat = false,
+    String? opNote, // «ملاحظة العمليّة» (١٩ ديسمبر) — null/فارغ ⇒ لا حقل
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
@@ -1153,6 +1160,7 @@ class SubscribersApi {
           'method': method,
           if (skipAutoWa) 'skipAutoWa': true,
           if (confirmRepeat) 'confirmRepeat': true,
+          if (opNote != null && opNote.trim().isNotEmpty) 'note': opNote.trim(),
         },
       );
       final body = r.data ?? const {};

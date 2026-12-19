@@ -8,6 +8,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../api/free_users_api.dart';
 import '../../../api/subscribers_api.dart';
+import '../../../api/op_notes_api.dart';
+import '../../../widgets/op_note_widgets.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/permission_locked.dart';
@@ -103,11 +105,27 @@ class _ExtendSheetState extends State<_ExtendSheet> {
   // RECENT_DUPLICATE (409) من خادم البرو: يُؤكَّد ويُعاد مع confirmRepeat=true.
   bool _confirmRepeat = false;
 
+  // «ملاحظة العمليّة» (١٩ ديسمبر — المالك: «تمام ابدي»): ملاحظةٌ اختياريّة على هذه العمليّة نفسها — الخانة حين يقول خادم شركة الصفّ
+  // إنّها مفتوحة (خادمٌ أقدم ⇒ لا خانة ولا حقل بالطلب). «كل الشركات»: بمفتاح شركة الصفّ.
+  final _opNoteCtl = TextEditingController();
+  bool _opOn = false;
+  Future<void> _loadOpNotes() async {
+    final on = await OpNotesApi.status(key: widget.sub.companyKey);
+    if (mounted && on != _opOn) setState(() => _opOn = on);
+  }
+
   @override
   void initState() {
     super.initState();
     _load();
     _loadAutoPrint();
+    unawaited(_loadOpNotes());
+  }
+
+  @override
+  void dispose() {
+    _opNoteCtl.dispose();
+    super.dispose();
   }
 
   /// «الطباعة التلقائيّة» في مصمّم وصل الموقع ⇒ الخانة معلَّمة من البداية (الموقع يطبع بلا سؤال).
@@ -306,6 +324,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
     // بلا إرسال، ونفتح modal بعد النجاح.
     final manualMode = ManualWaPrefs.enabled.value;
     final result = await MergedOps.run(widget.sub, () => SubscribersApi.extend(
+          opNote: OpNotesApi.bodyNote(_opNoteCtl.text, on: _opOn),
       idx: idx,
       profileId: profileId,
       method: _method == _Method.points ? 'points' : 'balance',
@@ -579,6 +598,11 @@ class _ExtendSheetState extends State<_ExtendSheet> {
           ],
         ],
         // «المتبقي من رصيدك» — رصيدك أنت (أو نقاطك) بعد التمديد ([_walletAfter])؛ محايدٌ، والسالب بالأحمر
+        // «ملاحظة العمليّة» (١٩ ديسمبر): تُحفظ على هذا التمديد نفسه
+        if (_opOn) ...[
+          const SizedBox(height: 14),
+          OpNoteField(controller: _opNoteCtl, enabled: !_submitting),
+        ],
         if (_walletAfter case final w?) ...[
           const SizedBox(height: 14),
           SheetResultBanner(

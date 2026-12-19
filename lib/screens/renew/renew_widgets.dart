@@ -10,6 +10,8 @@ import '../../api/debt_cutoff_manual_api.dart' show DcmMode;
 import '../../api/debt_due_api.dart' show dueDayLabel;
 import '../../api/receipt_facts.dart';
 import '../../api/renew_requests_api.dart';
+import '../../api/op_notes_api.dart';
+import '../../widgets/op_note_widgets.dart';
 import '../../api/self_deposit_api.dart' show SelfDepositState;
 import '../../services/merged_text.dart' show MergedTr;
 import '../../services/permissions_service.dart' show Perms;
@@ -450,18 +452,29 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
     return widget.openCompany ? CompanyRoute.runOpen(f) : key != null ? CompanyRoute.pin(key, f) : f();
   }
 
+  // «ملاحظة العمليّة» (١٩ ديسمبر): ملاحظتك على هذا التفعيل — وملاحظة المشترك من طلبه ينقلها الخادم وحده. التنفيذ للشركة المفتوحة وحدها
+  // ([_execOn]) ⇒ حالها للمفتوحة.
+  final _opNoteCtl = TextEditingController();
+  bool _opOn = false;
+  Future<void> _loadOpNotes() async {
+    final on = await OpNotesApi.status();
+    if (mounted && on != _opOn) setState(() => _opOn = on);
+  }
+
   @override
   void initState() {
     super.initState();
     if (_execOn && _r.isOpen) {
       _checking = true;
       unawaited(_runCheck(quiet: true));
+      unawaited(_loadOpNotes());
     }
   }
 
   @override
   void dispose() {
     _dueCtl?.dispose();
+    _opNoteCtl.dispose();
     super.dispose();
   }
 
@@ -612,7 +625,8 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
     final ok = await _confirmExec(c);
     if (ok != true || !mounted) return;
     setState(() => _busy = 'exec');
-    final res = await _route(() => RenewRequestsApi.execute(_r.id, c.expect!, force: c.force));
+    final res = await _route(() => RenewRequestsApi.execute(_r.id, c.expect!, force: c.force,
+        opNote: c.isDebt ? null : OpNotesApi.bodyNote(_opNoteCtl.text, on: _opOn)));
     if (!mounted) return;
     final result = res.result;
     setState(() {
@@ -984,6 +998,11 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
             const SizedBox(height: Sp.xs),
           ],
           DebtDueSection(key: const ValueKey('renew-exec-due'), controller: _dueFor(r), enabled: _busy == null),
+        ],
+        // «ملاحظة العمليّة» (١٩ ديسمبر): على هذا التفعيل نفسه — قبل «تفعيل الآن»
+        if (_opOn && c.canRun && !c.isDebt) ...[
+          const SizedBox(height: Sp.md),
+          OpNoteField(controller: _opNoteCtl, enabled: _busy == null),
         ],
       ]);
   }

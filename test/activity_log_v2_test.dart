@@ -77,6 +77,12 @@ class _Server implements HttpClientAdapter {
   /// خادمٌ بعد dff8f91: يطبّق employee_ids ويعلّم ردّه بـemployee_filter (أعلاه) — false = خادمٌ قديم.
   bool echoEmployees = true;
 
+  /// «ملاحظة العمليّة» (١٩ ديسمبر): ردّ /api/v2/op-notes لسطور شركة الطلب وحدها (null = الحاضنة)، والمعرّفات ومفاتيحها والحفظ.
+  Map<String, Map<String, Object?>>? noteRows;
+  final noteAsked = <String>[];
+  final noteKeys = <String?>[];
+  final notePuts = <(String, String?, Map<String, dynamic>)>[];
+
   Map<String, Object?> _echo(Map<String, dynamic> q) {
     final e = q['employee_ids']?.toString();
     return echoEmployees && e != null ? {'employee_filter': [for (final s in e.split(',')) int.parse(s)]} : const {};
@@ -93,6 +99,21 @@ class _Server implements HttpClientAdapter {
     final q = Map<String, dynamic>.from(o.queryParameters);
     if (twRows != null && o.uri.path == '/api/v2/transfer-pay') {
       return _json({'success': true, 'data': {'available': true, 'methods': ['cash', 'zaincash', 'master', 'other'], 'names': []}}, null);
+    }
+    if (noteRows != null && o.uri.path == '/api/v2/op-notes') {
+      noteAsked.add('${q['ids']}');
+      noteKeys.add(key);
+      final own = {for (final r in rows[key] ?? const <Map<String, Object?>>[]) '${r['id']}'};
+      return _json({'success': true, 'data': {'rows': {for (final e in noteRows!.entries) if (own.contains(e.key)) e.key: e.value}}}, key);
+    }
+    final notePut = RegExp(r'^/api/v2/op-notes/(\d+)$').firstMatch(o.uri.path);
+    if (noteRows != null && notePut != null && o.method.toUpperCase() == 'PUT') {
+      final b = Map<String, dynamic>.from(o.data as Map);
+      notePuts.add((notePut.group(1)!, key, b));
+      final text = '${b['note'] ?? ''}'.trim();
+      final saved = <String, Object?>{'note': text.isEmpty ? null : text, 'visible': false, 'by': 'admin@sup', 'edited': true, 'can_edit': true};
+      noteRows![notePut.group(1)!] = saved;
+      return _json({'success': true, 'data': saved}, key);
     }
     if (twRows != null && o.uri.path == '/api/v2/transfer-pots/rows') {
       twAsked.add('${q['ids']}');
@@ -489,6 +510,88 @@ void main() {
         await t.pump(const Duration(milliseconds: 200));
         final rows = t.widget<RpRowsCard>(find.descendant(of: sheet, matching: find.byType(RpRowsCard)));
         expect(rows.total, 1);
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
+    // «ملاحظة العمليّة» (١٩ ديسمبر): التفعيل والتمديد والدين والتسديد اليدويّ — سطرها تحت الحركة، والإضافة لسطرٍ بلا ملاحظة.
+    Future<void> unfoldRows(WidgetTester t) async {
+      if (find.byKey(const ValueKey('op-note-line')).evaluate().isNotEmpty) return;
+      final title = find.descendant(of: find.byType(RpRowsCard), matching: find.byType(RpTitle)).first;
+      await t.ensureVisible(title);
+      await t.tap(title);
+      await t.pump(const Duration(milliseconds: 200));
+    }
+
+    testWidgets('«ملاحظة العمليّة»: سطور التفعيل والدين وحدها تُسأل بطلبٍ واحد، والسطر تحت الحركة، والإضافة تحفظ للمفتوحة', (t) async {
+      await up();
+      server.rows[null] = _day(22);
+      server.noteRows = {
+        '2201': {'note': 'دفع بحوالة زين', 'visible': false, 'by': 'admin@sup', 'can_edit': true},
+        '2204': {'note': null, 'visible': false, 'can_edit': true},
+      };
+      try {
+        await open(t);
+        expect(server.noteAsked, hasLength(1));
+        expect(server.noteAsked.single.split(',').toSet(), {'2201', '2202', '2204'},
+            reason: 'أنواع الملاحظة وحدها (التفعيل والتمديد وBALANCE_ADD/DEDUCT) — لا DEBT_PAY ولا التعديل ولا الإشعارات');
+        expect(server.noteKeys, [null]);
+        await unfoldRows(t);
+        expect(find.text('دفع بحوالة زين'), findsOneWidget);
+        await t.ensureVisible(find.byKey(const ValueKey('op-note-add')));
+        await t.tap(find.byKey(const ValueKey('op-note-add')));
+        await settleAsync(t, 6);
+        await t.enterText(find.descendant(of: find.byKey(const ValueKey('op-note-text')), matching: find.byType(TextField)), 'دين التركيب');
+        await t.pump();
+        await t.tap(find.text('حفظ الملاحظة'));
+        await settleAsync(t, 6);
+        expect(server.notePuts.single.$1, '2204');
+        expect(server.notePuts.single.$2, isNull);
+        expect(server.notePuts.single.$3, {'note': 'دين التركيب', 'note_visible': false});
+        expect(find.text('دين التركيب'), findsOneWidget);
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
+    testWidgets('«ملاحظة العمليّة» بترتيبٍ غير التاريخ (قائمةٌ واحدة): السطر نفسه تحت الحركة', (t) async {
+      await up(prefs: {'report.v2.activity_log.sort': jsonEncode({'k': 'amount', 'd': 'desc'})});
+      server.rows[null] = _day(22);
+      server.noteRows = {
+        '2202': {'note': 'بالترتيب بالمبلغ', 'visible': false, 'can_edit': false},
+      };
+      try {
+        await open(t);
+        await unfoldRows(t);
+        expect(find.text('بالترتيب بالمبلغ'), findsOneWidget);
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
+    testWidgets('كل الشركات: «ملاحظة العمليّة» لكلّ شركةٍ بمفتاحها وحدها', (t) async {
+      await up();
+      server.rows[_kSup] = _day(22);
+      server.rows[_kEarth] = _day(21);
+      server.noteRows = {
+        '2201': {'note': 'ملاحظة سوبرنت', 'visible': false, 'can_edit': true},
+        '2101': {'note': 'ملاحظة ايرث لنك', 'visible': false, 'can_edit': true},
+      };
+      try {
+        AccountApi.tokenSource = ({bool force = false}) async => 'acct';
+        MergedMode.reset();
+        MergedMode.fetchRaw = () async => Map<String, dynamic>.from(_companies());
+        expect(await t.runAsync(() => MergedMode.enter()), isTrue);
+        await open(t);
+        expect(server.noteKeys.toSet(), {_kSup, _kEarth});
+        expect(server.noteKeys, isNot(contains(null)));
+        await unfoldRows(t);
+        expect(find.text('ملاحظة سوبرنت'), findsOneWidget);
+        expect(find.text('ملاحظة ايرث لنك'), findsOneWidget);
         expect(t.takeException(), isNull);
       } finally {
         await down(t);

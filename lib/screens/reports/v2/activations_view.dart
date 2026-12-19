@@ -297,7 +297,14 @@ class ActivationsView {
       (r.actingEmployeeFullName ?? '').trim().isNotEmpty ? r.actingEmployeeFullName!.trim() : (r.adminUsername ?? '').trim();
 
   /// [commission]: «عمولة الموظف» لهذا السطر (٢٦ نوفمبر — [EmpCommissions.of]) بعد «منها بالدين» إن وُجد — null ⇒ كما كان.
-  static RpRow row(ActivityRow r, {RpCompany? company, num? commission, TwRowStatus? tw, ActivationDebtState? debt}) {
+  /// سطران إضافيّان تحت التفاصيل (الأوّل ثمّ الثاني) — أحدهما وحده كما هو.
+  static Widget? joinExtra(Widget? a, Widget? b) => a == null
+      ? b
+      : b == null
+          ? a
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [a, b]);
+
+  static RpRow row(ActivityRow r, {RpCompany? company, num? commission, TwRowStatus? tw, ActivationDebtState? debt, Widget? noteLine}) {
     final k = kindOf(r);
     final m = moneyOf(r);
     final t = timeOf(r);
@@ -340,7 +347,8 @@ class ActivationsView {
           commission),
       balanceAfter: r.balanceAfter,
       // «(سُدِّد …)» سطرٌ أخير تحت «الدين بعدها» (١٢ ديسمبر)
-      extra: hasDebt(r) ? debtLine(debt) : null,
+      // «ملاحظة العمليّة» (١٩ ديسمبر): سطرها بعد «(سُدِّد)»
+      extra: joinExtra(hasDebt(r) ? debtLine(debt) : null, noteLine),
     );
   }
 
@@ -350,7 +358,8 @@ class ActivationsView {
       int? limit,
       num? Function(ActivityRow)? commissionOf,
       TwRowStatus? Function(ActivityRow)? twOf,
-      ActivationDebtState? Function(ActivityRow)? debtOf}) {
+      ActivationDebtState? Function(ActivityRow)? debtOf,
+      Widget? Function(ActivityRow)? noteOf}) {
     final byDay = <String, List<ActivityRow>>{};
     final order = <String>[];
     for (final r in rows) {
@@ -372,7 +381,12 @@ class ActivationsView {
         sum: all.fold<num>(0, (a, r) => a + (moneyOf(r).cash ?? 0)),
         rows: [
           for (final r in shown)
-            row(r, company: companyOf?.call(r), commission: commissionOf?.call(r), tw: twOf?.call(r), debt: debtOf?.call(r))
+            row(r,
+                company: companyOf?.call(r),
+                commission: commissionOf?.call(r),
+                tw: twOf?.call(r),
+                debt: debtOf?.call(r),
+                noteLine: noteOf?.call(r))
         ],
       ));
     }

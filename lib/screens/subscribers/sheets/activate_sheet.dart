@@ -13,6 +13,8 @@ import '../../../api/cards_api.dart';
 import '../../../api/free_users_api.dart';
 import '../../../api/kit_card_api.dart';
 import '../../../api/subscribers_api.dart';
+import '../../../api/op_notes_api.dart';
+import '../../../widgets/op_note_widgets.dart';
 import '../../../core/util/bidi.dart';
 import '../../../core/util/format.dart';
 import '../../../core/util/amount_input.dart';
@@ -374,10 +376,20 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     _voiceSkipped = skipped;
   }
 
+  // «ملاحظة العمليّة» (١٩ ديسمبر — المالك: «تمام ابدي»): ملاحظةٌ اختياريّة على هذه العمليّة نفسها — الخانة حين يقول خادم شركة الصفّ
+  // إنّها مفتوحة (خادمٌ أقدم ⇒ لا خانة ولا حقل بالطلب). «كل الشركات»: بمفتاح شركة الصفّ.
+  final _opNoteCtl = TextEditingController();
+  bool _opOn = false;
+  Future<void> _loadOpNotes() async {
+    final on = await OpNotesApi.status(key: widget.sub.companyKey);
+    if (mounted && on != _opOn) setState(() => _opOn = on);
+  }
+
   @override
   void initState() {
     super.initState();
     _load();
+    unawaited(_loadOpNotes());
     _partialCtrl.addListener(_onPartialChanged);
     _deposit.addListener(_onDepositChanged);
     _loadAutoPrint();
@@ -464,6 +476,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
 
   @override
   void dispose() {
+    _opNoteCtl.dispose();
     _due.dispose();
     TransferPay.companyTick.removeListener(_onCompanyTransfer);
     _cardPoll?.cancel();
@@ -1120,6 +1133,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       final pressedAt = DateTime.now();
       final manualMode = ManualWaPrefs.enabled.value;
       final result = await MergedOps.run(widget.sub, () => SubscribersApi.activate(
+          opNote: OpNotesApi.bodyNote(_opNoteCtl.text, on: _opOn),
         idx: idx,
         paymentType: paymentType,
         activationData: elData,
@@ -1252,6 +1266,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     // «موعد التسديد»: لقطةٌ قبل الانتظار — يبقى عليه دين بحساب النافذة
     final dueDebt = _dueApplies;
     final result = await MergedOps.run(widget.sub, () => SubscribersApi.activate(
+          opNote: OpNotesApi.bodyNote(_opNoteCtl.text, on: _opOn),
       idx: idx,
       paymentType: paymentType,
       activationData: _data!,
@@ -1871,6 +1886,11 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       if (_dueApplies) ...[
         const SizedBox(height: 14),
         DebtDueSection(controller: _due, enabled: !_submitting && !_done),
+      ],
+      // «ملاحظة العمليّة» (١٩ ديسمبر): تُحفظ على هذا التفعيل نفسه — بالتقارير وسجلّ الحركات
+      if (_opOn) ...[
+        const SizedBox(height: 14),
+        OpNoteField(controller: _opNoteCtl, enabled: !_submitting && !_done),
       ],
       // «ما يراه الموظّف»: الدين بعد التفعيل يكشف الدين قبله ⇒ يُخفى معه، ويكشف السعر (بعده − قبله) ⇒ ومع السعر أيضاً
       if (Sees.debts && Sees.prices) ...[
@@ -2800,6 +2820,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     // «موعد التسديد»: لقطةٌ قبل الانتظار (فايبر اكس: الخادم يقول «غير متاح» فلا قسم)
     final fxDueDebt = _dueApplies;
     final result = await MergedOps.run(widget.sub, () => SubscribersApi.activate(
+          opNote: OpNotesApi.bodyNote(_opNoteCtl.text, on: _opOn),
       idx: idx,
       paymentType: custOwn ? 'cash' : paymentType,
       activationData: _data!,
