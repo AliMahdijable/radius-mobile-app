@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/widgets/design_sheet.dart';
 import '../../models/network_device.dart';
+import 'device_row_metrics.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
@@ -23,11 +24,21 @@ enum DeviceSortField {
   name('الاسم', LucideIcons.arrowDownAZ300),
 
   /// يجمع أجهزة الشبكة الفرعيّة الواحدة متجاورةً.
-  ip('العنوان', LucideIcons.network300);
+  ip('العنوان', LucideIcons.network300),
+
+  /// قياسات السكتر/الوصلة من آخر قراءةٍ مخزَّنة (٢٠ ديسمبر، المالك:
+  /// «وتگدر ترتّب») — المجهول (غير المقروء) إلى الذيل دائماً.
+  connected('المتّصلون', LucideIcons.users300),
+  signal('الإشارة', LucideIcons.signal300),
+  ccq('معدّل CCQ', LucideIcons.wifi300);
 
   const DeviceSortField(this.label, this.icon);
   final String label;
   final IconData icon;
+
+  /// هل يحتاج الترتيب قراءات الصفّ ([DeviceRowMetrics]) من الكاش؟
+  bool get needsMetrics =>
+      this == connected || this == signal || this == ccq;
 }
 
 enum SortDir { asc, desc }
@@ -78,6 +89,12 @@ int _base(NetworkDevice a, NetworkDevice b, DeviceSortField f) {
       // ثمّ الأبطأ أوّلاً — البطء يسبق السقوط.
       final ms = (b.lastResponseMs ?? 0).compareTo(a.lastResponseMs ?? 0);
       return ms != 0 ? ms : a.name.compareTo(b.name);
+    case DeviceSortField.connected:
+    case DeviceSortField.signal:
+    case DeviceSortField.ccq:
+      // لا تصل هنا: compareDevices يفصل حقول القياسات بـneedsMetrics قبل
+      // استدعاء _base. الفرع للاكتمال النحويّ (الفرز يحتاج الكاش لا الموديل).
+      return a.name.compareTo(b.name);
   }
 }
 
@@ -90,11 +107,33 @@ int compareDevices(
   NetworkDevice a,
   NetworkDevice b,
   DeviceSortField f,
-  SortDir dir,
-) {
+  SortDir dir, {
+  Map<int, DeviceRowMetrics>? metrics,
+}) {
+  if (f.needsMetrics) {
+    final av = _metricValue(metrics?[a.id], f);
+    final bv = _metricValue(metrics?[b.id], f);
+    // المجهول (غير المقروء) إلى الذيل **دائماً**، لا يقلبه الاتّجاه:
+    // تُفتح الشاشة لتجد الأطراف بين الأجهزة المقروءة لا لتغرق في
+    // المجهولة. والفاصل الحاسم الاسم — ترتيبٌ مستقرّ لا يقفز مع المسح.
+    if (av == null && bv == null) return a.name.compareTo(b.name);
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    final c = av.compareTo(bv);
+    return c != 0 ? (dir == SortDir.asc ? c : -c) : a.name.compareTo(b.name);
+  }
   final c = _base(a, b, f);
   return dir == SortDir.asc ? c : -c;
 }
+
+/// قيمة القياس للفرز. الإشارة سالبة (−55 أقوى من −80) فالمقارنة
+/// العدديّة تصعد من الأضعف إلى الأقوى طبيعيّاً.
+int? _metricValue(DeviceRowMetrics? m, DeviceSortField f) => switch (f) {
+      DeviceSortField.connected => m?.connected,
+      DeviceSortField.signal => m?.signal,
+      DeviceSortField.ccq => m?.ccq,
+      _ => null,
+    };
 
 /// ورقة اختيار المعيار والاتّجاه. تُعيد `null` إن أُغلقت بلا اختيار.
 Future<({DeviceSortField field, SortDir dir})?> showDeviceSortSheet(
@@ -146,6 +185,18 @@ class _DeviceSortSheetState extends State<_DeviceSortSheet> {
         (DeviceSortField.name, SortDir.desc) => tl('من ي إلى أ'),
         (DeviceSortField.ip, SortDir.asc) => tl('من الأصغر إلى الأكبر'),
         (DeviceSortField.ip, SortDir.desc) => tl('من الأكبر إلى الأصغر'),
+        (DeviceSortField.connected, SortDir.asc) =>
+          tl('الأقلّ اتّصالاً أوّلاً · المجهول آخراً'),
+        (DeviceSortField.connected, SortDir.desc) =>
+          tl('الأكثر اتّصالاً أوّلاً · المجهول آخراً'),
+        (DeviceSortField.signal, SortDir.asc) =>
+          tl('الأضعف إشارةً أوّلاً · المجهول آخراً'),
+        (DeviceSortField.signal, SortDir.desc) =>
+          tl('الأقوى إشارةً أوّلاً · المجهول آخراً'),
+        (DeviceSortField.ccq, SortDir.asc) =>
+          tl('الأدنى جودةً أوّلاً · المجهول آخراً'),
+        (DeviceSortField.ccq, SortDir.desc) =>
+          tl('الأعلى جودةً أوّلاً · المجهول آخراً'),
       };
 
   @override
