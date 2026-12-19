@@ -5934,6 +5934,7 @@ const Map<String, String> kTlEn = <String, String>{
   'رصيد دائن: {0} {1}': 'Credit balance: {0} {1}',
   'رصيد صفحتك بالساس صار {0} {1}.': 'Your page balance in SAS is now {0} {1}.',
   'رصيد عضو الفريق': 'Team member\'s balance',
+  'رصيد للمشترك': 'Subscriber credit',
   'رصيد محفظة المشترك': 'Subscriber wallet balance',
   'رصيد محفظة المشترك {0} {1}': 'Subscriber wallet balance {0} {1}',
   'رصيد محفظة المشترك لا يكفي': 'The subscriber\'s wallet balance isn\'t enough',

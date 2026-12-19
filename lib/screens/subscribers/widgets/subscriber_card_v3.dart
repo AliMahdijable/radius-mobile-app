@@ -153,8 +153,10 @@ class SubscriberCardV3 extends StatelessWidget {
     final st = _status();
     // «ما يراه الموظّف»: الخادم يخفي الدين أصلاً — وهنا حارسٌ ثانٍ فلا يُرسم شريط «دين» من بقايا كاش
     final debt = sub.hasDebt && Sees.debts ? sub.debtAbs : 0.0;
-    if (mode == SubscriberCardMode.compact) return _compact(context, st, debt);
-    if (mode == SubscriberCardMode.medium) return _medium(context, st, debt);
+    // «الدين والرصيد بكلّ الأوضاع» (مقترح ١٩ ديسمبر): الرصيد المدفوع مقدّماً («رصيد للمشترك») بحارس الدين نفسه.
+    final credit = sub.hasCredit && Sees.debts ? sub.balanceAmount : 0.0;
+    if (mode == SubscriberCardMode.compact) return _compact(context, st, debt, credit);
+    if (mode == SubscriberCardMode.medium) return _medium(context, st, debt, credit);
 
     return LookPress(child: Material(
       color: Colors.transparent,
@@ -199,6 +201,9 @@ class SubscriberCardV3 extends StatelessWidget {
                     valueListenable: DcManualMarks.current,
                     builder: (context, marks, child) => _debtBar(debt),
                   ),
+                ] else if (credit > 0) ...[
+                  const SizedBox(height: 11),
+                  _creditBar(credit),
                 ] else if (_lastPayText() != null) ...[
                   const SizedBox(height: 11),
                   _lastPayBar(),
@@ -781,6 +786,38 @@ class SubscriberCardV3 extends StatelessWidget {
     );
   }
 
+  /// «رصيد للمشترك» (مقترح ١٩ ديسمبر): شريطٌ أخضر بمكان شريط الدين — المبلغ كاملاً لا يُقصّ (يصغر قليلاً إن ضاق).
+  Widget _creditBar(double credit) {
+    return Container(
+      key: const ValueKey('sub-credit-bar'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: AppColors.successSoftBg,
+        borderRadius: BorderRadius.circular(R.icon),
+        border: Border.all(color: AppColors.successSoftBorder),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.account_balance_wallet_rounded, size: 16, color: AppColors.success),
+          const SizedBox(width: 8),
+          Text(tl('رصيد للمشترك'), style: AppType.body(), maxLines: 1),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('$kCurrencyCode ${formatIQD(credit)}',
+                    maxLines: 1,
+                    style: AppType.bodyStrong(color: AppColors.success).copyWith(fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _lastPayBar() {
     final amount = _lastPayAmount();
     // 🐛 انحدار ٢٠٢٦-٠٩-٠٤ (لقطة المستخدم): «تسديد دين قبل 22…» مقصوصاً
@@ -1043,7 +1080,7 @@ class SubscriberCardV3 extends StatelessWidget {
   /// متوسط: صفّ الهويّة كما بالكارت حرفاً (الحالة · الاسم · الحالة واليوزر · بلاطة الأيّام) + سطر الدين للمدين وحده (المبلغ وعمره
   /// وموعد الإيقاف). الباقة والانتهاء والجلسة وزرّا الدين في صفحة المشترك — نقرةٌ عليه. شريط «تنبيه المشترك» و«عرض الاستهلاك» كما
   /// بالكارت (لا يظهران إلّا حين يلزمان).
-  Widget _medium(BuildContext context, SubscriberStatusVisual st, double debt) {
+  Widget _medium(BuildContext context, SubscriberStatusVisual st, double debt, double credit) {
     return LookPress(child: Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1073,12 +1110,16 @@ class SubscriberCardV3 extends StatelessWidget {
                     padding: const EdgeInsetsDirectional.only(start: 51),
                     child: ValueListenableBuilder<Map<String, DcManual>>(
                       valueListenable: DcManualMarks.current,
-                      builder: (context, marks, child) => Wrap(
-                        spacing: 6,
-                        runSpacing: 5,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: _debtPills(debt, dense: false),
-                      ),
+                      builder: (context, marks, child) => _mediumDebtLine(context, debt),
+                    ),
+                  ),
+                ] else if (credit > 0) ...[
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 51),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: _CreditPill(amount: credit, dense: false),
                     ),
                   ),
                 ],
@@ -1095,6 +1136,74 @@ class SubscriberCardV3 extends StatelessWidget {
     ));
   }
 
+  /// متوسط: شارات الدين ثمّ «تذكير» و«تسديد» بنهاية السطر نفسه (المالك ١٩ ديسمبر: «العمليات المهمة»… «حتى لو تصغر المحتوى»).
+  /// أربع درجاتٍ بالقياس — السطر لا يطول ما أمكن، ولا شيء يُقصّ: (١) الشارات كاملة + الزرّان بنصّيهما ⇒ (٢) الزرّان أيقونتين ⇒
+  /// (٣) شارة المبلغ مختصرة (بلا IQD كالمختصر) ⇒ (٤) الزرّان بسطرٍ تحت الشارات (320 × خطٌّ كبير). بلا صلاحيّتهما ⇒ الشارات وحدها كما كانت.
+  Widget _mediumDebtLine(BuildContext context, double debt) {
+    Widget pills({required bool dense}) => Wrap(
+          spacing: 6,
+          runSpacing: 5,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: _debtPills(debt, dense: dense),
+        );
+    if (onSendDebtReminder == null && onPayDebt == null) return pills(dense: false);
+    return LayoutBuilder(builder: (context, c) {
+      double buttons(bool iconsOnly) {
+        var w = 0.0;
+        if (onSendDebtReminder != null) w += _MiniButton.widthOf(context, iconsOnly ? '' : tl('تذكير'), filled: false);
+        if (onSendDebtReminder != null && onPayDebt != null) w += 6;
+        if (onPayDebt != null) w += _MiniButton.widthOf(context, iconsOnly ? '' : tl('تسديد'), filled: true);
+        return w;
+      }
+
+      final age = DebtAge.of(sub);
+      final timer = sub.companyKey == null ? DcManualMarks.of(idx: sub.idx?.toString(), username: sub.username) : null;
+      double pillsW(bool dense) =>
+          _DebtPill.widthOf(context, debt, dense: dense) +
+          (age != null ? 6 + DebtAgePill.widthOf(context, age, dense: true) : 0) +
+          (timer != null ? 6 + DcmTimerPill.widthOf(context, timer, dense: true) : 0);
+      // بلا هامشٍ زائد (القياس يطابق الرسم): تقديرٌ أقصر قليلاً من الحقيقة يلفّ الشارات سطراً ولا يفيض — الزرّان بمقاسهما.
+      final room = c.maxWidth;
+      const gap = 6.0;
+      final (inline, dense, iconsOnly) = pillsW(false) + gap + buttons(false) <= room
+          ? (true, false, false)
+          : pillsW(false) + gap + buttons(true) <= room
+              ? (true, false, true)
+              : pillsW(true) + gap + buttons(true) <= room
+                  ? (true, true, true)
+                  : (false, false, buttons(false) > room);
+      final row = <Widget>[
+        if (onSendDebtReminder != null) ...[
+          _MiniButton(
+            label: iconsOnly ? '' : tl('تذكير'),
+            icon: Icons.notifications_active_rounded,
+            filled: false,
+            color: AppColors.warning,
+            borderColor: AppColors.warningSoftBorder,
+            onTap: onSendDebtReminder!,
+          ),
+          if (onPayDebt != null) const SizedBox(width: 6),
+        ],
+        if (onPayDebt != null)
+          _MiniButton(
+            label: iconsOnly ? '' : tl('تسديد'),
+            icon: Icons.payments_rounded,
+            filled: true,
+            color: AppColors.errorFill,
+            onTap: onPayDebt!,
+          ),
+      ];
+      if (inline) {
+        return Row(children: [Expanded(child: pills(dense: dense)), const SizedBox(width: gap), ...row]);
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [pills(dense: false), const SizedBox(height: 6), Row(mainAxisAlignment: MainAxisAlignment.end, children: row)],
+      );
+    });
+  }
+
   /// شارة الدين وأخواتها بالمتوسط والمختصر: المبلغ (أحمر، لا يُقصّ أبداً) ثمّ عمر الدين وموعد الإيقاف كشريط الكارت.
   List<Widget> _debtPills(double debt, {required bool dense}) {
     final age = DebtAge.of(sub);
@@ -1109,7 +1218,7 @@ class SubscriberCardV3 extends StatelessWidget {
   /// مختصر: سطرٌ واحد بلا صندوق — [الحالة] الاسم … الدين · الأيّام، داخل لوحةٍ واحدة ترسمها القائمة بخطوطٍ شعريّة.
   /// الاسم الطويل يلتفّ لسطرٍ ثانٍ (لا يُقصّ)، والدين ينزل تحت الاسم حين لا يتّسع بجانبه (شاشةٌ ضيّقة أو خطٌّ كبير)، والأيّام
   /// عمودٌ واحد بنهاية كلّ سطر (حافّةٌ واحدة تُقرأ نزولاً).
-  Widget _compact(BuildContext context, SubscriberStatusVisual st, double debt) {
+  Widget _compact(BuildContext context, SubscriberStatusVisual st, double debt, double credit) {
     final days = _compactDays();
     final name = Sees.nameOf(normalizeDigits(sub.fullName), sub.username);
     Widget tile = Container(
@@ -1142,7 +1251,7 @@ class SubscriberCardV3 extends StatelessWidget {
                       child: ListenableBuilder(
                         listenable: Listenable.merge([SubscriberContactsIndex.version, SubscriberMarks.changes]),
                         builder: (context, _) => LayoutBuilder(
-                          builder: (context, c) => _compactBody(context, c.maxWidth, name, debt),
+                          builder: (context, c) => _compactBody(context, c.maxWidth, name, debt, credit),
                         ),
                       ),
                     ),
@@ -1166,7 +1275,7 @@ class SubscriberCardV3 extends StatelessWidget {
 
   /// الاسم وشاراته الصغيرة، والدين بجانبه أو تحته، وشركة الصفّ تحته في «كل الشركات». المختصر يكتفي بالمبلغ — عمر الدين وموعد
   /// الإيقاف في الكارت والمتوسط وصفحة المشترك.
-  Widget _compactBody(BuildContext context, double maxWidth, String name, double debt) {
+  Widget _compactBody(BuildContext context, double maxWidth, String name, double debt, double credit) {
     final nameStyle = AppType.listName();
     final marks = <Widget>[
       if (free) const SubscriberFreeMark(),
@@ -1197,10 +1306,24 @@ class SubscriberCardV3 extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [w, const SizedBox(height: 3), company],
           );
-    if (debt <= 0) return withCompany(nameRow);
-    final pill = _DebtPill(amount: debt, dense: true);
+    if (debt <= 0 && credit <= 0) return withCompany(nameRow);
+    // الدين (نقرةٌ ⇒ «تسديد» حين يُسمح) أو «رصيد للمشترك» بالأخضر — مقترح ١٩ ديسمبر
+    final Widget pill = debt > 0
+        ? (onPayDebt == null
+            ? _DebtPill(amount: debt, dense: true)
+            : Semantics(
+                button: true,
+                label: tl('تسديد'),
+                child: InkWell(
+                  onTap: onPayDebt,
+                  borderRadius: BorderRadius.circular(R.pill),
+                  child: _DebtPill(amount: debt, dense: true),
+                ),
+              ))
+        : _CreditPill(amount: credit, dense: true);
+    final pillW = debt > 0 ? _DebtPill.widthOf(context, debt, dense: true) : _CreditPill.widthOf(context, credit, dense: true);
     // بجانب الاسم ما اتّسع الاسم كاملاً سطراً واحداً والشارة كاملةً؛ وإلّا تحته
-    final need = _textWidth(context, name, nameStyle) + marks.length * 18 + SubMarksRow.widthOf(sched.length, gap: 5) + 8 + _DebtPill.widthOf(context, debt, dense: true);
+    final need = _textWidth(context, name, nameStyle) + marks.length * 18 + SubMarksRow.widthOf(sched.length, gap: 5) + 8 + pillW;
     if (need <= maxWidth - 1) {
       return withCompany(Row(children: [Expanded(child: nameRow), const SizedBox(width: 8), pill]));
     }
@@ -1291,6 +1414,53 @@ class _DebtPill extends StatelessWidget {
             const SizedBox(width: 5),
           ],
           Text(tl('دين'), style: _label(), maxLines: 1),
+          const SizedBox(width: 5),
+          Text(_amount(amount, dense), style: _value(dense), maxLines: 1),
+        ],
+      ),
+    );
+  }
+}
+
+/// شارة «رصيد للمشترك» بالمتوسط والمختصر (مقترح ١٩ ديسمبر) — أخت [_DebtPill] بالأخضر: «رصيد» ثمّ المبلغ كاملاً لا يُقصّ.
+class _CreditPill extends StatelessWidget {
+  const _CreditPill({required this.amount, required this.dense});
+
+  final double amount;
+  final bool dense;
+
+  static TextStyle _label() => AppType.body(color: AppColors.brandOnSoft).copyWith(fontSize: 11.5);
+  static TextStyle _value(bool dense) =>
+      AppType.bodyStrong(color: AppColors.success).copyWith(fontSize: dense ? 12.5 : 13, fontWeight: FontWeight.w700);
+  static String _amount(double v, bool dense) => dense ? formatIQD(v) : '$kCurrencyCode ${formatIQD(v)}';
+
+  static double widthOf(BuildContext context, double amount, {required bool dense}) =>
+      (dense ? 16 : 20) +
+      (dense ? 0 : 13 + 5) +
+      _textWidth(context, tl('رصيد'), _label()) +
+      5 +
+      _textWidth(context, _amount(amount, dense), _value(dense)) +
+      2;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return Container(
+      key: const ValueKey('sub-credit-pill'),
+      padding: EdgeInsets.symmetric(horizontal: dense ? 8 : 10, vertical: dense ? 3 : 4),
+      decoration: BoxDecoration(
+        color: AppColors.successSoftBg,
+        borderRadius: BorderRadius.circular(R.pill),
+        border: Border.all(color: AppColors.successSoftBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!dense) ...[
+            Icon(Icons.account_balance_wallet_rounded, size: 13, color: AppColors.success),
+            const SizedBox(width: 5),
+          ],
+          Text(tl('رصيد'), style: _label(), maxLines: 1),
           const SizedBox(width: 5),
           Text(_amount(amount, dense), style: _value(dense), maxLines: 1),
         ],

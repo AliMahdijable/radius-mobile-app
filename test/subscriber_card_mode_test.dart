@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/subscribers/widgets/subscriber_card_mode.dart';
 import 'package:rad_mysvcs/screens/subscribers/widgets/subscriber_card_v3.dart';
+import 'package:rad_mysvcs/services/permissions_service.dart';
 import 'package:rad_mysvcs/theme/colors.dart';
 import 'package:rad_mysvcs/theme/typography.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,7 +20,7 @@ String _two(int n) => n.toString().padLeft(2, '0');
 String _ago(int days) => DateTime.now().subtract(Duration(days: days)).toUtc().toIso8601String();
 
 Map<String, dynamic> _row(int i, String user, String first, String last,
-    {int remaining = 20, bool online = false, int? debt, bool enabled = true, Duration? left, Map<String, dynamic>? more}) {
+    {int remaining = 20, bool online = false, int? debt, int? credit, bool enabled = true, Duration? left, Map<String, dynamic>? more}) {
   final exp = DateTime.now().add(left ?? Duration(days: remaining, hours: 3));
   return {
     'idx': '$i',
@@ -35,6 +36,7 @@ Map<String, dynamic> _row(int i, String user, String first, String last,
     'enabled': enabled ? 1 : 0,
     if (online) 'session_time': 7200,
     if (debt != null) 'notes': '-$debt',
+    if (credit != null) 'notes': '$credit',
     if (debt != null) 'debt_since': _ago(21),
     ...?more,
   };
@@ -50,9 +52,14 @@ final _subs = <String, Subscriber>{
   'disabled': Subscriber.fromJson(_row(7, 'karrar.a@demo', 'كرار', 'عباس', enabled: false)),
   'long': Subscriber.fromJson(_row(8, 'abdulrahman.abdulkareem.almousawi@demo', 'عبد الرحمن عبد الكريم', 'عبد الواحد الموسوي', debt: 50000)),
   'oneDay': Subscriber.fromJson(_row(9, 'yaser.n@demo', 'ياسر', 'نعمة', remaining: 1)),
+  // «الدين والرصيد بكلّ الأوضاع» (١٩ ديسمبر): رصيدٌ مدفوعٌ مقدّماً، صغيرٌ وكبير
+  'credit': Subscriber.fromJson(_row(10, 'rusul.a@demo', 'رسل', 'أحمد', online: true, credit: 15000)),
+  'bigcredit': Subscriber.fromJson(_row(11, 'hawra.b@demo', 'حوراء', 'باسم عبد الأمير الخفاجي', remaining: 2, credit: 1250000)),
 };
 
-Widget _card(Subscriber s, SubscriberCardMode mode, {bool telegram = false, bool muted = false}) => SubscriberCardV3(
+Widget _card(Subscriber s, SubscriberCardMode mode,
+        {bool telegram = false, bool muted = false, VoidCallback? onPay, VoidCallback? onRemind, bool noActions = false}) =>
+    SubscriberCardV3(
       key: ValueKey('${mode.name}|${s.username}'),
       sub: s,
       selected: false,
@@ -60,8 +67,8 @@ Widget _card(Subscriber s, SubscriberCardMode mode, {bool telegram = false, bool
       messagesMuted: muted,
       onTap: () {},
       onLongPress: () {},
-      onSendDebtReminder: s.hasDebt ? () {} : null,
-      onPayDebt: s.hasDebt ? () {} : null,
+      onSendDebtReminder: s.hasDebt && !noActions ? (onRemind ?? () {}) : null,
+      onPayDebt: s.hasDebt && !noActions ? (onPay ?? () {}) : null,
       onOpenLocation: () {},
       mode: mode,
     );
@@ -154,14 +161,21 @@ void main() {
       expect(find.byKey(const ValueKey('sub-debt-pill')), findsNothing);
     });
 
-    testWidgets('متوسط: صفّ الهويّة (الاسم · الحالة · اليوزر · بلاطة الأيّام) + الدين للمدين وحده — بلا باقة ولا أزرار', (t) async {
+    testWidgets('متوسط: صفّ الهويّة (الاسم · الحالة · اليوزر · بلاطة الأيّام) + الدين وزرّاه للمدين وحده — بلا باقة', (t) async {
       await _pump(t, _card(_subs['debt']!, SubscriberCardMode.medium), width: 390);
       var texts = _texts(t);
-      expect(texts, containsAll(['زينب كاظم', 'zainab.k@demo', 'دين', 'IQD 25,000']));
+      expect(texts, containsAll(['زينب كاظم', 'zainab.k@demo', 'دين']));
+      expect(texts.where((x) => x == 'IQD 25,000' || x == '25,000'), hasLength(1), reason: 'المبلغ كاملاً (بـIQD أو مختصراً حين يضيق)');
       expect(texts.where((x) => x == 'Economy--2' || x == 'ينتهي'), isEmpty, reason: 'الباقة والانتهاء بصفحة المشترك');
       expect(find.byKey(const ValueKey('sub-debt-pill')), findsOneWidget);
-      expect(find.byIcon(Icons.payments_rounded), findsNothing, reason: 'زرّ «تسديد» بالكارت وحده');
-      expect(find.byIcon(Icons.notifications_active_rounded), findsNothing, reason: 'زرّ «تذكير دين» بالكارت وحده');
+      // المالك ١٩ ديسمبر («العمليات المهمة» — «تمام سوي»): «تذكير» و«تسديد» بسطر الدين نفسه كالكارت (كانا بالكارت وحده)
+      expect(find.byIcon(Icons.payments_rounded), findsOneWidget, reason: 'زرّ «تسديد» بسطر الدين');
+      expect(find.byIcon(Icons.notifications_active_rounded), findsOneWidget, reason: 'زرّ «تذكير» بسطر الدين');
+      // الدرجات بالقياس: على 390 أيقونتان وشارةٌ مختصرة بسطرٍ واحد؛ على 480 الشارة كاملةً بـIQD؛ وحين يتّسع (560) بنصّيهما
+      await _pump(t, _card(_subs['debt']!, SubscriberCardMode.medium), width: 480);
+      expect(_texts(t), contains('IQD 25,000'), reason: 'الشارة كاملةً على 480');
+      await _pump(t, _card(_subs['debt']!, SubscriberCardMode.medium), width: 560);
+      expect(_texts(t), containsAll(['تذكير', 'تسديد', 'IQD 25,000']), reason: 'بنصّيهما حين يتّسع السطر');
       await _pump(t, _card(_subs['healthy']!, SubscriberCardMode.medium), width: 390);
       texts = _texts(t);
       expect(find.byKey(const ValueKey('sub-debt-pill')), findsNothing);
@@ -225,8 +239,87 @@ void main() {
     });
   });
 
+  group('الدين والرصيد بكلّ الأوضاع (المالك ١٩ ديسمبر — «تمام سوي»)', () {
+    testWidgets('الرصيد: شارةٌ خضراء بالمختصر والمتوسط، وشريط «رصيد للمشترك» بالكارت — بلا شارة دين', (t) async {
+      final s = _subs['credit']!;
+      expect(s.hasCredit, isTrue);
+      await _pump(t, _card(s, SubscriberCardMode.compact), width: 390);
+      expect(find.byKey(const ValueKey('sub-credit-pill')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sub-debt-pill')), findsNothing);
+      expect(_texts(t), containsAll(['رصيد', '15,000']));
+      await _pump(t, _card(s, SubscriberCardMode.medium), width: 390);
+      expect(find.byKey(const ValueKey('sub-credit-pill')), findsOneWidget);
+      expect(_texts(t), containsAll(['رصيد', 'IQD 15,000']));
+      expect(find.byIcon(Icons.payments_rounded), findsNothing, reason: 'لا تسديد لمن له رصيد');
+      await _pump(t, _card(s, SubscriberCardMode.card), width: 390);
+      expect(find.byKey(const ValueKey('sub-credit-bar')), findsOneWidget);
+      expect(_texts(t), containsAll(['رصيد للمشترك', 'IQD 15,000']));
+    });
+
+    testWidgets('لا دين ولا رصيد ⇒ لا شيء بأيّ وضع (القائمة نظيفة)', (t) async {
+      for (final mode in SubscriberCardMode.values) {
+        await _pump(t, _card(_subs['healthy']!, mode), width: 390);
+        expect(find.byKey(const ValueKey('sub-credit-pill')), findsNothing, reason: mode.name);
+        expect(find.byKey(const ValueKey('sub-credit-bar')), findsNothing, reason: mode.name);
+        expect(find.byKey(const ValueKey('sub-debt-pill')), findsNothing, reason: mode.name);
+      }
+    });
+
+    testWidgets('«ما يراه الموظّف»: الديون مخفيّة ⇒ لا دين ولا رصيد بأيّ وضع', (t) async {
+      PermissionsService.debugSet(isEmployee: true, permissions: const {'subscribers.view': true}, hidden: const {'debts'});
+      addTearDown(PermissionsService.debugReset);
+      for (final k in ['credit', 'debt']) {
+        for (final mode in SubscriberCardMode.values) {
+          await _pump(t, _card(_subs[k]!, mode), width: 390);
+          expect(find.byKey(const ValueKey('sub-credit-pill')), findsNothing, reason: '$k ${mode.name}');
+          expect(find.byKey(const ValueKey('sub-credit-bar')), findsNothing, reason: '$k ${mode.name}');
+          expect(find.byKey(const ValueKey('sub-debt-pill')), findsNothing, reason: '$k ${mode.name}');
+        }
+      }
+    });
+
+    testWidgets('مختصر: نقرة شارة الدين ⇒ «تسديد» — وبلا صلاحيّة التسديد تبقى شارةً تفتح المشترك', (t) async {
+      var paid = 0;
+      await _pump(t, _card(_subs['debt']!, SubscriberCardMode.compact, onPay: () => paid++), width: 390);
+      await t.tap(find.byKey(const ValueKey('sub-debt-pill')));
+      await t.pump();
+      expect(paid, 1);
+      await _pump(t, _card(_subs['debt']!, SubscriberCardMode.compact, noActions: true), width: 390);
+      expect(find.byKey(const ValueKey('sub-debt-pill')), findsOneWidget);
+      expect(find.ancestor(of: find.byKey(const ValueKey('sub-debt-pill')), matching: find.byType(InkWell)), findsOneWidget,
+          reason: 'InkWell الكرت وحده — لا نقرة تسديد');
+    });
+
+    testWidgets('متوسط: «تسديد» و«تذكير» يناديان دالّتيهما — وبلا صلاحيّتهما الشارات وحدها', (t) async {
+      var paid = 0, reminded = 0;
+      await _pump(t, _card(_subs['debt']!, SubscriberCardMode.medium, onPay: () => paid++, onRemind: () => reminded++), width: 390);
+      await t.tap(find.byIcon(Icons.payments_rounded));
+      await t.tap(find.byIcon(Icons.notifications_active_rounded));
+      await t.pump();
+      expect((paid, reminded), (1, 1));
+      await _pump(t, _card(_subs['debt']!, SubscriberCardMode.medium, noActions: true), width: 390);
+      expect(find.byIcon(Icons.payments_rounded), findsNothing);
+      expect(find.byIcon(Icons.notifications_active_rounded), findsNothing);
+      expect(find.byKey(const ValueKey('sub-debt-pill')), findsOneWidget);
+    });
+
+    testWidgets('متوسط على 320 × 1.2: الزرّان بسطرٍ تحت شارات الدين — والمبلغ كاملٌ لا يُقصّ', (t) async {
+      await _pump(t, _card(_subs['bigdebt']!, SubscriberCardMode.medium), width: 320, scale: 1.2);
+      expect(t.takeException(), isNull);
+      final pill = t.getRect(find.byKey(const ValueKey('sub-debt-pill')));
+      final pay = t.getRect(find.byIcon(Icons.payments_rounded));
+      expect(pay.top, greaterThanOrEqualTo(pill.bottom - 0.5), reason: 'الدرجة الرابعة: الزرّان تحت الشارات');
+      expect(_cut(_para(t, 'IQD 1,250,000')), isFalse);
+      // وعلى 480: بجانب الشارات بالسطر نفسه
+      await _pump(t, _card(_subs['bigdebt']!, SubscriberCardMode.medium), width: 480);
+      final pill2 = t.getRect(find.byKey(const ValueKey('sub-debt-pill')));
+      final pay2 = t.getRect(find.byIcon(Icons.payments_rounded));
+      expect((pay2.center.dy - pill2.center.dy).abs(), lessThan(4), reason: 'بالسطر نفسه على 480');
+    });
+  });
+
   group('لا نصّ يخرج ولا يُقصّ', () {
-    for (final mode in [SubscriberCardMode.medium, SubscriberCardMode.compact]) {
+    for (final mode in SubscriberCardMode.values) {
       for (final scale in [1.0, 1.2]) {
         for (final w in [320.0, 360.0, 390.0, 430.0, 480.0]) {
           testWidgets('${mode.name} · ${w.round()} · ×$scale', (t) async {
