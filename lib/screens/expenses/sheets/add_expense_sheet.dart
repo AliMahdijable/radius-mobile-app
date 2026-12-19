@@ -249,7 +249,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
             chips: const [5000, 10000, 25000, 50000, 100000],
             onChipTap: _addToAmount,
           ),
-          if (_options != null) ...[
+          if (_options != null && (_options!.any || _source != ExpenseSource.box)) ...[
             const SizedBox(height: Sp.md),
             ExpenseSourceField(
               key: ValueKey('exp-source-${_picked ?? 'open'}'),

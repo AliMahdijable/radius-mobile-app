@@ -32,6 +32,9 @@ class ExpenseSourceOptions {
   const ExpenseSourceOptions({required this.hand, required this.own});
   final bool hand;
   final bool own;
+
+  /// خيارٌ غير «من الصندوق» متاح — وإلّا لا حقل (المفتاح مطفأ: حقلٌ بخيارٍ واحد يُربك).
+  bool get any => hand || own;
   static ExpenseSourceOptions? fromJson(Object? raw) =>
       raw is Map ? ExpenseSourceOptions(hand: raw['hand'] == true, own: raw['own'] == true) : null;
 }

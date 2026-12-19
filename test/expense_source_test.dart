@@ -18,6 +18,7 @@ class _Srv implements HttpClientAdapter {
   _Srv(this.inner);
   final HttpClientAdapter inner;
   bool withOptions = true;
+  bool switchOff = false;
   final posts = <Map<String, dynamic>>[];
   final puts = <Map<String, dynamic>>[];
 
@@ -35,7 +36,7 @@ class _Srv implements HttpClientAdapter {
         'success': true,
         'total': 35000,
         if (withOptions) ...{
-          'source_options': {'hand': true, 'own': true},
+          'source_options': switchOff ? {'hand': false, 'own': false, 'reason': 'off'} : {'hand': true, 'own': true},
           'expenses_own_sum': 30000,
           'expenses_own_count': 1,
         },
@@ -99,8 +100,10 @@ void main() {
       PermissionsService.debugReset();
     });
 
-    Future<_Srv> open(WidgetTester t, {required bool employee, bool withOptions = true}) async {
-      final server = _Srv(await visualSetUp(s1bSasOwner))..withOptions = withOptions;
+    Future<_Srv> open(WidgetTester t, {required bool employee, bool withOptions = true, bool switchOff = false}) async {
+      final server = _Srv(await visualSetUp(s1bSasOwner))
+        ..withOptions = withOptions
+        ..switchOff = switchOff;
       ApiClient.dio.httpClientAdapter = server;
       PermissionsService.debugSet(isEmployee: employee, permissions: _all);
       await pumpVisual(t, phoneTall, home: (_) => const ExpensesScreen());
@@ -199,6 +202,14 @@ void main() {
 
     testWidgets('خادمٌ أقدم (بلا source_options): لا حقل مصدر، ولا paid_from', (t) async {
       final s = await open(t, employee: false, withOptions: false);
+      await openAdd(t);
+      expect(find.byKey(const ValueKey('exp-source')), findsNothing);
+      await submit(t);
+      expect(s.posts.single.containsKey('paid_from'), isFalse);
+    });
+
+    testWidgets('المفتاح مطفأ (source_options بلا خيار): لا حقل بخيارٍ واحد، ولا paid_from', (t) async {
+      final s = await open(t, employee: false, switchOff: true);
       await openAdd(t);
       expect(find.byKey(const ValueKey('exp-source')), findsNothing);
       await submit(t);

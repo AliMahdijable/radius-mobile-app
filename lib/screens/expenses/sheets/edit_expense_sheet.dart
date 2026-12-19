@@ -191,7 +191,7 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
                   suffixText: kCurrencyCode,
                 ),
               )),
-          if (widget.sourceOptions != null) ...[
+          if (widget.sourceOptions != null && (widget.sourceOptions!.any || widget.row.paidFrom != ExpenseSource.box)) ...[
             const SizedBox(height: Sp.md),
             ExpenseSourceField(
               employeesOf: widget.companyKey,
