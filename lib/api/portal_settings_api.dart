@@ -488,12 +488,18 @@ class PortalSettingsApi {
 
   /// [saved] ما خزّنه الخادم فعلاً (قد يطبّعه: صورة صفحة المشاركة، رقم 07…)،
   /// و[message] سبب الرفض العربيّ (رابط صفحةٍ لا صورة مثلاً) — وإلّا null.
+  /// [logoData]: شعارٌ جديد مضغوط (data URL — ٢٠ ديسمبر) يُرسل بدل `logo_url`، والخادم يخزّنه ويكتب `logo_url` = عنوانه.
   static Future<({bool ok, String? message, Branding? saved})> saveBranding(
-      Branding b) async {
+      Branding b, {String? logoData}) async {
     try {
+      final body = b.toJson();
+      if (logoData != null) {
+        body.remove('logo_url');
+        body['logo_data'] = logoData;
+      }
       final r = await ApiClient.dio.put<Map<String, dynamic>>(
         '/api/v2/admin/branding',
-        data: b.toJson(),
+        data: body,
       );
       if (r.statusCode == 200 && r.data?['success'] == true) {
         final row = r.data?['branding'];

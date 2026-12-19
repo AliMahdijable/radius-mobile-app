@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -18,6 +20,7 @@ import 'widgets/office_image.dart';
 import 'widgets/office_section.dart';
 import 'widgets/agent_code_tab.dart';
 import 'widgets/package_image.dart';
+import 'widgets/logo_image.dart';
 import 'widgets/services_tab.dart';
 import 'widgets/link_image_preview.dart';
 import '../desktop/desk_widgets.dart';
@@ -42,6 +45,7 @@ class PortalSettingsScreen extends StatefulWidget {
   const PortalSettingsScreen({
     super.key,
     this.packageImagePicker = pickPackageImage,
+    this.logoImagePicker = pickLogoImage,
     this.adImagePicker = pickAdImage,
     this.officePhotoPicker = pickOfficePhotos,
     this.officeMapRenderer = renderOfficeMapImage,
@@ -51,6 +55,9 @@ class PortalSettingsScreen extends StatefulWidget {
 
   /// اختيار صورة الباقة وضغطها (١٧ نوفمبر) — الاختبارات تحقن بديلاً بلا معرض.
   final PackageImagePicker packageImagePicker;
+
+  /// اختيار شعار الشركة وضغطه (٢٠ ديسمبر) — الاختبارات تحقن بديلاً بلا معرض.
+  final LogoImagePicker logoImagePicker;
 
   /// اختيار صورة الإعلان وضغطها (٩ ديسمبر، «الإعلانات») — كصورة الباقة.
   final AdImagePicker adImagePicker;
@@ -160,6 +167,7 @@ class _PortalSettingsScreenState extends State<PortalSettingsScreen>
                 const AgentCodeTab(),
                 if (_canCustomize)
                   _InfoTab(
+                    logoPicker: widget.logoImagePicker,
                     office: OfficeSection(
                       photoPicker: widget.officePhotoPicker,
                       mapRenderer: widget.officeMapRenderer,
@@ -261,7 +269,10 @@ class _TabNotice extends StatelessWidget {
 // معلومات الشركة (Branding)
 // ═════════════════════════════════════════════
 class _InfoTab extends StatefulWidget {
-  const _InfoTab({required this.office});
+  const _InfoTab({required this.office, this.logoPicker = pickLogoImage});
+
+  /// شعار الشركة صورةً (٢٠ ديسمبر — المالك: «رابط URL للشركة، هاي الغيها سويها صورة مضغوطة»).
+  final LogoImagePicker logoPicker;
 
   /// «موقع المكتب» تحت التواصل — بحفظه الخاصّ (لا يمسّ زرّ «حفظ» المعلومات)، ولا يظهر بعرض «كل الشركات».
   final Widget office;
@@ -279,7 +290,10 @@ class _InfoTabState extends State<_InfoTab> {
   PortalLoad _state = PortalLoad.ok;
 
   final _displayName = TextEditingController();
+  // الشعار المحفوظ (رابطه كما خزّنه الخادم) — لا حقل له بعد ٢٠ ديسمبر: يُستبدل بصورةٍ تُختار ([_logoUpload]) أو يُزال.
   final _logoUrl = TextEditingController();
+  PreparedPackageImage? _logoUpload;
+  bool _logoPicking = false;
   final _about = TextEditingController();
   final _supportPhone = TextEditingController();
   final _whatsappNumber = TextEditingController();
@@ -344,17 +358,50 @@ class _InfoTabState extends State<_InfoTab> {
     if (!_dirty) setState(() => _dirty = true);
   }
 
+  Future<void> _pickLogo() async {
+    setState(() => _logoPicking = true);
+    try {
+      final im = await widget.logoPicker();
+      if (!mounted) return;
+      if (im != null) {
+        setState(() {
+          _logoUpload = im;
+          _dirty = true;
+        });
+      }
+    } on PackageImageError catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(e.reason == 'too-big' ? tl('الصورة كبيرة جداً — اختر صورةً أخرى') : tl('تعذّر قراءة الصورة — اختر صورةً أخرى')),
+        backgroundColor: AppColors.error,
+        behavior: SnackBarBehavior.floating,
+      ));
+    } finally {
+      if (mounted) setState(() => _logoPicking = false);
+    }
+  }
+
+  void _removeLogo() {
+    setState(() {
+      _logoUpload = null;
+      _logoUrl.clear();
+      _dirty = true;
+    });
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     setState(() => _saving = true);
     final b = _form();
-    final r = await PortalSettingsApi.saveBranding(b);
+    final upload = _logoUpload;
+    final r = await PortalSettingsApi.saveBranding(b, logoData: upload?.image.dataUrl);
     if (!mounted) return;
     setState(() {
       _saving = false;
       // ما كُتب **أثناء** الحفظ لم يُرسَل: يبقى الزرّ، ولا يُكتب فوقه.
-      if (r.ok && _same(_form(), b)) {
+      if (r.ok && _same(_form(), b) && identical(_logoUpload, upload)) {
         _dirty = false;
+        _logoUpload = null;
         // ما خزّنه الخادم فعلاً (قد يطبّع الصورة أو الرقم) — فتعرض الحقول
         // والمعاينة ما سيراه المشترك.
         final saved = r.saved;
@@ -399,6 +446,7 @@ class _InfoTabState extends State<_InfoTab> {
               listenable: Listenable.merge([_logoUrl, _displayName]),
               builder: (_, __) => _PreviewCard(
                 logoUrl: _logoUrl.text.trim(),
+                logoBytes: _logoUpload?.image.bytes,
                 displayName: _displayName.text.trim(),
               ),
             ),
@@ -415,15 +463,13 @@ class _InfoTabState extends State<_InfoTab> {
               maxLength: 200,
             ),
             const SizedBox(height: Sp.md),
-            _labeledField(
-              label: 'portal.logo_url'.tr(),
-              hint: 'https://example.com/logo.png',
-              controller: _logoUrl,
+            _LogoField(
+              upload: _logoUpload,
+              hasLogo: _logoUpload != null || _logoUrl.text.trim().isNotEmpty,
+              picking: _logoPicking,
               readOnly: ro,
-              onChanged: (_) => _mark(),
-              maxLength: 500,
-              keyboardType: TextInputType.url,
-              helperText: 'portal.logo_hint'.tr(),
+              onPick: _saving ? null : _pickLogo,
+              onRemove: _saving ? null : _removeLogo,
             ),
             const SizedBox(height: Sp.md),
             _labeledField(
@@ -534,20 +580,82 @@ class _InfoTabState extends State<_InfoTab> {
   }
 }
 
-class _PreviewCard extends StatelessWidget {
-  const _PreviewCard({required this.logoUrl, required this.displayName});
-  final String logoUrl;
-  final String displayName;
+/// «شعار الشركة» (٢٠ ديسمبر): اختيار صورةٍ تُضغط (لا رابط يُلصق) أو إزالة الشعار — والتغيير يُحفظ مع «حفظ».
+class _LogoField extends StatelessWidget {
+  const _LogoField({
+    required this.upload,
+    required this.hasLogo,
+    required this.picking,
+    required this.readOnly,
+    required this.onPick,
+    required this.onRemove,
+  });
+  final PreparedPackageImage? upload;
+  final bool hasLogo;
+  final bool picking;
+  final bool readOnly;
+  final VoidCallback? onPick;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
+    final up = upload;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(tl('شعار الشركة'), style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11)),
+      const SizedBox(height: 4),
+      if (!readOnly)
+        Wrap(spacing: Sp.sm, runSpacing: Sp.xs, children: [
+          OutlinedButton.icon(
+            key: const ValueKey('logo-pick'),
+            onPressed: picking ? null : onPick,
+            icon: picking
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(LucideIcons.imagePlus300, size: 16),
+            label: Text(hasLogo ? tl('تغيير الشعار') : tl('اختيار صورة')),
+          ),
+          if (hasLogo)
+            TextButton.icon(
+              key: const ValueKey('logo-remove'),
+              onPressed: picking ? null : onRemove,
+              icon: Icon(LucideIcons.trash2300, size: 16, color: AppColors.error),
+              label: Text(tl('إزالة'), style: TextStyle(color: AppColors.error)),
+            ),
+        ]),
+      const SizedBox(height: 4),
+      Text(
+        up != null
+            ? tl('بعد الضغط: {0} — {1}×{2} بكسل. يُحفظ مع «حفظ»', [packageImageSizeLabel(up.bytes), up.width, up.height])
+            : tl('PNG أو JPG أو WebP من هاتفك — تنضغط تلقائيّاً (حتى {0} بكسل) ويراها مشتركوك في التطبيق', [logoImageMaxSide]),
+        style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11.5),
+      ),
+    ]);
+  }
+}
+
+class _PreviewCard extends StatelessWidget {
+  const _PreviewCard({required this.logoUrl, required this.displayName, this.logoBytes});
+  final String logoUrl;
+  final String displayName;
+
+  /// شعارٌ اختير ولم يُحفظ بعد — يُعرض بدل الرابط المحفوظ.
+  final Uint8List? logoBytes;
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = logoBytes;
+    if (bytes != null) {
+      return _body(Image.memory(bytes, fit: BoxFit.contain, excludeFromSemantics: true), false);
+    }
     return LinkImagePreview(
       url: logoUrl,
       size: 48,
-      builder: (context, image, state) {
-        // رابطٌ ليس صورة (صفحة مشاركة · رابطٌ ميّت) يقولها صراحةً — كانت
-        // أيقونة الحقل الفارغ نفسها، فلا يعرف المدير أنّ شعاره لن يظهر.
-        final broken = state == LinkImageState.broken;
+      builder: (context, image, state) => _body(image, state == LinkImageState.broken),
+    );
+  }
+
+  // رابطٌ ليس صورة (صفحة مشاركة · رابطٌ ميّت) يقولها صراحةً — كانت
+  // أيقونة الحقل الفارغ نفسها، فلا يعرف المدير أنّ شعاره لن يظهر.
+  Widget _body(Widget? image, bool broken) {
         return Container(
           padding: const EdgeInsets.all(Sp.md),
           decoration: BoxDecoration(
@@ -604,8 +712,6 @@ class _PreviewCard extends StatelessWidget {
             ],
           ),
         );
-      },
-    );
   }
 }
 
