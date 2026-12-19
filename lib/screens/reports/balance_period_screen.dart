@@ -7,6 +7,7 @@ import '../../api/balance_reports_api.dart';
 import '../../core/util/format.dart';
 import '../../core/util/server_time.dart';
 import '../../core/widgets/design_sheet.dart';
+import '../../core/widgets/sheet_scaffold.dart';
 import '../../services/balance_sub_names.dart';
 import '../../services/merged_mode.dart';
 import '../../theme/colors.dart';
@@ -27,9 +28,13 @@ final String _pdi = String.fromCharCode(0x2069);
 String balanceSigned(num v, {String sign = ''}) => '$kCurrencyCode $_lri$sign${formatIQD(v.abs())}$_pdi';
 
 class BalancePeriodScreen extends StatefulWidget {
-  const BalancePeriodScreen({super.key, required this.controller, required this.periodId, this.initialFilter = BalanceFilter.all});
+  const BalancePeriodScreen({super.key, required this.controller, required this.periodId, this.initialFilter = BalanceFilter.all, this.askClose = false});
   final BalanceReportsController controller;
   final int periodId;
+
+  /// فُتحت من إشعار «الفترة جاهزة للإغلاق» (١٩ ديسمبر): بعد أن تستقرّ الشاشة يُسأل «إغلاق الفترة؟» — بحالها الآن لا بحالها لحظة
+  /// الإشعار: أُغلقت قبلها ⇒ يُقال؛ لم تعد مكتملة (أُلغي تسديد…) ⇒ يُقال كم بقي؛ القسم للعرض هنا ⇒ لا سؤال.
+  final bool askClose;
 
   /// الفلتر أوّل الفتح — «ديون الفترة» في القائمة تفتح «ديون باقية» (لمس الرقم يفتح حركاته كبقيّة التقارير الموحّدة).
   final BalanceFilter initialFilter;
@@ -68,6 +73,41 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
     _seenVersion = widget.controller.version;
     widget.controller.addListener(_onBoard);
     _fill(fromStart: true);
+    if (widget.askClose) WidgetsBinding.instance.addPostFrameCallback((_) => _askCloseWhenShown());
+  }
+
+  /// السؤال بعد أن تكتمل حركة دخول الشاشة (ورقةٌ فوق شاشةٍ تتحرّك تقفز).
+  void _askCloseWhenShown() {
+    if (!mounted) return;
+    final anim = ModalRoute.of(context)?.animation;
+    if (anim == null || anim.isCompleted) {
+      _askClose();
+      return;
+    }
+    late final AnimationStatusListener onStatus;
+    onStatus = (s) {
+      if (s != AnimationStatus.completed) return;
+      anim.removeStatusListener(onStatus);
+      _askClose();
+    };
+    anim.addStatusListener(onStatus);
+  }
+
+  Future<void> _askClose() async {
+    if (!mounted) return;
+    final c = widget.controller;
+    final p = c.data?.periodOf(widget.periodId);
+    if (p == null) return;
+    if (p.isClosed) {
+      showSheetSnack(context, tl('هذه الفترة مُغلقة'));
+      return;
+    }
+    if (!c.canWrite || p.amountPending) return;
+    if (!p.canClose) {
+      showSheetSnack(context, tl('الفترة لم تعد جاهزة للإغلاق — المتبقّي {0}', [balanceIqd(p.remaining)]));
+      return;
+    }
+    await confirmBalanceClose(context, c, p);
   }
 
   @override

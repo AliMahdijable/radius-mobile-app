@@ -17,6 +17,7 @@ import 'package:rad_mysvcs/screens/dashboard/widgets/recent_activities.dart';
 import 'package:rad_mysvcs/screens/manager_alias_sheet.dart';
 import 'package:rad_mysvcs/screens/settings_screen.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/edits_sheet.dart';
+import 'package:rad_mysvcs/services/linked_companies.dart';
 import 'package:rad_mysvcs/services/merged_mode.dart';
 import 'package:rad_mysvcs/services/provider_service.dart';
 import 'package:rad_mysvcs/theme/colors.dart';
@@ -48,6 +49,9 @@ class _Srv implements HttpClientAdapter {
   int failEdits = 0;
   bool editsThrow500 = false;
   String? alias;
+
+  /// ما يظهر الآن حين لا اسم هنا (اسمه في «أصدره» بالوصل) — الخادم يرسله حين يختلف عن [alias] وحده (725c49bc).
+  String? shown;
   int aliasGetStatus = 200;
   ({int status, Map<String, dynamic> body})? putReply;
 
@@ -71,7 +75,7 @@ class _Srv implements HttpClientAdapter {
         if (aliasGetStatus != 200) {
           return _json(aliasGetStatus, {'success': false, 'message': 'تعذّرت قراءة الاسم — أعد المحاولة'});
         }
-        return _json(200, {'success': true, 'alias': alias, 'max': 40});
+        return _json(200, {'success': true, 'alias': alias, if (shown != null && shown != alias) ...{'shown': shown, 'shown_from': 'receipt'}, 'max': 40});
       }
       if (o.method == 'PUT') {
         final d = o.data;
@@ -90,6 +94,37 @@ class _Srv implements HttpClientAdapter {
   @override
   void close({bool force = false}) => inner.close(force: force);
 }
+
+/// خادم الحساب (`/api/account/*` على [AccountApi.dio]): «طبّقه على كل صفحاتي» كما يردّه الخادم 0e767112 — وما عداه 404
+/// (قائمة «شركاتي» تبقى كما ضبطها الاختبار).
+class _AcctSrv implements HttpClientAdapter {
+  final puts = <Object?>[];
+  final tokens = <String?>[];
+  int pages = 3;
+  int skipped = 0;
+  ({int status, Map<String, dynamic> body})? reply;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? rs, Future<void>? cf) async {
+    if (o.uri.path == '/api/account/manager-alias/all' && o.method == 'PUT') {
+      final d = o.data;
+      final body = d is Map ? Map<String, dynamic>.from(d) : jsonDecode('$d') as Map<String, dynamic>;
+      puts.add(body['alias']);
+      tokens.add(o.headers['x-account-token'] as String?);
+      final r = reply;
+      if (r != null) return _json(r.status, r.body);
+      final a = '${body['alias'] ?? ''}'.trim();
+      return _json(200, {'success': true, 'alias': a.isEmpty ? null : a, 'pages': pages, 'skipped': skipped, 'message': 'حُفظ'});
+    }
+    return _json(404, {'success': false, 'error': 'not-found'});
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+LinkedCompany _lc(String code, String label, {required String adminId, String role = 'admin'}) =>
+    LinkedCompany(sasCode: code, sasUrl: 'https://$code.example.iq', username: 'owner', label: label, role: role, adminId: adminId);
 
 List<SubscriberEdit> _rowsOf(String part) => [
       for (final x in ((_contract[part] as Map)['data'] as List))
@@ -570,11 +605,13 @@ void main() {
   group('«اسمك في السجلات»', () {
     late _Srv srv;
 
-    Future<void> openAlias(WidgetTester t, {String? alias, int getStatus = 200}) async {
+    Future<void> openAlias(WidgetTester t, {String? alias, String? shown, int getStatus = 200, List<LinkedCompany>? companies}) async {
       srv = _Srv(await visualSetUp(s1bSasOwner))
         ..alias = alias
+        ..shown = shown
         ..aliasGetStatus = getStatus;
       ApiClient.dio.httpClientAdapter = srv;
+      LinkedCompanies.items.value = companies;
       t.platformDispatcher.textScaleFactorTestValue = 1.2;
       addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
       await pumpVisual(t, _narrow,
@@ -591,7 +628,138 @@ void main() {
       return bar.enabled && !bar.busy && bar.onPressed != null;
     }
 
+    late _AcctSrv acct;
+    late Future<String?> Function({bool force}) token0;
+    late HttpClientAdapter acctAdapter0;
+    setUp(() {
+      acct = _AcctSrv();
+      token0 = AccountApi.tokenSource;
+      acctAdapter0 = AccountApi.dio.httpClientAdapter;
+      AccountApi.tokenSource = ({bool force = false}) async => 'acct-token';
+      AccountApi.dio.httpClientAdapter = acct;
+    });
+    tearDown(() {
+      AccountApi.tokenSource = token0;
+      AccountApi.dio.httpClientAdapter = acctAdapter0;
+      LinkedCompanies.reset();
+    });
+
     tearDown(visualTearDown);
+
+    /// ثلاث صفحاتٍ يديرها الحساب + ربط موظّفٍ لا يُعدّ.
+    final three = [
+      _lc('supernet', 'سوبرنت', adminId: '2'),
+      _lc('ip-1', 'الشمال', adminId: 'ip-1:10'),
+      _lc('earthlink', 'ايرث لنك', adminId: 'earthlink:153357'),
+      _lc('ip-2', 'الجنوب', adminId: 'ip-2:4', role: 'employee'),
+    ];
+
+    String footLabel(WidgetTester t) => t.widget<SheetFooterBar>(find.byType(SheetFooterBar)).label;
+
+    testWidgets('بلا اسمٍ هنا واسمه في «أصدره» بالوصل: «يظهر الآن» به ويُقال من أين — الحقل فارغ ولا «مسح»', (t) async {
+      await openAlias(t, shown: 'مكتب الحسين');
+      expect(t.takeException(), isNull);
+      expect(find.textContaining('يظهر الآن: مكتب الحسين', findRichText: true), findsOneWidget);
+      expect(find.byKey(const ValueKey('alias-now-from')), findsOneWidget);
+      expect(t.renderObject<RenderParagraph>(find.byKey(const ValueKey('alias-now-from'))).didExceedMaxLines, isFalse);
+      expect(t.widget<TextField>(find.byKey(const ValueKey('alias-field'))).controller!.text, '');
+      expect(find.byKey(const ValueKey('alias-clear')), findsNothing);
+      expect(saveEnabled(t), isFalse);
+    });
+
+    testWidgets('اسمٌ هنا يغلب اسم الوصل: «يظهر الآن» به بلا سطر «من أين» (ولو أرسل الخادم اسم الوصل معه)', (t) async {
+      await openAlias(t, alias: 'أبو علي', shown: 'مكتب الحسين');
+      expect(find.textContaining('يظهر الآن: أبو علي', findRichText: true), findsOneWidget);
+      expect(find.byKey(const ValueKey('alias-now-from')), findsNothing);
+    });
+
+    testWidgets('«كل صفحاتي» لا يظهر لصفحةٍ واحدة يديرها الحساب (ربط الموظّف لا يُعدّ) ولا بلا قائمة', (t) async {
+      await openAlias(t, alias: 'أبو علي', companies: [three.first, three.last]);
+      expect(find.byKey(const ValueKey('alias-all')), findsNothing);
+      await t.pumpWidget(const SizedBox());
+      await openAlias(t, alias: 'أبو علي');
+      expect(find.byKey(const ValueKey('alias-all')), findsNothing);
+      expect(acct.puts, isEmpty);
+    });
+
+    testWidgets('«كل صفحاتي» والاسم كما هو: «حفظ لكل صفحاتي» يفعّل الحفظ — هذه الصفحة ثمّ الحساب، والرسالة بعدد الصفحات', (t) async {
+      await openAlias(t, alias: 'أبو علي', companies: three);
+      expect(t.takeException(), isNull);
+      final row = find.byKey(const ValueKey('alias-all'));
+      expect(row, findsOneWidget);
+      expect(find.text('صفحاتك بالحساب: 3 — وتبقى كلّ صفحةٍ تُعدَّل وحدها من نافذتها'), findsOneWidget);
+      expect(saveEnabled(t), isFalse);
+      await t.tap(find.descendant(of: row, matching: find.byType(Switch)));
+      await t.pump();
+      expect(footLabel(t), 'حفظ لكل صفحاتي');
+      expect(saveEnabled(t), isTrue, reason: 'الاسم نفسه يُكتب في بقيّة الصفحات');
+      expect(find.text('مسح الاسم من كل صفحاتي'), findsOneWidget);
+      await shoot(t, s1bSasOwner, 'manager_alias_sheet_all', _narrow, srv.inner as VisualServer);
+      await t.tap(find.text('حفظ لكل صفحاتي'));
+      await settle(t, seconds: 1);
+      expect(srv.puts, ['أبو علي']);
+      expect(acct.puts, ['أبو علي']);
+      expect(acct.tokens, ['acct-token'], reason: 'بتوكن الحساب لا الساس');
+      expect(find.byType(ManagerAliasSheet), findsNothing);
+      expect(find.text('حُفظ — تظهر عمليّاتك باسم «أبو علي» في 3 صفحات'), findsOneWidget);
+      await settle(t, seconds: 4);
+    });
+
+    testWidgets('«كل صفحاتي» واسمٌ جديد: الرسالة بتمييز العدد (صفحتين) — وروابطٌ قديمة بلا معرّف تُذكر', (t) async {
+      await openAlias(t, companies: three);
+      acct
+        ..pages = 2
+        ..skipped = 1;
+      await t.tap(find.descendant(of: find.byKey(const ValueKey('alias-all')), matching: find.byType(Switch)));
+      await t.enterText(find.byKey(const ValueKey('alias-field')), ' المكتب ');
+      await t.pump();
+      await t.tap(find.text('حفظ لكل صفحاتي'));
+      await settle(t, seconds: 1);
+      expect(srv.puts, ['المكتب']);
+      expect(acct.puts, ['المكتب']);
+      expect(find.textContaining('حُفظ — تظهر عمليّاتك باسم «المكتب» في صفحتين — وروابط قديمة لم يُكتب فيها'), findsOneWidget);
+      await settle(t, seconds: 7);
+    });
+
+    testWidgets('«مسح الاسم من كل صفحاتي»: الفارغ للصفحة وللحساب — «مُسح الاسم من 3 صفحات»', (t) async {
+      await openAlias(t, alias: 'أبو علي', companies: three);
+      await t.tap(find.descendant(of: find.byKey(const ValueKey('alias-all')), matching: find.byType(Switch)));
+      await t.pump();
+      await t.tap(find.byKey(const ValueKey('alias-clear')));
+      await settle(t, seconds: 1);
+      expect(srv.puts, ['']);
+      expect(acct.puts, ['']);
+      expect(find.text('مُسح الاسم من 3 صفحات — ترجع عمليّاتك بيوزر كلّ صفحة'), findsOneWidget);
+      await settle(t, seconds: 4);
+    });
+
+    testWidgets('تعذّر الحساب: هذه الصفحة محفوظة ويُقال صراحةً إنّ البقيّة تعذّرت برسالة الخادم', (t) async {
+      await openAlias(t, companies: three);
+      acct.reply = (status: 409, body: {'success': false, 'message': 'تعذّر الحفظ — أعد المحاولة'});
+      await t.tap(find.descendant(of: find.byKey(const ValueKey('alias-all')), matching: find.byType(Switch)));
+      await t.enterText(find.byKey(const ValueKey('alias-field')), 'المكتب');
+      await t.pump();
+      await t.tap(find.text('حفظ لكل صفحاتي'));
+      await settle(t, seconds: 1);
+      expect(srv.puts, ['المكتب']);
+      expect(acct.puts, ['المكتب']);
+      expect(find.text('حُفظ لهذه الصفحة — وتعذّر على بقيّة صفحاتك: تعذّر الحفظ — أعد المحاولة'), findsOneWidget);
+      await settle(t, seconds: 6);
+    });
+
+    testWidgets('رفضت الصفحة الاسم (422): لا يُرسل للحساب شيء والنافذة باقية برسالتها', (t) async {
+      await openAlias(t, companies: three);
+      srv.putReply = (status: 422, body: {'success': false, 'code': 'ALIAS_INVALID', 'message': 'الاسم بلا روابط ولا @'});
+      await t.tap(find.descendant(of: find.byKey(const ValueKey('alias-all')), matching: find.byType(Switch)));
+      await t.enterText(find.byKey(const ValueKey('alias-field')), 'a@b');
+      await t.pump();
+      await t.tap(find.text('حفظ لكل صفحاتي'));
+      await settle(t, seconds: 1);
+      expect(srv.puts, ['a@b']);
+      expect(acct.puts, isEmpty);
+      expect(find.byType(ManagerAliasSheet), findsOneWidget);
+      expect(find.text('الاسم بلا روابط ولا @'), findsOneWidget);
+    });
 
     testWidgets('اسمٌ محفوظ: يظهر في الحقل و«يظهر الآن»، و«حفظ» معطّلٌ حتى يتغيّر — بعرض ٣٢٠ وخطّ ١٫٢', (t) async {
       await openAlias(t, alias: 'أبو علي');

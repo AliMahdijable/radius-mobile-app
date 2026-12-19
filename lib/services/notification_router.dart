@@ -15,6 +15,7 @@ import '../screens/renew/renew_widgets.dart';
 import '../screens/balance_requests/incoming_balance_requests_screen.dart';
 import '../screens/balance_requests/sub_balance_request_screen.dart';
 import '../screens/sales/sales_screen.dart';
+import '../screens/reports/balance_period_push.dart';
 import '../screens/reports/v2/activity_log_v2_screen.dart';
 import '../screens/tickets/ticket_widgets.dart';
 import '../screens/subscribers/subscriber_detail_screen.dart';
@@ -120,6 +121,9 @@ class NotificationRouter {
 
     // (٠و٢) «رواتب مستحقّة اليوم» (٢٦ نوفمبر): يوم راتب موظّفٍ أو أكثر ⇒ قسم الموظّفين.
     if (await openSalaryDuePush(nav, n.data)) return;
+
+    // (٠و٣) «الفترة جاهزة للإغلاق» (١٩ ديسمبر): بلغ محصَّل فترة الشحن مبلغها ⇒ تفاصيل الفترة و«إغلاق الفترة؟» فوقها.
+    if (await openBalancePeriodPush(nav, n.data)) return;
 
     // (٠ز) «متجر الوكيل» (٢٣ نوفمبر): طلب شراءٍ من مشترك ⇒ «المبيعات» على «المتجر» (الطلب في أوّل القائمة).
     if (await openStoreOrderPush(nav, n.data)) return;

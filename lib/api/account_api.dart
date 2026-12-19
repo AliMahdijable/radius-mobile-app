@@ -286,6 +286,23 @@ class AccountApi {
     return d is Map && d['net_basis'] == 'cash';
   }
 
+  /// «طبّقه على كل صفحاتي» (١٩ ديسمبر — المالك: «كل صفحه منفصله مو احسن او خيار يعمهه على الكل»): «اسمك في السجلات» نفسه لكلّ
+  /// صفحةٍ مربوطةٍ بالحساب كمدير (`PUT /api/account/manager-alias/all`، الخادم 0e767112)؛ الفارغ يمسحه منها كلّها. [pages] = كم صفحةً
+  /// كُتب فيها، و[skipped] = روابط قديمة بلا معرّف لم تُمسّ. لا يرمي: الرفض أو تعذّر الشبكة ⇒ `ok: false` ورسالة الخادم إن كانت.
+  static Future<({bool ok, int pages, int skipped, String? message})> setManagerAliasAll(String alias) async {
+    try {
+      final res = await _send('PUT', '/api/account/manager-alias/all', data: {'alias': alias.trim()});
+      final b = res.data ?? const <String, dynamic>{};
+      if (res.statusCode != 200 || b['success'] != true) {
+        final m = (b['message'] as String?)?.trim();
+        return (ok: false, pages: 0, skipped: 0, message: (m == null || m.isEmpty) ? null : m);
+      }
+      return (ok: true, pages: (b['pages'] as num?)?.toInt() ?? 0, skipped: (b['skipped'] as num?)?.toInt() ?? 0, message: null);
+    } catch (_) {
+      return (ok: false, pages: 0, skipped: 0, message: null);
+    }
+  }
+
   /// «واتساب واحد لكلّ صفحاتك» (١٨ ديسمبر — [WaShareState]): صفحات الحساب وحال واتسابها ومشاركاتها. خادمٌ أقدم (404) أو مفتاحٌ
   /// مطفأ أو ليس مدير الحساب أو أيّ تعذّر ⇒ null (لا بطاقة).
   static Future<WaShareState?> waShare() async {
