@@ -40,6 +40,24 @@ void main() {
     expect(find.byKey(const ValueKey('wa-follow-notice')), findsNothing);
     expect(t.takeException(), isNull);
 
+    // ٢٠ ديسمبر (المالك «تمام عدله»): اسم الرئيسيّة من «معلومات الشركة» قبل يوزرها
+    final named = WhatsConnectionStatus.fromJson({
+      'success': true,
+      'connected': true,
+      'shared': {'host_admin_id': '2', 'host_username': 'admin@popq', 'host_name': 'شبكة الأنوار الرئيسيّة'},
+    });
+    expect(named.sharedHostLabel, 'شبكة الأنوار الرئيسيّة');
+    await t.pumpWidget(_app(WaFollowNotice(key: const ValueKey('named'), load: () async => named)));
+    await t.pump();
+    expect(find.textContaining('شبكة الأنوار الرئيسيّة'), findsOneWidget, reason: 'معزولٌ بمحارف الاتّجاه داخل «»');
+    expect(find.textContaining('admin@popq'), findsNothing, reason: 'الاسم لا اليوزر');
+    final blankName = WhatsConnectionStatus.fromJson({
+      'success': true,
+      'connected': true,
+      'shared': {'host_admin_id': '2', 'host_username': 'admin@popq', 'host_name': '   '},
+    });
+    expect(blankName.sharedHostLabel, 'admin@popq', reason: 'اسمٌ فارغ ⇒ اليوزر');
+
     // بلا يوزر ⇒ المعرّف
     final idOnly = WhatsConnectionStatus.fromJson({'success': true, 'connected': true, 'shared': {'host_admin_id': '2251'}});
     await t.pumpWidget(_app(WaFollowNotice(key: const ValueKey('id'), load: () async => idOnly)));
