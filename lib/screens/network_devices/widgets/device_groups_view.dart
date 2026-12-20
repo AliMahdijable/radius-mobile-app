@@ -13,6 +13,7 @@ import '../../../widgets/vpn_now_bar.dart';
 import '../device_groups.dart';
 import '../device_vitals.dart';
 import '../device_web_logins.dart';
+import '_grade.dart';
 import 'device_big_card.dart';
 import 'device_image.dart';
 import 'device_ip_link.dart';
@@ -405,6 +406,8 @@ class DeviceRowTile extends StatelessWidget {
           final reading = DeviceStatsCache.instance.listDetailOf(d.id, kDeviceRowReadingTtl);
           final detail = reading?.detail is DeviceDetail ? reading!.detail as DeviceDetail : null;
           final key = deviceKeyOf(d, detail);
+          // ٢٠ ديسمبر: للسكتر المقروء ستاك القياسات (زمن الردّ · المتّصلون · الإشارة وCCQ) بدل سطرَي «الرقم الأهمّ».
+          final stack = sectorStackOf(d, detail);
           return Material(
             color: selected ? AppColors.brandSoftBg : Colors.transparent,
             child: InkWell(
@@ -469,10 +472,13 @@ class DeviceRowTile extends StatelessWidget {
                         meta,
                         if (stacked) ...[
                           const SizedBox(height: 4),
-                          Text.rich(TextSpan(children: [
-                            TextSpan(text: key.primary, style: keyStyle),
-                            if (key.secondary != null) TextSpan(text: '  ${key.secondary}', style: subStyle),
-                          ])),
+                          if (stack != null)
+                            SectorStackView(stack: stack, inline: true)
+                          else
+                            Text.rich(TextSpan(children: [
+                              TextSpan(text: key.primary, style: keyStyle),
+                              if (key.secondary != null) TextSpan(text: '  ${key.secondary}', style: subStyle),
+                            ])),
                         ],
                         if (companyKey != null) ...[const SizedBox(height: 4), CompanyTag(companyKey: companyKey!)],
                         VpnDevicePill(id: d.id),
@@ -482,13 +488,15 @@ class DeviceRowTile extends StatelessWidget {
                       const SizedBox(width: Sp.sm),
                       ConstrainedBox(
                         constraints: BoxConstraints(maxWidth: c.maxWidth * 0.42),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-                          Text(key.primary, textAlign: TextAlign.end, style: keyStyle),
-                          if (key.secondary != null) ...[
-                            const SizedBox(height: 3),
-                            Text(key.secondary!, textAlign: TextAlign.end, style: subStyle),
-                          ],
-                        ]),
+                        child: stack != null
+                            ? SectorStackView(stack: stack)
+                            : Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+                                Text(key.primary, textAlign: TextAlign.end, style: keyStyle),
+                                if (key.secondary != null) ...[
+                                  const SizedBox(height: 3),
+                                  Text(key.secondary!, textAlign: TextAlign.end, style: subStyle),
+                                ],
+                              ]),
                       ),
                     ],
                   ]);
@@ -498,6 +506,59 @@ class DeviceRowTile extends StatelessWidget {
           );
         },
       );
+}
+
+/// ستاك قياسات السكتر بطرف صفّه ([sectorStackOf] — ٢٠ ديسمبر، المالك اختار «ستاك بالطرف» على صورته): زمن الردّ خافتاً، ثمّ
+/// عدد المتّصلين شارةً بارزة، ثمّ متوسّط الإشارة · معدّل CCQ صغيرَين بلون درجتهما ([Grade]). ما لم يُعرف لا يُرسم — لا صفر
+/// ولا «…». [inline] للصفّ الضيّق (الأرقام تحت الوصف): الثلاثة في سطرٍ يلتفّ ولا يُقصّ.
+class SectorStackView extends StatelessWidget {
+  const SectorStackView({super.key, required this.stack, this.inline = false});
+
+  final SectorStack stack;
+  final bool inline;
+
+  @override
+  Widget build(BuildContext context) {
+    final low = AppType.micro(color: AppColors.textLow).copyWith(fontFeatures: _tabular);
+    final ms = stack.ms == null ? null : Text(stack.ms!, style: low);
+    // «ما عليه أحد» رماديّة — الأخضر يُقرأ «سليم»، والصفر ليس خبراً طيّباً ولا عطلاً مؤكَّداً.
+    final tone = stack.connectedCount == 0 ? AppTone.neutral : AppTone.brand;
+    final badge = stack.connected == null
+        ? null
+        : Semantics(
+            label: tl('{0} متّصل', [stack.connected!]),
+            excludeSemantics: true,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+              decoration: BoxDecoration(color: tone.softBg, borderRadius: BorderRadius.circular(R.pill)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(LucideIcons.users300, size: 12, color: tone.onSoft),
+                const SizedBox(width: 4),
+                Text(stack.connected!, style: AppType.bodyBold(color: tone.onSoft).copyWith(fontFeatures: _tabular)),
+              ]),
+            ),
+          );
+    final graded = low.copyWith(fontWeight: FontWeight.w700);
+    final parts = <InlineSpan>[
+      if (stack.signal != null) TextSpan(text: stack.signal, style: graded.copyWith(color: Grade.signal(stack.signalDbm).fill)),
+      if (stack.signal != null && stack.ccq != null) TextSpan(text: ' · ', style: low),
+      if (stack.ccq != null) TextSpan(text: stack.ccq, style: graded.copyWith(color: Grade.percentHigherBetter(stack.ccqPct).fill)),
+    ];
+    // سطرٌ تقنيّ يُقرأ من اليسار: الإشارة ثمّ CCQ — لا يقلبه اتّجاه الواجهة.
+    final line = parts.isEmpty ? null : Text.rich(TextSpan(children: parts), textDirection: TextDirection.ltr);
+    if (inline) {
+      return Wrap(spacing: Sp.sm, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        if (badge != null) badge,
+        if (line != null) line,
+        if (ms != null) ms,
+      ]);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+      if (ms != null) ms,
+      if (badge != null) ...[const SizedBox(height: 2), badge],
+      if (line != null) ...[const SizedBox(height: 3), line],
+    ]);
+  }
 }
 
 /// نصّ المرور للمجموعة (يُعرض في رأسها) — من صفوفها بقراءاتها المحفوظة.

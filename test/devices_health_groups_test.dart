@@ -2,17 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_groups.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_vitals.dart';
 import 'package:rad_mysvcs/screens/network_devices/devices_filters.dart';
 import 'package:rad_mysvcs/screens/network_devices/network_devices_screen.dart';
+import 'package:rad_mysvcs/screens/network_devices/widgets/_grade.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_big_card.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_groups_view.dart';
 import 'package:rad_mysvcs/services/ai_assistant_state.dart';
 import 'package:rad_mysvcs/services/device_alerts_service.dart';
 import 'package:rad_mysvcs/services/device_stats_cache.dart';
+import 'package:rad_mysvcs/theme/colors.dart';
 
 import 'sim_el/sim_harness.dart';
 import 'support/ai_status_overlay.dart';
@@ -135,6 +138,49 @@ void main() {
       expect(s(DeviceRole.router, [_dev(6, 'router')]), isNull, reason: 'بلا قراءة لا ملخّص');
     });
 
+    test('ستاك السكتر (٢٠ ديسمبر): زمن الردّ · المتّصلون · متوسّط الإشارة · معدّل CCQ — ما عُرف وحده، بلا صفرٍ ولا «…»', () {
+      String? k(NetworkDevice d, DeviceDetail? det) => sectorStackOf(d, det)?.toString().replaceAll(RegExp('[\u2066-\u2069]'), '');
+      DeviceDetail full(List<(int, int?)> peers, {int? ccq}) => DeviceDetail(
+            peers: [for (final (i, (rx, tx)) in peers.indexed) PeerLink(name: 'c$i', signal: rx, txSignal: tx)],
+            glance: DeviceGlance(peersKnown: true, isAp: true, sectorCcq: ccq),
+          );
+      // القائمة مقروءة (يوبيكويتي، أو المفصّلة): العدد منها، والمتوسّط كما يستقبلوننا (tx أوّلاً): (−79 −55 −52) ÷ 3 = −62
+      expect(k(_dev(1, 'sector'), full([(-60, -79), (-55, null), (-50, -52)], ccq: 93)), '9 ms | 3 | −62 | 93%');
+      // قراءة ميكروتك الخفيفة: العدد والمعدّل بلا قائمة ⇒ لا متوسّط إشارة (لا رقم مخترع)
+      expect(k(_dev(2, 'sector'), const DeviceDetail(glance: DeviceGlance(sectorClients: 5, sectorCcq: 88))), '9 ms | 5 |  | CCQ 88%');
+      expect(k(_dev(2, 'sector'), const DeviceDetail(glance: DeviceGlance(sectorCcq: 74))), '9 ms |  |  | CCQ 74%');
+      // صفرٌ قاله الجهاز صفر — لا «مجهول»
+      expect(k(_dev(2, 'sector'), const DeviceDetail(glance: DeviceGlance(sectorClients: 0))), '9 ms | 0 |  | ');
+      expect(k(_dev(2, 'sector'), full(const [])), '9 ms | 0 |  | ');
+      expect(k(_dev(2, 'sector', ms: null), const DeviceDetail(glance: DeviceGlance(sectorClients: 1284))), ' | 1,284 |  | ');
+      // سجلّه «راوتر» وهو يبثّ لمشتركين ⇒ سكترٌ بدوره الحيّ
+      expect(k(_dev(3, 'router'), full([(-61, null), (-67, null)])), '9 ms | 2 | −64 | ');
+      // يبقى على «الرقم الأهمّ» كما كان: بلا قراءة، بلا قياس، غير السكتر، وغير السليم
+      expect(k(_dev(4, 'sector'), null), isNull);
+      expect(k(_dev(4, 'sector'), const DeviceDetail(glance: DeviceGlance(cpu: 12))), isNull);
+      expect(k(_dev(5, 'link'), const DeviceDetail(glance: DeviceGlance(signal: -52, ccq: 91, rxRateMbps: 520))), isNull);
+      expect(k(_dev(6, 'other', brand: 'bdcom'), const DeviceDetail(glance: DeviceGlance(onusOnline: 231, onusTotal: 248))), isNull);
+      const light = DeviceDetail(glance: DeviceGlance(sectorClients: 5, sectorCcq: 88));
+      expect(k(_dev(7, 'sector', status: 'offline', since: const Duration(hours: 3)), light), isNull);
+      expect(k(_dev(8, 'sector', flaps: 6), light), isNull);
+      expect(k(_dev(9, 'sector', status: 'unknown'), light), isNull);
+      expect(k(_dev(10, 'sector', creds: false), light), isNull);
+    });
+
+    test('ملخّص مجموعة السكترات يعدّ القراءة الخفيفة أيضاً — كأرقام صفوفها؛ و«أضعفهم» من القوائم وحدها', () {
+      final a = _dev(1, 'sector'), b = _dev(2, 'sector'), c = _dev(3, 'sector');
+      final det = <int, DeviceDetail>{
+        1: _sector([(-60, -79), (-58, -70)]),
+        2: const DeviceDetail(glance: DeviceGlance(sectorClients: 5, sectorCcq: 88)),
+      };
+      String? s(List<NetworkDevice> l) =>
+          groupSummaryOf(DeviceRole.sector, l, (d) => det[d.id])?.replaceAll(RegExp('[\u2066-\u2069]'), '');
+      expect(s([a, b, c]), '7 متّصل · أضعفهم −79');
+      expect(s([b]), '5 متّصل');
+      det[3] = const DeviceDetail(glance: DeviceGlance(sectorCcq: 61));
+      expect(s([c]), isNull, reason: 'لا عدد ولا CCQ وصلة: كما كان (معدّل السكتر ليس «أضعف CCQ»)');
+    });
+
     test('مرشّح «متقطّع» في التوزيع كالمفصول', () {
       final list = [_dev(1, 'sector', flaps: 5), _dev(2, 'sector'), _dev(3, 'link', status: 'offline', since: const Duration(hours: 1))];
       final f = DevicesFacets.compute(list, const DevicesFilter(status: 'flapping'));
@@ -167,6 +213,150 @@ void main() {
       t0 = t0.add(const Duration(hours: 1));
       expect(cache.listDetailOf(42, const Duration(minutes: 30)), isNull, reason: 'لا رقم قديم');
     });
+  });
+
+  group('صفّ السكتر — ستاك القياسات (الرسم)', () {
+    setUpAll(simSetUpAll);
+    tearDown(() => DeviceStatsCache.instance.clear());
+
+    String plain(RenderParagraph p) => p.text.toPlainText().replaceAll(RegExp('[\u2066-\u2069]'), '');
+    Finder row(int id) => find.byKey(ValueKey(('row', id)));
+    List<RenderParagraph> paragraphs(WidgetTester t, Finder scope) {
+      final out = <RenderParagraph>[];
+      void walk(RenderObject r) {
+        if (r is RenderParagraph) out.add(r);
+        r.visitChildren(walk);
+      }
+
+      for (final e in scope.evaluate()) {
+        walk(e.renderObject!);
+      }
+      return out;
+    }
+
+    RenderParagraph para(WidgetTester t, int id, String text) =>
+        paragraphs(t, row(id)).firstWhere((p) => plain(p) == text, orElse: () => fail('لا «$text» في صفّ $id: ${paragraphs(t, row(id)).map(plain).toList()}'));
+    bool has(WidgetTester t, int id, String text) => paragraphs(t, row(id)).any((p) => plain(p) == text);
+    double top(RenderParagraph p) => p.localToGlobal(Offset.zero).dy;
+    Color? spanColor(RenderParagraph p, String part) {
+      Color? found;
+      p.text.visitChildren((sp) {
+        if (sp is TextSpan && sp.text != null && sp.text!.replaceAll(RegExp('[\u2066-\u2069]'), '') == part) found = sp.style?.color;
+        return true;
+      });
+      return found;
+    }
+
+    DeviceDetail full(List<(int, int?)> peers, {int? ccq}) => DeviceDetail(
+          peers: [for (final (i, (rx, tx)) in peers.indexed) PeerLink(name: 'c$i', signal: rx, txSignal: tx)],
+          glance: DeviceGlance(peersKnown: true, isAp: true, sectorCcq: ccq),
+        );
+
+    /// سكترٌ قويّ بقائمته (١)، سكتر ميكروتك بقراءته الخفيفة (٢)، سكترٌ ضعيف (٣)، سكترٌ لم يُقرأ (٤)، لنك (٥)، سكترٌ مفصول (٦).
+    List<NetworkDevice> seed() {
+      final cache = DeviceStatsCache.instance;
+      cache.putVitals(1, const [], full([(-60, -79), (-55, null), (-50, -52)], ccq: 93));
+      cache.putLight(2, const DeviceDetail(glance: DeviceGlance(sectorClients: 5, sectorCcq: 88)));
+      cache.putVitals(3, const [], full([(-84, -88), (-80, -86)], ccq: 35));
+      cache.putLight(5, const DeviceDetail(glance: DeviceGlance(signal: -52, rxRateMbps: 520)));
+      cache.putLight(6, const DeviceDetail(glance: DeviceGlance(sectorClients: 4, sectorCcq: 90)));
+      return [
+        _dev(1, 'sector', brand: 'ubnt'),
+        _dev(2, 'sector', ms: 12),
+        _dev(3, 'sector', ms: 45),
+        _dev(4, 'sector', ms: 28),
+        _dev(5, 'link', ms: 7),
+        _dev(6, 'sector', status: 'offline', since: const Duration(hours: 3)),
+      ];
+    }
+
+    Future<void> pumpRows(WidgetTester t, List<NetworkDevice> devices, {double width = 390, bool dark = false}) async {
+      await pumpSim(t, SimVariant(width, dark: dark),
+          settle: false,
+          home: (_) => Scaffold(
+                body: SingleChildScrollView(
+                  child: Column(children: [
+                    for (final d in devices)
+                      DeviceRowTile(
+                          key: ValueKey(('row', d.id)), device: d, regionName: 'برج الشهداء', regionColor: AppColors.brand, onTap: () {}),
+                  ]),
+                ),
+              ));
+      await t.pump(const Duration(milliseconds: 300));
+    }
+
+    testWidgets('بالطرف: زمن الردّ فوق، شارة المتّصلين تحته، ثمّ الإشارة · CCQ بلون درجتهما — وما سواه كما كان', (t) async {
+      await pumpRows(t, seed());
+      expect(t.takeException(), isNull);
+      // (١) القائمة مقروءة: الثلاثة، مرتّبةً من فوق لتحت
+      final ms = para(t, 1, '9 ms'), n = para(t, 1, '3'), line = para(t, 1, '−62 · 93%');
+      expect(top(ms), lessThan(top(n)));
+      expect(top(n), lessThan(top(line)));
+      expect(find.descendant(of: row(1), matching: find.byIcon(LucideIcons.users300)), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('3.? متّصل')), findsOneWidget);
+      expect(has(t, 1, '3 متّصل') || paragraphs(t, row(1)).any((p) => plain(p).contains('أضعفهم')), isFalse,
+          reason: 'الستاك مكان سطرَي «الرقم الأهمّ» لا فوقهما');
+      expect(spanColor(line, '−62'), Grade.signal(-62).fill);
+      expect(spanColor(line, '93%'), Grade.percentHigherBetter(93).fill);
+      // (٢) قراءة ميكروتك الخفيفة: العدد والمعدّل — ولا إشارة مخترعة
+      expect(has(t, 2, '12 ms'), isTrue);
+      expect(has(t, 2, '5'), isTrue);
+      expect(has(t, 2, 'CCQ 88%'), isTrue, reason: 'المعدّل وحده يُسمّى (نسبةٌ عارية تلتبس) — سطره كلّه هذا، بلا فاصلة');
+      // (٣) الضعيف يُرى ضعيفاً
+      final weak = para(t, 3, '−87 · 35%');
+      expect(spanColor(weak, '−87'), AppTone.danger.fill);
+      expect(spanColor(weak, '35%'), AppTone.danger.fill);
+      // (٤) لم يُقرأ: زمن الردّ وسببه كما كان — لا شارة ولا «…»
+      expect(has(t, 4, '28 ms') && has(t, 4, 'زمن الردّ'), isTrue);
+      expect(find.descendant(of: row(4), matching: find.byIcon(LucideIcons.users300)), findsNothing);
+      // (٥) اللنك برقمه الأهمّ كما كان
+      expect(has(t, 5, '−52 dBm') && has(t, 5, '520 Mbps'), isTrue);
+      // (٦) المفصول بمدّته — قراءته المحفوظة لا تُعرض
+      expect(has(t, 6, 'مفصول'), isTrue);
+      expect(find.descendant(of: row(6), matching: find.byIcon(LucideIcons.users300)), findsNothing);
+    });
+
+    testWidgets('«ما عليه أحد»: صفرٌ قاله الجهاز يُعرض شارةً رماديّة لا خضراء', (t) async {
+      DeviceStatsCache.instance.putLight(7, const DeviceDetail(glance: DeviceGlance(sectorClients: 0)));
+      DeviceStatsCache.instance.putLight(8, const DeviceDetail(glance: DeviceGlance(sectorClients: 4)));
+      await pumpRows(t, [_dev(7, 'sector'), _dev(8, 'sector')]);
+      Color bg(int id) => (t
+              .widget<Container>(find.descendant(of: row(id), matching: find.ancestor(of: find.byIcon(LucideIcons.users300), matching: find.byType(Container))).first)
+              .decoration! as BoxDecoration)
+          .color!;
+      expect(has(t, 7, '0'), isTrue);
+      expect(bg(7), AppTone.neutral.softBg);
+      expect(bg(8), AppTone.brand.softBg);
+    });
+
+    testWidgets('القراءة تصل والصفّ مرسوم ⇒ الستاك يظهر بلا إعادة فتح (DeviceStatsCache.updated)', (t) async {
+      await pumpRows(t, [_dev(4, 'sector', ms: 28)]);
+      expect(has(t, 4, 'زمن الردّ'), isTrue);
+      DeviceStatsCache.instance.putLight(4, const DeviceDetail(glance: DeviceGlance(sectorClients: 7, sectorCcq: 81)));
+      await t.pump();
+      expect(has(t, 4, '7') && has(t, 4, 'CCQ 81%') && has(t, 4, '28 ms'), isTrue);
+      expect(has(t, 4, 'زمن الردّ'), isFalse);
+    });
+
+    for (final dark in [false, true]) {
+      testWidgets('٣٢٠ × ١٫٢ (${dark ? 'ليلاً' : 'نهاراً'}): الستاك ينزل تحت الوصف في سطرٍ يلتفّ — بلا فيضانٍ ولا نصٍّ مقطوع', (t) async {
+        t.platformDispatcher.textScaleFactorTestValue = 1.2;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        final devices = seed();
+        DeviceStatsCache.instance.putLight(2, const DeviceDetail(glance: DeviceGlance(sectorClients: 1284, sectorCcq: 100)));
+        await pumpRows(t, devices, width: 320, dark: dark);
+        expect(t.takeException(), isNull);
+        expect(paragraphs(t, find.byType(DeviceRowTile)).where((p) => p.didExceedMaxLines).map(plain), isEmpty);
+        // تحت الوصف (النوع · العنوان · المنطقة) لا بجانبه
+        final meta = paragraphs(t, row(1)).firstWhere((p) => plain(p) == 'برج الشهداء');
+        expect(top(para(t, 1, '3')), greaterThan(top(meta)));
+        expect(top(para(t, 1, '−62 · 93%')), greaterThan(top(meta)));
+        expect(has(t, 2, '1,284') && has(t, 2, 'CCQ 100%'), isTrue);
+        for (final e in find.byType(DeviceRowTile).evaluate()) {
+          expect(t.getSize(find.byWidget(e.widget)).width, lessThanOrEqualTo(320));
+        }
+      });
+    }
   });
 
   group('الشاشة (قائمة الهاتف)', () {

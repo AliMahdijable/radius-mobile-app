@@ -735,7 +735,11 @@ class MikrotikApi {
 
     // في الوضع الخفيف نكتفي بالطبقة الأولى — راجع [vitalsOnly].
     // ١٥ ديسمبر: ومعها «معدّل CCQ» للسكتر لمن يطلبه (الجدول والبطاقات) — أمران صغيران، لا جدول التسجيل ولا SSH.
-    if (vitalsOnly && sectorCcq) return tier1.copyWith(lightSectorCcq: await _lightSectorCcq(ch));
+    // ٢٠ ديسمبر: ومن الأمرين نفسيهما عدد المشتركين (صفّ قائمة الأجهزة وفرزها) — بلا أمرٍ جديد.
+    if (vitalsOnly && sectorCcq) {
+      final ls = await _lightSector(ch);
+      return tier1.copyWith(lightSectorCcq: ls.ccq, lightSectorClients: ls.clients);
+    }
     if (vitalsOnly) return tier1;
 
     // ═══════ TIER 2 (تفاصيل — wireless + enrichment) ═══════
@@ -1064,7 +1068,11 @@ class MikrotikApi {
 
   /// «معدّل CCQ» للسكتر بالقراءة الخفيفة (١٥ ديسمبر): واجهات البثّ القديمة بقائمة خصائص صغيرة، ثمّ monitor ‏overall-tx-ccq
   /// وعدد المشتركين لكلٍّ — موزوناً بالمشتركين. لا حزمة wireless (wifi بـRouterOS 7، CCR) أو رفضٌ أو مهلة ⇒ null.
-  static Future<int?> _lightSectorCcq(RouterOsChannel ch) async {
+  ///
+  /// ٢٠ ديسمبر (المالك على صورته لقائمة الأجهزة: «زمن الرد خلي بيه عدد المشتركين يطلع»): الأمران نفساهما يعطيان **عدد
+  /// المشتركين** (registered-clients — كان يُستعمل وزناً ثمّ يُرمى) بلا أمرٍ جديد: يُعرف حين تجيب به **كلّ** واجهات البثّ
+  /// المفعّلة، وإلّا null (عدٌّ ناقص رقمٌ يكذب). متوسّط إشارتهم يحتاج جدول المشتركين — ليس هنا (القاعدة: الخفيفة بلا الجدول).
+  static Future<({int? ccq, int? clients})> _lightSector(RouterOsChannel ch) async {
     try {
       final rows = await ch
           .query(['/interface/wireless/print', '=.proplist=name,mode,disabled'])
@@ -1072,17 +1080,28 @@ class MikrotikApi {
       var sum = 0;
       var n = 0;
       int? lone;
+      var total = 0;
+      var radios = 0;
+      var counted = true;
       for (final w in rows) {
         final name = w['name'] ?? '';
         if (name.isEmpty || !MikrotikWireless.apMode(w['mode'] ?? '') || (w['disabled'] ?? '').toLowerCase() == 'true') {
           continue;
         }
+        radios++;
         final r = await ch
             .query(['/interface/wireless/monitor', '=numbers=$name', '=once=', '=.proplist=overall-tx-ccq,registered-clients'])
             .timeout(const Duration(seconds: 4));
+        // بلا رقمٍ في الردّ (راديو لا يعمل، إصدارٌ لا يرجعه) ⇒ العدد مجهولٌ للجهاز كلّه؛ ووزن المعدّل صفرٌ كما كان.
+        final known = r.isEmpty ? null : int.tryParse((r.first['registered-clients'] ?? '').replaceAll(RegExp(r'[^0-9]'), ''));
+        if (known == null) {
+          counted = false;
+        } else {
+          total += known;
+        }
         final v = r.isEmpty ? null : MikrotikWireless.ccqOrNull(r.first['overall-tx-ccq']);
         if (v == null) continue;
-        final k = int.tryParse((r.first['registered-clients'] ?? '').replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+        final k = known ?? 0;
         if (k > 0) {
           sum += v * k;
           n += k;
@@ -1090,9 +1109,9 @@ class MikrotikApi {
           lone ??= v;
         }
       }
-      return n > 0 ? (sum / n).round() : lone;
+      return (ccq: n > 0 ? (sum / n).round() : lone, clients: radios > 0 && counted ? total : null);
     } catch (_) {
-      return null;
+      return (ccq: null, clients: null);
     }
   }
 
@@ -1393,6 +1412,11 @@ class MikrotikStats {
   /// لواجهات البثّ أو SNMP ‏.10، موزوناً بعدد مشتركي كلّ راديو. الكاملة تحسبه من واجهاتها ([sectorCcqAll]).
   final int? lightSectorCcq;
 
+  /// عدد مشتركي واجهات البثّ من **القراءة الخفيفة** (٢٠ ديسمبر — صفّ قائمة الأجهزة وفرزها): registered-clients (monitor) أو
+  /// عمود العملاء ‎.6 بالـSNMP — ما كان يُقرأ وزناً للمعدّل. null = لم يُعرف (لا صفر). الكاملة لا تملؤه — عندها القائمة نفسها
+  /// ([wirelessClients]).
+  final int? lightSectorClients;
+
   /// «معدّل CCQ» للجهاز كلّه: كلّ واجهة بثٍّ ([sectorCcqOf]) موزونةً بعدد مشتركيها؛ بلا واجهاتٍ مقروءة ⇒ رقم القراءة الخفيفة.
   int? get sectorCcqAll {
     var sum = 0;
@@ -1444,6 +1468,7 @@ class MikrotikStats {
     this.portsRead = true,
     this.capsRead = false,
     this.lightSectorCcq,
+    this.lightSectorClients,
   });
 
   bool get hasWireless => wirelessInterfaces.isNotEmpty;
@@ -1505,6 +1530,7 @@ class MikrotikStats {
     bool? portsRead,
     bool? capsRead,
     int? lightSectorCcq,
+    int? lightSectorClients,
   }) =>
       MikrotikStats(
         cpuLoad: cpuLoad,
@@ -1537,6 +1563,7 @@ class MikrotikStats {
         portsRead: portsRead ?? this.portsRead,
         capsRead: capsRead ?? this.capsRead,
         lightSectorCcq: lightSectorCcq ?? this.lightSectorCcq,
+        lightSectorClients: lightSectorClients ?? this.lightSectorClients,
       );
   int get downInterfacesCount =>
       interfaces.where((i) => !i.running && !i.disabled).length;

@@ -259,6 +259,7 @@ class DeviceGlance {
     this.snr,
     this.ccq,
     this.sectorCcq,
+    this.sectorClients,
     this.freqMhz,
     this.widthMhz,
     this.distanceM,
@@ -332,6 +333,11 @@ class DeviceGlance {
   /// «معدّل CCQ» للسكتر ٪ (١٥ ديسمبر) — ما يحسبه جهاز البثّ (متوسّط CCQ مشتركيه موزوناً بترافيكهم)، أو متوسّط مشتركيه حين
   /// لا يُرجعه؛ null لغير البثّ وما لا CCQ له (يوبيكويتي AC، wifi بـRouterOS 7). [ccq] للوصلة وحدها كما كان.
   final int? sectorCcq;
+
+  /// عدد مشتركي السكتر حين تعرفه القراءة **بلا قائمة المشتركين** ([peersKnown] false — قراءة ميكروتك الخفيفة، ٢٠ ديسمبر: صفّ
+  /// قائمة الأجهزة وفرزها). null = لم يُعرف، لا صفر. ومع القائمة فالعدد منها ([DeviceDetail.peers]) — [DeviceRowMetrics] يجمع
+  /// الطريقين.
+  final int? sectorClients;
   final String? ssid, mode;
 
   /// جودة الإشارة ٪ (60GHz ميكروتك — `signal` في monitor نسبةٌ لا dBm، ولا CCQ لها).
@@ -933,6 +939,7 @@ class DeviceVitals {
       snr: pos(upstream?.signalToNoise),
       ccq: upstream == null ? null : pos(upstream.txCcq) ?? pos(upstream.rxCcq),
       sectorCcq: s.sectorCcqAll,
+      sectorClients: s.lightSectorClients,
       freqMhz: pos(wl?.frequency) ?? w60?.frequency,
       widthMhz: pos(wl?.channelWidth),
       distanceM: w60?.distanceMeters?.round(),

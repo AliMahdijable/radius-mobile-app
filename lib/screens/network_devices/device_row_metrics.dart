@@ -2,7 +2,7 @@ import 'device_vitals.dart';
 
 /// قراءاتٌ موجزة لصفّ جهازٍ في قائمة الأجهزة — من آخر فحصٍ مخزَّن.
 ///
-/// المالك (٢٠ ديسمبر، على موكاب موكاب صنعه: «زمن الرد خلي بيه عدد
+/// المالك (٢٠ ديسمبر، على صورةٍ صنعها لقائمة الأجهزة: «زمن الرد خلي بيه عدد
 /// المشتركين… ومعدّل CCQ ومعدّل الإشارة والباور، وتگدر ترتّب»): البطاقة
 /// الكبيرة وجدول الحاسبة يعرضان هذه القراءات أصلاً (معدّل CCQ ١٥ ديسمبر،
 /// إشارة السكتر عند مشتركيه [DeviceVitals.apSignalVital]). هذه تستخرجها
@@ -14,7 +14,8 @@ import 'device_vitals.dart';
 class DeviceRowMetrics {
   const DeviceRowMetrics({this.connected, this.signal, this.ccq});
 
-  /// عدد المتّصلين: عملاء السكتر المقروؤون، أو مشتركو الأولت أونلاين.
+  /// عدد المتّصلين: عملاء السكتر المقروؤون (القائمة، أو عدّ القراءة الخفيفة
+  /// [DeviceGlance.sectorClients])، أو مشتركو الأولت أونلاين.
   final int? connected;
 
   /// متوسّط الإشارة dBm (سالبة): للسكتر كيف يستقبله مشتركوه (tx أوّلاً،
@@ -39,6 +40,9 @@ class DeviceRowMetrics {
     int? connected;
     if (g.peersKnown) {
       connected = detail.peers.length;
+    } else if (g.sectorClients != null) {
+      // القراءة الخفيفة عدّتهم على الجهاز بلا قائمتهم (ميكروتك).
+      connected = g.sectorClients;
     } else if (g.onusOnline != null) {
       connected = g.onusOnline;
     }

@@ -2988,17 +2988,12 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
               const SizedBox(width: 6),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
                 children: [
                   if (d.lastResponseMs != null && d.lastStatus == 'online')
                     Text(
                       iso('${d.lastResponseMs} ms'),
                       style: AppType.microBold(color: statusCol),
                     ),
-                  // ٢٠ ديسمبر (المالك، على موكابه): قياسات السكتر/الوصلة
-                  // بجانب زمن الردّ — عدد المتّصلين بارزاً والإشارة·CCQ
-                  // خافتةً تحته (ستاك بالطرف). المجهول «…»، وغير القابل لا شيء.
-                  _DeviceRowMetricsBadges(device: d),
                   const SizedBox(height: 4),
                   Icon(tlChevronFwd,
                       size: 16, color: AppColors.textLow),
@@ -3008,87 +3003,6 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
           ),
         ),
       ),
-    );
-  }
-}
-
-/// شارات قياسات صفّ الجهاز بطرف بطاقة القائمة (٢٠ ديسمبر): عدد المتّصلين
-/// بارزاً، والإشارة·CCQ خافتةً تحته (كما اختار المالك «ستاك بالطرف»). من
-/// آخر قراءةٍ مخزَّنة، تتجدّد مع كلّ قراءةٍ تُكتب ([DeviceStatsCache.updated]).
-///
-/// سكتر/وصلةٌ قُرئت خفيفاً فلم تُعرف قياساتها بعد ⇒ «…»؛ وغير القابل
-/// (سويچ/راوتر) ⇒ لا شيء. الغياب null لا صفرٌ مخترع.
-class _DeviceRowMetricsBadges extends StatelessWidget {
-  const _DeviceRowMetricsBadges({required this.device});
-  final NetworkDevice device;
-
-  bool get _capable =>
-      device.type == 'sector' || device.type == 'ap' || device.type == 'link';
-
-  @override
-  Widget build(BuildContext context) {
-    if (device.lastStatus != 'online' || !_capable) {
-      return const SizedBox.shrink();
-    }
-    return ValueListenableBuilder<({int id, int seq})>(
-      valueListenable: DeviceStatsCache.instance.updated,
-      builder: (_, __, ___) {
-        final r = DeviceStatsCache.instance
-            .listDetailOf(device.id, kDeviceRowReadingTtl);
-        final detail = r?.detail;
-        final m = DeviceRowMetrics.of(detail is DeviceDetail ? detail : null);
-        if (!m.hasAny) {
-          // قابلٌ للقياس لكن لم يُقرأ بعد — «…» لا رقمٌ مخترع.
-          return Padding(
-            padding: const EdgeInsets.only(top: 3),
-            child: Text('…', style: AppType.micro(color: AppColors.textLow)),
-          );
-        }
-        final line = <Widget>[];
-        if (m.signal != null) {
-          line.add(Text('${m.signal}',
-              textDirection: TextDirection.ltr,
-              style: AppType.micro(color: Grade.signal(m.signal).fill)));
-        }
-        if (m.ccq != null) {
-          if (line.isNotEmpty) {
-            line.add(
-                Text(' · ', style: AppType.micro(color: AppColors.textLow)));
-          }
-          line.add(Text('${m.ccq}%',
-              textDirection: TextDirection.ltr,
-              style:
-                  AppType.micro(color: Grade.percentHigherBetter(m.ccq).fill)));
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (m.connected != null) ...[
-              const SizedBox(height: 3),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(
-                  color: AppColors.brandSoftBg,
-                  borderRadius: BorderRadius.circular(R.pill),
-                ),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(LucideIcons.users300, size: 11, color: AppColors.brand),
-                  const SizedBox(width: 3),
-                  Text('${m.connected}',
-                      textDirection: TextDirection.ltr,
-                      style: AppType.daysWordBold(color: AppColors.brand)),
-                ]),
-              ),
-            ],
-            if (line.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Row(mainAxisSize: MainAxisSize.min, children: line),
-            ],
-          ],
-        );
-      },
     );
   }
 }

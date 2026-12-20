@@ -42,11 +42,29 @@ void main() {
     });
 
     test('peersKnown=false ⇒ المتّصلون null (لا صفرٌ كاذب)', () {
-      final m = DeviceRowMetrics.of(DeviceDetail(
-        peers: [const PeerLink(name: 'a', txSignal: -60)],
-        glance: const DeviceGlance(isAp: true, peersKnown: false),
+      final m = DeviceRowMetrics.of(const DeviceDetail(
+        peers: [PeerLink(name: 'a', txSignal: -60)],
+        glance: DeviceGlance(isAp: true, peersKnown: false),
       ));
       expect(m.connected, isNull);
+    });
+
+    test('القراءة الخفيفة لسكتر ميكروتك (٢٠ ديسمبر): العدد من عدّ الجهاز بلا قائمة — والإشارة تبقى null', () {
+      final m = DeviceRowMetrics.of(const DeviceDetail(glance: DeviceGlance(sectorClients: 5, sectorCcq: 88)));
+      expect((m.connected, m.signal, m.ccq), (5, null, 88));
+      expect(DeviceRowMetrics.of(const DeviceDetail(glance: DeviceGlance(sectorClients: 0))).connected, 0,
+          reason: 'صفرٌ قاله الجهاز صفر — لا مجهول');
+      expect(DeviceRowMetrics.of(const DeviceDetail(glance: DeviceGlance(sectorCcq: 88))).connected, isNull,
+          reason: 'لم يُعدّوا ⇒ مجهول لا صفر');
+    });
+
+    test('القائمة المقروءة تغلب عدّ الخفيفة، وعدّ الخفيفة يسبق مشتركي الأولت', () {
+      final listed = DeviceRowMetrics.of(const DeviceDetail(
+        peers: [PeerLink(name: 'a', txSignal: -60), PeerLink(name: 'b', txSignal: -70)],
+        glance: DeviceGlance(isAp: true, peersKnown: true, sectorClients: 9),
+      ));
+      expect(listed.connected, 2);
+      expect(DeviceRowMetrics.of(const DeviceDetail(glance: DeviceGlance(sectorClients: 4, onusOnline: 200))).connected, 4);
     });
 
     test('أولت: المتّصلون = onusOnline', () {

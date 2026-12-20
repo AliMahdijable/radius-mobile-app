@@ -14,6 +14,7 @@ import 'package:rad_mysvcs/api/snmp_client.dart';
 import 'package:rad_mysvcs/api/ubnt_api.dart';
 import 'package:rad_mysvcs/core/platform/desktop_layout.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
+import 'package:rad_mysvcs/screens/network_devices/device_row_metrics.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_vitals.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_big_card.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/mikrotik_live_panel.dart';
@@ -258,6 +259,7 @@ void main() {
       ros.monitors['/interface/wireless/monitor|wlan2'] = {'overall-tx-ccq': '90', 'registered-clients': '1'};
       final s = await light(ccq: true);
       expect(s.lightSectorCcq, 78, reason: '(74×3 + 90×1) / 4');
+      expect(s.lightSectorClients, 4, reason: 'عدد المشتركين من الردّ نفسه (3 + 1) — بلا أمرٍ جديد');
       expect(s.wirelessInterfaces, isEmpty, reason: 'الخفيفة لا تبني واجهات — أدوار البطاقات وأعلامها كما كانت');
       expect(s.sectorCcqAll, 78);
       expect(ros.asked.where((c) => c.contains('registration-table')), isEmpty, reason: 'بلا جدول المشتركين');
@@ -266,10 +268,40 @@ void main() {
       expect(ros.forbidden, isEmpty);
     });
 
+    test('الخفيفة: راديو بثٍّ لم يُرجع عدده ⇒ العدد مجهول (لا عدٌّ ناقص)، والمعدّل كما كان', () async {
+      sector();
+      ros.rows['/interface/wireless/print']!.add(
+          {'name': 'wlan2', 'mode': 'ap-bridge', 'ssid': 'S2', 'band': '5ghz-a/n', 'running': 'true', 'disabled': 'false'});
+      ros.monitors['/interface/wireless/monitor|wlan2'] = {'overall-tx-ccq': '90'};
+      final s = await light(ccq: true);
+      expect(s.lightSectorClients, isNull, reason: 'wlan2 بلا registered-clients: ٣ من مجموعٍ لا نعرفه ليست عدداً');
+      expect(s.lightSectorCcq, 74, reason: 'الموزون بمن عُرف عددهم — كما كان قبل العدّ');
+    });
+
+    test('الخفيفة: سكترٌ ما عليه أحد ⇒ صفرٌ قاله الجهاز (لا مجهول)، والمعطَّل والمحطّة خارج العدّ', () async {
+      sector(ccq: const []);
+      ros.rows['/interface/wireless/print']!.addAll([
+        {'name': 'wlan2', 'mode': 'ap-bridge', 'ssid': 'off', 'running': 'false', 'disabled': 'true'},
+        {'name': 'wlan3', 'mode': 'station-bridge', 'ssid': 'up', 'running': 'true', 'disabled': 'false'},
+      ]);
+      final s = await light(ccq: true);
+      expect(s.lightSectorClients, 0);
+      expect(monitorAsks().map((m) => m.firstWhere((w) => w.startsWith('=numbers='))), ['=numbers=wlan1'],
+          reason: 'واجهة البثّ المفعّلة وحدها تُسأل');
+    });
+
+    test('الخفيفة: لا واجهة بثٍّ (محطّة) ⇒ لا عدد ولا معدّل', () async {
+      ros.sxtNano();
+      final s = await light(ccq: true);
+      expect(s.lightSectorClients, isNull);
+      expect(s.lightSectorCcq, isNull);
+    });
+
     test('الخفيفة بلا طلب المعدّل ⇒ لا أمر لاسلكيّ أصلاً (كما كانت)', () async {
       sector();
       final s = await light(ccq: false);
       expect(s.lightSectorCcq, isNull);
+      expect(s.lightSectorClients, isNull);
       expect(ros.asked.where((c) => c.startsWith('/interface/wireless')), isEmpty);
     });
 
@@ -282,9 +314,16 @@ void main() {
       NetworkDevicesApi.debugSeedCredentials(991102, {'user': 'admin', 'pass': 'mt-pass'}, DateTime.now());
       final r = await DeviceVitals.fetch(dev(991101, 'sector'));
       expect(r.detail.glance.sectorCcq, 74);
+      // ٢٠ ديسمبر: والعدد معه — القائمة لم تُقرأ ([peersKnown] false) والعدد معروف، فصفّ القائمة يعرضه ويُفرز به.
+      expect(r.detail.glance.sectorClients, 3);
+      expect(r.detail.glance.peersKnown, isFalse);
+      expect(r.detail.peers, isEmpty);
+      final m = DeviceRowMetrics.of(r.detail);
+      expect((m.connected, m.signal, m.ccq), (3, null, 74), reason: 'متوسّط الإشارة يحتاج القائمة — غيابه null لا رقم');
       ros.asked.clear();
       final router = await DeviceVitals.fetch(dev(991102, 'router'));
       expect(router.detail.glance.sectorCcq, isNull);
+      expect(router.detail.glance.sectorClients, isNull);
       expect(ros.asked.where((c) => c.startsWith('/interface/wireless')), isEmpty, reason: 'غير السكتر: الخفيفة كما كانت');
     });
 
@@ -368,7 +407,23 @@ void main() {
           vitalsOnly: true);
       expect(st.lightSectorCcq, 78);
       expect(st.sectorCcqAll, 78);
-      expect(MikrotikSnmp.build(Map.fromEntries([s(MikrotikSnmp.sysDescr, 'RouterOS x')]), vitalsOnly: true).lightSectorCcq, isNull);
+      expect(st.lightSectorClients, 4, reason: 'عمود العملاء (.6) نفسه: 3 + 1');
+      final bare = MikrotikSnmp.build(Map.fromEntries([s(MikrotikSnmp.sysDescr, 'RouterOS x')]), vitalsOnly: true);
+      expect(bare.lightSectorCcq, isNull);
+      expect(bare.lightSectorClients, isNull, reason: 'العمود لم يُمسح ⇒ مجهول لا صفر');
+    });
+
+    test('الخفيفة: عمود العملاء بخانةٍ بلا رقم ⇒ العدد مجهول؛ وبصفرٍ صريح ⇒ صفر', () {
+      MikrotikStats light(List<MapEntry<String, Varbind>> more) => MikrotikSnmp.build(
+          Map.fromEntries([s(MikrotikSnmp.sysDescr, 'RouterOS RB912UAG-5HPnD'), i('${MikrotikSnmp.wlApEntry}.6.5', 3), ...more]),
+          vitalsOnly: true);
+      expect(light([s('${MikrotikSnmp.wlApEntry}.6.6', 'n/a')]).lightSectorClients, isNull);
+      expect(light([i('${MikrotikSnmp.wlApEntry}.6.6', 0)]).lightSectorClients, 3);
+      expect(
+          MikrotikSnmp.build(
+              Map.fromEntries([s(MikrotikSnmp.sysDescr, 'RouterOS x'), i('${MikrotikSnmp.wlApEntry}.6.5', 0)]),
+              vitalsOnly: true).lightSectorClients,
+          0);
     });
 
     test('بلا .10 ⇒ لا معدّل (لا صفرٌ ولا متوسّط من أصفار المشتركين)', () {
