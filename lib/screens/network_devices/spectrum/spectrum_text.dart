@@ -14,9 +14,11 @@ String freqText(int mhz) => iso('$mhz MHz');
 /// «5800–5840».
 String rangeText(RadioBand b) => iso('${_n(b.lowMhz)}–${_n(b.highMhz)}');
 
-/// «عرض 40» — ومع اتّجاه الامتداد المجهول «عرض 40 · اتّجاهه لم يُقرأ».
-String widthText(RadioBand b) =>
-    b.exact ? tl('عرض {0}', [iso('${b.widthMhz}')]) : tl('عرض {0} · اتّجاهه لم يُقرأ', [iso('${b.widthMhz}')]);
+/// «عرض القناة 40». (لا «عرض {0}»: ذاك مفتاحٌ قائم بمعنى «اعرض» — ترجمته Show.)
+String widthText(RadioBand b) => tl('عرض القناة {0}', [iso('${b.widthMhz}')]);
+
+/// ما يشغله من الجوّ: «5800–5840»؛ ومع اتّجاه الامتداد المجهول أوسع الاحتمال بصيغته «قد يشغل 5670–5730».
+String spanText(RadioBand b) => b.exact ? rangeText(b) : tl('قد يشغل {0}', [rangeText(b)]);
 
 /// كم جهازاً في تشابكٍ يستحقّ التصرّف (على البرج نفسه أو مع مجهول الموقع).
 int conflictedDevices(SpectrumReport r) => {for (final c in r.pressing) ...[c.a.id, c.b.id]}.length;
@@ -61,8 +63,11 @@ String conflictSite(SpectrumConflict c, String? Function(int site) regionName) =
 
 String moveTitle(SpectrumMove m) => tl('انقل {0} إلى {1}', [iso(m.radio.label), freqText(m.to.controlMhz)]);
 
-String moveDetail(SpectrumMove m) =>
-    '${rangeText(m.to)} · ${iso(m.networkFree ? tl('فارغة من كلّ أجهزتك') : tl('فارغة على برجه — مستعملة ببرجٍ آخر'))}';
+String moveDetail(SpectrumMove m) {
+  // خارج الاستيفاء: مفاتيح tl داخل ‎${…}‎ لا يلتقطها مولّد جدول الترجمة
+  final where = m.networkFree ? tl('فارغة من كلّ أجهزتك') : tl('فارغة على برجه — مستعملة ببرجٍ آخر');
+  return '${rangeText(m.to)} · ${iso(where)}';
+}
 
 /// رقمٌ بإشارته الطباعيّة: −88 لا -88.
 String signedText(int v) => v < 0 ? '−${-v}' : '$v';

@@ -277,8 +277,9 @@ void main() {
           radio: SpectrumRadio(device: a.device, radio: a.radio, site: 7, avgSignal: -62), kind: PollutionKind.quality, value: 58, severe: false);
       expect(_plain(findingText(q)), 'CCQ 58% وإشارة مشتركيه جيّدة (−62) — تداخلٌ محتمل');
       expect((signedText(-104), signedText(0), signedText(7)), ('−104', '0', '7'));
-      expect(_plain(widthText(RadioBand.centered(5180, 20))), 'عرض 20');
-      expect(_plain(widthText(RadioBand.control(5180, 40))), 'عرض 40 · اتّجاهه لم يُقرأ');
+      expect(_plain(widthText(RadioBand.centered(5180, 20))), 'عرض القناة 20');
+      expect(_plain(spanText(RadioBand.centered(5180, 20))), '5170–5190');
+      expect(_plain(spanText(RadioBand.control(5180, 40))), 'قد يشغل 5150–5210', reason: 'اتّجاه الامتداد مجهول ⇒ أوسع الاحتمال بصيغته');
       expect(_plain(rangeText(RadioBand.centered(5180, 5))), '5177.5–5182.5');
       expect((modeText(const RadioInfo(isAp: true)), modeText(const RadioInfo(isAp: false)), modeText(const RadioInfo())), ('بثّ', 'محطّة', null));
     });
@@ -556,6 +557,21 @@ void main() {
       await t.pump();
       expect(textOf(t, headline), 'لا تشابك بين أجهزتك المقروءة');
       expect(find.byKey(conflicts), findsNothing);
+      await close(t);
+    });
+
+    testWidgets('عرضٌ ٤٠ لم يُقرأ اتّجاهه: الصفّ يقولها ويعرض أوسع الاحتمال، والتشابك «محتمل» — بلا فيضان على 320 × 1.2', (t) async {
+      DeviceStatsCache.instance.putLight(1, _ap(5700, band: RadioBand.control(5700, 40), clients: 3));
+      DeviceStatsCache.instance.putLight(2, _ap(5725, clients: 3));
+      await open(t, [_dev(1, 'سكتر باسمٍ طويلٍ جدّاً على البرج الشماليّ', region: 1), _dev(2, 'جار', region: 1)], width: 320, scale: 1.2);
+      expect(t.takeException(), isNull);
+      expect(within(radios, 'اتّجاه الامتداد لم يُقرأ'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(radios), matching: find.textContaining('قد يشغل')), findsOneWidget);
+      expect(find.text('راديوان مقروءان · التشابك محتمل لا مؤكَّد'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(conflicts), matching: find.textContaining('قد يتراكبان حتى')), findsOneWidget);
+      // الاسم الطويل يبقى له عرضٌ يُقرأ به (لا يُسحق بعمود الأرقام)
+      final name = t.getSize(within(radios, 'سكتر باسمٍ طويلٍ جدّاً على البرج الشماليّ'));
+      expect(name.width, greaterThan(110));
       await close(t);
     });
 

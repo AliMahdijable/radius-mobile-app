@@ -698,12 +698,17 @@ class _RadioRow extends StatelessWidget {
         ]),
       ),
       const SizedBox(width: Sp.sm),
-      Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-        Text(iso('${b.controlMhz}'), style: AppType.rowValue(color: conflicted ? AppTone.danger.onSoft : AppColors.textHi).copyWith(fontFeatures: tab)),
-        const SizedBox(height: 2),
-        Text(widthText(b), textAlign: TextAlign.end, style: AppType.micro(color: AppColors.textMid).copyWith(fontFeatures: tab)),
-        Text(rangeText(b), style: AppType.micro(color: AppColors.textLow).copyWith(fontFeatures: tab)),
-      ]),
+      // عمود الأرقام بعرضٍ محدود: سطرٌ أطول (الاتّجاه المجهول) يلتفّ داخله ولا يسحق الاسم
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 136),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+          Text(iso('${b.controlMhz}'), style: AppType.rowValue(color: conflicted ? AppTone.danger.onSoft : AppColors.textHi).copyWith(fontFeatures: tab)),
+          const SizedBox(height: 2),
+          Text(widthText(b), textAlign: TextAlign.end, style: AppType.micro(color: AppColors.textMid).copyWith(fontFeatures: tab)),
+          if (!b.exact) Text(tl('اتّجاه الامتداد لم يُقرأ'), textAlign: TextAlign.end, style: AppType.micro(color: AppTone.warning.onSoft)),
+          Text(spanText(b), textAlign: TextAlign.end, style: AppType.micro(color: AppColors.textLow).copyWith(fontFeatures: tab)),
+        ]),
+      ),
     ]);
     return onTap == null ? row : InkWell(onTap: onTap, borderRadius: BorderRadius.circular(R.sm), child: row);
   }
