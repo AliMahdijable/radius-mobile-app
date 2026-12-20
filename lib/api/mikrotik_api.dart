@@ -751,7 +751,8 @@ class MikrotikApi {
     // ٢٠ ديسمبر: ومن الأمرين نفسيهما عدد المشتركين (صفّ قائمة الأجهزة وفرزها) — بلا أمرٍ جديد.
     if (vitalsOnly && sectorCcq) {
       final ls = await _lightSector(ch, allRadios: allRadios);
-      return tier1.copyWith(lightSectorCcq: ls.ccq, lightSectorClients: ls.clients, lightRadios: ls.radios);
+      return tier1.copyWith(
+          lightSectorCcq: ls.ccq, lightSectorClients: ls.clients, lightRadios: ls.radios, lightRadiosPartial: ls.partial);
     }
     if (vitalsOnly) return tier1;
 
@@ -1088,9 +1089,10 @@ class MikrotikApi {
   /// المشتركين** (registered-clients — كان يُستعمل وزناً ثمّ يُرمى) بلا أمرٍ جديد: يُعرف حين تجيب به **كلّ** واجهات البثّ
   /// المفعّلة، وإلّا null (عدٌّ ناقص رقمٌ يكذب). متوسّط إشارتهم يحتاج جدول المشتركين — ليس هنا (القاعدة: الخفيفة بلا الجدول).
   ///
-  /// ومنهما أيضاً («تشابك التردّدات»): القناة الفعليّة والضجيج لكلّ راديو بثٍّ ([MikrotikStats.lightRadios]) — أعمدةٌ أكثر في
-  /// الردّين نفسيهما. [allRadios] (شاشة التردّدات وحدها): يُسأل monitor المحطّة أيضاً، فقناتها لا تُعرف من إعدادها.
-  static Future<({int? ccq, int? clients, List<MikrotikWireless> radios})> _lightSector(RouterOsChannel ch,
+  /// ومنهما أيضاً («تشابك التردّدات»): القناة الفعليّة والضجيج وعدد المشتركين لكلّ واجهة بثٍّ ([MikrotikStats.lightRadios]) —
+  /// أعمدةٌ أكثر في الردّين نفسيهما. [allRadios] (شاشة التردّدات وحدها): يُسأل monitor المحطّة أيضاً، فقناتها لا تُعرف من
+  /// إعدادها؛ وبلاه راديو غير البثّ (محطّة وصلةٍ على لوحةٍ بكرتين) لا يُسأل و`partial` true — تلك الشاشة تعيد سؤاله.
+  static Future<({int? ccq, int? clients, List<MikrotikWireless> radios, bool partial})> _lightSector(RouterOsChannel ch,
       {bool allRadios = false}) async {
     try {
       final rows = await ch
@@ -1102,12 +1104,16 @@ class MikrotikApi {
       var total = 0;
       var radios = 0;
       var counted = true;
+      var partial = false;
       final seen = <MikrotikWireless>[];
       for (final w in rows) {
         final name = w['name'] ?? '';
         if (name.isEmpty || (w['disabled'] ?? '').toLowerCase() == 'true') continue;
         final ap = MikrotikWireless.apMode(w['mode'] ?? '');
-        if (!ap && !allRadios) continue;
+        if (!ap && !allRadios) {
+          if ((w['master-interface'] ?? '').isEmpty) partial = true;
+          continue;
+        }
         if (ap) radios++;
         final r = await ch
             .query([
@@ -1118,8 +1124,9 @@ class MikrotikApi {
             ])
             .timeout(const Duration(seconds: 4));
         if (r.isNotEmpty) MikrotikWireless.putMonitor(w, r.first);
-        // الواجهة الافتراضيّة تبثّ على قناة أمّها — ليست راديو ثانياً في الجوّ
-        if ((w['master-interface'] ?? '').isEmpty) seen.add(MikrotikWireless.fromApiMap(w));
+        // الافتراضيّة معها بعلامة أمّها ([MikrotikWireless.masterInterface]): تبثّ على قناتها — ليست راديو ثانياً في الجوّ،
+        // لكنّ شبكتها ومشتركيها على ذلك الراديو
+        seen.add(MikrotikWireless.fromApiMap(w));
         if (!ap) continue;
         // بلا رقمٍ في الردّ (راديو لا يعمل، إصدارٌ لا يرجعه) ⇒ العدد مجهولٌ للجهاز كلّه؛ ووزن المعدّل صفرٌ كما كان.
         final known = r.isEmpty ? null : int.tryParse((r.first['registered-clients'] ?? '').replaceAll(RegExp(r'[^0-9]'), ''));
@@ -1138,9 +1145,9 @@ class MikrotikApi {
           lone ??= v;
         }
       }
-      return (ccq: n > 0 ? (sum / n).round() : lone, clients: radios > 0 && counted ? total : null, radios: seen);
+      return (ccq: n > 0 ? (sum / n).round() : lone, clients: radios > 0 && counted ? total : null, radios: seen, partial: partial);
     } catch (_) {
-      return (ccq: null, clients: null, radios: const <MikrotikWireless>[]);
+      return (ccq: null, clients: null, radios: const <MikrotikWireless>[], partial: false);
     }
   }
 
@@ -1446,9 +1453,13 @@ class MikrotikStats {
   /// ([wirelessClients]).
   final int? lightSectorClients;
 
-  /// راديوات الجهاز من **القراءة الخفيفة** (٢٠ ديسمبر، «تشابك التردّدات»): نقاط الوصول المفعّلة بقناتها الفعليّة وضجيجها،
-  /// ومعها المحطّات حين تُطلب ([MikrotikApi.fetchStatsFor] ‏allRadios). الكاملة تحملها [wirelessInterfaces] نفسها.
+  /// راديوات الجهاز من **القراءة الخفيفة** (٢٠ ديسمبر، «تشابك التردّدات»): واجهات البثّ المفعّلة بقناتها الفعليّة وضجيجها
+  /// وعدد مشتركيها (والافتراضيّة منها بعلامة أمّها)، ومعها المحطّات حين تُطلب ([MikrotikApi.fetchStatsFor] ‏allRadios).
+  /// الكاملة تحملها [wirelessInterfaces] نفسها.
   final List<MikrotikWireless> lightRadios;
+
+  /// في الجهاز راديو مفعّل لم تسأله القراءة الخفيفة (غير بثّ، بلا allRadios) ⇒ [lightRadios] ناقصة.
+  final bool lightRadiosPartial;
 
   /// «معدّل CCQ» للجهاز كلّه: كلّ واجهة بثٍّ ([sectorCcqOf]) موزونةً بعدد مشتركيها؛ بلا واجهاتٍ مقروءة ⇒ رقم القراءة الخفيفة.
   int? get sectorCcqAll {
@@ -1503,6 +1514,7 @@ class MikrotikStats {
     this.lightSectorCcq,
     this.lightSectorClients,
     this.lightRadios = const [],
+    this.lightRadiosPartial = false,
   });
 
   bool get hasWireless => wirelessInterfaces.isNotEmpty;
@@ -1566,6 +1578,7 @@ class MikrotikStats {
     int? lightSectorCcq,
     int? lightSectorClients,
     List<MikrotikWireless>? lightRadios,
+    bool? lightRadiosPartial,
   }) =>
       MikrotikStats(
         cpuLoad: cpuLoad,
@@ -1600,6 +1613,7 @@ class MikrotikStats {
         lightSectorCcq: lightSectorCcq ?? this.lightSectorCcq,
         lightSectorClients: lightSectorClients ?? this.lightSectorClients,
         lightRadios: lightRadios ?? this.lightRadios,
+        lightRadiosPartial: lightRadiosPartial ?? this.lightRadiosPartial,
       );
   int get downInterfacesCount =>
       interfaces.where((i) => !i.running && !i.disabled).length;
@@ -1634,6 +1648,10 @@ class MikrotikWireless {
   /// واجهةٌ افتراضيّة على راديو [masterInterface] — تبثّ على قناته، لا قناة لها.
   final String? masterInterface;
 
+  /// عدد مشتركي هذه الواجهة كما يقوله الجهاز (`monitor` ‏registered-clients، أو عمود العملاء بالـSNMP) — null حين لم يُسأل
+  /// أو لم يُجب برقم. الجلسة الكاملة تعدّهم من جدول المشتركين نفسه.
+  final int? registeredClients;
+
   const MikrotikWireless({
     required this.name,
     required this.ssid,
@@ -1649,6 +1667,7 @@ class MikrotikWireless {
     this.monitorChannel,
     this.noiseFloor,
     this.masterInterface,
+    this.registeredClients,
   });
 
   /// النطاق الذي يشغله هذا الراديو: القناة الفعليّة (monitor، أو عمود «band» بالـSNMP حين يحملها) ثمّ الإعداد. null حين لا
@@ -1668,6 +1687,14 @@ class MikrotikWireless {
     if (ch.isNotEmpty) row['monitor-channel'] = ch;
     final nf = (monitor['noise-floor'] ?? '').trim();
     if (nf.isNotEmpty) row['monitor-noise-floor'] = nf;
+    final rc = (monitor['registered-clients'] ?? '').trim();
+    if (rc.isNotEmpty) row['monitor-registered-clients'] = rc;
+  }
+
+  /// «7» ⇒ 7 — وما ليس عدداً صِرفاً (فارغ، نصّ) ⇒ null: لا صفر مخترع.
+  static int? countOrNull(String? raw) {
+    final s = (raw ?? '').trim();
+    return RegExp(r'^\d+$').hasMatch(s) ? int.parse(s) : null;
   }
 
   /// «-110» أو «-110dBm» ⇒ −110؛ وما ليس ضجيجاً معقولاً (غير سالب، أو دون −140) ⇒ null.
@@ -1708,6 +1735,7 @@ class MikrotikWireless {
       monitorChannel: _nonEmpty(j['monitor-channel']),
       noiseFloor: noiseOrNull(j['monitor-noise-floor']),
       masterInterface: _nonEmpty(j['master-interface']),
+      registeredClients: countOrNull(j['monitor-registered-clients']),
     );
   }
 }

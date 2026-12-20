@@ -545,10 +545,12 @@ void main() {
       // ١٥ ديسمبر: «معدّل CCQ» للسكتر بالخفيفة — مخرجٌ قبل الطبقة الثانية أيضاً، بأمرين صغيرين لا جدول التسجيل.
       // ٢٠ ديسمبر: ومن الأمرين نفسيهما عدد المشتركين ([MikrotikStats.lightSectorClients]) — المخرج نفسه، ولا أمر ثالث.
       final k = mtk.indexOf('if (vitalsOnly && sectorCcq) {\n      final ls = await _lightSector(ch, allRadios: allRadios);\n'
-          '      return tier1.copyWith(lightSectorCcq: ls.ccq, lightSectorClients: ls.clients, lightRadios: ls.radios);');
+          '      return tier1.copyWith(\n'
+          '          lightSectorCcq: ls.ccq, lightSectorClients: ls.clients, lightRadios: ls.radios, lightRadiosPartial: ls.partial);');
       expect(k, greaterThan(0));
       expect(k, lessThan(j));
-      final from = mtk.indexOf('static Future<({int? ccq, int? clients, List<MikrotikWireless> radios})> _lightSector(');
+      final from =
+          mtk.indexOf('static Future<({int? ccq, int? clients, List<MikrotikWireless> radios, bool partial})> _lightSector(');
       expect(from, greaterThan(0));
       final body = mtk.substring(from, mtk.indexOf('/// إعادة تشغيل الراوتر'));
       expect(body.contains('registration-table'), isFalse, reason: 'لا جدول المشتركين في الخفيفة');

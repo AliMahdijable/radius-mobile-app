@@ -4,6 +4,7 @@ import '../../../api/mikrotik_api.dart';
 import '../../../api/mimosa_api.dart';
 import '../../../api/ubnt_api.dart';
 import '../../../api/vsol_olt_api.dart';
+import '../../../models/radio_band.dart';
 import '../device_vitals.dart';
 
 /// قراءة جهازٍ كما يحتاجها البرج — من جلسة قسم الأجهزة نفسها ([DeviceVitals.fetch]، لا جلسةٌ ثانية).
@@ -24,6 +25,7 @@ class TowerReading {
     this.radioTxBps,
     this.frequency,
     this.channelWidth,
+    this.bands = const [],
     this.noise,
     this.linkSpeed,
     this.uptime,
@@ -68,6 +70,14 @@ class TowerReading {
 
   final int? frequency;
   final int? channelWidth;
+
+  /// نطاقات راديوات الجهاز في الجوّ كما قُرئت ([DeviceDetail.radios] — المحطّات خارجها): حافّتا كلّ قناة من قناة التحكّم
+  /// واتّجاه امتدادها، لا «التردّد ± نصف العرض». بها يحسب البرج «تردّد متداخل» بحساب شاشة «تشابك التردّدات» نفسه؛ فارغةٌ
+  /// حين لم يُقرأ نطاق ⇒ الحساب بـ[frequency] و[channelWidth] كما كان.
+  final List<RadioBand> bands;
+
+  /// التردّد كما يُعرض في نصّ التنبيه: المقروء من الإعداد، وإلّا قناة أوّل نطاق (تردّد «auto» يُعرف من القناة الفعليّة).
+  int? get shownFrequency => frequency ?? (bands.isEmpty ? null : bands.first.controlMhz);
   final int? noise;
 
   /// سرعة منفذ الشبكة السلكيّ («1Gbps» · «100Mbps»).
@@ -295,6 +305,10 @@ class TowerReading {
       radioTxBps: radioTx,
       frequency: frequency,
       channelWidth: channelWidth,
+      bands: [
+        for (final x in r.detail.radios)
+          if (x.band != null && x.isAp != false) x.band!,
+      ],
       noise: noise,
       linkSpeed: linkSpeed,
       uptime: r.detail.uptime,

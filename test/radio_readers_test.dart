@@ -129,9 +129,9 @@ void main() {
     test('الخفيفة (التسخين): راديوات البثّ بقناتها وضجيجها من الأمرين نفسيهما — والافتراضيّة والمعطَّلة والمحطّة خارجها', () async {
       base();
       ros.rows['/interface/wireless/print'] = [
-        wlan('wlan1', 'ap-bridge', freq: '5660', width: '20mhz'),
-        wlan('wlan2', 'ap-bridge', freq: '5500', width: '20/40mhz-eC'),
-        wlan('wlan3', 'ap-bridge', freq: '5660', master: 'wlan1'),
+        wlan('wlan1', 'ap-bridge', freq: '5660', width: '20mhz', ssid: 'Sector-1'),
+        wlan('wlan2', 'ap-bridge', freq: '5500', width: '20/40mhz-eC', ssid: 'Sector-2'),
+        wlan('wlan3', 'ap-bridge', freq: '5660', master: 'wlan1', ssid: 'Backhaul-7'),
         wlan('wlan4', 'ap-bridge', freq: '5300', disabled: true),
         wlan('wlan5', 'station', freq: '5180'),
       ];
@@ -146,9 +146,15 @@ void main() {
       final s = await light();
       expect(s.wirelessInterfaces, isEmpty);
       expect(s.lightSectorClients, 6, reason: '3 + 1 + 2 على الافتراضيّة');
-      expect(bands(DeviceVitals.mikrotikResult(_dev(3, 'sector', ros.port), s, null, detailed: false).detail.radios),
-          'wlan1:5660/20 [5650–5670] | wlan2:5500/40 [5470–5510]');
+      final detail = DeviceVitals.mikrotikResult(_dev(3, 'sector', ros.port), s, null, detailed: false).detail;
+      expect(bands(detail.radios), 'wlan1:5660/20 [5650–5670] | wlan2:5500/40 [5470–5510]');
       expect(s.lightRadios.first.noiseFloor, -107);
+      // الافتراضيّة ليست راديو — لكنّ مشتركيها وشبكتها على راديو أمّها (بلا أمرٍ جديد: registered-clients من monitor نفسه)
+      expect(s.lightRadios.map((w) => '${w.name}:${w.masterInterface}:${w.registeredClients}'), ['wlan1:null:3', 'wlan2:null:1', 'wlan3:wlan1:2']);
+      expect(detail.radios.map((r) => r.clients), [5, 1]);
+      expect(detail.radios.first.ssids, {'Sector-1', 'Backhaul-7'});
+      expect(detail.radios.last.ssids, {'Sector-2'});
+      expect((s.lightRadiosPartial, detail.radiosPartial), (true, true), reason: 'محطّة wlan5 المفعّلة لم تُسأل ⇒ القراءة ناقصة');
       expect(monitorAsks().map((m) => m[1]), ['=numbers=wlan1', '=numbers=wlan2', '=numbers=wlan3'], reason: 'المحطّة لا تُسأل بالتسخين');
       expect(ros.asked.where((c) => c.contains('registration-table')), isEmpty);
       expect(ros.forbidden, isEmpty);
@@ -164,11 +170,42 @@ void main() {
       ros.monitors['/interface/wireless/monitor|wlan2'] = {'channel': '5805/20/an', 'noise-floor': '-99'};
       final s = await light(all: true);
       expect((s.lightSectorClients, s.lightSectorCcq), (4, 80));
-      final radios = DeviceVitals.mikrotikResult(_dev(4, 'link', ros.port), s, null, detailed: false).detail.radios;
+      final detail = DeviceVitals.mikrotikResult(_dev(4, 'link', ros.port), s, null, detailed: false).detail;
+      final radios = detail.radios;
       expect(bands(radios), 'wlan1:5660/20 [5650–5670] | wlan2:5805/20 [5795–5815]');
       expect(radios.map((r) => r.isAp), [true, false]);
+      expect(radios.map((r) => r.clients), [4, null], reason: 'المحطّة لا «متّصلون» لها');
+      expect((s.lightRadiosPartial, detail.radiosPartial), (false, false), reason: 'كلّ راديو مفعّل سُئل');
       expect(monitorAsks(), hasLength(2));
       expect(ros.asked.where((c) => c.contains('registration-table')), isEmpty);
+    });
+
+    test('واجهة بثٍّ لم يقل الجهاز عدد مشتركيها ⇒ عدد راديوها مجهول — لا عدٌّ ناقص ولا صفر', () async {
+      base();
+      ros.rows['/interface/wireless/print'] = [
+        wlan('wlan1', 'ap-bridge', freq: '5660'),
+        wlan('wlan2', 'ap-bridge', freq: '5660', master: 'wlan1', ssid: 'Guest'),
+        wlan('wlan3', 'ap-bridge', freq: '5500'),
+      ];
+      ros.monitors['/interface/wireless/monitor|wlan1'] = {'registered-clients': '3', 'channel': '5660/20/an'};
+      ros.monitors['/interface/wireless/monitor|wlan2'] = {'channel': '5660/20/an'};
+      ros.monitors['/interface/wireless/monitor|wlan3'] = {'registered-clients': '0', 'channel': '5500/20/an'};
+      final detail = DeviceVitals.mikrotikResult(_dev(5, 'sector', ros.port), await light(), null, detailed: false).detail;
+      expect(detail.radios.map((r) => '${r.name}=${r.clients}'), ['wlan1=null', 'wlan3=0']);
+      expect(detail.radiosPartial, isFalse);
+    });
+
+    test('الكاملة: مشتركو الافتراضيّة يُعدّون من جدول المشتركين على راديو أمّها، وشبكتها معه', () async {
+      base();
+      ros.rows['/interface/wireless/print'] = [
+        wlan('wlan1', 'ap-bridge', freq: '5660', ssid: 'Sector-1'),
+        wlan('wlan9', 'ap-bridge', freq: '5660', master: 'wlan1', ssid: 'Backhaul-7'),
+      ];
+      ros.rows['/interface/wireless/registration-table/print'] = [client('wlan1', 0), client('wlan9', 1), client('wlan9', 2)];
+      final r = DeviceVitals.mikrotikResult(_dev(6, 'sector', ros.port), await full(), null, detailed: true);
+      expect(r.detail.radios.single.clients, 3);
+      expect(r.detail.radios.single.ssids, {'Sector-1', 'Backhaul-7'});
+      expect(r.detail.radiosPartial, isFalse);
     });
 
     test('DeviceVitals.fetch: «radio» يطلب الأمرين لأيّ نوعٍ مسجَّل — وبلاه اللنك كما كان بلا أمرٍ لاسلكيّ', () async {
@@ -235,6 +272,32 @@ void main() {
       final r = mikrotikRadios(MikrotikSnmp.build(tables(band: '5ghz-a/n')), detailed: true).first;
       expect(r.band, isNull);
       expect(r.shownFreq, 5660);
+    });
+
+    test('لا يقول الـSNMP من الافتراضيّ: صفّا بثٍّ بالقناة نفسها تماماً = راديو واحد بشبكتيه ومشتركيه — لا «راديوان على قناةٍ واحدة»', () {
+      Map<String, Varbind> two(String band2, {int freq2 = 5660}) => Map.fromEntries([
+            s(MikrotikSnmp.sysDescr, 'RouterOS RB912UAG-5HPnD'),
+            s('${MikrotikSnmp.ifName}.5', 'wlan1'),
+            s('${MikrotikSnmp.ifName}.7', 'wlan7'),
+            s('$ap.4.5', 'FastNet-S3'),
+            i('$ap.6.5', 3),
+            i('$ap.7.5', 5660),
+            s('$ap.8.5', '5660/20-Ce/an'),
+            s('$ap.4.7', 'Guest'),
+            i('$ap.6.7', 2),
+            i('$ap.7.7', freq2),
+            s('$ap.8.7', band2),
+          ]);
+      final same = mikrotikRadios(MikrotikSnmp.build(two('5660/20-Ce/an'), vitalsOnly: true), detailed: false);
+      expect(bands(same), 'wlan1:5660/40 [5650–5690]');
+      expect(same.single.clients, 5);
+      expect(same.single.ssids, {'FastNet-S3', 'Guest'});
+      // قناةٌ أخرى أو امتدادٌ آخر ⇒ راديوان حقيقيّان، كلٌّ بعدده
+      final other = mikrotikRadios(MikrotikSnmp.build(two('5700/20/an', freq2: 5700), vitalsOnly: true), detailed: false);
+      expect(bands(other), 'wlan1:5660/40 [5650–5690] | wlan7:5700/20 [5690–5710]');
+      expect(other.map((r) => r.clients), [3, 2]);
+      final otherExt = mikrotikRadios(MikrotikSnmp.build(two('5660/20-eC/an'), vitalsOnly: true), detailed: false);
+      expect(otherExt, hasLength(2), reason: 'التردّد نفسه بامتدادٍ آخر ليس واجهةً افتراضيّة');
     });
 
     test('الخفيفة: بلا الجدولين لا راديوات؛ ومعهما (شاشة التردّدات) الراديوات نفسها بلا جدول المشتركين', () {

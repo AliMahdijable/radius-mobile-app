@@ -8,10 +8,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/api/agent_alerts_api.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/network_devices_api.dart';
+import 'package:rad_mysvcs/models/tower_layout.dart';
 import 'package:rad_mysvcs/screens/main_shell.dart';
 import 'package:rad_mysvcs/screens/network_devices/agent_alerts_screen.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_alerts_screen.dart';
 import 'package:rad_mysvcs/screens/network_devices/network_devices_screen.dart';
+import 'package:rad_mysvcs/screens/network_devices/spectrum/spectrum_screen.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_big_card.dart';
 import 'package:rad_mysvcs/screens/top_actions.dart';
 import 'package:rad_mysvcs/services/ai_assistant_state.dart';
@@ -167,6 +169,48 @@ void main() {
     expect(find.text('إدارة المناطق'), findsNothing);
     await t.tapAt(const Offset(10, 700));
     await t.pumpAndSettle();
+    await finish(t);
+  });
+
+  // ٢٠ ديسمبر (المالك: «أهمّ شي فحص التشباك الترددي للسكاتر… ابدي بالمرحلة الاولى»).
+  testWidgets('«تشابك التردّدات» بـ«المزيد» تحت «شبكتي» بعد «عرض البرج» — نقرتها تفتح شاشتها بأجهزة الصفحة', (t) async {
+    final reader = SpectrumScreen.readDevice;
+    final layouts = SpectrumScreen.loadLayouts;
+    // لا جلسة جهازٍ حقيقيّة في الاختبار
+    SpectrumScreen.readDevice = (d) async => throw StateError('لا قراءة في الاختبار');
+    SpectrumScreen.loadLayouts = () async => TowerLayouts.empty;
+    addTearDown(() {
+      SpectrumScreen.readDevice = reader;
+      SpectrumScreen.loadLayouts = layouts;
+    });
+    NetworkDevicesApi.debugService = (d) async => (status: 'online', responseMs: 3, packetLoss: 0.0);
+    addTearDown(() => NetworkDevicesApi.debugService = null);
+    await open(t, s1bSasOwner, routes: {
+      'GET $devicesPath': {
+        'success': true,
+        'data': [
+          {'id': 1, 'admin_id': 2, 'name': 'سكتر الشمال', 'type': 'sector', 'brand': 'mikrotik', 'ip': '10.0.0.1',
+            'port': 8728, 'has_credentials': 1, 'last_status': 'online', 'created_at': '2026-11-01T10:00:00Z'},
+          {'id': 2, 'admin_id': 2, 'name': 'سويج', 'type': 'switch', 'brand': 'cisco', 'ip': '10.0.0.2',
+            'port': 22, 'has_credentials': 1, 'last_status': 'online', 'created_at': '2026-11-01T10:00:00Z'},
+        ],
+      },
+    });
+    await t.tap(more);
+    await t.pumpAndSettle();
+    final item = find.ancestor(of: find.text('تشابك التردّدات'), matching: find.byType(PopupMenuItem<String>));
+    expect(item, findsOneWidget);
+    expect(find.descendant(of: item, matching: find.byIcon(LucideIcons.audioWaveform300)), findsOneWidget);
+    expect(t.getTopLeft(item).dy, greaterThan(t.getTopLeft(find.text('عرض البرج')).dy), reason: 'بعد «عرض البرج»');
+    expect(t.getTopLeft(item).dy, lessThan(t.getTopLeft(find.text('أدوات')).dy), reason: 'تحت «شبكتي»');
+    await t.tap(item);
+    await settle(t);
+    final screen = t.widget<SpectrumScreen>(find.byType(SpectrumScreen));
+    expect(screen.devices.map((d) => d.name), ['سكتر الشمال', 'سويج'], reason: 'أجهزة الصفحة المفتوحة — والشاشة تختار اللاسلكيّ منها');
+    expect(find.text('سكتر الشمال'), findsWidgets);
+    expect(screen.onOpenDevice, isNotNull, reason: 'نقرة الراديو تفتح جهازه');
+    expect(find.byKey(const ValueKey('spectrum-summary')), findsOneWidget);
+    expect(t.takeException(), isNull);
     await finish(t);
   });
 

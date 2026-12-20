@@ -6,9 +6,11 @@ import 'package:flutter/foundation.dart';
 import '../../../api/olt_profile.dart';
 import '../../../core/util/format.dart';
 import '../../../models/network_device.dart';
+import '../../../models/radio_band.dart';
 import '../../../models/tower_layout.dart';
 import '../../../services/device_read_health.dart';
 import '../../../theme/colors.dart';
+import '../spectrum/spectrum_logic.dart' show overlapOf;
 import '../widgets/_grade.dart';
 import 'tower_reading.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -543,7 +545,7 @@ class TowerAttention {
     // تردّدٌ متداخل على البرج نفسه — يُستثنى زوجٌ ثبّت الوكيل أنّه متعاكس (إعادة استعمال القناة ظهراً لظهر).
     // تنبيهٌ واحد لكلّ مجموعةٍ متشابكة لا لكلّ زوج: سبعة سكاتر على قناةٍ واحدة كانت ٢١ شريحة تدفن ما سواها.
     final radios = list
-        .where((a) => (a.role == TowerRole.sector || a.role == TowerRole.ap) && readings[a.device.id]?.frequency != null)
+        .where((a) => (a.role == TowerRole.sector || a.role == TowerRole.ap) && readings[a.device.id]?.shownFrequency != null)
         .toList();
     final links = <int, Set<int>>{};
     for (var i = 0; i < radios.length; i++) {
@@ -552,9 +554,7 @@ class TowerAttention {
         final b = radios[j];
         final ra = readings[a.device.id]!;
         final rb = readings[b.device.id]!;
-        final wa = ra.channelWidth ?? 20;
-        final wb = rb.channelWidth ?? 20;
-        if ((ra.frequency! - rb.frequency!).abs() >= (wa + wb) / 2) continue;
+        if (!channelsOverlap(ra, rb)) continue;
         if (a.fixed && b.fixed && a.azimuth != null && b.azimuth != null && angleGap(a.azimuth!, b.azimuth!) > 120) {
           continue;
         }
@@ -585,9 +585,9 @@ class TowerAttention {
         tone: AppTone.warning,
         chip: members.length == 2
             ? tl('{0} و{1} · تردّد متداخل', [a.device.name, b.device.name])
-            : tl('{0} على {1} · تردّد متداخل', [arCount(members.length, one: tl('جهاز'), two: tl('جهازان'), few: tl('أجهزة'), many: tl('جهازاً')), ra.frequency]),
+            : tl('{0} على {1} · تردّد متداخل', [arCount(members.length, one: tl('جهاز'), two: tl('جهازان'), few: tl('أجهزة'), many: tl('جهازاً')), ra.shownFrequency]),
         detail: members.length == 2
-            ? tl('تردّده {0} قريبٌ من {1} ({2}) — غيّر تردّد أحدهما', [rb.frequency, a.device.name, ra.frequency])
+            ? tl('تردّده {0} قريبٌ من {1} ({2}) — غيّر تردّد أحدهما', [rb.shownFrequency, a.device.name, ra.shownFrequency])
             : tl('على قناةٍ واحدة تقريباً: {0} — وزّع تردّداتها، أو ثبّت '
                 'اتّجاهاتها بالبوصلة إن كانت متعاكسة', [members.map((m) => m.device.name).join(tl('، '))]),
       ));
@@ -600,6 +600,24 @@ class TowerAttention {
       return c != 0 ? c : x.$1.compareTo(y.$1);
     });
     return [...down, for (final e in indexed) e.$2];
+  }
+
+  /// هل تتراكب قناتا جهازين على البرج؟ (٢٠ ديسمبر — حسابٌ واحد مع «تشابك التردّدات»: [overlapOf].)
+  ///
+  /// حين قُرئ نطاق أحدهما ([TowerReading.bands]): بحافّتَي كلّ قناة — «التردّد» قناة تحكّم يمتدّ العرض منها لأعلى أو لأسفل،
+  /// ومن عامله مركزاً حكم على 5180 الممتدّة لأسفل و5200 بالتداخل وهما متجاورتان نظيفتان، وفاتته 5180 الممتدّة لأعلى مع 5210.
+  /// والتراكب «المحتمل» (عرضٌ ٤٠ فأكثر لم يُقرأ اتّجاهه) تنبيهٌ أيضاً. ولمّا لا نطاق للاثنين: بالتردّد والعرض كما كان
+  /// (العرض المجهول ٢٠).
+  static bool channelsOverlap(TowerReading a, TowerReading b) {
+    if (a.bands.isEmpty && b.bands.isEmpty) {
+      if (a.frequency == null || b.frequency == null) return false;
+      return (a.frequency! - b.frequency!).abs() < ((a.channelWidth ?? 20) + (b.channelWidth ?? 20)) / 2;
+    }
+    List<RadioBand> of(TowerReading r) =>
+        r.bands.isNotEmpty ? r.bands : [if (r.frequency != null) RadioBand.control(r.frequency!, r.channelWidth ?? 20)];
+    final xs = of(a);
+    final ys = of(b);
+    return xs.any((x) => ys.any((y) => x.family == y.family && overlapOf(x, y, adjacent: false) != null));
   }
 
   static String _since(DateTime? at) {

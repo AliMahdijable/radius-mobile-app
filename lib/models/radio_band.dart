@@ -157,7 +157,17 @@ enum RadioFamily { g24, g5, g60 }
 /// راديو واحد على جهاز كما قُرئ: نطاقه ووضعه وما يدلّ على نظافة قناته. كلّ ما لم يُقرأ null — لا صفر.
 @immutable
 class RadioInfo {
-  const RadioInfo({this.name = '', this.band, this.freqMhz, this.isAp, this.ssid, this.noise, this.clients, this.ccq});
+  const RadioInfo({
+    this.name = '',
+    this.band,
+    this.freqMhz,
+    this.isAp,
+    this.ssid,
+    this.extraSsids = const [],
+    this.noise,
+    this.clients,
+    this.ccq,
+  });
 
   /// اسم الواجهة على الجهاز (wlan1 · ath0…) — فارغٌ حين للجهاز راديو واحد بلا اسمٍ مقروء.
   final String name;
@@ -174,6 +184,15 @@ class RadioInfo {
   /// نقطة وصول (true) · محطّة/طرف وصلة (false) · لم يُعرف (null).
   final bool? isAp;
   final String? ssid;
+
+  /// شبكات واجهاته الافتراضيّة — تبثّ على الراديو نفسه، ومحطّةٌ على إحداها طرف وصلةٍ معه لا جارٌ يتشابك.
+  final List<String> extraSsids;
+
+  /// كلّ ما يبثّه (أو يتّصل به) هذا الراديو من شبكات — بلا الفارغ.
+  Set<String> get ssids => {
+        for (final s in [ssid, ...extraSsids])
+          if ((s ?? '').trim().isNotEmpty) s!.trim(),
+      };
 
   /// أرضيّة الضجيج dBm.
   final int? noise;

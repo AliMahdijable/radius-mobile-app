@@ -206,11 +206,16 @@ class DeviceDetail {
     this.onuLightsAnswered,
     this.onuLightsServer = false,
     this.radios = const [],
+    this.radiosPartial = false,
   });
 
   /// راديوات الجهاز بنطاق كلٍّ في الجوّ (٢٠ ديسمبر، «تشابك التردّدات») — من الجلسة نفسها. فارغةٌ لما لا راديو له أو لم يُقرأ
   /// راديوه؛ وراديو بلا [RadioInfo.band] قُرئ ولم يُعرف تردّده أو عرضه. الواجهات الافتراضيّة ليست راديوات (قناة أمّها).
   final List<RadioInfo> radios;
+
+  /// [radios] ناقصة: في الجهاز راديو مفعّل لم تسأله هذه القراءة (القراءة الخفيفة لقائمة الأجهزة تسأل واجهات البثّ وحدها —
+  /// محطّة وصلةٍ على اللوحة نفسها خارجها). شاشة «تشابك التردّدات» تعيد قراءته كاملاً.
+  final bool radiosPartial;
 
   /// أولت: ضوء كلّ ONU متّصلة مقروء (الأضعف أوّلاً) — «الفحص الشامل» وحده يطلبه (`withOnuLights`).
   final List<OnuLight> onuLights;
@@ -388,22 +393,51 @@ List<RadioInfo> radiosFromGlance(DeviceGlance g, {int? clients}) {
 }
 
 /// راديوات ميكروتك: واجهات الجلسة الكاملة، أو ما سألته القراءة الخفيفة ([MikrotikStats.lightRadios])، ووصلات الـ60 GHz.
-/// المعطَّلة والافتراضيّة خارجها؛ ومتّصلو الافتراضيّة يُعدّون على راديو أمّها (الكاملة وحدها تعرف من على من).
+/// المعطَّلة خارجها، والافتراضيّة ليست راديو: شبكتها ومشتركوها على راديو أمّها.
+///
+/// بالـSNMP لا يقول الجهاز من الافتراضيّ. صفّا بثٍّ بالتردّد والقناة نفسيهما على جهازٍ واحد = راديو واحد بواجهتين (الشائع: شبكةٌ
+/// ثانية على السكتر) — لا «راديوان على قناةٍ واحدة» يُنبَّه عليهما كذباً. راديوان حقيقيّان على القناة نفسها تماماً بجهازٍ
+/// واحد لا يُميَّزان بهذا الطريق (طريق الـAPI يميّزهما).
 List<RadioInfo> mikrotikRadios(MikrotikStats s, {required bool detailed}) {
-  final all = detailed || s.wirelessInterfaces.isNotEmpty ? s.wirelessInterfaces : s.lightRadios;
+  final all = [
+    for (final w in detailed || s.wirelessInterfaces.isNotEmpty ? s.wirelessInterfaces : s.lightRadios)
+      if (!w.disabled && !w.is60g) w,
+  ];
   final counted = detailed && s.clientsRead;
+  final snmp = s.via == 'SNMP';
+  // الواجهة ⇒ راديو أمّها
+  final master = <String, String>{};
+  final firstOn = <String, String>{};
+  for (final w in all) {
+    if (w.masterInterface != null) {
+      master[w.name] = w.masterInterface!;
+    } else if (snmp && w.isAp && w.frequency > 0) {
+      final first = firstOn.putIfAbsent('${w.frequency}|${w.band}', () => w.name);
+      if (first != w.name) master[w.name] = first;
+    }
+  }
   final out = <RadioInfo>[];
   for (final w in all) {
-    if (w.disabled || w.masterInterface != null || w.is60g) continue;
-    final ifaces = {w.name, for (final v in all) if (v.masterInterface == w.name) v.name};
+    if (master.containsKey(w.name)) continue;
+    final group = [w, for (final v in all) if (master[v.name] == w.name) v];
+    int? clients;
+    if (w.isAp && counted) {
+      final ifaces = {for (final v in group) v.name};
+      clients = s.wirelessClients.where((c) => ifaces.contains(c.iface)).length;
+    } else if (w.isAp) {
+      // بلا جدول المشتركين (القراءة الخفيفة): ما قاله الجهاز لكلّ واجهة بثٍّ على هذا الراديو — ناقصٌ واحد ⇒ مجهول، لا عدٌّ ناقص
+      final said = [for (final v in group) if (v.isAp) v.registeredClients];
+      clients = said.contains(null) ? null : said.fold<int>(0, (n, k) => n + k!);
+    }
     out.add(RadioInfo(
       name: w.name,
       band: w.radioBand,
       freqMhz: w.isStation ? null : (w.frequency > 0 ? w.frequency : null),
       isAp: w.isAp ? true : (w.isStation ? false : null),
       ssid: w.ssid.isNotEmpty ? w.ssid : null,
+      extraSsids: [for (final v in group.skip(1)) if (v.ssid.isNotEmpty && v.ssid != w.ssid) v.ssid],
       noise: w.noiseFloor,
-      clients: counted && w.isAp ? s.wirelessClients.where((c) => ifaces.contains(c.iface)).length : null,
+      clients: clients,
       ccq: w.overallTxCcq,
     ));
   }
@@ -1055,6 +1089,7 @@ class DeviceVitals {
         ports: ports,
         peers: peers,
         radios: mikrotikRadios(s, detailed: detailed),
+        radiosPartial: !detailed && s.wirelessInterfaces.isEmpty && s.lightRadiosPartial,
         peersLabel: s.w60gLinks.isNotEmpty && s.wirelessClients.isEmpty ? tl('الطرف الآخر') : tl('العملاء اللاسلكيّون'),
         link: [
           for (final l in s.w60gLinks) ...[

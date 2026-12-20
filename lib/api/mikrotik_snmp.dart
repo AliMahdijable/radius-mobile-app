@@ -434,6 +434,8 @@ class MikrotikSnmp {
     int widthOf(String? band) => RadioBand.fromMikrotikChannel(band)?.widthMhz ?? 0;
     // .9 أرضيّة الضجيج — تُقبل حين تبدو ضجيجاً فقط (سالبة بين −140 و−1)، وإلّا تبقى مجهولة.
     int? noiseOf(Varbind? v) => v == null || !v.isNumeric ? null : MikrotikWireless.noiseOrNull('${v.asInt}');
+    // .6 عدد العملاء — رقمٌ غير سالب، وإلّا مجهول (لا صفر مخترع).
+    int? countOf(Varbind? v) => v == null || !v.isNumeric || v.asInt < 0 ? null : v.asInt;
     MikrotikWireless apRadio(String idx) => MikrotikWireless(
           name: nameOf(idx),
           ssid: ap[4]?[idx]?.asString ?? '',
@@ -447,6 +449,7 @@ class MikrotikSnmp {
           // ١٥ ديسمبر («العلوه» بفرات نت): جدول التسجيل بالـSNMP بلا CCQ لكلّ مشترك — معدّل الجهاز وحده هنا.
           overallTxCcq: MikrotikWireless.ccqOrNull(ap[10]?[idx]?.asInt),
           noiseFloor: noiseOf(ap[9]?[idx]),
+          registeredClients: countOf(ap[6]?[idx]),
         );
     MikrotikWireless staRadio(String idx) => MikrotikWireless(
           name: nameOf(idx),
