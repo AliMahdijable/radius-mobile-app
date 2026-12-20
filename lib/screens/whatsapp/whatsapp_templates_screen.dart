@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/whatsapp_api.dart';
+import '../../core/util/bidi.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../services/connection_alerts.dart';
 import 'template_agent_blocks.dart';
@@ -309,10 +310,20 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _AgentInfoSheet(labelOf: _labelOf),
+      builder: (_) => _AgentInfoSheet(labelOf: _labelOf, present: _presentBlocks),
     );
     if (saved == true) _load();
   }
+
+  /// كم قالب مشتركٍ يحمل كلّ كتلة (متغيّرها أو أخواته) — مفتاحها في «معلوماتي في القوالب» يبدأ شغّالاً، وإطفاؤه يحذفها (٢٠ ديسمبر).
+  Map<String, int> get _presentBlocks => {
+        for (final k in TemplateAgentBlocks.order)
+          k: _templates
+              .where((t) =>
+                  TemplateAgentBlocks.subscriberTypes.contains(t.templateType) &&
+                  TemplateAgentBlocks.related[k]!.any((tok) => t.messageContent.contains(tok)))
+              .length,
+      };
 
   /// قالب مشتركٍ واحدٌ على الأقلّ ⇒ لزرّ الإضافة ما يعمل عليه.
   bool get _hasSubscriberTemplates =>
@@ -1077,12 +1088,12 @@ class _AddInfoTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      tl('أضف معلوماتي للقوالب'),
+                      tl('معلوماتي في القوالب'),
                       style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 13),
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      tl('البوّابة وطرق الدفع والتواصل بآخر رسائلك — وتتحدّث وحدها لو غيّرتها'),
+                      tl('البوّابة وطرق الدفع والتواصل بآخر رسائلك — تُضاف أو تُحذف، وتتحدّث وحدها لو غيّرتها'),
                       style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11, height: 1.4),
                     ),
                   ],
@@ -1102,9 +1113,12 @@ class _AddInfoTile extends StatelessWidget {
 ///    والشاشة تولّد به. تعذّر قراءة المعلومات ⇒ تُرجع لا شيء مختاراً (التوليد كما كان).
 ///  • null ⇒ «أضف معلوماتي للقوالب»: الاختيار ⇒ «معاينة» (الخادم) ⇒ «أضفها لـN قالب» ⇒ true بعد الحفظ.
 class _AgentInfoSheet extends StatefulWidget {
-  const _AgentInfoSheet({this.seedLabels, required this.labelOf});
+  const _AgentInfoSheet({this.seedLabels, required this.labelOf, this.present = const {}});
   final List<String>? seedLabels;
   final String? Function(String type) labelOf;
+
+  /// ٢٠ ديسمبر (المالك: «تنضاف بس بالعكس مايكدر يمسحهن»): كم قالباً يحمل كلّ كتلة الآن — الحاضرة مفتاحها شغّال، وإطفاؤه يحذفها.
+  final Map<String, int> present;
 
   @override
   State<_AgentInfoSheet> createState() => _AgentInfoSheetState();
@@ -1134,24 +1148,42 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
     });
   }
 
-  /// الاختيار الفعليّ: ما اختاره الوكيل (أو المتاح افتراضاً) ∧ المتاح.
+  int _presentOf(String k) => _seed ? 0 : (widget.present[k] ?? 0);
+
+  /// المفتاح: ما اختاره الوكيل، وإلّا شغّالٌ للحاضرة في قوالبه أو للمتاحة (تُضاف) افتراضاً.
+  bool _on(String k) => _picked?[k] ?? (_presentOf(k) > 0 || (_info?.has(k) ?? false));
+
+  /// الاختيار الفعليّ للإضافة: المفتاح ∧ المتاح.
   Map<String, bool> get _include => {
-        for (final k in TemplateAgentInfo.keys)
-          k: (_info?.has(k) ?? false) && (_picked?[k] ?? true),
+        for (final k in TemplateAgentInfo.keys) k: (_info?.has(k) ?? false) && _on(k),
       };
 
-  bool get _anyPicked => _include.values.any((v) => v);
+  /// ٢٠ ديسمبر: الحاضرة في القوالب ومفتاحها مطفأ ⇒ تُحذف.
+  Map<String, bool> get _remove => {
+        for (final k in TemplateAgentInfo.keys) k: _presentOf(k) > 0 && !_on(k),
+      };
 
-  void _toggle(String key, bool on) => setState(() => _picked = {..._include, key: on});
+  bool get _removing => _remove.values.any((v) => v);
+
+  bool get _anyPicked => _include.values.any((v) => v) || _removing;
+
+  /// ما بقي من المحذوف داخل نصٍّ كتبه الوكيل (من ردّ المعاينة)
+  List<TemplateInfoKept> _kept = const [];
+
+  void _toggle(String key, bool on) =>
+      setState(() => _picked = {for (final k in TemplateAgentInfo.keys) k: _on(k), key: on});
 
   Future<void> _preview() async {
     if (_busy) return;
     setState(() => _busy = true);
-    final r = await WhatsAppApi.templatesAddInfo(include: _include);
+    final r = await WhatsAppApi.templatesAddInfo(include: _include, remove: _remove);
     if (!mounted) return;
     setState(() {
       _busy = false;
-      if (r.ok) _changes = r.changes;
+      if (r.ok) {
+        _changes = r.changes;
+        _kept = r.kept;
+      }
     });
     if (!r.ok) _snack(r.message ?? tl('تعذّرت المعاينة'), ok: false);
   }
@@ -1159,14 +1191,20 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
   Future<void> _save() async {
     if (_busy) return;
     setState(() => _busy = true);
-    final r = await WhatsAppApi.templatesAddInfo(include: _include, apply: true);
+    final r = await WhatsAppApi.templatesAddInfo(include: _include, remove: _remove, apply: true);
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
       _snack(r.message ?? tl('تعذّر الحفظ'), ok: false);
       return;
     }
-    _snack(r.saved > 0 ? tl('أُضيفت معلوماتك لـ{0} قالب', [r.saved]) : tl('قوالبك فيها هذه المعلومات من قبل'), ok: true);
+    _snack(
+        r.saved <= 0
+            ? tl('قوالبك فيها هذه المعلومات من قبل')
+            : _removing
+                ? tl('حُفظ التغيير في {0} قالب', [r.saved])
+                : tl('أُضيفت معلوماتك لـ{0} قالب', [r.saved]),
+        ok: true);
     Navigator.of(context).pop(true);
   }
 
@@ -1208,10 +1246,10 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: _seed ? LucideIcons.sparkles300 : LucideIcons.listPlus300,
-        title: _seed ? tl('إنشاء القوالب') : tl('أضف معلوماتي للقوالب'),
+        title: _seed ? tl('إنشاء القوالب') : tl('معلوماتي في القوالب'),
         subtitle: _seed
             ? tl('{0} قالب ناقص — الموجودة لن تتغيّر', [n])
-            : tl('في آخر قوالبك الحاليّة — تتحدّث تلقائيّاً إن غيّرتها لاحقاً'),
+            : tl('تُضاف بآخر قوالبك الحاليّة أو تُحذف منها — وتتحدّث تلقائيّاً إن غيّرتها لاحقاً'),
         subtitleMaxLines: 2,
         tint: AppColors.channelWhatsApp,
         tintBg: AppColors.channelWhatsAppSoftBg,
@@ -1262,7 +1300,7 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
     }
     return SheetFooterBar(
       key: const ValueKey('tpl-info-save'),
-      label: tl('أضفها لـ{0} قالب', [changes.length]),
+      label: _removing ? tl('طبّق على {0} قالب', [changes.length]) : tl('أضفها لـ{0} قالب', [changes.length]),
       icon: LucideIcons.listPlus300,
       busy: _busy,
       leading: back,
@@ -1276,7 +1314,9 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
         ? (info?.any ?? false)
             ? tl('وجدنا لديك هذه المعلومات — نضيفها إلى القوالب الجديدة؟ نصّها يتحدّث تلقائيّاً إن غيّرتها لاحقاً.')
             : null
-        : tl('اختر ما يُضاف بآخر قوالبك، ثمّ «معاينة» لترى كلّ رسالة قبل الحفظ.');
+        : widget.present.values.any((n) => n > 0)
+            ? tl('شغّل ما تريده في قوالبك وأطفئ ما لا تريده، ثمّ «معاينة» لترى كلّ رسالةٍ قبل الحفظ.')
+            : tl('اختر ما يُضاف بآخر قوالبك، ثمّ «معاينة» لترى كلّ رسالة قبل الحفظ.');
     return [
       if (intro != null) ...[
         Text(intro, style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5, height: 1.5)),
@@ -1302,7 +1342,8 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
             icon: r.icon,
             title: _rowTitle(r.key),
             available: info.has(r.key),
-            on: _include[r.key] == true,
+            present: _presentOf(r.key),
+            on: _on(r.key),
             text: info.textOf(r.key),
             targets: _targets(r.key),
             empty: _rowEmpty(r.key),
@@ -1332,18 +1373,22 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
             border: Border.all(color: AppColors.border, width: 0.5),
           )),
           child: Text(
-            tl('قوالبك فيها هذه المعلومات من قبل — لا شيء يُضاف.'),
+            _removing ? tl('لا شيء يتغيّر في قوالبك.') : tl('قوالبك فيها هذه المعلومات من قبل — لا شيء يُضاف.'),
             style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5),
           ),
         ),
+        ..._keptNotes(),
       ];
     }
     return [
       Text(
-        tl('هكذا تصل رسائلك بعد الإضافة (بمشتركٍ تجريبيّ):'),
+        _removing
+            ? tl('هكذا تصل رسائلك بعد التغيير (بمشتركٍ تجريبيّ):')
+            : tl('هكذا تصل رسائلك بعد الإضافة (بمشتركٍ تجريبيّ):'),
         style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5),
       ),
       const SizedBox(height: Sp.sm),
+      ..._keptNotes(),
       for (final c in changes) ...[
         _ChangeCard(
           key: ValueKey('tpl-info-change-${c.type}'),
@@ -1355,6 +1400,26 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
       ],
     ];
   }
+
+  /// قالبٌ بقي فيه ما طُلب حذفه داخل نصٍّ كتبه الوكيل — لا يُمسّ، ويُقال له أين.
+  List<Widget> _keptNotes() => [
+        for (final k in _kept) ...[
+          const SizedBox(height: 8),
+          Container(
+            key: ValueKey('tpl-info-kept-${k.type}'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(color: AppColors.warningSoftBg, borderRadius: BorderRadius.circular(R.sm)),
+            child: Text(
+              tl('في «{0}» ما زال {1} داخل نصٍّ كتبته — احذفه بيدك من القالب', [
+                widget.labelOf(k.type) ?? k.name,
+                isoJoin(k.tokens, tl('، ')),
+              ]),
+              style: AppType.muted(color: AppColors.warningOnSoft).copyWith(fontSize: 11.5, height: 1.5),
+            ),
+          ),
+        ],
+        if (_kept.isNotEmpty) const SizedBox(height: 8),
+      ];
 }
 
 /// كتلةٌ واحدة في النافذة: أيقونة + اسم + مفتاح، ونصّها كما يصل وأين يُضاف — أو سبب غيابها ومكان ضبطها.
@@ -1364,6 +1429,7 @@ class _InfoBlockCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.available,
+    this.present = 0,
     required this.on,
     required this.text,
     required this.targets,
@@ -1373,6 +1439,9 @@ class _InfoBlockCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final bool available;
+
+  /// كم قالباً يحملها الآن (٢٠ ديسمبر): الحاضرة تُطفأ لتُحذف ولو لم تعد معلوماتها مضبوطة.
+  final int present;
   final bool on;
   final String text;
   final String targets;
@@ -1383,6 +1452,16 @@ class _InfoBlockCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final tint = available ? AppColors.channelWhatsApp : AppColors.textLow;
+    final usable = available || present > 0;
+    // حال الكتلة في القوالب بسطر: فيها الآن / تُحذف / أين تُضاف
+    final Widget? status = present > 0
+        ? Text(
+            on ? tl('في {0} من قوالبك', [present]) : tl('تُحذف من {0} قالب', [present]),
+            key: const ValueKey('tpl-info-status'),
+            style: AppType.muted(color: on ? AppColors.textMid : AppColors.warningOnSoft)
+                .copyWith(fontSize: 10.5, height: 1.5, fontWeight: on ? null : FontWeight.w700),
+          )
+        : null;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: Look.decor(BoxDecoration(
@@ -1415,8 +1494,8 @@ class _InfoBlockCard extends StatelessWidget {
                 ),
               ),
               Switch.adaptive(
-                value: available && on,
-                onChanged: available ? onChanged : null,
+                value: usable && on,
+                onChanged: usable ? onChanged : null,
               ),
             ],
           ),
@@ -1434,15 +1513,18 @@ class _InfoBlockCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              tl('تُضاف لـ: {0}', [targets]),
-              style: AppType.muted().copyWith(fontSize: 10.5, height: 1.5),
-            ),
-          ] else
+            status ??
+                Text(
+                  tl('تُضاف لـ: {0}', [targets]),
+                  style: AppType.muted().copyWith(fontSize: 10.5, height: 1.5),
+                ),
+          ] else ...[
             Text(
               empty,
               style: AppType.muted().copyWith(fontSize: 11, height: 1.5),
             ),
+            if (status != null) ...[const SizedBox(height: 4), status],
+          ],
         ],
       ),
     );

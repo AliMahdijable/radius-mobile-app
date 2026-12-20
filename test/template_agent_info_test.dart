@@ -93,7 +93,8 @@ class _TplServer implements HttpClientAdapter {
     if (o.path == '/api/v2/whatsapp/templates/add-info') {
       final b = _body(o);
       final isApply = b['apply'] == true;
-      calls.add('add-info:${isApply ? 'apply' : 'preview'}:${_canon(b['include'])}');
+      calls.add('add-info:${isApply ? 'apply' : 'preview'}:${_canon(b['include'])}'
+          '${b['remove'] != null ? ':rm=${_canon(b['remove'])}' : ''}');
       return _reply(isApply ? _contract['addInfoApply'] : preview);
     }
     return inner.fetch(o, requestStream, cancelFuture);
@@ -321,7 +322,7 @@ void main() {
             textScale: d == _narrow ? 1.2 : null);
         expect(find.byKey(const ValueKey('tpl-add-info')), findsOneWidget);
         await shoot(t, s1bSasOwner, 'tpl_list_tile', d, s.inner as VisualServer);
-        await tap(t, find.text('أضف معلوماتي للقوالب'));
+        await tap(t, find.text('معلوماتي في القوالب'));
         expect(find.text('اختر ما يُضاف بآخر قوالبك، ثمّ «معاينة» لترى كلّ رسالة قبل الحفظ.'), findsOneWidget);
         await tap(t, find.text('معاينة'));
         expect(s.calls.where((c) => c.startsWith('add-info')), ['add-info:preview:${_canon(_allOn)}']);
@@ -348,7 +349,7 @@ void main() {
           templates: [for (final x in existing) {...x}],
           agentInfo: _contract['agentInfoFull'],
           preview: _contract['addInfoAgain']);
-      await tap(t, find.text('أضف معلوماتي للقوالب'));
+      await tap(t, find.text('معلوماتي في القوالب'));
       await tap(t, find.text('معاينة'));
       expect(find.text('قوالبك فيها هذه المعلومات من قبل — لا شيء يُضاف.'), findsOneWidget);
       await tap(t, find.byKey(const ValueKey('tpl-info-back')));
@@ -364,7 +365,7 @@ void main() {
           templates: [for (final x in existing) {...x}],
           agentInfo: _contract['agentInfoFull'],
           preview: _contract['addInfo409']);
-      await tap(t, find.text('أضف معلوماتي للقوالب'));
+      await tap(t, find.text('معلوماتي في القوالب'));
       for (final k in ['portal', 'pay', 'contact']) {
         await tap(t, switchOf(k));
       }
@@ -376,6 +377,70 @@ void main() {
           ['add-info:preview:${_canon({'portal': false, 'pay': false, 'contact': true})}']);
       expect(find.text('تعذّرت قراءة قوالبك — جرّب بعد قليل'), findsOneWidget);
       expect(find.byKey(const ValueKey('tpl-info-contact')), findsOneWidget, reason: 'باقٍ على المفاتيح');
+    });
+
+    // ٢٠ ديسمبر (المالك: «عند اضافة معلومات البوابه تنضاف بس بالعكس مايكدر يمسحهن»)
+    testWidgets('«معلوماتي في القوالب»: الحاضرة مفتاحها شغّال بعدد قوالبها، وإطفاؤها يحذفها (معاينة ⇒ «طبّق») — وما داخل نصّه يُقال', (t) async {
+      final withBlocks = <Map<String, dynamic>>[
+        {'template_type': 'debt_reminder', 'template_name': 'ديوني', 'message_content': 'ادفع دينك {debt_amount}\n\n{pay_methods}\n\n{contact}', 'is_active': 1},
+        {'template_type': 'expiry_warning', 'template_name': 'تنبيهي', 'message_content': 'ينتهي {expiry_date}\n\n{contact}', 'is_active': 1},
+        {'template_type': 'activation_notice', 'template_name': 'تفعيلي', 'message_content': 'فعّلناك — للدفع: {pay_methods}', 'is_active': 1},
+      ];
+      final s = await open(t,
+          templates: [for (final x in withBlocks) {...x}],
+          agentInfo: _contract['agentInfoFull'],
+          preview: {
+            'success': true,
+            'data': {
+              'included': {'pay': false, 'portal': true, 'contact': true},
+              'removed': {'pay': true, 'portal': false, 'contact': false},
+              'changes': [
+                {'type': 'debt_reminder', 'name': 'ديوني', 'active': true, 'before': 'x', 'after': 'y', 'preview': 'ادفع دينك 10,000 IQD\n\n📞 للتواصل: 07801112233'},
+              ],
+              'applied': false,
+              'saved': 0,
+              'kept': [
+                {'type': 'activation_notice', 'name': 'تفعيلي', 'tokens': ['{pay_methods}']},
+              ],
+            },
+          });
+      await tap(t, find.text('معلوماتي في القوالب'));
+      expect(find.text('شغّل ما تريده في قوالبك وأطفئ ما لا تريده، ثمّ «معاينة» لترى كلّ رسالةٍ قبل الحفظ.'), findsOneWidget);
+      Finder inBlock(String k, Finder f) => find.descendant(of: find.byKey(ValueKey('tpl-info-$k')), matching: f);
+      expect(t.widget<Switch>(switchOf('pay')).value, isTrue, reason: 'حاضرةٌ في قالبين');
+      expect(inBlock('pay', find.text('في 2 من قوالبك')), findsOneWidget);
+      expect(inBlock('contact', find.text('في 2 من قوالبك')), findsOneWidget);
+      expect(inBlock('portal', find.textContaining('تُضاف لـ:')), findsOneWidget, reason: 'غير حاضرة ⇒ أين تُضاف');
+      await tap(t, switchOf('pay'));
+      expect(inBlock('pay', find.text('تُحذف من 2 قالب')), findsOneWidget);
+      await tap(t, find.text('معاينة'));
+      expect(s.calls.where((c) => c.startsWith('add-info')),
+          ['add-info:preview:${_canon({'portal': true, 'pay': false, 'contact': true})}:rm=${_canon({'portal': false, 'pay': true, 'contact': false})}']);
+      expect(find.text('هكذا تصل رسائلك بعد التغيير (بمشتركٍ تجريبيّ):'), findsOneWidget);
+      expect(find.byKey(const ValueKey('tpl-info-kept-activation_notice')), findsOneWidget);
+      expect(find.textContaining('ما زال'), findsOneWidget);
+      await tap(t, find.text('طبّق على 1 قالب'));
+      expect(s.calls.where((c) => c.startsWith('add-info')).last,
+          'add-info:apply:${_canon({'portal': true, 'pay': false, 'contact': true})}:rm=${_canon({'portal': false, 'pay': true, 'contact': false})}');
+      expect(find.textContaining('حُفظ التغيير في'), findsOneWidget);
+    });
+
+    testWidgets('«معلوماتي في القوالب»: كتلةٌ حاضرة لم تعد معلوماتها مضبوطة تُطفأ لتُحذف', (t) async {
+      final s = await open(t,
+          templates: [
+            {'template_type': 'debt_reminder', 'template_name': 'ديوني', 'message_content': 'ادفع\n\n{pay_methods}', 'is_active': 1},
+          ],
+          agentInfo: _contract['agentInfoNone'],
+          preview: _contract['addInfoAgain']);
+      await tap(t, find.text('معلوماتي في القوالب'));
+      final sw = t.widget<Switch>(switchOf('pay'));
+      expect(sw.value, isTrue);
+      expect(sw.onChanged, isNotNull, reason: 'حاضرة ⇒ تُطفأ ولو بلا معلومات');
+      expect(t.widget<Switch>(switchOf('portal')).onChanged, isNull, reason: 'لا حاضرة ولا متاحة');
+      await tap(t, switchOf('pay'));
+      await tap(t, find.text('معاينة'));
+      expect(s.calls.where((c) => c.startsWith('add-info')).single, endsWith(':rm=${_canon({'portal': false, 'pay': true, 'contact': false})}'));
+      expect(find.text('لا شيء يتغيّر في قوالبك.'), findsOneWidget, reason: 'خادمٌ أقدم بلا حذف ⇒ لا تغيير يُعرض');
     });
 
     testWidgets('زرّ الإضافة لقوالب المشترك وحدها', (t) async {

@@ -178,6 +178,14 @@ class TemplatePreview {
   final List<String> unknown;
 }
 
+/// «معلوماتي في القوالب» (٢٠ ديسمبر): قالبٌ بقي فيه متغيّرٌ طُلب حذفه لأنّه داخل نصٍّ كتبه الوكيل بيده — يُقال له ولا يُمسّ.
+class TemplateInfoKept {
+  const TemplateInfoKept({required this.type, required this.name, required this.tokens});
+  final String type;
+  final String name;
+  final List<String> tokens;
+}
+
 class TemplateInfoChange {
   const TemplateInfoChange({
     required this.type,
@@ -1044,14 +1052,23 @@ class WhatsAppApi {
   /// POST /api/v2/whatsapp/templates/add-info — «أضف معلوماتي للقوالب» (٧ ديسمبر): [apply] false ⇒ معاينةٌ بلا حفظ (كلّ قالبٍ
   /// يتغيّر بنصّه بعد الإضافة بعيّنةٍ وبمعلومات الحساب)، true ⇒ يُحفظ المتغيّر وحده في آخر كلّ قالبٍ له (حاله وقناته كما هما).
   /// الخادم يقاطع [include] بالمتاح؛ وتكراره لا يضيف شيئاً.
-  static Future<({bool ok, String? message, List<TemplateInfoChange> changes, int saved})> templatesAddInfo({
+  ///
+  /// ٢٠ ديسمبر (المالك: «تنضاف بس بالعكس مايكدر يمسحهن»): [remove] — الكتل التي أطفأها الوكيل تُحذف من قوالبه (سطرها الذي لا
+  /// يحمل غيرها)؛ ما بقي داخل نصٍّ كتبه يعود في `kept`. خادمٌ أقدم يتجاهلها (لا تغيير يُعرض).
+  static Future<({bool ok, String? message, List<TemplateInfoChange> changes, int saved, List<TemplateInfoKept> kept})>
+      templatesAddInfo({
     required Map<String, bool> include,
+    Map<String, bool> remove = const {},
     bool apply = false,
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
         '/api/v2/whatsapp/templates/add-info',
-        data: {'include': include, if (apply) 'apply': true},
+        data: {
+          'include': include,
+          if (remove.values.any((v) => v)) 'remove': remove,
+          if (apply) 'apply': true,
+        },
       );
       final body = r.data ?? const {};
       if (body['success'] != true) {
@@ -1060,6 +1077,7 @@ class WhatsAppApi {
           message: body['message']?.toString() ?? 'تعذّرت المعاينة',
           changes: const <TemplateInfoChange>[],
           saved: 0,
+          kept: const <TemplateInfoKept>[],
         );
       }
       final data = _waMap(body['data']) ?? const <String, dynamic>{};
@@ -1076,11 +1094,23 @@ class WhatsAppApi {
         ));
       }
       final saved = data['saved'];
+      final kept = <TemplateInfoKept>[];
+      for (final row in (data['kept'] as List?) ?? const []) {
+        final m = _waMap(row);
+        final type = m?['type']?.toString() ?? '';
+        if (m == null || type.isEmpty) continue;
+        kept.add(TemplateInfoKept(
+          type: type,
+          name: m['name']?.toString() ?? type,
+          tokens: [for (final x in (m['tokens'] as List?) ?? const []) if (x != null) '$x'],
+        ));
+      }
       return (
         ok: true,
         message: null,
         changes: changes,
         saved: saved is num ? saved.toInt() : int.tryParse('${saved ?? ''}') ?? 0,
+        kept: kept,
       );
     } on DioException catch (e) {
       _log('whatsapp/templates/add-info', e);
@@ -1089,6 +1119,7 @@ class WhatsAppApi {
         message: humanError(e, fallback: apply ? 'تعذّر الحفظ' : 'تعذّرت المعاينة'),
         changes: const <TemplateInfoChange>[],
         saved: 0,
+        kept: const <TemplateInfoKept>[],
       );
     } catch (e) {
       _log('whatsapp/templates/add-info', e);
@@ -1097,6 +1128,7 @@ class WhatsAppApi {
         message: apply ? 'تعذّر الحفظ' : 'تعذّرت المعاينة',
         changes: const <TemplateInfoChange>[],
         saved: 0,
+        kept: const <TemplateInfoKept>[],
       );
     }
   }
