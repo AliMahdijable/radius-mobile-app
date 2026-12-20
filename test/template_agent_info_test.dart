@@ -412,14 +412,14 @@ void main() {
       expect(inBlock('contact', find.text('في 2 من قوالبك')), findsOneWidget);
       expect(inBlock('portal', find.textContaining('تُضاف لـ:')), findsOneWidget, reason: 'غير حاضرة ⇒ أين تُضاف');
       await tap(t, switchOf('pay'));
-      expect(inBlock('pay', find.text('تُحذف من 2 قالب')), findsOneWidget);
+      expect(inBlock('pay', find.text('تُحذف من قوالبك عند الحفظ')), findsOneWidget);
       await tap(t, find.text('معاينة'));
       expect(s.calls.where((c) => c.startsWith('add-info')),
           ['add-info:preview:${_canon({'portal': true, 'pay': false, 'contact': true})}:rm=${_canon({'portal': false, 'pay': true, 'contact': false})}']);
       expect(find.text('هكذا تصل رسائلك بعد التغيير (بمشتركٍ تجريبيّ):'), findsOneWidget);
       expect(find.byKey(const ValueKey('tpl-info-kept-activation_notice')), findsOneWidget);
       expect(find.textContaining('ما زال'), findsOneWidget);
-      await tap(t, find.text('طبّق على 1 قالب'));
+      await tap(t, find.text('طبّق على قالبٍ واحد'));
       expect(s.calls.where((c) => c.startsWith('add-info')).last,
           'add-info:apply:${_canon({'portal': true, 'pay': false, 'contact': true})}:rm=${_canon({'portal': false, 'pay': true, 'contact': false})}');
       expect(find.textContaining('حُفظ التغيير في'), findsOneWidget);

@@ -1112,6 +1112,14 @@ class _AddInfoTile extends StatelessWidget {
 ///  • [seedLabels] غير null ⇒ «إنشاء القوالب»: ما عند الحساب بمفتاحٍ لكلّ كتلة (المتاح مختارٌ افتراضاً) ⇒ تُرجع الاختيار (∧ المتاح)
 ///    والشاشة تولّد به. تعذّر قراءة المعلومات ⇒ تُرجع لا شيء مختاراً (التوليد كما كان).
 ///  • null ⇒ «أضف معلوماتي للقوالب»: الاختيار ⇒ «معاينة» (الخادم) ⇒ «أضفها لـN قالب» ⇒ true بعد الحفظ.
+/// «قالبٍ واحد» · «قالبين» · «3 قوالب» · «12 قالباً» — العدد بتمييزه بعد حرف جرّ («طبّق على …»، «حُفظ التغيير في …»).
+String _tplCount(int n) => switch (n) {
+      1 => tl('قالبٍ واحد'),
+      2 => tl('قالبين'),
+      final m when m % 100 >= 3 && m % 100 <= 10 => tl('{0} قوالب', [m]),
+      _ => tl('{0} قالباً', [n]),
+    };
+
 class _AgentInfoSheet extends StatefulWidget {
   const _AgentInfoSheet({this.seedLabels, required this.labelOf, this.present = const {}});
   final List<String>? seedLabels;
@@ -1202,7 +1210,7 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
         r.saved <= 0
             ? tl('قوالبك فيها هذه المعلومات من قبل')
             : _removing
-                ? tl('حُفظ التغيير في {0} قالب', [r.saved])
+                ? tl('حُفظ التغيير في {0}', [_tplCount(r.saved)])
                 : tl('أُضيفت معلوماتك لـ{0} قالب', [r.saved]),
         ok: true);
     Navigator.of(context).pop(true);
@@ -1300,7 +1308,7 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
     }
     return SheetFooterBar(
       key: const ValueKey('tpl-info-save'),
-      label: _removing ? tl('طبّق على {0} قالب', [changes.length]) : tl('أضفها لـ{0} قالب', [changes.length]),
+      label: _removing ? tl('طبّق على {0}', [_tplCount(changes.length)]) : tl('أضفها لـ{0} قالب', [changes.length]),
       icon: LucideIcons.listPlus300,
       busy: _busy,
       leading: back,
@@ -1456,7 +1464,7 @@ class _InfoBlockCard extends StatelessWidget {
     // حال الكتلة في القوالب بسطر: فيها الآن / تُحذف / أين تُضاف
     final Widget? status = present > 0
         ? Text(
-            on ? tl('في {0} من قوالبك', [present]) : tl('تُحذف من {0} قالب', [present]),
+            on ? tl('في {0} من قوالبك', [present]) : tl('تُحذف من قوالبك عند الحفظ'),
             key: const ValueKey('tpl-info-status'),
             style: AppType.muted(color: on ? AppColors.textMid : AppColors.warningOnSoft)
                 .copyWith(fontSize: 10.5, height: 1.5, fontWeight: on ? null : FontWeight.w700),
