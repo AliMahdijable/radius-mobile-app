@@ -131,6 +131,8 @@ class VsolOltApi {
     }
     // الهويّة الحيّة تحكم جداول المصنّع — السجلّ تلميحٌ لما قبلها.
     final live = OltProfile.resolve(profile, sysObjectId: objectId, sysDescr: descr);
+    // هواوي: وكيلٌ يعالج طلباً واحداً في المرّة — كلّ قارئٍ لهذا العنوان بعد الآن بالدور ([SnmpV2c.markSerial]).
+    if (live.readsHuaweiTables) SnmpV2c.markSerial(host, port);
     // ⚡ الهويّة أوّلاً: اللوحة تعرض الطراز ومدّة التشغيل بلا انتظار
     // مسح الواجهات، وهو الجزء الثقيل (‏٣٨ واجهة × ستّة أعمدة).
     onPartialReady?.call(VsolOltStats(
@@ -155,7 +157,7 @@ class VsolOltApi {
         onPartialReady: onPartialReady,
         host: host,
         // هواوي وحدها تمسح (جداولها المحلّيّة تُجاب سريعاً) — الباقون يتجاهلونه.
-        walk: live.readsHuaweiTables ? (b) => snmp.walk(b, chunkSize: 40, maxIterations: 400) : null,
+        walk: live.readsHuaweiTables ? (b) => snmp.walkRetrying(b, chunkSize: 40, maxIterations: 400) : null,
       );
     }
 
@@ -258,12 +260,13 @@ class VsolOltApi {
   }) async {
     final fake = debugStatus;
     if (fake != null) return fake(previous);
+    if (previous.profile.readsHuaweiTables) SnmpV2c.markSerial(host, port);
     final snmp = SnmpV2c(host: host, port: port, community: community, timeout: timeout);
     // HSGQ · C-Data: حالة الـONU من جدول المصنّع بالـGET — ifOperStatus لصفوفها يُخطئ الهويّة أو لا صفوف لها أصلاً.
     final getTables = OltGetTables.of(previous.profile);
     if (getTables != null) {
       return getTables.refreshStatus(snmp.get, previous,
-          walk: previous.profile.readsHuaweiTables ? (b) => snmp.walk(b, chunkSize: 40, maxIterations: 400) : null);
+          walk: previous.profile.readsHuaweiTables ? (b) => snmp.walkRetrying(b, chunkSize: 40, maxIterations: 400) : null);
     }
     List<Varbind> vbs;
     try {
@@ -342,6 +345,7 @@ class VsolOltApi {
     if (fake != null) return fake();
     // HSGQ: عدّادات الـONU أصفار، وC-Data بلا صفوف ONU في IF-MIB (لا ترفك لكلّ مشترك) — فـ«الكاملة» هي عدّادات المنافذ
     // وحدها، بالـGET.
+    if (previous.profile.readsHuaweiTables) SnmpV2c.markSerial(host, port);
     if (previous.profile.readsGetTables) {
       final hot =
           await refreshHotCounters(host: host, port: port, community: community, previous: previous, timeout: timeout);
@@ -349,7 +353,7 @@ class VsolOltApi {
       // يرسله (tx)، كاتّجاه عدّادات IF-MIB عند البقيّة.
       if (!previous.profile.readsHuaweiTables) return hot;
       final snmp = SnmpV2c(host: host, port: port, community: community, timeout: timeout);
-      final c = await HuaweiOlt.ontCounters((b) => snmp.walk(b, chunkSize: 40, maxIterations: 400));
+      final c = await HuaweiOlt.ontCounters((b) => snmp.walkRetrying(b, chunkSize: 40, maxIterations: 400));
       // ⚠️ ONT لم تُقرأ عدّاداتها تُصفَّر لا تُنقل: المنقولة من اللقطة السابقة يُحسب فرقها «0 bps» كاذباً (مشتركٌ يتصفّح
       // يُرى خاملاً)، والصفر يُحسب «—» (لا نعرف) حتى قراءتين ناجحتين.
       return hot.copyWith(onus: [

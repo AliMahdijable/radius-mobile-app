@@ -555,6 +555,97 @@ void main() {
       expect((other.rxBytes, other.txBytes), (0, 0), reason: 'ONT بلا صفّ عدّادات ⇒ «—» لا صفرٌ محسوب');
     });
   });
+
+  group('أولتٌ مشغول عبر UDP (٢٠ ديسمبر: «قراءةٌ ناقصة: لم يُجب الأولت بحالة الـONT»)', () {
+    tearDown(SnmpV2c.debugResetSerial);
+
+    test('دفعةٌ من عمود الحالة لم تُجب ⇒ تُعاد من حيث وقف المسح ولا تسقط القراءة الكاملة', () async {
+      final dev = _FakeOlt(fx);
+      dev.extra['1.3.6.1.2.1.1.1.0'] = _str('1.3.6.1.2.1.1.1.0', ascii.encode(descr));
+      dev.extra['1.3.6.1.2.1.1.2.0'] =
+          Varbind(oid: '1.3.6.1.2.1.1.2.0', rawTag: 0x06, rawBytes: Uint8List.fromList(_berOid(oid)));
+      dev.extra['1.3.6.1.9.9.9.0'] = _int('1.3.6.1.9.9.9.0', 0); // آخر الشجرة: كلّ مسحٍ ينتهي عند حدّ عموده
+      final agent = FakeSnmpAgent(dev._all());
+      var dropped = 0;
+      final server = await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(server.close);
+      server.listen((e) async {
+        if (e != RawSocketEvent.read) return;
+        final dg = server.receive();
+        if (dg == null) return;
+        final q = SnmpWireRequest.parse(dg.data);
+        // أوّل دفعةٍ من عمود الحالة لا تُجاب — وكيلٌ مشغول تعثّر ثانية.
+        if (q.bulk && q.oids.first.startsWith(HuaweiOlt.runOid) && dropped == 0) {
+          dropped++;
+          return;
+        }
+        final vbs =
+            q.bulk ? await agent.getBulkColumns(q.oids, maxRepetitions: q.maxRepetitions) : agent.getSync(q.oids);
+        server.send(q.reply(vbs), dg.address, dg.port);
+      });
+
+      final s = await VsolOltApi.fetchStats(
+          host: '127.0.0.1', port: server.port, community: 'public', timeout: const Duration(milliseconds: 300));
+      expect(dropped, 1, reason: 'الدفعة سقطت فعلاً');
+      final ref = await HuaweiOlt.fetchStats(dev.get,
+          walk: dev.walk, profile: OltProfile.resolve(OltProfile.unknown, sysObjectId: oid, sysDescr: descr));
+      expect(s.onus, isNotEmpty);
+      expect(s.onus.length, ref.onus.length, reason: 'كلّ الوحدات — لا «قراءةٌ ناقصة»');
+      expect(s.onus.where((o) => o.online).length, ref.onus.where((o) => o.online).length);
+      expect(SnmpV2c.isSerial('127.0.0.1', server.port), isTrue, reason: 'هواوي بالدور من أوّل قراءة');
+    });
+
+    test('عدّادات الـONT: دفعةٌ لم تُجب تُعاد — بايتات المشترك تُقرأ لا «—»', () async {
+      final dev = _FakeOlt(fx);
+      const k1 = '4194304256.1';
+      dev.extra['${HuaweiOlt.ontStatOid}.3.$k1'] =
+          Varbind(oid: '${HuaweiOlt.ontStatOid}.3.$k1', rawTag: 0x46, rawBytes: Uint8List.fromList(_be(8539884557607)));
+      dev.extra['${HuaweiOlt.ontStatOid}.4.$k1'] =
+          Varbind(oid: '${HuaweiOlt.ontStatOid}.4.$k1', rawTag: 0x46, rawBytes: Uint8List.fromList(_be(1217507944730)));
+      dev.extra['1.3.6.1.9.9.9.0'] = _int('1.3.6.1.9.9.9.0', 0);
+      final prev = await HuaweiOlt.fetchStats(dev.get,
+          walk: dev.walk, profile: OltProfile.resolve(OltProfile.unknown, sysObjectId: oid, sysDescr: descr));
+      final agent = FakeSnmpAgent(dev._all());
+      var dropped = 0;
+      final server = await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(server.close);
+      server.listen((e) async {
+        if (e != RawSocketEvent.read) return;
+        final dg = server.receive();
+        if (dg == null) return;
+        final q = SnmpWireRequest.parse(dg.data);
+        if (q.bulk && q.oids.first.startsWith('${HuaweiOlt.ontStatOid}.3') && dropped == 0) {
+          dropped++;
+          return;
+        }
+        final vbs =
+            q.bulk ? await agent.getBulkColumns(q.oids, maxRepetitions: q.maxRepetitions) : agent.getSync(q.oids);
+        server.send(q.reply(vbs), dg.address, dg.port);
+      });
+      final c = await VsolOltApi.refreshCounters(
+          host: '127.0.0.1', port: server.port, community: 'public', previous: prev,
+          timeout: const Duration(milliseconds: 300));
+      expect(dropped, 1);
+      final o1 = c.onus.firstWhere((o) => o.label == 'GPON0/1:1');
+      expect((o1.rxBytes, o1.txBytes), (8539884557607, 1217507944730));
+    });
+  });
+}
+
+/// قيمة OID بترميز BER (sysObjectID كما يردّه الجهاز).
+List<int> _berOid(String dotted) {
+  final p = dotted.split('.').map(int.parse).toList();
+  final out = <int>[p[0] * 40 + p[1]];
+  for (final v0 in p.skip(2)) {
+    final chunk = <int>[v0 & 0x7f];
+    var v = v0 >> 7;
+    while (v > 0) {
+      chunk.insert(0, (v & 0x7f) | 0x80);
+      v >>= 7;
+    }
+    out.addAll(chunk);
+  }
+  return out;
 }
 
 List<int> _be(int v) {

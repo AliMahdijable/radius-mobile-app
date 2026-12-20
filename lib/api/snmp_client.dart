@@ -42,6 +42,27 @@ class SnmpV2c {
   /// عُرف أنّ جدول الـONU غائبٌ عن أولتٍ بعينه، تُجاب أسئلته من صفحته بلا رحلة SNMP لا جواب لها (‏٣٢ دفعة ≈ ٦ ث عبر VPN).
   static Future<List<Varbind>?> Function(String host, List<String> oids)? beforeGet;
 
+  // ── طلبٌ واحد في الطريق لوكيلٍ بطيء ─────────────────────────────
+  //
+  // 🐛 ٢٠ ديسمبر (المالك، أولت هواوي MA5608T فيه ٨٩٤ مشتركاً عبر VPN): «قراءةٌ ناقصة: لم يُجب الأولت بحالة الـONT». لوحته
+  // تمسح الجداول (~٢٣ دفعة للعمود) وقارئ الضوء في الخلفيّة يسأل ٥٣٨ وحدةً متّصلة (١٨٠ طلباً، كلٌّ ٠٫٦–١٫٤ث — الضوء يُسأل من
+  // الوحدة نفسها) **في الوقت نفسه**. ووكيل هواوي يعالج طلباً بعد طلب، فيطول طابوره حتى تتجاوز دفعةٌ مهلتها وتسقط القراءة كلّها
+  // — وإعادة الإرسال عند ٤٥٪ من المهلة تزيد الطابور بدل أن تنقذه. فلعنوان هذا الوكيل ([markSerial]) طلبٌ واحد في الطريق من
+  // التطبيق كلّه: كلّ قارئٍ (اللوحة، الضوء، الألياف، البطاقة) ينتظر دوره، والدور لا يُحسب من المهلة.
+  static final Set<String> _serial = {};
+  static final Map<String, Future<void>> _tail = {};
+
+  /// وكيل [host]:[port] يعالج طلباً واحداً في المرّة (أولت هواوي) — الطلبات إليه بالدور من الآن.
+  static void markSerial(String host, int port) => _serial.add('$host:$port');
+
+  static bool isSerial(String host, int port) => _serial.contains('$host:$port');
+
+  @visibleForTesting
+  static void debugResetSerial() {
+    _serial.clear();
+    _tail.clear();
+  }
+
   /// GET request — يجلب قيمة واحدة أو أكثر من scalar OIDs.
   Future<List<Varbind>> get(List<String> oids) async {
     if (oids.isEmpty) return const [];
@@ -122,11 +143,31 @@ class SnmpV2c {
     String baseOid, {
     int chunkSize = 25,
     int maxIterations = 100,
+  }) =>
+      _walk(baseOid, chunkSize: chunkSize, maxIterations: maxIterations, retries: 0);
+
+  /// [walk] لا يسقط بدفعةٍ واحدة لم تُجب: تُعاد الدفعة نفسها من حيث وقف المسح [retries] مرّة بعد [pause] — وكيلٌ تعثّر ثوانيَ
+  /// (أولت هواوي مشغول) لا يُضيع مسح ٨٩٤ صفّاً قُرئ نصفها. وما لا يُجيب بعد الإعادات يرمي كما كان.
+  Future<List<Varbind>> walkRetrying(
+    String baseOid, {
+    int chunkSize = 25,
+    int maxIterations = 100,
+    int retries = 2,
+    Duration pause = const Duration(milliseconds: 500),
+  }) =>
+      _walk(baseOid, chunkSize: chunkSize, maxIterations: maxIterations, retries: retries, pause: pause);
+
+  Future<List<Varbind>> _walk(
+    String baseOid, {
+    required int chunkSize,
+    required int maxIterations,
+    required int retries,
+    Duration pause = Duration.zero,
   }) async {
     final all = <Varbind>[];
     String cursor = baseOid;
     for (int i = 0; i < maxIterations; i++) {
-      final chunk = await getBulk(cursor, maxRepetitions: chunkSize);
+      final chunk = await _bulkRetrying(cursor, chunkSize, retries, pause);
       if (chunk.isEmpty) break;
       // نُبقي فقط الـOIDs الي تحت baseOid — البقيّة (من subtree التالي) نتجاهلها
       bool outOfSubtree = false;
@@ -144,11 +185,39 @@ class SnmpV2c {
     return all;
   }
 
+  /// دفعة GETBULK — وإن لم تُجب أُعيدت [retries] مرّة بعد [pause]. صفر = مرّةٌ واحدة كما كان.
+  Future<List<Varbind>> _bulkRetrying(String cursor, int n, int retries, Duration pause) async {
+    for (var left = retries;; left--) {
+      try {
+        return await getBulk(cursor, maxRepetitions: n);
+      } on SnmpTimeoutException {
+        if (left <= 0) rethrow;
+        if (pause > Duration.zero) await Future<void>.delayed(pause);
+      }
+    }
+  }
+
   // ═══════════════════════════════════════════════════════════
   // Internal — UDP send/receive
   // ═══════════════════════════════════════════════════════════
 
+  /// الإرسال — بالدور لعنوانٍ وكيلُه يعالج طلباً واحداً ([markSerial])، وإلّا فوراً كما كان.
   Future<Uint8List> _send(Uint8List packet) async {
+    final key = '$host:$port';
+    if (!_serial.contains(key)) return _sendNow(packet);
+    final before = _tail[key];
+    final mine = Completer<void>();
+    _tail[key] = mine.future;
+    try {
+      if (before != null) await before;
+      return await _sendNow(packet);
+    } finally {
+      mine.complete();
+      if (identical(_tail[key], mine.future)) _tail.remove(key);
+    }
+  }
+
+  Future<Uint8List> _sendNow(Uint8List packet) async {
     // «وضع VPN» (٧ نوفمبر): الرسالة وردّها عبر ممرّ الخادم وغرفة نفق الوكيل (الإعادة عند ٤٥٪ هناك) — كلّ قارئ SNMP كما هو
     if (DeviceNet.viaPipe(host)) {
       try {

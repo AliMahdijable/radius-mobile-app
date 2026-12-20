@@ -79,6 +79,15 @@ class VsolLivePanel extends StatefulWidget {
   @visibleForTesting
   static void debugResetCli() => _VsolLivePanelState._resetCli();
 
+  /// الاختبارات: الطبقة التي تقرؤها كلّ نبضة — `full` (البنية)، `all` (عدّادات المشتركين)، `hot` (المنافذ وحدها).
+  @visibleForTesting
+  static void Function(String layer)? debugOnFetch;
+
+  /// بين قراءتَي الضوء: [every] — وعلى هواوي ضعفا آخر قراءة ([lastCost]) إن طالت. ضوء ٥٣٨ وحدةً يُسأل من الوحدات نفسها (~دقيقتان
+  /// عبر VPN، ٢٠ ديسمبر)، فلا يبقى وكيلٌ يعالج طلباً واحداً في المرّة مشغولاً بالضوء أكثر من ثلث وقته، ويبقى الباقي لنبضة اللوحة.
+  static Duration readingsGap({required bool huawei, Duration? lastCost, required Duration every}) =>
+      huawei && lastCost != null && lastCost * 2 > every ? lastCost * 2 : every;
+
   const VsolLivePanel({super.key, required this.device});
   final NetworkDevice device;
 
@@ -331,6 +340,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           _sinceFull >= _fullEvery;
       final structureOnly = !_haveStructure;
       final wantAll = wantFull || _sinceAll >= _allEvery;
+      VsolLivePanel.debugOnFetch?.call(wantFull ? 'full' : (wantAll ? 'all' : 'hot'));
       // ⚡ أوّل مسحةٍ **بنيةٌ فقط** (‏٦ث): أسماءٌ وحالة، بلا عدّادات
       // ولا عناوين. العدّادات تأتي من الطبقة السريعة بعدها بثانية،
       // والعناوين والسرعات في المسحة الكاملة الدوريّة.
@@ -452,7 +462,9 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         // ولا نُعلن «عندنا بنية» على نتيجةٍ فارغة.
         if (wantFull && !s.isEmpty) {
           _haveStructure = true;
-          if (!structureOnly) _haveDetails = true;
+          // هواوي: قارئه لا يعرف «البنية وحدها» — أوّل مسحةٍ تحمل الأرقام التسلسليّة والأسماء وأسباب السقوط كاملة. وكانت «مسحة
+          // التفاصيل» بعد أربع نبضات تعيدها كلّها (~٦٥ث على ٨٩٤ مشتركاً عبر VPN) فوق قارئ الضوء — ٢٠ ديسمبر «قراءةٌ ناقصة».
+          if (!structureOnly || _profile.readsHuaweiTables) _haveDetails = true;
         }
         _sinceFull = wantFull ? 0 : _sinceFull + 1;
         _sinceAll = wantAll ? 0 : _sinceAll + 1;
@@ -576,6 +588,12 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   bool _due(DateTime? at, Duration every) =>
       at == null || DateTime.now().difference(at) >= every;
 
+  /// كم استغرقت آخر قراءةٍ للضوء.
+  Duration? _readingsCost;
+
+  Duration get _readingsGap =>
+      VsolLivePanel.readingsGap(huawei: _profile.readsHuaweiTables, lastCost: _readingsCost, every: _readingsEvery);
+
   Future<void> _refreshEponDetails(String community) async {
     final st = _stats;
     if (_eponLoading || !_foreground || st == null) return;
@@ -600,7 +618,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             : known.any((i) => !_epon.onuMacs.containsKey(i))) &&
         _due(_epon.macsAt, const Duration(seconds: 45));
     final wantMacs = tables && (newOnus || _due(_epon.macsAt, _macsEvery));
-    final wantReadings = tables && _due(_epon.readingsAt, _readingsEvery);
+    final wantReadings = tables && _due(_epon.readingsAt, _readingsGap);
     final wantChassis = tables && _due(_epon.chassisAt, _chassisEvery);
     final fdbEvery = !_epon.fdb.supported && _epon.fdbAt != null
         ? _fdbUnsupportedRetry
@@ -647,9 +665,11 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       }
       if (wantReadingsNow && !cancelled()) {
         final online = [for (final o in epon) if (o.online) o.ifIndex];
+        final took = Stopwatch()..start();
         final r = getTables != null
             ? await getTables.readings(snmp.get, online, isCancelled: cancelled)
             : await BdcomEpon.readings(snmp, online, isCancelled: cancelled);
+        _readingsCost = took.elapsed;
         next = next.copyWith(readings: r, readingsAt: DateTime.now());
       }
       if (wantFdb && !cancelled()) {
