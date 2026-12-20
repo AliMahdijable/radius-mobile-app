@@ -415,7 +415,12 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
           Row(children: [
             Icon(phones == 0 ? LucideIcons.bellOff300 : LucideIcons.bell300, size: 18, color: AppColors.textMid),
             const SizedBox(width: Sp.sm),
-            Expanded(child: Text(phonesText, key: const ValueKey('aa-watch-phones'), style: AppType.micro(color: AppColors.textMid))),
+            Expanded(
+                child: Text(phonesText,
+                    key: const ValueKey('aa-watch-phones'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.micro(color: AppColors.textMid))),
             TextButton(
               key: const ValueKey('aa-test'),
               onPressed: _busy == 'test' ? null : _testAlert,
