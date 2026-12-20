@@ -862,6 +862,8 @@ class SubscribersApi {
     int? offerPrice,
     // ── «زيادة الآجل» (٩ ديسمبر): ما عرضته النافذة (0 = لا تسري لهذا النوع أو أُزيلت) — null ⇒ لا يُرسل (الطلب كما كان حرفاً) ──
     int? creditFee,
+    // ── «الخصم السريع» (٢٠ ديسمبر): ما كتبه الوكيل بالنافذة للنقديّ (وللجزئيّ الذي يغطّي الاشتراك) — null/0 ⇒ لا يُرسل (الطلب كما كان حرفاً) ──
+    int? quickDiscount,
     // ── «ملاحظة العمليّة» (١٩ ديسمبر — OpNotesApi): على هذا التفعيل نفسه — null/فارغ ⇒ لا حقل (الطلب كما كان حرفاً) ──
     String? opNote,
   }) async =>
@@ -888,6 +890,7 @@ class SubscribersApi {
         offerId: offerId,
         offerPrice: offerPrice,
         creditFee: creditFee,
+        quickDiscount: quickDiscount,
         opNote: opNote,
       ))
           .result;
@@ -895,6 +898,20 @@ class SubscribersApi {
   /// الأشهر التي تفعّل بها آخر تفعيلٍ ناجح لهذا المشترك (ردّ الخادم `months`) — يُقرأ مرّةً. null = لم يقلها الخادم.
   static int? takeActivatedMonths(String idx) => _activatedMonths.remove(idx);
   static final Map<String, int> _activatedMonths = {};
+
+  /// «الخصم السريع» (٢٠ ديسمبر) الذي أكّده الخادم بآخر تفعيلٍ ناجح لهذا المشترك (ردّه `quick_discount` — بأعلى الردّ للشركات المُضافة
+  /// وفايبر اكس، وداخل `data` لساس فور وايرث لنك) — يُقرأ مرّةً. 0 = لم يطبّق خصماً: خادمٌ أقدم يتجاهل الحقل فيفعّل بالسعر الكامل،
+  /// والنافذة تقول ذلك صراحةً ولا تطرحه من الوصل. [companyKey] شركة الصفّ في «كل الشركات» (الرقم يتكرّر بين شركتين).
+  static int takeAppliedQuickDiscount(String idx, {String? companyKey}) =>
+      _appliedQuickDiscount.remove(_quickDiscountKey(companyKey, idx)) ?? 0;
+  static final Map<String, int> _appliedQuickDiscount = {};
+  static String _quickDiscountKey(String? companyKey, String idx) => '${companyKey ?? ''}|$idx';
+  static int _quickDiscountOfBody(Map<String, dynamic> body) {
+    final data = body['data'];
+    final v = body['quick_discount'] ?? (data is Map ? data['quick_discount'] : null);
+    final n = v is num ? v : num.tryParse('${v ?? ''}');
+    return n != null && n.isFinite && n > 0 ? n.round() : 0;
+  }
 
   /// معاينة المزوّد لعدّة أشهر (GET /api/v2/subscribers/:idx/activation-quote — للعرض؛ التفعيل يعاين طازجاً على الخادم):
   /// {months, cost, single_month_cost, offers[], offers_discount, monthly_price, price, sale_price_missing, blocked, new_expiration}.
@@ -951,6 +968,7 @@ class SubscribersApi {
     String? offerId,
     int? offerPrice,
     int? creditFee,
+    int? quickDiscount,
     String? opNote,
   }) async {
     try {
@@ -992,6 +1010,8 @@ class SubscribersApi {
           if (offerId != null && offerId.isNotEmpty && offerPrice != null) 'offerPrice': offerPrice,
           // «زيادة الآجل»: ما عرضته النافذة — الخادم يطابقه قبل أيّ نداءٍ للشركة (غيره ⇒ 409 CREDIT_FEE_CHANGED بلا تفعيل)
           if (creditFee != null) 'creditFee': creditFee,
+          // «الخصم السريع»: الخادم يقرّره قبل أيّ نداءٍ للشركة (المفتاح، صلاحيّة الموظّف وسقفه، النقديّ) — المرفوض لا يُفعَّل معه شيء
+          if (quickDiscount != null && quickDiscount > 0) 'quickDiscount': quickDiscount,
           // «ملاحظة العمليّة»: الخادم يفحصها (≤٣٠٠، وإلّا 422 بلا تنفيذ) ويضعها بسطر هذا التفعيل وحده
           if (opNote != null && opNote.trim().isNotEmpty) 'note': opNote.trim(),
         },
@@ -1004,6 +1024,8 @@ class SubscribersApi {
       if (method == 'deposit') ElDepositPassword.observe(r.data);
       final body = r.data ?? const <String, dynamic>{};
       if (body['success'] == true) ReceiptFacts.capture(idx, body);
+      // «الخصم السريع»: ما أكّده الخادم لهذا التفعيل — بلا تأكيدٍ صفر (خادمٌ أقدم يتجاهل الحقل: التفعيل بالسعر الكامل)
+      _appliedQuickDiscount[_quickDiscountKey(CompanyRoute.currentKey, idx)] = body['success'] == true ? _quickDiscountOfBody(body) : 0;
       if (body['success'] == true && body['months'] is num) {
         _activatedMonths[idx] = (body['months'] as num).toInt();
       } else {

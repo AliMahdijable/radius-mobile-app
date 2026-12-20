@@ -14,6 +14,7 @@ import '../../../services/employee_visibility.dart';
 import '../../../core/util/bidi.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 import '../../../services/credit_fee_note.dart';
+import '../../../services/quick_discount.dart';
 
 // التقرير الماليّ على الشكل الموحّد (٢٢ نوفمبر): من أرقام الخادم ([FinanceKPIs] وسطوره) إلى بطاقات الشكل — حسابٌ صرف بلا شاشة.
 // القواعد نفسها حرفاً (الصافي، الربح بعد كلفة الباقات، تسديد الديون بلا المقدّم نقداً، الإضافة اليدويّة) — لا رقمٌ جديد هنا.
@@ -77,9 +78,11 @@ class FinanceView {
       // «الحوالات» (٢٦ نوفمبر — كالموقع): البطاقة صارت «المال المستلم» (بلا الحوالة لم تُسحب) والصافي كما هو ⇒ يسمّي ما فيه
       // «إضافة الدين» اليدويّة لا تُطرح (قرار المالك ١٨ ديسمبر — كالموقع): ذمّةٌ لا نقدٌ خارج
       return tl('{0} − المصاريف{1}', [k.cashByVia != null ? tl('نقد + حوالات') : tl('الإيراد النقدي'), k.hasGoods ? tl(' − كلفة المواد') : '']) +
-          creditFeeLine(k);
+          creditFeeLine(k) +
+          quickDiscountLine(k);
     }
-    if (mergedRule) return 'merged.finance_profit_rule'.tr();
+    // «الخصم السريع»: سطره بكلّ الصيغ (النقد، الكلفة، و«كل الشركات» بمجموعها) — خارج الأرقام أعلاه أصلاً
+    if (mergedRule) return 'merged.finance_profit_rule'.tr() + quickDiscountLine(k);
     final base = (!k.hasGoods
             ? 'reports.profit_after_cost_formula'
             : k.goodsLossSum != 0
@@ -92,7 +95,7 @@ class FinanceView {
       'goods': '${k.goodsProfitSum < 0 ? '-' : ''}${formatIQD(k.goodsProfitSum)}',
       'loss': '${k.goodsLossSum < 0 ? '-' : ''}${formatIQD(k.goodsLossSum)}',
     });
-    return base + (k.creditCompSum > 0 ? tl(' − تعويضات {0}', [formatIQD(k.creditCompSum)]) : '') + creditFeeLine(k);
+    return base + (k.creditCompSum > 0 ? tl(' − تعويضات {0}', [formatIQD(k.creditCompSum)]) : '') + creditFeeLine(k) + quickDiscountLine(k);
   }
 
   /// «احسب كلفة الباقات» مطفأ (١٨ ديسمبر): ما يصنع [FinanceKPIs.netCash] حرفاً بأرقامه — المستلم − المصاريف − كلفة المواد
@@ -105,7 +108,24 @@ class FinanceView {
       if (k.goodsCostSum != 0) tl('كلفة المواد {0}', [sm(k.goodsCostSum)]),
       if (k.goodsLossSum != 0) tl('التالف والمعطّل {0}', [sm(k.goodsLossSum)]),
     ];
-    return parts.join(' − ') + creditFeeLine(k);
+    return parts.join(' − ') + creditFeeLine(k) + quickDiscountLine(k);
+  }
+
+  /// «الخصم السريع» (٢٠ ديسمبر): خارج المبيعات أصلاً (المسجَّل هو المقبوض) — سطرٌ يسمّيه بصيغة التقرير، لا يُطرح من شيء.
+  static String quickDiscountLine(FinanceKPIs k) {
+    if (k.quickDiscountSum <= 0 || !Sees.prices) return ''; // «ما يراه الموظّف»: الخصم من السعر المخفيّ
+    final n = k.quickDiscountCount;
+    return n > 0
+        ? tl(' • خصومات سريعة {0} (على {1}، خارج المبيعات)', [
+            formatIQD(k.quickDiscountSum),
+            switch (n) {
+              1 => tl('تفعيلٍ واحد'),
+              2 => tl('تفعيلين'),
+              <= 10 => tl('{0} تفعيلات', [n]),
+              _ => tl('{0} تفعيلاً', [n]),
+            },
+          ])
+        : tl(' • خصومات سريعة {0} (خارج المبيعات)', [formatIQD(k.quickDiscountSum)]);
   }
 
   /// «زيادة الآجل» (٩ ديسمبر): داخل المبيعات (والديون الجديدة حتى تُحصَّل) أصلاً — سطرٌ يسمّيها بصيغة التقرير، لا يُضاف لشيء.
@@ -335,7 +355,11 @@ class FinanceView {
       time: t == null || _dateOnly(l.createdAt) ? '' : clock12Ar(t),
       company: company,
       // «ما يراه الموظّف»: الكلفة مخفيّة — و«زيادة الآجل» سطرها تحت المبلغ (يشملها)
-      cost: joinNotes([showCost && Sees.prices ? FinanceLogs.costLine(l) : null, creditFeeNote(creditFeeOfDesc(desc))]),
+      cost: joinNotes([
+        showCost && Sees.prices ? FinanceLogs.costLine(l) : null,
+        creditFeeNote(creditFeeOfDesc(desc)),
+        QuickDiscount.note(QuickDiscount.ofDesc(desc)), // «الخصم السريع»: سطره تحت المبلغ (المبلغ بعده)
+      ]),
       balanceAfter: l.balanceAfter,
     );
   }

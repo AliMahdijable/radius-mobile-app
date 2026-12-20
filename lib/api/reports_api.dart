@@ -13,6 +13,7 @@ import 'api_client.dart';
 import 'archive_info.dart';
 import 'transfer_pay_api.dart' show CashByViaData, FinanceTwData;
 import '../services/credit_fee_note.dart';
+import '../services/quick_discount.dart';
 
 /// ============================================================
 /// Reports API — موحّد لكل التقارير الـ8 في v2 web:
@@ -193,6 +194,8 @@ class FinanceKPIs {
     this.payDiscountSum = 0,
     this.creditFeeSum = 0,
     this.creditFeeCount = 0,
+    this.quickDiscountSum = 0,
+    this.quickDiscountCount = 0,
     this.cashByVia,
     this.tw,
   });
@@ -219,6 +222,11 @@ class FinanceKPIs {
   /// للعرض وحده، لا تُضاف لشيءٍ ولا تُطرح. يرسلها الخادم حين يوجد منها شيءٌ بالفترة وحدها — وإلّا أصفار ⇒ الشاشة كما كانت.
   final num creditFeeSum;
   final int creditFeeCount;
+
+  /// «الخصم السريع» (٢٠ ديسمبر — server/quickDiscount.js): ما خُصم عند التفعيل النقديّ بالفترة — **خارج** المبيعات والنقد أصلاً (السعر
+  /// المسجَّل بعد الخصم)؛ للعرض وحده، لا يُطرح من شيء. يرسله الخادم حين يوجد منه شيءٌ بالفترة وحدها — وإلّا أصفار ⇒ الشاشة كما كانت.
+  final num quickDiscountSum;
+  final int quickDiscountCount;
 
   /// «حركات الموظف» (١٣ نوفمبر): الخادم أرسل قسمها (لهذا النطاق حركات) — وإلّا الشاشة كما كانت حرفاً. كلّها **للعرض**:
   /// السلف والقروض ليست مصروفاً ولا تدخل الصافي هنا؛ المصروف راتبهم، وهو داخلٌ أصلاً في [expensesSum].
@@ -397,6 +405,8 @@ class FinanceKPIs {
       payDiscountSum: _n(j['pay_discount_sum']),
       creditFeeSum: _n(j['credit_fee_sum']),
       creditFeeCount: _i(j['credit_fee_count']),
+      quickDiscountSum: _n(j['quick_discount_sum']),
+      quickDiscountCount: _i(j['quick_discount_count']),
       cashByVia: CashByViaData.fromJson(j['cash_by_via']),
       tw: FinanceTwData.fromJson(j['tw']),
     );
@@ -749,6 +759,7 @@ class ActivityRow {
     this.payKind,
     this.backdatedNote,
     this.creditFee = 0,
+    this.quickDiscount = 0,
     this.payFix = false,
     this.opNote,
     this.opNoteSub,
@@ -766,6 +777,10 @@ class ActivityRow {
   /// «زيادة الآجل» (٩ ديسمبر — server/creditFee.js): ما أُضيف على سعر هذا التفعيل لأنّه بالدين (action_data.credit_fee) — داخل
   /// المبلغ أصلاً؛ 0 بلاها.
   final num creditFee;
+
+  /// «الخصم السريع» (٢٠ ديسمبر — server/quickDiscount.js): ما خُصم من سعر هذا التفعيل (action_data.quick_discount) — خارج المبلغ
+  /// (المبلغ بعد الخصم)؛ 0 بلاه.
+  final num quickDiscount;
 
   /// «تاريخ العمليّة» (٥ ديسمبر): سطرٌ مؤرَّخ ⇒ «مؤرَّخة · سُجّلت … بيد …» (متى أُدخل فعلاً ومن أدخله — الوقت المعروض = تاريخ
   /// العمليّة)؛ null لغيره.
@@ -847,10 +862,19 @@ class ActivityRow {
       payKind: PayKinds.of(j['pay_kind']),
       backdatedNote: OpDate.backdatedNote(_data(j)),
       creditFee: _creditFeeOf(_data(j), j['action_description']?.toString()),
+      quickDiscount: _quickDiscountOf(_data(j), j['action_description']?.toString()),
       payFix: FinanceLog._truthy(j['pay_fix']),
       opNote: _str(_data(j)['op_note']),
       opNoteSub: _str(_data(j)['op_note_sub']),
     );
+  }
+
+  /// «الخصم السريع» من action_data (رقمٌ موجب)، وإلّا من الوصف («خصم سريع X» — QuickDiscount.ofDesc)، وإلّا 0.
+  static num _quickDiscountOf(Map<String, dynamic> d, [String? description]) {
+    final v = d['quick_discount'];
+    final n = v is num ? v : num.tryParse('${v ?? ''}');
+    if (n != null && n.isFinite && n > 0) return n;
+    return QuickDiscount.ofDesc(description);
   }
 
   /// «زيادة الآجل» من action_data (رقمٌ موجب)، وإلّا من الوصف («زيادة آجل X» — creditFeeOfDesc)، وإلّا 0.

@@ -14,6 +14,7 @@ import 'report_kit.dart';
 import 'report_period.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 import '../../../services/credit_fee_note.dart';
+import '../../../services/quick_discount.dart';
 
 // «سجلّ الحركات» على الشكل الموحّد (٢٢ نوفمبر): كلّ حركات الفترة صفحةً صفحة بلا الإشعارات الآليّة (الخادم 9bfabd2 يستثنيها، فلا
 // تملأ السقف فتنقص الحركات بصمت)، والصرفيّات من قائمتها كما كانت. سجلّ تدقيق: أعدادٌ لا أرباح — المال يُعرض على سطره وحده.
@@ -151,7 +152,7 @@ class ActivityLogView {
       company: company,
       balanceAfter: r.balanceAfter,
       // «زيادة الآجل»: سطرها تحت المبلغ (يشملها) — مع عمولة الموظّف حين توجد
-      cost: withEmpCommission(creditFeeNote(r.creditFee), commission),
+      cost: withEmpCommission(joinNotes([creditFeeNote(r.creditFee), QuickDiscount.note(r.quickDiscount)]), commission), // + «الخصم السريع»
       extra: extra,
     );
   }
