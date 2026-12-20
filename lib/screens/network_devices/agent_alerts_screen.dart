@@ -85,6 +85,10 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
   /// الكهرباء و«كيف تُراقَب» تنطويان (٦ نوفمبر — المالك: «قسم الكهرباء شوفه هذا يكون توكل»؛ ولا كرت يكبر بلا داعٍ).
   bool _powerOpen = false;
   bool _howOpen = false;
+  // «شغّل المراقبة الدائمة» ينزل إلى ما يشغّلها (٢٠ ديسمبر): القائمة وموضعا «الإنذار الفوريّ من راوترك» و«كيف تُراقَب أجهزتك»
+  final ScrollController _scroll = ScrollController();
+  final GlobalKey _mtKey = GlobalKey();
+  final GlobalKey _howKey = GlobalKey();
 
   /// الحال تتحدّث وحدها والشاشة مفتوحة (١١ نوفمبر — المالك: «تنبيهات الاجهزه كذلك غير دقيقه»): جولة قسم الأجهزة تجري تحتها كلّ
   /// ٢٠ث وتغيّر الحال بالخادم، وكانت الشاشة تبقى على ما جلبته أوّل مرّة حتى يسحبها الوكيل.
@@ -105,6 +109,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     _refresh?.cancel();
     _log.removeListener(_onLog);
     _log.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -162,6 +167,31 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
   void _selectTab(int i) {
     setState(() => _tab = i);
     if (i == 2 && _levels == null) unawaited(_loadLevels());
+  }
+
+  /// «شغّل المراقبة الدائمة» (٢٠ ديسمبر — المالك: «انقره كلشي مجاي يسوي»): كان يختار تبويب «الإعدادات» وحده، وهو مفتوحٌ أصلاً أو
+  /// يُفتح من أعلاه فلا يظهر ما يشغّلها. الآن ينزل إلى آخره: «الإنذار الفوريّ من راوترك» إن كان مفتوحاً للحساب، وإلّا «كيف تُراقَب
+  /// أجهزتك» (بزرّ «ربط VPN»)، ويضعه أعلى الشاشة. «أهمّيّة الأجهزة» فوقهما يتغيّر طولها حين تصل الأجهزة ⇒ تُنتظر قليلاً قبل النزول.
+  Future<void> _goAlways() async {
+    setState(() => _tab = 2);
+    if (_levels == null && !_levelsFailed) {
+      await _loadLevels().timeout(const Duration(seconds: 4), onTimeout: () {});
+    }
+    if (!mounted) return;
+    await WidgetsBinding.instance.endOfFrame;
+    // طول القائمة يُقدَّر لما لم يُبنَ بعد ويثبت بعد بنائه ⇒ النزول للنهاية حتى يثبت (ثلاث خطواتٍ على الأكثر)
+    for (var i = 0; i < 3; i++) {
+      if (!mounted || !_scroll.hasClients) return;
+      final p = _scroll.position;
+      if (p.maxScrollExtent - p.pixels <= 1) break;
+      await p.animateTo(p.maxScrollExtent, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+    }
+    if (!mounted) return;
+    final mt = _mtKey.currentContext;
+    final target = mt != null && mt.mounted && (mt.size?.height ?? 0) > 8 ? mt : _howKey.currentContext;
+    if (target != null && target.mounted) {
+      await Scrollable.ensureVisible(target, alignment: 0.0, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
+    }
   }
 
   Future<void> _setPreset(String preset) async {
@@ -231,6 +261,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
+                controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
                 children: _body(),
               ),
@@ -321,7 +352,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               key: const ValueKey('aa-watch-always'),
-              onPressed: () => _selectTab(2),
+              onPressed: _goAlways,
               icon: const Icon(LucideIcons.zap300, size: 16),
               label: Text(tl('شغّل المراقبة الدائمة')),
             ),
@@ -465,9 +496,9 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
           _presetCard(_vit!),
         ],
         // «الإنذار الفوريّ من راوترك» (١٢ ديسمبر) — تختفي وحدها حين لا تكون مفتوحةً للحساب (المسافة داخلها)
-        MtWatchCard(gapBefore: Sp.lg, onChanged: () => _load(keepLog: true)),
+        KeyedSubtree(key: _mtKey, child: MtWatchCard(gapBefore: Sp.lg, onChanged: () => _load(keepLog: true))),
         const SizedBox(height: Sp.lg),
-        _howCard(st),
+        KeyedSubtree(key: _howKey, child: _howCard(st)),
       ];
 
   static String _levelName(String l) => switch (l) {

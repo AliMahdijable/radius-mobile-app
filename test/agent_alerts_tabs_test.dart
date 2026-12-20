@@ -114,7 +114,27 @@ void main() {
       }
       await t.tap(find.byKey(const ValueKey('aa-watch-always')));
       await t.pumpAndSettle();
-      expect(find.byKey(const ValueKey('aa-levels-card')), findsOneWidget, reason: '«الإعدادات»');
+      expect(find.byKey(const ValueKey('aa-how-head')).hitTestable(), findsOneWidget, reason: '«الإعدادات» ونزل إلى ما يشغّلها');
+      await simDrain(t);
+    });
+
+    testWidgets('«شغّل المراقبة الدائمة» وأنت على «الإعدادات» ينزلك إلى «الإنذار الفوريّ من راوترك» (٢٠ ديسمبر — «انقره كلشي مجاي يسوي»)', (t) async {
+      MtWatchCard.loadStatus = () async => MtStatus.fromJson({
+            'available': true, 'can_use': true, 'can_edit': true,
+            'candidates': [{'id': 4, 'name': 'راوتر البرج', 'ip': '192.168.88.1', 'type': 'router', 'protocol': 'api', 'has_creds': true}],
+          });
+      server.reply('GET', '/api/v2/agent-alerts/status', 200, _status(watch: {'mode': 'app', 'ok': true}));
+      await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey()));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('aa-tab-2')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('mt-card')).hitTestable(), findsNothing, reason: 'أسفل الشاشة قبل النقر');
+      final list = find.byType(Scrollable).first;
+      final before = t.state<ScrollableState>(list).position.pixels;
+      await t.tap(find.byKey(const ValueKey('aa-watch-always')));
+      await t.pumpAndSettle();
+      expect(t.state<ScrollableState>(list).position.pixels, greaterThan(before), reason: 'كان لا يتحرّك شيء');
+      expect(find.byKey(const ValueKey('mt-card')).hitTestable(), findsOneWidget, reason: 'البطاقة التي تشغّلها ظاهرة');
       await simDrain(t);
     });
 
