@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../api/merged_dashboard_api.dart';
 import '../../api/portal_store_api.dart';
+import '../../api/account_api.dart';
 import '../../api/sales_api.dart';
 import '../../core/platform/desktop_layout.dart';
 import '../../core/util/ar_date.dart';
@@ -50,8 +51,15 @@ import '../renew/renew_widgets.dart' show openTransferImageViewer;
 import '../../services/employee_visibility.dart';
 import '../../widgets/skeleton.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import '../../services/barcode_scanner.dart';
+import '../../services/label_print.dart';
+import '../../services/receipt_service.dart';
+import '../../services/sale_categories.dart';
+import 'camera_scan.dart';
+import 'label_preview.dart';
 
 part 'store_tab.dart';
+part 'sales_catalog.dart';
 
 /// «المبيعات» (٢٣ أكتوبر) — `/api/v2/sales/*` (الخادم server/sales.js، الويب
 /// pages/Sales.tsx). المالك: «وكيل انترنت عنده مواد يبيعها ويعرف شكد سعرها
@@ -88,6 +96,17 @@ class _SalesScreenState extends State<SalesScreen> {
 
   SaleItemsPage? _items;
   SalesPage? _sales;
+
+  // ─── «الأفرع» (١٩ ديسمبر — sales_catalog.dart) ───
+  /// شجرة الأفرع — null حين لا تُتاح (خادمٌ أقدم أو تعذّرت) ⇒ الموادّ كما كانت بلا أفرع.
+  SaleCategoriesPage? _cats;
+
+  /// الفرع المفتوح بالتصفّح (null = «كلّ الموادّ»).
+  int? _cat;
+
+  // ─── «المخزن المشترك» (٢٠ ديسمبر — sales_catalog.dart _PoolBanner/_SalesPoolSheet) ───
+  /// حساب المالك مفعّلٌ له المخزن: صفحاته ومخزنه — null للموظّف، وفي «كل الشركات» الموجَّه، أو مطفأ/تعذّر (لا زرّ؛ اللافتة من القائمة).
+  SalesPoolAccount? _poolAcct;
 
   /// «الترتيب بالنقر» (المرحلة ٤ — كالموقع): البيوع بـ«التاريخ» الأحدث كما كانت (مجمّعةً يوماً بيوم)، وغيره قائمةٌ واحدة على الفترة
   /// كلّها — المقصوصة (أحدث ٣٠٠) تُجلب كاملةً حتى ١٠٠٠ ([_salesFull]) — والتاريخ على كلّ سطر؛ والموادّ بثلاث نقرات.
@@ -271,6 +290,8 @@ class _SalesScreenState extends State<SalesScreen> {
         // شركةٌ أخرى: لا تبقى أرقام سابقتها تحت اسمها حتى يصل ردّها.
         _shownKey = key;
         _items = null;
+        _cats = null;
+        _cat = null;
         _sales = null;
         _debts = const {};
         _debtsComplete = false;
@@ -430,6 +451,8 @@ class _SalesScreenState extends State<SalesScreen> {
 
   Future<void> _loadItems() async {
     final gen = _gen;
+    unawaited(_loadCats());
+    unawaited(_loadPoolAcct());
     final r = await SalesApi.items(includeInactive: _showInactive, companyKey: _co);
     if (!mounted || gen != _gen) return;
     setState(() {
@@ -444,6 +467,35 @@ class _SalesScreenState extends State<SalesScreen> {
     if (r.page == null && _items != null) {
       showSheetSnack(context, r.error ?? 'sales.load_failed'.tr(), isError: true);
     }
+  }
+
+  /// «المخزن المشترك»: بتوكن الحساب لصاحبه وحده (الموظّف لا حساب له، والموجَّه يُدار من صفحته) — مطفأٌ أو تعذّر ⇒ لا زرّ.
+  Future<void> _loadPoolAcct() async {
+    if (Perms.isEmployee || _co != null) return;
+    try {
+      final a = await AccountApi.salesPool();
+      if (!mounted) return;
+      setState(() => _poolAcct = a.enabled ? a : null);
+    } catch (_) {
+      // لا حساب بهذه الجلسة أو تعذّر الآن — اللافتة من ردّ القائمة وحدها
+    }
+  }
+
+  Future<void> _openPool() async {
+    final a = _poolAcct;
+    if (a == null) return;
+    await _after(_showSheet(context, _SalesPoolSheet(account: a, pageId: _openAdmin ?? '')));
+  }
+
+  /// «الأفرع»: تعذّرها يبقي آخر شجرةٍ مقروءة (لا تختفي الأفرع لانقطاعٍ عابر)، وخادمٌ بلا المسار ⇒ null من أوّلها.
+  Future<void> _loadCats() async {
+    final gen = _gen;
+    final r = await SalesApi.categories(companyKey: _co);
+    if (!mounted || gen != _gen || r.page == null) return;
+    setState(() {
+      _cats = r.page;
+      if (_cat != null && !r.page!.categories.any((c) => c.id == _cat)) _cat = null;
+    });
   }
 
   Future<void> _loadSales() async {
@@ -667,6 +719,80 @@ class _SalesScreenState extends State<SalesScreen> {
     return left > 0 ? 'sales.kpi_debt_left_n'.tr(namedArgs: {'amount': _money(left)}) : 'sales.kpi_debt_paid_all'.tr();
   }
 
+  /// «مادّة جديدة» من التصفّح: فرعها المفتوح مسبقاً (بالبحث لا فرع).
+  int? get _browseCat => _search.text.trim().isEmpty ? _cat : null;
+
+  void _showLabel(SaleItem item, {required bool canItems, String? lockMessage}) {
+    unawaited(_showSheet(
+      context,
+      _LabelSheet(
+        item: item,
+        companyKey: _co,
+        canItems: canItems,
+        lockMessage: lockMessage,
+        onCoded: () => unawaited(_loadItems()),
+      ),
+    ));
+  }
+
+  /// «قارئ الباركود» (١٩ ديسمبر): ما قرأه ⇒ نافذة نتيجته، وما يُختار منها ⇒ النافذة التالية (بيع، كمّيّة، تعديل، ملصق، مادّةٌ
+  /// بكودها). مسحٌ آخر والنافذة مفتوحة ⇒ نتيجته هو مكانها.
+  Future<void> _onScan(String code) async {
+    final ro = _readOnlyCompany;
+    final lock = ro == null ? null : _lockText(ro);
+    final canItems = Perms.has('sales.items') && _enabled && ro == null;
+    final canSell = Perms.has('sales.sell') && _enabled && ro == null;
+    var c = code;
+    while (true) {
+      if (!mounted) return;
+      final a = await showAppSheet<_ScanAction>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        barrierColor: AppColors.scrim,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (_) => _ScanResultSheet(
+          code: c,
+          items: _items?.items ?? const <SaleItem>[],
+          cats: _cats?.categories,
+          canSell: canSell,
+          canItems: canItems,
+          lockMessage: lock,
+          companyKey: _co,
+        ),
+      );
+      if (a == null || !mounted) return;
+      final it = a.item;
+      switch (a.kind) {
+        case 'rescan':
+          c = a.code ?? c;
+          continue;
+        case 'assigned':
+          await _refresh();
+        case 'stock' when it != null:
+          await _after(_showSheet(context, _StockSheet(item: it, companyKey: _co)));
+        case 'edit' when it != null:
+          await _after(_showSheet(context, _ItemSheet(item: it, companyKey: _co, cats: _cats)));
+        case 'label' when it != null:
+          _showLabel(it, canItems: canItems, lockMessage: lock);
+        case 'sell' when it != null:
+          await _after(_showSheet(
+            context,
+            _NewSaleSheet(
+              items: _items?.active ?? const <SaleItem>[],
+              company: _routedCompany?.name,
+              companyKey: _co,
+              initialLines: [(item: it, qty: 1, price: it.salePrice.round())],
+            ),
+          ));
+        case 'new':
+          await _after(_showSheet(
+              context, _ItemSheet(companyKey: _co, cats: _cats, initialCode: a.code, initialCategory: _browseCat)));
+      }
+      return;
+    }
+  }
+
   Future<void> _after(Future<bool?> sheet) async {
     if (await sheet == true && mounted) {
       // دين المشترك والرئيسيّة يتغيّران بالبيع وإلغائه — كان يتحدّث القسم وحده فيبقى الباقي حتى سحب التحديث.
@@ -683,7 +809,11 @@ class _SalesScreenState extends State<SalesScreen> {
     return ReportPermissionGate(
       permission: 'sales.view',
       title: 'sales.title'.tr(),
-      child: Scaffold(
+      // «قارئ الباركود» يعمل بالصفحة كلّها (لا خانة البحث وحدها) — للشركة المعروضة بموادّها، لا في «الكل»
+      child: BarcodeScanScope(
+        enabled: Perms.has('sales.view') && !_overviewMode && _items != null,
+        onScan: (c) => unawaited(_onScan(c)),
+        child: Scaffold(
         backgroundColor: AppColors.bg,
         // على الحاسبة: رأس الصفحة بزرّها (بيع جديد / مادّة جديدة) مكان الزرّ العائم — كبقيّة صفحات الأقسام.
         appBar: deskPageBar(
@@ -726,6 +856,7 @@ class _SalesScreenState extends State<SalesScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }
@@ -783,7 +914,7 @@ class _SalesScreenState extends State<SalesScreen> {
         label: 'sales.new_item'.tr(),
         locked: !can,
         onTap: can
-            ? () => _after(_showSheet(context, _ItemSheet(companyKey: _co)))
+            ? () => _after(_showSheet(context, _ItemSheet(companyKey: _co, cats: _cats, initialCategory: _browseCat)))
             : () => showNoPermission(context, action: true),
       );
     }
@@ -851,7 +982,7 @@ class _SalesScreenState extends State<SalesScreen> {
         backgroundColor: can ? AppColors.brand : LockedStyle.box,
         foregroundColor: can ? AppColors.onBrand : LockedStyle.glyph,
         onPressed: can
-            ? () => _after(_showSheet(context, _ItemSheet(companyKey: _co)))
+            ? () => _after(_showSheet(context, _ItemSheet(companyKey: _co, cats: _cats, initialCategory: _browseCat)))
             : () => showNoPermission(context, action: true),
         icon: Icon(can ? LucideIcons.plus300 : LucideIcons.lock300, size: 16),
         label: Text('sales.new_item'.tr()),
@@ -1088,16 +1219,30 @@ class _SalesScreenState extends State<SalesScreen> {
     }
     final ro = _readOnlyCompany;
     final canItems = Perms.has('sales.items') && _enabled && ro == null;
+    final lock = ro == null ? null : _lockText(ro);
     final s = _search.text.trim().toLowerCase();
+    // «الأفرع» (١٩ ديسمبر): بلا بحث ⇒ تصفّحٌ بالفرع المفتوح (موادّه المباشرة، وفي «كلّ الموادّ» ما بلا فرع)؛ بالبحث ⇒ الموادّ كلّها
+    // ومسار فرع كلٍّ تحت اسمها. خادمٌ بلا أفرع ⇒ القائمة كما كانت حرفاً.
+    final cats = _cats?.categories;
+    final browsing = cats != null && s.isEmpty;
+    final known = <int>{...?cats?.map((c) => c.id)};
+    final cur = browsing && _cat != null && known.contains(_cat) ? _cat : null;
+    int? catOf(SaleItem i) => i.categoryId != null && known.contains(i.categoryId) ? i.categoryId : null;
+    final curName = cur == null ? null : SaleCategoryTree.pathOf(cats!, cur).last.name;
     final matched = s.isEmpty
-        ? page.items
+        ? (browsing ? page.items.where((i) => catOf(i) == cur).toList() : page.items)
         : page.items
             .where((i) => i.name.toLowerCase().contains(s) || (i.code ?? '').toLowerCase().contains(s))
             .toList();
     // «رتّب حسب» (المرحلة ٤): الأنفع ثمّ يقلب ثمّ ترتيب الخادم (الفعّالة أوّلاً بالاسم)
     final shown = sortOrKeep<SaleItem>(matched, _itemSort, itemSort,
         (i, k) => itemSortValue(k, name: i.name, qty: i.qty, salePrice: i.salePrice, stockValue: i.stockValue));
+    final poolShown = page.pool != null || (_poolAcct != null && canItems);
     return [
+      if (poolShown) ...[
+        _PoolBanner(pool: page.pool, account: _poolAcct, onManage: _poolAcct != null && canItems ? _openPool : null),
+        const SizedBox(height: Sp.sm),
+      ],
       Row(
         children: [
           Expanded(
@@ -1159,12 +1304,53 @@ class _SalesScreenState extends State<SalesScreen> {
           ),
         ],
       ),
+      Row(
+        key: const ValueKey('sales-scan-hint'),
+        children: [
+          Icon(LucideIcons.scanBarcode300, size: 14, color: AppColors.textLow),
+          const SizedBox(width: Sp.xs),
+          Expanded(
+            child: Text(
+              tl('قارئ الباركود يعمل هنا — امسح أيّ كود'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5),
+            ),
+          ),
+          // الهاتف: الكاميرا قارئٌ أيضاً (المرحلة ٢) — الكود نفسه لمسار القارئ
+          CameraScanButton(key: const ValueKey('sales-camera-scan'), onCode: (c) => unawaited(_onScan(c))),
+        ],
+      ),
       const SizedBox(height: Sp.sm),
+      if (browsing) ...[
+        _CategoryNav(
+          cats: cats,
+          current: cur,
+          onOpen: (id) => setState(() => _cat = id),
+          locked: !canItems,
+          lockMessage: lock,
+          onAdd: () => _after(_showSheet(context, _CategorySheet(page: _cats!, defaultParent: cur, companyKey: _co))),
+          onEdit: (c) => _after(_showSheet(context, _CategorySheet(page: _cats!, target: c, companyKey: _co))),
+        ),
+        const SizedBox(height: Sp.md),
+      ],
       if (page.items.isEmpty)
         _Notice(icon: LucideIcons.boxes300, text: 'sales.items_empty'.tr())
       else if (shown.isEmpty)
-        _Notice(icon: LucideIcons.search300, text: 'sales.no_results'.tr())
+        browsing
+            ? _BranchNote(cur == null ? tl('كلّ الموادّ في أفرعها') : tl('لا موادّ مباشرةً هنا — افتح فرعاً أو أضف مادّة'))
+            : _Notice(icon: LucideIcons.search300, text: 'sales.no_results'.tr())
       else ...[
+        if (browsing && (cur != null || cats.isNotEmpty)) ...[
+          Text(
+            curName == null
+                ? tl('{0} ({1})', [SaleCategoryTree.noCategory, shown.length])
+                : tl('موادّ «{0}» نفسها ({1})', [curName, shown.length]),
+            key: const ValueKey('sales-cat-items-head'),
+            style: AppType.label(color: AppColors.textMid).copyWith(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: Sp.sm),
+        ],
         if (shown.length > 1) ...[
           RpSortChips(
             key: const ValueKey('items-sort'),
@@ -1179,10 +1365,12 @@ class _SalesScreenState extends State<SalesScreen> {
             _ItemTile(
               item: item,
               locked: !canItems,
-              lockMessage: ro == null ? null : _lockText(ro),
+              lockMessage: lock,
+              path: !browsing && cats != null && cats.isNotEmpty ? SaleCategoryTree.label(cats, item.categoryId) : null,
+              onLabel: () => _showLabel(item, canItems: canItems, lockMessage: lock),
               onStock: () => _after(_showSheet(context, _StockSheet(item: item, companyKey: _co))),
               onDefect: () => _after(_showSheet(context, _DefectSheet(item: item, companyKey: _co))),
-              onEdit: () => _after(_showSheet(context, _ItemSheet(item: item, companyKey: _co))),
+              onEdit: () => _after(_showSheet(context, _ItemSheet(item: item, companyKey: _co, cats: _cats))),
               onMoves: () =>
                   _showSheet(context, _MovesSheet(item: item, canItems: canItems, onChanged: _refresh, companyKey: _co)),
             ),
@@ -1887,10 +2075,18 @@ class _ItemTile extends StatelessWidget {
     required this.onDefect,
     required this.onEdit,
     required this.onMoves,
+    required this.onLabel,
     this.lockMessage,
+    this.path,
   });
   final SaleItem item;
   final bool locked;
+
+  /// «ملصق» بالباركود (١٩ ديسمبر) — للعرض أيضاً (الطباعة لا تكتب؛ «ولّد كوداً» وحده مقفل).
+  final VoidCallback onLabel;
+
+  /// مسار فرعها — بالبحث وحده (التصفّح بالأفرع يعرفه).
+  final String? path;
 
   /// سبب القفل إن لم يكن الصلاحيّة.
   final String? lockMessage;
@@ -1938,6 +2134,15 @@ class _ItemTile extends StatelessWidget {
                 ],
               ],
             ),
+            if (path != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                iso(path!),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5),
+              ),
+            ],
             if (item.hasDefective) ...[
               const SizedBox(height: Sp.x6),
               Align(
@@ -1983,41 +2188,58 @@ class _ItemTile extends StatelessWidget {
               ],
             ),
             const SizedBox(height: Sp.sm),
-            Row(
-              children: [
-                Expanded(
-                  child: _TileButton(
-                    icon: LucideIcons.packagePlus300,
-                    label: 'sales.stock_btn'.tr(),
-                    tooltip: 'sales.stock'.tr(),
-                    locked: locked,
-                    lockMessage: lockMessage,
-                    onTap: onStock,
-                  ),
+            // أربعة أزرار بأسمائها: صفٌّ واحد حين يتّسع، وإلّا صفّان (لا اسمٌ مقصوص على ٣٢٠)
+            LayoutBuilder(builder: (context, c) {
+              final buttons = [
+                _TileButton(
+                  icon: LucideIcons.packagePlus300,
+                  label: 'sales.stock_btn'.tr(),
+                  tooltip: 'sales.stock'.tr(),
+                  locked: locked,
+                  lockMessage: lockMessage,
+                  onTap: onStock,
                 ),
-                const SizedBox(width: Sp.x6),
-                Expanded(
-                  child: _TileButton(
-                    icon: LucideIcons.pencil300,
-                    label: 'sales.edit'.tr(),
-                    tooltip: 'sales.edit'.tr(),
-                    locked: locked,
-                    lockMessage: lockMessage,
-                    onTap: onEdit,
-                  ),
+                _TileButton(
+                  icon: LucideIcons.pencil300,
+                  label: 'sales.edit'.tr(),
+                  tooltip: 'sales.edit'.tr(),
+                  locked: locked,
+                  lockMessage: lockMessage,
+                  onTap: onEdit,
                 ),
-                const SizedBox(width: Sp.x6),
-                Expanded(
-                  child: _TileButton(
-                    icon: LucideIcons.history300,
-                    label: 'sales.moves'.tr(),
-                    tooltip: 'sales.moves'.tr(),
-                    locked: false,
-                    onTap: onMoves,
-                  ),
+                _TileButton(
+                  icon: LucideIcons.history300,
+                  label: 'sales.moves'.tr(),
+                  tooltip: 'sales.moves'.tr(),
+                  locked: false,
+                  onTap: onMoves,
                 ),
-              ],
-            ),
+                _TileButton(
+                  key: ValueKey('sales-item-label-${item.id}'),
+                  icon: LucideIcons.printer300,
+                  label: tl('ملصق'),
+                  tooltip: tl('طباعة ملصق بالباركود'),
+                  locked: false,
+                  onTap: onLabel,
+                ),
+              ];
+              Widget row(List<Widget> bs) => Row(
+                    children: [
+                      for (var i = 0; i < bs.length; i++) ...[
+                        if (i > 0) const SizedBox(width: Sp.x6),
+                        Expanded(child: bs[i]),
+                      ],
+                    ],
+                  );
+              if (c.maxWidth >= 440) return row(buttons);
+              return Column(
+                children: [
+                  row(buttons.sublist(0, 2)),
+                  const SizedBox(height: Sp.x6),
+                  row(buttons.sublist(2)),
+                ],
+              );
+            }),
           ],
         ),
       ),
@@ -2069,6 +2291,7 @@ class _Stat extends StatelessWidget {
 /// زرّ البطاقة بأيقونته واسمه — مقفلٌ بمكانه بلا صلاحيّة الموادّ.
 class _TileButton extends StatelessWidget {
   const _TileButton({
+    super.key,
     required this.icon,
     required this.label,
     required this.tooltip,
@@ -2534,6 +2757,26 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
       // «تاريخ العمليّة»: مستقبلٌ أو أقدم من الحدّ لا يُرسل
       (!_opOn || OpDate.problemOf(_opDate, _opCap.maxDays, closed: _opCap.closed) == null);
 
+  /// «بيعٌ بالمسح» (١٩ ديسمبر): القارئ والنافذة مفتوحة يضيف مادّة الكود للسلّة، أو قطعةً لسطرها إن كانت فيها.
+  void _onScan(String c) {
+    if (_locked) return;
+    final it = SaleCategoryTree.findByCode(widget.items, c);
+    if (it == null) {
+      showSheetSnack(context, tl('الكود {0} لا يطابق مادّةً فعّالة', [SaleCategoryTree.codeInText(c)]), isError: true);
+      return;
+    }
+    final i = _lines.indexWhere((l) => l.item.id == it.id);
+    if (i < 0) {
+      _addItem(it);
+      return;
+    }
+    final l = _lines[i];
+    setState(() {
+      l.qty.text = _qty((parseSaleQty(l.qty.text) ?? 0) + 1);
+      _confirmDebt = false;
+    });
+  }
+
   void _addItem(SaleItem it) {
     if (_lines.any((l) => l.item.id == it.id)) return;
     setState(() {
@@ -2664,7 +2907,9 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BarcodeScanScope(enabled: !_locked, onScan: _onScan, child: _sheet(context));
+
+  Widget _sheet(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final available = widget.items.where((i) => !_lines.any((l) => l.item.id == i.id)).toList();
     final total = _total;
@@ -2710,6 +2955,11 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
                   const SizedBox(height: Sp.sm),
                 ],
                 if (available.isNotEmpty && !_locked) _itemPicker(available, more: _lines.isNotEmpty),
+                if (!_locked && CameraScan.available)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: CameraScanButton(key: const ValueKey('sale-camera-scan'), onCode: _onScan),
+                  ),
               ],
             ),
           ),
@@ -3654,8 +3904,17 @@ class _ResolveSheetState extends State<_ResolveSheet> {
 // ═══════════════════════════ الموادّ ═══════════════════════════
 
 class _ItemSheet extends StatefulWidget {
-  const _ItemSheet({this.item, required this.companyKey});
+  const _ItemSheet({this.item, required this.companyKey, this.cats, this.initialCode, this.initialCategory});
   final SaleItem? item;
+
+  /// «الأفرع» (١٩ ديسمبر) — null ⇒ غير متاحة (لا حقل ولا يُرسل، ولا «ولّد كوداً»).
+  final SaleCategoriesPage? cats;
+
+  /// مادّةٌ جديدة من «نتيجة المسح»: كودها المقروء.
+  final String? initialCode;
+
+  /// مادّةٌ جديدة من فرعٍ مفتوح بالتصفّح.
+  final int? initialCategory;
 
   /// شركة المادّة لحظة فتح الشيت (null = المفتوحة).
   final String? companyKey;
@@ -3668,7 +3927,11 @@ class _ItemSheetState extends State<_ItemSheet> {
   late final _name = TextEditingController(text: widget.item?.name ?? '');
   late final _price =
       TextEditingController(text: widget.item == null ? '' : AmountShorthand.format(widget.item!.salePrice.round()));
-  late final _code = TextEditingController(text: widget.item?.code ?? '');
+  late final _code = TextEditingController(text: widget.item?.code ?? widget.initialCode ?? '');
+  late int? _catId = widget.item != null ? widget.item!.categoryId : widget.initialCategory;
+
+  /// «ولّد كوداً»: مادّةٌ بلا كود تأخذ عند الحفظ كوداً داخليّاً من رقمها (MS-00041) يحفظه الخادم.
+  bool _codeAuto = false;
   late final _note = TextEditingController(text: widget.item?.note ?? '');
   final _qty = TextEditingController();
   final _cost = TextEditingController();
@@ -3713,6 +3976,8 @@ class _ItemSheetState extends State<_ItemSheet> {
         qty: _qtyValue,
         unitCost: _qtyValue == null ? null : _costValue,
         paidFrom: _qtyValue == null ? null : _paidFrom,
+        categoryId: widget.cats != null ? _catId : null,
+        codeAuto: widget.cats != null && _codeAuto,
         companyKey: widget.companyKey,
       );
     } else {
@@ -3723,6 +3988,8 @@ class _ItemSheetState extends State<_ItemSheet> {
         if (_code.text.trim() != (it.code ?? '')) 'code': _code.text.trim(),
         if (_note.text.trim() != (it.note ?? '')) 'note': _note.text.trim(),
         if (_active != it.active) 'active': _active,
+        if (widget.cats != null && _catId != it.categoryId) 'category_id': _catId,
+        if (widget.cats != null && _codeAuto && _code.text.trim().isEmpty) 'code_auto': true,
       };
       if (patch.isEmpty) {
         Navigator.of(context).pop(false);
@@ -3740,10 +4007,31 @@ class _ItemSheetState extends State<_ItemSheet> {
     showSheetSnack(context, r.message ?? 'sales.not_saved'.tr(), isError: true);
   }
 
+  Future<void> _pickCat() async {
+    final cats = widget.cats;
+    if (cats == null) return;
+    final r = await _pickCategory(
+      context,
+      title: tl('فرع المادّة'),
+      none: SaleCategoryTree.noCategory,
+      options: SaleCategoryTree.options(cats.categories),
+      current: _catId,
+    );
+    if (r != null && mounted) setState(() => _catId = r.id);
+  }
+
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    return DesignSheet(
+    final cats = widget.cats;
+    // القارئ والنافذة مفتوحة: الكود يُكتب في خانته (لا تُفتح «نتيجة المسح»)
+    return BarcodeScanScope(
+      enabled: !_busy,
+      onScan: (c) => setState(() {
+        _code.text = c;
+        _codeAuto = false;
+      }),
+      child: DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.package300,
         title: _isNew ? 'sales.item_new'.tr() : 'sales.item_edit_n'.tr(namedArgs: {'name': widget.item!.name}),
@@ -3828,10 +4116,56 @@ class _ItemSheetState extends State<_ItemSheet> {
               ),
             ],
           ],
+          if (cats != null) ...[
+            const SizedBox(height: Sp.lg),
+            SheetSection(
+              label: tl('الفرع'),
+              footnote: cats.categories.isEmpty ? tl('لا أفرع بعد — أضفها من «فرع» فوق القائمة') : null,
+              child: _CategoryField(
+                fieldKey: const ValueKey('sales-item-cat'),
+                text: SaleCategoryTree.label(cats.categories, _catId),
+                onTap: cats.categories.isEmpty || _busy ? () {} : _pickCat,
+              ),
+            ),
+          ],
           const SizedBox(height: Sp.lg),
           SheetSection(
             label: 'sales.f_code'.tr(),
-            child: _SheetText(controller: _code, icon: LucideIcons.scanBarcode300, maxLength: 64, ltr: true),
+            footnote: cats == null
+                ? null
+                : _codeAuto && _code.text.trim().isEmpty
+                    ? tl('يُولَّد عند الحفظ ({0})', ['\u2066MS-…\u2069'])
+                    : tl('باركود المصنع، أو امسحه بالقارئ'),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _SheetText(
+                    controller: _code,
+                    icon: LucideIcons.scanBarcode300,
+                    hint: _codeAuto ? 'MS-…' : null,
+                    maxLength: 64,
+                    ltr: true,
+                    onChanged: (_) => setState(() => _codeAuto = false),
+                  ),
+                ),
+                if (CameraScan.available) ...[
+                  const SizedBox(width: Sp.sm),
+                  CameraScanButton(
+                    key: const ValueKey('item-camera-scan'),
+                    compact: true,
+                    enabled: !_busy,
+                    onCode: (c) => setState(() {
+                      _code.text = c;
+                      _codeAuto = false;
+                    }),
+                  ),
+                ],
+                if (cats != null && _code.text.trim().isEmpty) ...[
+                  const SizedBox(width: Sp.sm),
+                  _AutoCodeToggle(on: _codeAuto, onTap: () => setState(() => _codeAuto = !_codeAuto)),
+                ],
+              ],
+            ),
           ),
           const SizedBox(height: Sp.lg),
           SheetSection(
@@ -3865,6 +4199,7 @@ class _ItemSheetState extends State<_ItemSheet> {
             ),
           ],
         ],
+      ),
       ),
     );
   }
@@ -4662,6 +4997,8 @@ class _MovesSheetState extends State<_MovesSheet> {
                                             m.paidFrom == 'box' ? AppTone.warning : AppTone.neutral,
                                           ),
                                         if (m.voided) _Chip('sales.st_void'.tr(), AppTone.neutral),
+                                        // «المخزن المشترك»: حركة صفحةٍ أخرى — نقدها بصندوقها، وتُلغى من صفحتها وحدها
+                                        if (m.otherPage) _Chip(tl('من صفحةٍ أخرى'), AppTone.info),
                                       ],
                                     ),
                                     Text(

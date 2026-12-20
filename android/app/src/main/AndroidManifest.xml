@@ -37,6 +37,11 @@
     <!-- لا BLUETOOTH_SCAN: التطبيق لا يبحث عن أجهزة بأندرويد (يطبع على المقترنة) — أُزيل بمراجعة الإصدار (سياسة Play: الأذونات المستعملة وحدها). -->
     <!-- البلوتوث اختياريّ: إذناه وحدهما يجعلان Play يحجب التطبيق عن جهازٍ بلا بلوتوث (كما الموقع أعلاه). -->
     <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
+    <!-- «المسح بالكاميرا» في المبيعات (٢٠ ديسمبر): الإذن تعلنه حزمة mobile_scanner أيضاً؛ والكاميرا اختياريّة كي لا يحجب Play التطبيق
+         عن جهاز كاشيرٍ بلا كاميرا (الزرّ لا يظهر إلّا حيث تعمل). -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <!-- 2026-07-13: كنّا نطلب READ_MEDIA_IMAGES + WRITE_EXTERNAL_STORAGE
          لصور QR لكن Google Play يطلب نموذج "أذونات الصور والفيديوهات".
          الحلّ الأنظف: نُزيلهما ونعتمد على Share sheet فقط (يشتغل بلا

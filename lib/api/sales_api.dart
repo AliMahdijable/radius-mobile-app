@@ -100,11 +100,15 @@ class SaleItem {
     this.note,
     this.qtyDefective = 0,
     this.defectiveValue = 0,
+    this.categoryId,
   });
 
   final int id;
   final String name;
   final String? code;
+
+  /// «الأفرع» (١٩ ديسمبر): فرع المادّة — null = «بلا فرع» (أو خادمٌ أقدم لا يرسله).
+  final int? categoryId;
   final String unit;
   final num salePrice;
   final num costAvg;
@@ -149,8 +153,67 @@ class SaleItem {
       note: _str(j['note']),
       qtyDefective: _num(j['qty_defective']),
       defectiveValue: _num(j['defective_value']),
+      categoryId: _int(j['category_id']),
     );
   }
+}
+
+/// «الأفرع» في المخزون (١٩ ديسمبر — المالك: «أفرع مخزون بها أفرع» ⇒ قراره «أقسامٌ للموادّ»؛ عقد
+/// `/api/v2/sales/categories` بالخادم listCategories، والويب lib/sales-categories.ts): فرعٌ بموادّه الفعّالة **المباشرة** (بلا
+/// أبنائه) — الأب يجمع ذرّيّته بالشاشة ([SaleCategoryTree.subtreeTotals]).
+class SaleCategory {
+  const SaleCategory({
+    required this.id,
+    required this.parentId,
+    required this.name,
+    this.sort = 0,
+    this.items = 0,
+    this.qty = 0,
+    this.stockValue = 0,
+  });
+
+  final int id;
+
+  /// null = أعلى المستويات.
+  final int? parentId;
+  final String name;
+  final int sort;
+  final int items;
+  final num qty;
+  final num stockValue;
+
+  static SaleCategory? fromJson(Map<String, dynamic> j) {
+    final id = _int(j['id']);
+    final name = _str(j['name']);
+    if (id == null || name == null) return null;
+    return SaleCategory(
+      id: id,
+      parentId: _int(j['parent_id']),
+      name: name,
+      sort: _int(j['sort']) ?? 0,
+      items: _int(j['items']) ?? 0,
+      qty: _num(j['qty']),
+      stockValue: _num(j['stock_value']),
+    );
+  }
+}
+
+/// ردّ «الأفرع»: الشجرة كلّها، وموادّ «بلا فرع»، وأقصى عمقٍ يقبله الخادم.
+class SaleCategoriesPage {
+  const SaleCategoriesPage({
+    required this.categories,
+    this.maxDepth = 4,
+    this.uncategorizedItems = 0,
+    this.uncategorizedValue = 0,
+    this.routedWrites,
+  });
+  final List<SaleCategory> categories;
+  final int maxDepth;
+  final int uncategorizedItems;
+  final num uncategorizedValue;
+
+  /// كـ[SalesPage.routedWrites].
+  final bool? routedWrites;
 }
 
 class SaleLine {
@@ -434,6 +497,33 @@ class SalesPage {
   final bool truncated;
 }
 
+/// «المخزن المشترك» (٢٠ ديسمبر — المالك: «مخزون واحد لأكثر من شركة»): صفحاتٌ من الحساب تبيع من مخزونٍ واحد — في ردّ قائمة
+/// الموادّ حين تشاركه الصفحة. البيع وربحه ونقده لكلّ صفحةٍ وحدها.
+class StockPool {
+  const StockPool({required this.holder, required this.members, required this.isHolder});
+
+  /// صاحب المخزن (الصفحة التي تحمل الموادّ).
+  final String holder;
+  final List<String> members;
+
+  /// هذه الصفحة صاحبته.
+  final bool isHolder;
+
+  int get pages => {holder, ...members}.length;
+
+  static StockPool? fromJson(Object? v) {
+    if (v is! Map) return null;
+    final h = '${v['holder'] ?? ''}'.trim();
+    if (h.isEmpty) return null;
+    final m = v['members'];
+    return StockPool(
+      holder: h,
+      members: m is List ? m.map((e) => '${e ?? ''}'.trim()).where((e) => e.isNotEmpty).toList() : const [],
+      isHolder: v['is_holder'] == true,
+    );
+  }
+}
+
 class SaleItemsPage {
   const SaleItemsPage({
     required this.enabled,
@@ -444,8 +534,12 @@ class SaleItemsPage {
     this.defectiveItems = 0,
     this.defectiveValue = 0,
     this.routedWrites,
+    this.pool,
   });
   final bool enabled;
+
+  /// «المخزن المشترك» — null حين المخزون للصفحة وحدها (أو خادمٌ أقدم).
+  final StockPool? pool;
 
   /// كـ[SalesPage.routedWrites].
   final bool? routedWrites;
@@ -481,9 +575,15 @@ class StockMove {
     this.defectiveAfter,
     this.loss,
     this.refund,
+    this.otherPage = false,
+    this.pageAdminId,
   });
 
   final int id;
+
+  /// «المخزن المشترك» (٢٠ ديسمبر): حركة صفحةٍ أخرى على المخزن نفسه — للعرض، وتُلغى من صفحتها وحدها.
+  final bool otherPage;
+  final String? pageAdminId;
 
   /// `purchase` · `sale` · `return` (رجوع للمخزون) · `adjust` (فرق عدّ) · `purchase_void` (إلغاء شراء) ·
   /// `damage` (تالف) · `defect` (عطلان) · `repair` (تصلّح) · `defect_writeoff` (ما يتصلّح) ·
@@ -537,6 +637,8 @@ class StockMove {
       defectiveAfter: j['defective_after'] == null ? null : _num(j['defective_after']),
       loss: j['loss'] == null ? null : _num(j['loss']),
       refund: j['refund'] == null ? null : _num(j['refund']),
+      otherPage: j['other_page'] == true,
+      pageAdminId: _str(j['page_admin_id']),
     );
   }
 }
@@ -648,6 +750,7 @@ class SalesApi {
           defectiveItems: _int(t['defective_items']) ?? 0,
           defectiveValue: _num(t['defective_value']),
           routedWrites: body['routed_writes'] is bool ? body['routed_writes'] as bool : null,
+          pool: StockPool.fromJson(body['pool']),
         ),
         error: null,
       );
@@ -709,6 +812,9 @@ class SalesApi {
     num? qty,
     int? unitCost,
     String? paidFrom,
+    // «الأفرع» (١٩ ديسمبر): فرعها، و«ولّد كوداً» — كودٌ داخليّ من رقمها (MS-00041) يحفظه الخادم حين لا كود
+    int? categoryId,
+    bool codeAuto = false,
     required String? companyKey,
   }) {
     return _write(() => ApiClient.dio.post<Object?>('$_base/items', data: {
@@ -720,13 +826,85 @@ class SalesApi {
           if (qty != null) 'qty': qty,
           if (qty != null) 'unit_cost': unitCost ?? 0,
           if (qty != null && paidFrom != null) 'paid_from': paidFrom,
+          if (categoryId != null) 'category_id': categoryId,
+          if (codeAuto && (code == null || code.isEmpty)) 'code_auto': true,
         }, options: _routed(companyKey)), 'تعذّر الحفظ');
   }
 
-  /// تعديل: الحقول المتغيّرة وحدها (الاسم/السعر/الوحدة/الرمز/الملاحظة/الإيقاف).
+  /// تعديل: الحقول المتغيّرة وحدها (الاسم/السعر/الوحدة/الرمز/الملاحظة/الإيقاف، والفرع `category_id` و`code_auto`).
   static Future<({bool ok, String? message})> updateItem(int id, Map<String, dynamic> patch, {required String? companyKey}) {
     return _write(
         () => ApiClient.dio.put<Object?>('$_base/items/$id', data: patch, options: _routed(companyKey)), 'تعذّر الحفظ');
+  }
+
+  /// «ولّد كوداً» لمادّةٍ بلا كود (ملصقها): الخادم يحفظ كودها الداخليّ ويعيده — [code] null حين لم يعد بكود.
+  static Future<({bool ok, String? code, String? message})> generateCode(int id, {required String? companyKey}) async {
+    try {
+      final r = await ApiClient.dio.put<Object?>('$_base/items/$id',
+          data: const {'code_auto': true}, options: _routed(companyKey));
+      final body = _map(r.data);
+      final code = _str(_map(body['data'])['code']);
+      if (body['success'] == true && code != null) return (ok: true, code: code, message: null);
+      return (ok: false, code: null, message: _str(body['message']) ?? 'تعذّر توليد الكود');
+    } catch (e) {
+      _log('generateCode', e);
+      final ours = _ourReply(e);
+      if (ours != null) return (ok: false, code: null, message: _str(ours['message']) ?? 'تعذّر توليد الكود');
+      return (ok: false, code: null, message: humanError(e, fallback: 'تعذّر توليد الكود'));
+    }
+  }
+
+  /// «الأفرع»: الشجرة بموادّها المباشرة. `page` null ⇒ غير متاحة (خادمٌ أقدم: ٤٠٤، أو مطفأة) أو تعذّرت ⇒ الموادّ كما كانت بلا
+  /// أفرع (لا شيء مخترَع).
+  static Future<({SaleCategoriesPage? page, String? error})> categories({required String? companyKey}) async {
+    try {
+      final r = await ApiClient.dio.get<Object?>('$_base/categories', options: _routed(companyKey));
+      final body = _map(r.data);
+      if ((r.statusCode ?? 0) >= 400 || body['success'] != true) {
+        return (page: null, error: _str(body['message']) ?? 'تعذّر جلب الأفرع');
+      }
+      final raw = body['data'];
+      final cats = raw is List
+          ? raw.whereType<Map>().map((m) => SaleCategory.fromJson(Map<String, dynamic>.from(m))).whereType<SaleCategory>().toList()
+          : const <SaleCategory>[];
+      final u = _map(body['uncategorized']);
+      return (
+        page: SaleCategoriesPage(
+          categories: cats,
+          maxDepth: (_int(body['max_depth']) ?? 4).clamp(1, 10),
+          uncategorizedItems: _int(u['items']) ?? 0,
+          uncategorizedValue: _num(u['stock_value']),
+          routedWrites: body['routed_writes'] is bool ? body['routed_writes'] as bool : null,
+        ),
+        error: null,
+      );
+    } catch (e) {
+      _log('categories', e);
+      return (page: null, error: humanError(e, fallback: 'تعذّر جلب الأفرع'));
+    }
+  }
+
+  /// فرعٌ جديد تحت [parentId] (null = أعلى المستويات).
+  static Future<({bool ok, String? message})> createCategory(
+      {required String name, int? parentId, required String? companyKey}) {
+    return _write(
+        () => ApiClient.dio.post<Object?>('$_base/categories',
+            data: {'name': name, 'parent_id': parentId}, options: _routed(companyKey)),
+        'تعذّر الحفظ');
+  }
+
+  /// تعديل فرع: `name` و/أو `parent_id` (null = أعلى المستويات) — المتغيّر وحده.
+  static Future<({bool ok, String? message})> updateCategory(int id, Map<String, dynamic> patch,
+      {required String? companyKey}) {
+    return _write(
+        () => ApiClient.dio.put<Object?>('$_base/categories/$id', data: patch, options: _routed(companyKey)),
+        'تعذّر الحفظ');
+  }
+
+  /// حذف فرع: موادّه وأفرعه تصعد لأبيه (أو «بلا فرع» وأعلى المستويات) — لا مادّة تُحذف ولا مال يتغيّر.
+  static Future<({bool ok, String? message})> deleteCategory(int id, {required String? companyKey}) {
+    return _write(
+        () => ApiClient.dio.delete<Object?>('$_base/categories/$id', options: _routed(companyKey)), 'تعذّر الحذف');
   }
 
   /// حركة مخزون (قرار المالك ٢٣ أكتوبر): شراء (`purchase`: كمّيّة + كلفة الوحدة + [paidFrom] إجباريّ) ·

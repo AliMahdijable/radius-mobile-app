@@ -166,6 +166,40 @@ class AccountApi {
         : const [];
   }
 
+  /// ٢٠ ديسمبر — «المخزن المشترك» للمبيعات: صفحات الحساب ومخزنه (`GET /api/account/sales-pool`). مطفأٌ للحساب ⇒ enabled=false.
+  /// يرمي [AccountApiException].
+  static Future<SalesPoolAccount> salesPool() async {
+    final res = await _send('GET', '/api/account/sales-pool');
+    if (res.statusCode != 200 || res.data?['success'] != true) throw _fail(res);
+    return SalesPoolAccount.fromJson(res.data ?? const {});
+  }
+
+  /// يُنشئ المخزن أو يضبط صفحاته (`PUT`): المنضمّة تنقل موادّها لصاحبه، والخارجة تستردّ ما أدخلته. ⇒ ok أو رسالة الخادم العربيّة
+  /// (تعارض الأسماء/الأكواد بأسمائها، صفحةٌ مقفلة…). [unsure] = لم يصل حكم (انقطاع) — يُعاد فتح النافذة لرؤية الحال قبل أيّ إعادة.
+  static Future<({bool ok, String? message, bool unsure})> setSalesPool(
+      {required String holder, required List<String> members}) async {
+    try {
+      final res = await _send('PUT', '/api/account/sales-pool', data: {'holder': holder, 'members': members});
+      if (res.statusCode == 200 && res.data?['success'] == true) return (ok: true, message: null, unsure: false);
+      final m = (res.data?['message'] as String?)?.trim();
+      return (ok: false, message: (m == null || m.isEmpty) ? null : m, unsure: res.data?['code'] == 'SALES_POOL_UNSURE');
+    } on AccountApiException catch (e) {
+      return (ok: false, message: e.message.startsWith('account.') ? null : e.message, unsure: e.code == 'network');
+    }
+  }
+
+  /// «فكّ المخزن» (`DELETE`): كلّ صفحةٍ تستردّ ما أدخلته، وصاحبه يبقى بموادّه.
+  static Future<({bool ok, String? message, bool unsure})> dissolveSalesPool(String holder) async {
+    try {
+      final res = await _send('DELETE', '/api/account/sales-pool?holder=${Uri.encodeQueryComponent(holder)}');
+      if (res.statusCode == 200 && res.data?['success'] == true) return (ok: true, message: null, unsure: false);
+      final m = (res.data?['message'] as String?)?.trim();
+      return (ok: false, message: (m == null || m.isEmpty) ? null : m, unsure: res.data?['code'] == 'SALES_POOL_UNSURE');
+    } on AccountApiException catch (e) {
+      return (ok: false, message: e.message.startsWith('account.') ? null : e.message, unsure: e.code == 'network');
+    }
+  }
+
   /// ٨ نوفمبر — «موظّفٌ بأكثر من صفحة»: موظّفو صفحات الحساب وصفحاته (`GET /api/account/employees`) لورقة «إضافة من صفحةٍ أخرى».
   /// يرمي [AccountApiException] (رسالةٌ عربيّة أو مفتاح ترجمة `account.`).
   static Future<AccountEmployees> employees() async {
@@ -780,6 +814,64 @@ class DirectoryCompany {
         name: (j['name'] ?? '').toString(),
         url: (j['url'] ?? '').toString(),
       );
+}
+
+/// ٢٠ ديسمبر — «المخزن المشترك»: صفحةٌ من الحساب تدعم المبيعات، ومخزنها الآن ([poolHolder]).
+class SalesPoolPage {
+  const SalesPoolPage({required this.adminId, required this.name, this.company, this.poolHolder, this.salesEnabled = false});
+  final String adminId;
+  final String name;
+  final String? company;
+  final String? poolHolder;
+  final bool salesEnabled;
+
+  static SalesPoolPage? fromJson(Map<String, dynamic> j) {
+    final id = '${j['admin_id'] ?? ''}'.trim();
+    if (id.isEmpty) return null;
+    String? s(Object? v) {
+      final t = '${v ?? ''}'.trim();
+      return t.isEmpty ? null : t;
+    }
+
+    return SalesPoolPage(
+      adminId: id,
+      name: s(j['name']) ?? id,
+      company: s(j['company']),
+      poolHolder: s(j['pool_holder']),
+      salesEnabled: j['sales_enabled'] == true,
+    );
+  }
+}
+
+/// `GET /api/account/sales-pool`: مفعّلٌ للحساب؟ وصفحاته ومخزنه القائم (صاحبه وأعضاؤه).
+class SalesPoolAccount {
+  const SalesPoolAccount({required this.enabled, this.maxPages = 10, this.holder, this.members = const [], this.pages = const []});
+  final bool enabled;
+  final int maxPages;
+  final String? holder;
+  final List<String> members;
+  final List<SalesPoolPage> pages;
+
+  String nameOf(String id) => pages.firstWhere((p) => p.adminId == id, orElse: () => SalesPoolPage(adminId: id, name: id)).name;
+
+  static SalesPoolAccount fromJson(Map<String, dynamic> j) {
+    final pool = j['pool'];
+    final holder = pool is Map ? '${pool['holder'] ?? ''}'.trim() : '';
+    final mem = pool is Map && pool['members'] is List
+        ? (pool['members'] as List).map((e) => '${e ?? ''}'.trim()).where((e) => e.isNotEmpty).toList()
+        : const <String>[];
+    final pages = j['pages'] is List
+        ? (j['pages'] as List).whereType<Map>().map((m) => SalesPoolPage.fromJson(Map<String, dynamic>.from(m))).whereType<SalesPoolPage>().toList()
+        : const <SalesPoolPage>[];
+    final max = j['max_pages'];
+    return SalesPoolAccount(
+      enabled: j['enabled'] == true,
+      maxPages: max is int && max >= 2 ? max : 10,
+      holder: holder.isEmpty ? null : holder,
+      members: mem,
+      pages: pages,
+    );
+  }
 }
 
 /// ٨ نوفمبر — «موظّفٌ بأكثر من صفحة»: صفحات الحساب وموظّفوها (`GET /api/account/employees`).
