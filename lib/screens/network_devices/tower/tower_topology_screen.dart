@@ -26,6 +26,7 @@ import 'tower_logic.dart';
 import 'tower_paint.dart';
 import 'tower_topology_logic.dart';
 import 'tower_topology_paint.dart';
+import '../../main_traffic/main_traffic_card.dart' show MainTrafficEntry;
 import '../../../core/widgets/fit_line.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -551,6 +552,8 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
             _emptyTowers(towers),
             if (topo.broken.isNotEmpty) _brokenSection(topo.broken),
           ] else ...[
+            // «حركة المرور» (٢١ ديسمبر): مدخل الإنترنت من السيرفر الرئيسيّ أعلى الترابط — أو دعوةٌ لإضافته
+            const MainTrafficEntry(),
             if (topo.hasLinks) _kpis(topo, flows),
             _drawing(topo, layout, flows),
             if (_orphans > 0 && !towers.any((t) => t.id == 0)) _orphansLine(),

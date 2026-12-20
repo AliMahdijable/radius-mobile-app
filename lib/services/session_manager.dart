@@ -77,6 +77,7 @@ import 'subscriber_contacts_index.dart';
 import 'subscriber_marks.dart';
 import 'report_net_basis.dart';
 import '../api/dashboard_design_api.dart';
+import '../screens/main_traffic/main_traffic_store.dart' show MainTrafficStore;
 
 /// Central place that wipes every in-memory + persistent cache tied to
 /// a user session. Called from:
@@ -157,6 +158,8 @@ class SessionManager {
     _guardSync('DebtCutoffState.reset', () => DebtCutoffState.reset());
     _guardSync('DcUpcomingMarks.reset', () => DcUpcomingMarks.reset());
     _guardSync('SetupGuideState.clear', () => SetupGuideState.clear());
+    // «حركة المرور» (٢١ ديسمبر): لا حال سيرفر صفحةٍ تحت حسابٍ آخر
+    _guardSync('MainTrafficStore.reset', () => MainTrafficStore.reset());
     // «شرح الأقسام»: المفتاح لكلّ صفحة ⇒ لا «؟» صفحةٍ سابقة ولو لحظة
     _guardSync('SectionHelpState.clear', () => SectionHelpState.clear());
     // «قصص الميزات»: المفتاح والإخفاء لكلّ صفحة/مستخدم ⇒ لا دوائر صفحةٍ سابقة ولو لحظة
