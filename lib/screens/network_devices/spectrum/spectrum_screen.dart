@@ -128,6 +128,9 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
     if (mounted) setState(() {});
   }
 
+  /// هل يُفحص جوّ هذا الجهاز هنا — بإصداره حين قُرئ (يوبيكويتي: airOS 6 على سلسلة M وحده).
+  bool _airSupported(NetworkDevice d) => AirScanScreen.supports(d, firmware: _detailOf(d)?.firmware);
+
   /// يفتح «فحص الجوّ» لراديو — ومعه جيرانه من أجهزة الوكيل (لا تُقترح قناةٌ فوقهم).
   void _openAir(SpectrumRadio r, SpectrumReport report) {
     final n = neighborBands(r, report.radios, hints: _hints);
@@ -149,16 +152,29 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
     final s = _airOf(r);
     if (s == null || s.background) return null;
     final n = neighborBands(r, report.radios, hints: _hints);
-    final best = s.quietest(r.band, avoid: n.near, elsewhere: n.far, max: 1).firstOrNull;
+    final best = s.picksFor(r.band, avoid: n.near, elsewhere: n.far, max: 1).firstOrNull;
     if (best == null) return null;
-    return tl('أهدأ قناة {0} ({1})', [iso('${best.band.controlMhz}'), iso(airPct(best.usePct))]);
+    final use = best.usePct;
+    if (use != null) return tl('أهدأ قناة {0} ({1})', [iso('${best.band.controlMhz}'), iso(airPct(use))]);
+    // يوبيكويتي: لا نسبة انشغال — الحكم بالشبكات المرئيّة
+    return best.neighbors == 0
+        ? tl('قناة بلا شبكاتٍ مرئيّة: {0}', [iso('${best.band.controlMhz}')])
+        : tl('قناة شبكاتها المرئيّة ضعيفة: {0}', [iso('${best.band.controlMhz}')]);
   }
 
   /// الجوّ عند القناة المقترحة من آخر فحصٍ لجهازها: مقيسٌ بنسبته، أو «لم يُفحص» — null حين لا فحص ولا يُفحص هذا الجهاز هنا.
   ({String text, AppTone tone})? _airAtMove(SpectrumMove m) {
-    if (!AirScanScreen.supports(m.radio.device) || m.radio.radio.isAp != true) return null;
+    if (!_airSupported(m.radio.device) || m.radio.radio.isAp != true) return null;
     final s = _airOf(m.radio);
     if (s == null || s.background) return (text: tl('افحص الجوّ من صفّه بالأسفل قبل النقل — الاقتراح من أجهزتك وحدها'), tone: AppTone.neutral);
+    if (s.byNetworks) {
+      // يوبيكويتي: لا نسبة انشغال — ما رآه الفحص من شبكاتٍ على القناة المقترحة
+      if (!s.sweeps(m.to)) return (text: tl('الجوّ عند هذه القناة لم يُفحص — خارج تردّدات الجهاز'), tone: AppTone.neutral);
+      final sig = [for (final n in s.over(m.to)) if (n.signal != null) n.signal!];
+      final strongest = sig.isEmpty ? null : sig.reduce(math.max);
+      final count = s.over(m.to).length;
+      return (text: tl('الجوّ عندها بآخر فحص: {0}', [airNeighborsText(count, strongest)]), tone: airNetTone(count, strongest));
+    }
     final use = s.useOf(m.to);
     if (use == null) return (text: tl('الجوّ عند هذه القناة لم يُفحص — خارج قائمة مسح الجهاز'), tone: AppTone.neutral);
     return (text: tl('الجوّ عندها بآخر فحص: {0}', [airUseText(use.usePct, use.peakPct)]), tone: airTone(use.usePct));
@@ -439,7 +455,7 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
                     regionName: _regionName(r.site),
                     onTap: widget.onOpenDevice == null ? null : () => widget.onOpenDevice!(r.device),
                     // فحص الجوّ لراديو البثّ على جهازٍ يُفحص هنا (ميكروتك بالـAPI اليوم)
-                    onAir: r.radio.isAp == true && AirScanScreen.supports(r.device) ? () => _openAir(r, report) : null,
+                    onAir: r.radio.isAp == true && _airSupported(r.device) ? () => _openAir(r, report) : null,
                     airNote: _airNote(r, report),
                   ),
               ]),
@@ -470,7 +486,7 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
           const SizedBox(height: Sp.md),
           Text(
             tl('الحساب من تردّدات أجهزتك المقروءة وحدها. «فارغة» تعني فارغةً من أجهزتك — لا أنّ الجوّ فارغ: '
-                '«افحص الجوّ» من صفّ السكتر يقيسه (متاحٌ الآن لسكترات ميكروتك عبر الـAPI).'),
+                '«افحص الجوّ» من صفّ جهاز البثّ يفحصه (ميكروتك عبر الـAPI يقيس الانشغال، ويوبيكويتي airOS 6 يرى الشبكات حوله).'),
             style: AppType.muted(),
           ),
         ],
