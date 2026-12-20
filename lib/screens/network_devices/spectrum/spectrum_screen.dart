@@ -24,6 +24,7 @@ import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
 import '../device_row_metrics.dart';
 import '../device_vitals.dart';
+import '../tower/tower_logic.dart' show ShapeSource, TowerShapes;
 import '../widgets/_grade.dart';
 import '../widgets/device_groups_view.dart' show kDeviceRowReadingTtl;
 import 'spectrum_chart.dart';
@@ -63,18 +64,37 @@ class SpectrumScreen extends StatefulWidget {
   /// علاماتٌ لها راديو يُقرأ تردّده.
   static const radioBrands = {'mikrotik', 'ubnt', 'mimosa', 'ruijie'};
 
-  /// هل يدخل الجهاز الخريطة؟ علامةٌ لاسلكيّة، ليس أولتاً، ونوعه سكتر/لنك — أو قراءته الأخيرة تقول إنّ له راديو.
-  static bool isCandidate(NetworkDevice d, DeviceDetail? last) {
-    if (!radioBrands.contains(d.brand.toLowerCase()) || OltProfile.fromDevice(d).opensOltPanel) return false;
-    if (const {'sector', 'ap', 'link'}.contains(d.type.toLowerCase())) return true;
-    return last != null && (last.radios.isNotEmpty || last.glance.hasRadio == true);
+  /// هل يدخل الجهاز الخريطة؟ ([last] آخر قراءةٍ له إن وُجدت.)
+  ///
+  /// - [SpectrumCandidacy.yes]: علامةٌ لاسلكيّة ليست أولتاً، و(قراءته تقول إنّ له راديو، أو نوعه سكتر/لنك، أو **موديله**
+  ///   راديو). النوع المكتوب لا يكفي وحده للنفي: الـBaseBox عند المالك مسجَّلة «راوتر» وهي سكاتر — كـ«عرض البرج»
+  ///   ([TowerShapes.detect]) الموديل أوّلاً.
+  /// - [SpectrumCandidacy.maybe]: راوتر/«أخرى» لا يقول موديله شيئاً ولم يُقرأ بعد ⇒ يُقرأ بهدوء ويدخل إن وُجد له راديو؛ لا
+  ///   يُذكر في «خارج الحساب» ما لم يثبت له راديو (راوتر سلكيّ ليس «راديو لم يُقرأ»).
+  /// - [SpectrumCandidacy.no]: علامةٌ بلا راديو يُقرأ، أولت، سويج، موديلٌ سلكيّ (CCR · CRS)، أو قُرئ ولا راديو له.
+  static SpectrumCandidacy candidacy(NetworkDevice d, DeviceDetail? last) {
+    if (!radioBrands.contains(d.brand.toLowerCase()) || OltProfile.fromDevice(d).opensOltPanel) return SpectrumCandidacy.no;
+    if (last != null && (last.radios.isNotEmpty || last.glance.hasRadio == true)) return SpectrumCandidacy.yes;
+    final type = d.type.toLowerCase();
+    if (const {'sector', 'ap', 'link'}.contains(type)) return SpectrumCandidacy.yes;
+    final shape = TowerShapes.detect(d);
+    if (shape.source == ShapeSource.model) {
+      const radio = {TowerShape.sector, TowerShape.dish, TowerShape.panel, TowerShape.omni};
+      return radio.contains(shape.shape) ? SpectrumCandidacy.yes : SpectrumCandidacy.no;
+    }
+    if (type == 'switch' || (last != null && last.glance.hasRadio == false)) return SpectrumCandidacy.no;
+    return SpectrumCandidacy.maybe;
   }
 
   @override
   State<SpectrumScreen> createState() => _SpectrumScreenState();
 }
 
+/// هل للجهاز راديو يدخل خريطة التردّدات؟ ([SpectrumScreen.candidacy])
+enum SpectrumCandidacy { no, maybe, yes }
+
 class _SpectrumScreenState extends State<SpectrumScreen> {
+  /// من قد يدخل الخريطة (قطعاً أو ربّما — [SpectrumScreen.candidacy]) لحظة الفتح.
   late final List<NetworkDevice> _wireless;
   late final Map<int, DeviceRegion> _regionById = {for (final r in widget.regions) r.id: r};
 
@@ -92,7 +112,7 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
     super.initState();
     _wireless = [
       for (final d in widget.devices)
-        if (SpectrumScreen.isCandidate(d, _detailOf(d))) d
+        if (SpectrumScreen.candidacy(d, _detailOf(d)) != SpectrumCandidacy.no) d
     ];
     _loadHints();
     _readMissing(force: false);
@@ -237,20 +257,14 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
   }
 
   Widget _body(BuildContext context) {
-    if (_wireless.isEmpty) {
-      return _Empty(
-        icon: LucideIcons.audioWaveform300,
-        title: tl('لا أجهزة لاسلكيّة في قائمتك'),
-        detail: tl('تظهر هنا السكترات واللنكات (ميكروتك، يوبيكويتي، ميموزا) بتردّداتها حين تُضاف ببيانات دخولها.'),
-      );
-    }
     final report = analyzeSpectrum(_radios(), hints: _hints);
     final seen = {
       for (final r in [...report.radios, ...report.noBand]) r.id
     };
     final unread = <({NetworkDevice device, String why, bool reading})>[
       for (final d in _wireless)
-        if (!seen.contains(d.id))
+        // «ربّما» (راوتر لم يثبت له راديو) لا يُذكر — يدخل الخريطة إن وجدت قراءته راديو
+        if (!seen.contains(d.id) && SpectrumScreen.candidacy(d, _detailOf(d)) == SpectrumCandidacy.yes)
           (
             device: d,
             why: _reading.contains(d.id)
@@ -259,6 +273,13 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
             reading: _reading.contains(d.id),
           ),
     ];
+    if (report.radios.isEmpty && report.noBand.isEmpty && unread.isEmpty && _reading.isEmpty) {
+      return _Empty(
+        icon: LucideIcons.audioWaveform300,
+        title: tl('لا أجهزة لاسلكيّة في قائمتك'),
+        detail: tl('تظهر هنا السكترات واللنكات (ميكروتك، يوبيكويتي، ميموزا) بتردّداتها حين تُضاف ببيانات دخولها.'),
+      );
+    }
     final pressing = report.pressing.toList();
     final minor = [
       for (final c in report.conflicts)

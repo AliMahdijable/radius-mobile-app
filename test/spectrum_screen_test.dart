@@ -21,14 +21,14 @@ import 'sim_el/sim_harness.dart';
 /// وفحص أفضل قناة تردد فارغ»). الحساب نفسه في spectrum_logic_test، والقرّاء في radio_readers_test.
 
 NetworkDevice _dev(int id, String name,
-        {String type = 'sector', String brand = 'mikrotik', int? region, String status = 'online', bool creds = true}) =>
+        {String type = 'sector', String brand = 'mikrotik', String? model, int? region, String status = 'online', bool creds = true}) =>
     NetworkDevice(
       id: id,
       adminId: '2',
       name: name,
       type: type,
       brand: brand,
-      model: brand == 'ubnt' ? 'PowerBeam M5 400' : 'BaseBox 5',
+      model: model ?? (brand == 'ubnt' ? 'PowerBeam M5 400' : 'BaseBox 5'),
       ip: '10.200.187.${id % 250}',
       port: 8728,
       protocol: 'api',
@@ -286,17 +286,38 @@ void main() {
   });
 
   group('من يدخل الخريطة', () {
-    test('علامةٌ لاسلكيّة ونوعه سكتر/لنك/نقطة وصول — والأولت وما لا راديو له خارجها', () {
-      bool yes(NetworkDevice d, [DeviceDetail? last]) => SpectrumScreen.isCandidate(d, last);
-      expect(yes(_dev(1, 'S')), isTrue);
-      expect(yes(_dev(2, 'L', type: 'link', brand: 'ubnt')), isTrue);
-      expect(yes(_dev(3, 'A', type: 'ap', brand: 'mimosa')), isTrue);
-      expect(yes(_dev(4, 'C', type: 'switch', brand: 'cisco')), isFalse);
-      expect(yes(_dev(5, 'O', type: 'sector', brand: 'vsol')), isFalse);
-      expect(yes(_dev(6, 'R', type: 'router')), isFalse, reason: 'راوتر لم يُقرأ له راديو');
-      expect(yes(_dev(6, 'R', type: 'router'), _ap(5180)), isTrue, reason: 'سُجّل «راوتر» وقراءته تقول إنّ له راديو (BaseBox)');
-      expect(yes(_dev(7, 'R2', type: 'router'), const DeviceDetail(glance: DeviceGlance(hasRadio: true))), isTrue);
-      expect(yes(_dev(8, 'R3', type: 'router'), const DeviceDetail(glance: DeviceGlance(hasRadio: false))), isFalse);
+    SpectrumCandidacy of(NetworkDevice d, [DeviceDetail? last]) => SpectrumScreen.candidacy(d, last);
+    const yes = SpectrumCandidacy.yes;
+    const maybe = SpectrumCandidacy.maybe;
+    const no = SpectrumCandidacy.no;
+
+    test('علامةٌ لاسلكيّة ونوعه سكتر/لنك/نقطة وصول — والأولت والعلامات السلكيّة خارجها', () {
+      expect(of(_dev(1, 'S', model: '')), yes);
+      expect(of(_dev(2, 'L', type: 'link', brand: 'ubnt', model: '')), yes);
+      expect(of(_dev(3, 'A', type: 'ap', brand: 'mimosa', model: '')), yes);
+      expect(of(_dev(4, 'C', type: 'switch', brand: 'cisco')), no);
+      expect(of(_dev(5, 'O', type: 'sector', brand: 'vsol')), no);
+      expect(of(_dev(6, 'B', type: 'sector', brand: 'ruijie', model: 'RG-EST350')), yes, reason: 'نوعه سكتر — علامة روجي وحدها لا تنفيه');
+    });
+
+    test('🚨 الموديل أوّلاً: الـBaseBox المسجَّلة «راوتر» سكتر (كما عند المالك) — والـCCR والـCRS ليسا راديو', () {
+      expect(of(_dev(1, 'جهاز 3', type: 'router', model: 'BaseBox 5')), yes);
+      expect(of(_dev(2, 'جهاز 10', type: 'router', model: 'SXT SA5')), yes);
+      expect(of(_dev(3, 'لنك', type: 'other', brand: 'ubnt', model: 'PowerBeam M5 400')), yes);
+      expect(of(_dev(4, 'سيرفر التوزيع', type: 'router', model: 'CCR1009-7G-1C-1S+')), no);
+      expect(of(_dev(5, 'سويج', type: 'other', model: 'CRS326-24G-2S+')), no);
+      expect(of(_dev(6, 'سويج', type: 'switch', model: '')), no);
+    });
+
+    test('راوتر/«أخرى» لا يقول موديله شيئاً: «ربّما» حتى يُقرأ — ثمّ قراءته تحسم', () {
+      final r = _dev(7, 'R', type: 'router', model: '');
+      expect(of(r), maybe);
+      expect(of(_dev(8, 'X', type: 'other', model: 'RB912')), maybe);
+      expect(of(r, _ap(5180)), yes);
+      expect(of(r, const DeviceDetail(glance: DeviceGlance(hasRadio: true))), yes, reason: 'له راديو ولم يُقرأ تردّده ⇒ يُذكر');
+      expect(of(r, const DeviceDetail(glance: DeviceGlance(hasRadio: false))), no);
+      expect(of(r, const DeviceDetail()), maybe, reason: 'قراءةٌ لم تقل شيئاً');
+      expect(of(_dev(9, 'CCR', type: 'router', model: 'CCR1009'), _ap(5180)), yes, reason: 'القراءة تغلب الموديل');
     });
   });
 
@@ -423,6 +444,78 @@ void main() {
       await open(t, [_dev(1, 'سويج', type: 'switch', brand: 'cisco')]);
       expect(find.text('لا أجهزة لاسلكيّة في قائمتك'), findsOneWidget);
       expect(t.widget<IconButton>(find.byKey(const ValueKey('spectrum-refresh'))).onPressed, isNull);
+      await close(t);
+    });
+
+    testWidgets('🚨 سكتراتٌ مسجَّلة «راوتر» ولم تُقرأ بعد تدخل بموديلها: تُقرأ هنا ولا تغيب بصمت', (t) async {
+      SpectrumScreen.readDevice = (d) async {
+        readCalls.add(d.id);
+        return _result(_ap(d.id == 1 ? 5180 : 5190, clients: 4));
+      };
+      final devices = [
+        _dev(1, 'جهاز 3', type: 'router', model: 'BaseBox 5', region: 1),
+        _dev(2, 'جهاز 6', type: 'router', model: 'BaseBox 5', region: 1),
+        _dev(3, 'سيرفر التوزيع', type: 'router', model: 'CCR1009-7G-1C-1S+', region: 1),
+      ];
+      for (final d in devices) {
+        NetworkDevicesApi.debugSeedCredentials(d.id, const {'user': 'admin', 'pass': 'x'}, DateTime.now());
+      }
+      await open(t, devices);
+      expect(readCalls, [1, 2], reason: 'الـCCR لا يُسأل');
+      expect(textOf(t, headline), 'تشابكٌ في التردّد بين جهازين');
+      expect(within(radios, 'جهاز 3'), findsOneWidget);
+      expect(find.text('سيرفر التوزيع'), findsNothing);
+      await close(t);
+    });
+
+    testWidgets('راوتر بلا موديلٍ يُعرف يُقرأ بهدوء: له راديو ⇒ يدخل؛ بلا راديو أو لم يُجب ⇒ لا يُذكر', (t) async {
+      DeviceStatsCache.instance.putLight(1, _ap(5180, clients: 3));
+      final pending = <int, Completer<ProbeResult>>{};
+      SpectrumScreen.readDevice = (d) {
+        readCalls.add(d.id);
+        return (pending[d.id] = Completer<ProbeResult>()).future;
+      };
+      final devices = [
+        _dev(1, 'سكتر', region: 1),
+        _dev(2, 'لوحة قديمة', type: 'router', model: '', region: 1),
+        _dev(3, 'راوتر المكتب', type: 'router', model: '', region: 1),
+        _dev(4, 'راوتر صامت', type: 'other', model: '', region: 1),
+        _dev(5, 'واي فاي جديد', type: 'router', model: '', region: 1),
+      ];
+      for (final d in devices) {
+        NetworkDevicesApi.debugSeedCredentials(d.id, const {'user': 'admin', 'pass': 'x'}, DateTime.now());
+      }
+      await open(t, devices);
+      expect(readCalls, [2, 3, 4, 5]);
+      expect(textOf(t, progress), 'يقرأ التردّدات… 0 من 4');
+      expect(find.byKey(unread), findsNothing, reason: 'ما لم يثبت له راديو لا يُذكر — حتى وهو يُقرأ');
+      pending[2]!.complete(_result(_ap(5185, clients: 2)));
+      pending[3]!.complete(_result(const DeviceDetail(glance: DeviceGlance(hasRadio: false))));
+      pending[4]!.completeError(StateError('boom'));
+      // له راديو (wifi بـRouterOS 7) ولم يُقرأ تردّده ⇒ يُذكر بسببه
+      pending[5]!.complete(_result(const DeviceDetail(glance: DeviceGlance(hasRadio: true))));
+      await t.pump();
+      await t.pump();
+      expect(find.byKey(progress), findsNothing);
+      expect(within(radios, 'لوحة قديمة'), findsOneWidget);
+      expect(textOf(t, headline), 'تشابكٌ في التردّد بين جهازين');
+      expect(find.text('راوتر المكتب'), findsNothing);
+      expect(find.text('راوتر صامت'), findsNothing);
+      expect(within(unread, 'واي فاي جديد'), findsOneWidget);
+      expect(within(unread, 'لا راديو مقروء عليه'), findsOneWidget);
+      expect(find.text('راديوان مقروءان · واحدٌ لم يُقرأ'), findsOneWidget);
+      await close(t);
+    });
+
+    testWidgets('راوتراتٌ قُرئت كلّها ولا راديو لأحدها ⇒ شرح «لا أجهزة لاسلكيّة» لا خلاصةٌ فارغة', (t) async {
+      SpectrumScreen.readDevice = (d) async {
+        readCalls.add(d.id);
+        return _result(const DeviceDetail(glance: DeviceGlance(hasRadio: false)));
+      };
+      await open(t, [_dev(1, 'راوتر', type: 'router', model: '', region: 1)]);
+      expect(readCalls, [1]);
+      expect(find.text('لا أجهزة لاسلكيّة في قائمتك'), findsOneWidget);
+      expect(find.byKey(const ValueKey('spectrum-summary')), findsNothing);
       await close(t);
     });
 
