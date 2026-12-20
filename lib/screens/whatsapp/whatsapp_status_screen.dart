@@ -1157,7 +1157,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
     final connected = _status?.connected == true;
     // الصفحة ترسل من واتساب صفحةٍ أخرى: الحال حال ذلك الرقم، والربط والفصل والـQR من صفحته (الخادم يرفضها هنا 409)
     if (_status?.shared == true) {
-      final host = _status!.sharedHostUsername ?? _status!.sharedHostId!;
+      final host = _status!.sharedHostLabel ?? _status!.sharedHostId!;
       return Container(
         key: const ValueKey('wa-shared-line'),
         padding: const EdgeInsets.all(Sp.md),

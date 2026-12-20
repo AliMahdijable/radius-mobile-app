@@ -301,6 +301,7 @@ class WhatsConnectionStatus {
     this.remoteLogoutAfterPairSec,
     this.sharedHostId,
     this.sharedHostUsername,
+    this.sharedHostName,
   });
   const WhatsConnectionStatus.disconnected()
       : connected = false,
@@ -318,7 +319,8 @@ class WhatsConnectionStatus {
         remoteLogoutAt = null,
         remoteLogoutAfterPairSec = null,
         sharedHostId = null,
-        sharedHostUsername = null;
+        sharedHostUsername = null,
+        sharedHostName = null;
   final bool connected;
   final bool stabilizing;
   final String? phone;
@@ -341,7 +343,19 @@ class WhatsConnectionStatus {
   /// (معرّف صفحة الرقم ويوزرها) والحال حال ذلك الرقم؛ الربط والفصل والـQR من صفحته (الخادم يرفضها هنا 409 WA_SHARED_PAGE).
   final String? sharedHostId;
   final String? sharedHostUsername;
+
+  /// اسم الصفحة الرئيسيّة كما في «معلومات الشركة» (٢٠ ديسمبر، الخادم 96170c3e — المالك «تمام عدله») — يُعرض قبل اليوزر.
+  final String? sharedHostName;
   bool get shared => (sharedHostId ?? '').isNotEmpty;
+
+  /// ما يُكتب في «هذه الصفحة تتبع واتساب «X»»: الاسم، ثمّ اليوزر، ثمّ رقم الصفحة.
+  String? get sharedHostLabel {
+    for (final v in [sharedHostName, sharedHostUsername, sharedHostId]) {
+      final t = v?.trim() ?? '';
+      if (t.isNotEmpty) return t;
+    }
+    return null;
+  }
 
   bool get hasSendingRestriction =>
       metaRestricted || messageCapping?.isCapped == true;
@@ -426,6 +440,7 @@ class WhatsConnectionStatus {
           const ['remoteLogoutAfterPairSec', 'remote_logout_after_pair_sec'])),
       sharedHostId: shared?['host_admin_id']?.toString(),
       sharedHostUsername: shared?['host_username']?.toString(),
+      sharedHostName: shared?['host_name']?.toString(),
     );
   }
 }

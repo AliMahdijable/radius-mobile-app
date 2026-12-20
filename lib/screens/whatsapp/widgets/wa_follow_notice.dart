@@ -38,7 +38,7 @@ class _WaFollowNoticeState extends State<WaFollowNotice> {
       s = null; // سطرٌ توضيحيّ — تعذّره لا يُظهر شيئاً (والخادم يرفض التعديل بنصّه)
     }
     if (!mounted || s == null || !s.shared) return;
-    setState(() => _host = s!.sharedHostUsername ?? s.sharedHostId);
+    setState(() => _host = s!.sharedHostLabel);
   }
 
   @override
