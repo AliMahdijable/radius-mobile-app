@@ -6,6 +6,7 @@ import 'package:rad_mysvcs/api/bdcom_epon.dart';
 import 'package:rad_mysvcs/api/mikrotik_api.dart';
 import 'package:rad_mysvcs/api/vsol_olt_api.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
+import 'package:rad_mysvcs/models/radio_band.dart';
 import 'package:rad_mysvcs/models/tower_layout.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_vitals.dart';
 import 'package:rad_mysvcs/screens/network_devices/tower/tower_logic.dart';
@@ -327,6 +328,78 @@ void main() {
       };
       final alerts = TowerAttention.compute(TowerArrange.arrange(devices, readings: readings, saved: saved), readings);
       expect(alerts.where((a) => a.chip.contains('متداخل')), isEmpty);
+    });
+
+    group('التداخل بحافّتَي القناة — حساب «تشابك التردّدات» نفسه (٢٠ ديسمبر)', () {
+      TowerReading banded(RadioBand b, {bool freq = true}) => TowerReading(
+            at: DateTime(2026, 12, 20),
+            wireless: true,
+            mode: 'ap-bridge',
+            clients: 5,
+            frequency: freq ? b.controlMhz : null,
+            channelWidth: freq ? b.widthMhz : null,
+            bands: [b],
+          );
+      List<TowerAlert> overlaps(TowerReading a, TowerReading b) {
+        final devices = [dev(1, 'أ', model: 'BaseBox 5'), dev(2, 'ب', model: 'BaseBox 5')];
+        final readings = {1: a, 2: b};
+        return TowerAttention.compute(TowerArrange.arrange(devices, readings: readings), readings)
+            .where((x) => x.chip.contains('متداخل'))
+            .toList();
+      }
+
+      final up40 = RadioBand.fromMikrotikConfig(5180, '20/40mhz-Ce')!; // 5170–5210
+      final down40 = RadioBand.fromMikrotikConfig(5180, '20/40mhz-eC')!; // 5150–5190
+
+      test('🚨 5180 الممتدّة لأسفل و5200: متجاورتان نظيفتان — كان «متداخل» كذباً (التردّد ± نصف العرض)', () {
+        final b5200 = RadioBand.centered(5200, 20);
+        expect(TowerAttention.channelsOverlap(banded(down40), banded(b5200)), isFalse);
+        expect(overlaps(banded(down40), banded(b5200)), isEmpty);
+        // الحساب القديم على الأرقام نفسها بلا نطاق كان ينبّه — شاهدٌ أنّ النطاق هو الفارق
+        expect(TowerAttention.channelsOverlap(reading(frequency: 5180, width: 40), reading(frequency: 5200, width: 20)), isTrue);
+      });
+
+      test('🚨 5180 الممتدّة لأعلى و5210: تتراكبان 10 MHz — كان يفوت', () {
+        final b5210 = RadioBand.centered(5210, 20);
+        expect(TowerAttention.channelsOverlap(reading(frequency: 5180, width: 40), reading(frequency: 5210, width: 20)), isFalse,
+            reason: 'الحساب القديم: 30 ليست أقلّ من 30');
+        final got = overlaps(banded(up40), banded(b5210));
+        expect(got.single.chip, 'أ وب · تردّد متداخل');
+        expect(got.single.detail, 'تردّده 5210 قريبٌ من أ (5180) — غيّر تردّد أحدهما');
+      });
+
+      test('عرضٌ ٤٠ لم يُقرأ اتّجاهه: التراكب «المحتمل» تنبيهٌ أيضاً — وما لا يتراكب بأيّ اتّجاه لا', () {
+        final unknown = RadioBand.control(5180, 40); // 5150–5210 على أوسع الاحتمال
+        expect(overlaps(banded(unknown), banded(RadioBand.centered(5205, 20))), hasLength(1));
+        expect(overlaps(banded(unknown), banded(RadioBand.centered(5220, 20))), isEmpty);
+      });
+
+      test('تردّد «auto» (لا رقم في الإعداد) يُحسب من القناة الفعليّة، ونصّ التنبيه برقمها', () {
+        final a = banded(RadioBand.fromMikrotikChannel('5500/20-Ce/an(27dBm)')!, freq: false);
+        final b = banded(RadioBand.centered(5520, 20), freq: false);
+        expect((a.frequency, a.shownFrequency), (null, 5500));
+        expect(overlaps(a, b).single.detail, 'تردّده 5520 قريبٌ من أ (5500) — غيّر تردّد أحدهما');
+      });
+
+      test('نطاقٌ لأحدهما وتردّدٌ وعرضٌ للآخر: يُحسبان معاً — و2.4 مع 5 لا يُقارنان', () {
+        expect(TowerAttention.channelsOverlap(banded(up40), reading(frequency: 5200, width: 20)), isTrue);
+        expect(TowerAttention.channelsOverlap(banded(up40), reading(frequency: 5230, width: 20)), isFalse);
+        expect(TowerAttention.channelsOverlap(banded(RadioBand.centered(2437, 20)), banded(RadioBand.centered(5180, 20))), isFalse);
+        expect(TowerAttention.channelsOverlap(banded(up40), reading()), isFalse, reason: 'بلا تردّدٍ ولا نطاق لا حكم');
+      });
+
+      test('القراءة تحمل نطاقات راديوات البثّ من الجلسة — والمحطّة خارجها', () {
+        final r = TowerReading.fromProbe(ProbeResult(
+          vitals: const [],
+          counters: const {},
+          detail: DeviceDetail(radios: [
+            RadioInfo(name: 'wlan1', band: up40, isAp: true),
+            RadioInfo(name: 'wlan2', band: RadioBand.centered(5805, 20), isAp: false),
+            const RadioInfo(name: 'wlan3', isAp: true),
+          ]),
+        ));
+        expect(r.bands, [up40]);
+      });
     });
   });
 

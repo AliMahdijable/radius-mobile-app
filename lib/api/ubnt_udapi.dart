@@ -255,6 +255,7 @@ class UbntUdapi {
             frequency: mainFreq,
             distance: _int(_map(first?['common'])['distance']) ?? 0,
             chanbw: mainWidth,
+            centerBased: true,
           );
 
     // ── المنافذ: العدّادات من الإحصاءات، والسرعة والوصل من /interfaces ────────────────────────

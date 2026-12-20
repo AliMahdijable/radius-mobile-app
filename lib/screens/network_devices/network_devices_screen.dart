@@ -28,6 +28,7 @@ import 'bulk_scan_screen.dart';
 import 'device_names_screen.dart';
 import 'device_alerts_screen.dart';
 import 'device_sort.dart';
+import 'spectrum/spectrum_screen.dart';
 import 'device_row_metrics.dart';
 import 'devices_filters.dart';
 import 'device_groups.dart';
@@ -1220,6 +1221,19 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     ));
   }
 
+  /// «تشابك التردّدات» (٢٠ ديسمبر، المرحلة الأولى) — كـ«عرض البرج»: أجهزة الصفحة المفتوحة. قراءةٌ فقط؛ الشاشة تقرأ ما
+  /// لم يُقرأ راديوه بمجدول القسم نفسه.
+  void _openSpectrum() {
+    if (_mine.isEmpty) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => SpectrumScreen(
+        devices: List<NetworkDevice>.of(_mine),
+        regions: _regionsById.values.toList(),
+        onOpenDevice: _openDetails,
+      ),
+    ));
+  }
+
   Future<void> _openBulkScan() async {
     final existingIps = _mine.map((d) => d.ip).toSet();
     final added = await Navigator.of(context).push<bool>(
@@ -1891,6 +1905,8 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                       _openDeepCheck();
                     case 'tower':
                       _openTower();
+                    case 'spectrum':
+                      _openSpectrum();
                     case 'fiber':
                       _openFiber();
                     case 'regions':
@@ -1916,6 +1932,8 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                   const PopupMenuDivider(),
                   _menuHeader(tl('شبكتي')),
                   if (_mine.isNotEmpty) _menuItem('tower', LucideIcons.radioTower300, tl('عرض البرج')),
+                  // ٢٠ ديسمبر (المالك: «أهمّ شي فحص التشباك الترددي للسكاتر»): تردّدات أجهزة الصفحة على خريطةٍ واحدة — قراءةٌ فقط.
+                  if (_mine.isNotEmpty) _menuItem('spectrum', LucideIcons.audioWaveform300, tl('تشابك التردّدات')),
                   // «إدارة المناطق» (المالك ١٥ ديسمبر: «ادارة المناطق اختفت بال٣ نقاط») — كانت في «+» حتى التصميم الثالث.
                   // مقفلةٌ لا مخفيّة لمن لا يدير الأجهزة؛ «كل الشركات»: للشركة المفتوحة وحدها، كشرط «+».
                   if (!_merged || (_openKey != null && (_focusKey == null || _focusKey == _openKey)))
