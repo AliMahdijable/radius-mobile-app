@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/mikrotik_air_scan.dart';
 import 'package:rad_mysvcs/api/mikrotik_api.dart';
@@ -69,12 +71,32 @@ void main() {
   });
 
   group('أهدأ القنوات', () {
-    // قياسٌ على 5200–5300 كلّ 5: كلّه 40٪ إلّا واديَين (5225 و5270–5280)
-    List<AirUse> flat(Map<int, double> quiet, {int lo = 5200, int hi = 5300, double base = 40}) => [
-          for (var f = lo; f <= hi; f += 5) AirUse(freqMhz: f, avgPct: quiet[f] ?? base, peakPct: (quiet[f] ?? base) + 5, noise: -100),
-        ];
+    // قياسٌ على 5200–5300 كلّ 5: كلّه 40٪ إلّا أوديةً — كلّ وادٍ يهدأ فيه مركزه ±10 (خمس قراءات: ما تغطّيه قناة 20)
+    List<AirUse> flat(Map<int, double> valleys, {int lo = 5200, int hi = 5300, double base = 40}) {
+      final v = <int, double>{};
+      for (final e in valleys.entries) {
+        for (var d = -10; d <= 10; d += 5) {
+          v[e.key + d] = math.min(v[e.key + d] ?? double.infinity, e.value);
+        }
+      }
+      return [for (var f = lo; f <= hi; f += 5) AirUse(freqMhz: f, avgPct: v[f] ?? base, peakPct: (v[f] ?? base) + 5, noise: -100)];
+    }
     AirScan scan(List<AirUse> usage, {List<AirNetwork> networks = const [], RadioBand? own}) =>
         AirScan(at: DateTime(2026, 12, 20), iface: 'wlan1', own: own, usage: usage, networks: networks);
+
+    test('🚨 قراءةٌ يتيمة هادئة بجوار مزدحمة لا تُصدَّق (قيس حيّاً: 5290 = 22٪ · 5295 = 0٪ · 5300 = 5٪) — انشغال القناة أعلى ما يتراكب معها', () {
+      final live = [
+        for (final (f, a) in [(5280, 24.0), (5285, 7.0), (5290, 22.0), (5295, 0.0), (5300, 5.0), (5305, 6.0), (5310, 4.0), (5315, 25.0)])
+          AirUse(freqMhz: f, avgPct: a, peakPct: a + 3),
+      ];
+      final s = scan(live);
+      expect(s.useOf(RadioBand.centered(5295, 20))!.usePct, 22.0, reason: 'لا 0٪: قناة 20 حول 5295 تغطّي 5285–5305');
+      expect(s.useOf(RadioBand.centered(5300, 20))!.usePct, 22.0);
+      expect(s.useOf(RadioBand.centered(5305, 20))!.usePct, 25.0);
+      expect(s.useOf(RadioBand.centered(5320, 20)), isNull, reason: 'مركزها لم يُقَس');
+      final best = s.quietest(RadioBand.centered(5745, 20), max: 1).single;
+      expect(best.usePct, greaterThanOrEqualTo(22.0), reason: 'لا قناة «فارغة» من قراءةٍ واحدة');
+    });
 
     test('قناة 20: أقلّ انشغالٍ أوّلاً، والمقترحات لا تتراكب فيما بينها', () {
       final s = scan(flat({5225: 4, 5270: 6, 5275: 2, 5280: 9}));
@@ -147,14 +169,15 @@ void main() {
   });
 
   group('حال الراديو قبل الفحص', () {
-    test('قائمة المسح: مدىً واحد يُقرأ ومدّة القياس منه — و«default» أو قائمةٌ لا يُعرف طولها 20 ثانية', () {
+    test('قائمة المسح: مدىً واحد يُقرأ ومدّة القياس منه (أربع مرّاتٍ عليه، 12–26 ث) — و«default» أو ما لا يُعرف طوله 22 ثانية', () {
       const a = AirRadioState(name: 'wlan1', isAp: true, scanList: '5200-5400', protocol: '802.11');
-      expect((a.scanRange, a.monitorFor.inSeconds, a.backgroundOk), ((low: 5200, high: 5400), 8, true));
+      expect((a.scanRange, a.monitorFor.inSeconds, a.backgroundOk), ((low: 5200, high: 5400), 12, true));
+      expect(const AirRadioState(name: 'wlan1', isAp: true, scanList: '5200-5300').monitorFor.inSeconds, 12, reason: 'لا أقلّ من 12: القراءة لحظيّة');
       const wide = AirRadioState(name: 'wlan1', isAp: true, scanList: '4920-6100', protocol: 'nv2');
-      expect((wide.monitorFor.inSeconds, wide.backgroundOk), (22, false));
+      expect((wide.monitorFor.inSeconds, wide.backgroundOk), (26, false));
       for (final raw in ['default', '5180,5200,5220', '', '5400-5200']) {
         final r = AirRadioState(name: 'wlan1', isAp: true, scanList: raw);
-        expect((r.scanRange, r.monitorFor.inSeconds), (null, 20), reason: raw);
+        expect((r.scanRange, r.monitorFor.inSeconds), (null, 22), reason: raw);
       }
     });
 
@@ -243,14 +266,14 @@ void main() {
       final steps = <String>[];
       final r = (await radios()).single;
       final s = await run(r, onStep: (st, d) => steps.add('${st.name}:${d.inSeconds}'));
-      expect(steps, ['usage:8', 'networks:8', 'verify:1']);
+      expect(steps, ['usage:12', 'networks:8', 'verify:1']);
       expect(s.usage.map((u) => u.freqMhz), [5200, 5205, 5210]);
       expect(s.usage[0].avgPct, closeTo(31.15, 0.001));
       expect(s.usage.map((u) => u.peakPct), [55.7, 14.2, 22.3]);
       expect(s.usage[1].avgPct, closeTo(8.35, 0.001));
       expect(s.networks.map((n) => '${n.bssid}@${n.signal}'), ['AA:01@-62', 'AA:02@-78']);
       expect((s.background, s.iface, '${s.own}', s.scanList, s.clientsBefore, s.backOnChannel), (false, 'wlan1', '5385/20 [5375–5395]', '5200-5400', 0, true));
-      expect(words('/interface/wireless/frequency-monitor'), ['=number=wlan1 =duration=8']);
+      expect(words('/interface/wireless/frequency-monitor'), ['=number=wlan1 =duration=12']);
       expect(words('/interface/wireless/scan'), ['=number=wlan1 =duration=8']);
       expect(ros.asked.toSet(), {
         '/interface/wireless/print',

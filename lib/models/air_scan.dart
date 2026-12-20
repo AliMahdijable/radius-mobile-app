@@ -233,12 +233,28 @@ class AirScan {
 
   // ─────────────────────────── الحساب ───────────────────────────
 
-  AirUse? _useAt(double centerMhz) {
-    // القياس على شبكة 5 MHz — المركز يطابق تردّداً مقيساً أو لا يُعرف
+  /// نصف عرض قطعة الـ20: قياسٌ مركزه ضمن هذا البعد عن مركز القطعة يتراكب نصفه فأكثر معها.
+  static const halfBlockMhz = 10.0;
+
+  /// انشغال قطعة 20 حول [centerMhz]: **أعلى** متوسّطٍ بين القياسات التي تتراكب نصفها فأكثر معها (المركز ±10 على شبكة
+  /// 5 MHz)، وأعلى ذروة. null حين لم يُقَس مركزها نفسه.
+  ///
+  /// لماذا لا قراءة المركز وحدها: القياس لحظيّ لكلّ تردّد ويتأرجح — قيس حيّاً (٢١ ديسمبر، سكتر المالك) 5290 = 22٪ وجاره
+  /// الملاصق 5295 = 0٪ ثمّ 5300 = 5٪، وقناة 20 حول 5295 تغطّي ثلاثتها. قراءةٌ يتيمة هادئة بجوار مزدحمة لا تُصدَّق.
+  ({double avg, double peak, int? noise})? _blockUse(double centerMhz) {
+    var measured = false;
+    var avg = -1.0;
+    var peak = -1.0;
+    int? nf;
     for (final u in usage) {
-      if ((u.freqMhz - centerMhz).abs() < 0.5) return u;
+      final d = (u.freqMhz - centerMhz).abs();
+      if (d > halfBlockMhz + 0.5) continue;
+      if (d < 0.5) measured = true;
+      avg = math.max(avg, u.avgPct);
+      peak = math.max(peak, u.peakPct);
+      if (u.noise != null) nf = nf == null ? u.noise : math.max(nf, u.noise!);
     }
-    return null;
+    return measured ? (avg: avg, peak: peak, noise: nf) : null;
   }
 
   /// مراكز قطع الـ20 التي يشغلها [band] (قناة 20 فما دون: مركزها وحده).
@@ -248,16 +264,17 @@ class AirScan {
     return [for (var c = band.lowMhz + 10; c < band.highMhz; c += 20) c];
   }
 
-  /// انشغال قناةٍ بعينها من القياس: أسوأ قطعها متوسّطاً، وأعلى ذروة. null حين لم تُقَس قطعةٌ منها (خارج قائمة المسح).
+  /// انشغال قناةٍ بعينها من القياس: أسوأ قطعها ([_blockUse])، وأعلى ذروة. null حين لم يُقَس مركز قطعةٍ منها (خارج قائمة
+  /// المسح).
   ({double usePct, double peakPct, int? noise})? useOf(RadioBand band) {
     var worst = -1.0;
     var peak = -1.0;
     int? nf;
     for (final c in blocksOf(band)) {
-      final u = _useAt(c);
+      final u = _blockUse(c);
       if (u == null) return null;
-      worst = math.max(worst, u.avgPct);
-      peak = math.max(peak, u.peakPct);
+      worst = math.max(worst, u.avg);
+      peak = math.max(peak, u.peak);
       if (u.noise != null) nf = nf == null ? u.noise : math.max(nf, u.noise!);
     }
     return worst < 0 ? null : (usePct: worst, peakPct: peak, noise: nf);

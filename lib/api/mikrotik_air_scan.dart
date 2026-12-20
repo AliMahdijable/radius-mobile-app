@@ -48,14 +48,15 @@ class AirRadioState {
     return a < b ? (low: a, high: b) : null;
   }
 
-  /// كم ثانيةً يُقاس الانشغال: يكفي مرّتين على القائمة (الجهاز يقيس ~22 تردّداً بالثانية — قيس حيّاً)، بين 8 و22 ثانية.
-  /// قائمةٌ لا يُعرف طولها («default» = كلّ ما يسمح به الجهاز) ⇒ 20.
+  /// كم ثانيةً يُقاس الانشغال: أربع مرّاتٍ على القائمة (الجهاز يقيس ~22 تردّداً بالثانية — قيس حيّاً)، بين 12 و26 ثانية.
+  /// القراءة الواحدة لحظيّة تتأرجح (في 12 ثانية على 41 تردّداً نال بعضها 3 قراءات وبعضها 11) ⇒ مدّةٌ أقصر أرقامها أضعف.
+  /// قائمةٌ لا يُعرف طولها («default» = كلّ ما يسمح به الجهاز) ⇒ 22.
   Duration get monitorFor {
     final r = scanRange;
-    if (r == null) return const Duration(seconds: 20);
+    if (r == null) return const Duration(seconds: 22);
     final freqs = (r.high - r.low) ~/ 5 + 1;
     final pass = (freqs / 22).ceil();
-    return Duration(seconds: (pass * 2 + 4).clamp(8, 22));
+    return Duration(seconds: (pass * 4 + 4).clamp(12, 26));
   }
 }
 

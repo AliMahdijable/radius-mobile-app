@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,8 +46,14 @@ NetworkDevice _dev(int id, String name,
 AirRadioState _state({String name = 'wlan1', bool ap = true, int? clients = 0, String scan = '5200-5400', String protocol = '802.11', int freq = 5385}) =>
     AirRadioState(name: name, isAp: ap, band: RadioBand.centered(freq, 20), clients: clients, scanList: scan, protocol: protocol);
 
-/// قياسٌ على 5200–5400: 30٪ في كلّ مكان، وادٍ هادئ عند 5255 (3٪)، وقناته 5385 بـ21٪.
+/// قياسٌ على 5200–5400: 30٪ في كلّ مكان، وادٍ هادئ عند 5255 (3٪)، وقناته 5385 بـ21٪. كلّ وادٍ مركزه ±10 (ما تغطّيه قناة 20).
 AirScan _scan({bool background = false, bool? back = true, DateTime? at, Map<int, double> quiet = const {5255: 3, 5385: 21}}) {
+  final v = <int, double>{};
+  for (final e in quiet.entries) {
+    for (var d = -10; d <= 10; d += 5) {
+      v[e.key + d] = math.min(v[e.key + d] ?? double.infinity, e.value);
+    }
+  }
   final nets = AirScan.networksFromRows([
     {'address': 'A1', 'ssid': 'Al-Noor Net', 'channel': '5285/20/an', 'sig': '-64', 'nf': '-100', 'snr': '36'},
     {'address': 'A2', 'ssid': 'TowerNorth', 'channel': '5380/20/an', 'sig': '-71', 'nf': '-100', 'snr': '29'},
@@ -58,7 +65,7 @@ AirScan _scan({bool background = false, bool? back = true, DateTime? at, Map<int
     iface: 'wlan1',
     own: RadioBand.centered(5385, 20),
     background: background,
-    usage: background ? const [] : [for (var f = 5200; f <= 5400; f += 5) AirUse(freqMhz: f, avgPct: quiet[f] ?? 30, peakPct: (quiet[f] ?? 30) + 6, noise: -100)],
+    usage: background ? const [] : [for (var f = 5200; f <= 5400; f += 5) AirUse(freqMhz: f, avgPct: v[f] ?? 30, peakPct: (v[f] ?? 30) + 6, noise: -100)],
     networks: nets,
     scanList: '5200-5400',
     backOnChannel: back,
@@ -138,11 +145,11 @@ void main() {
     });
 
     test('التأكيد بأرقام الراديو: الفارغ والمشغول والمجهول، ووصلة البرجين', () {
-      expect(airFullSeconds(_state()), 16, reason: '8 قياس + 8 شبكات لقائمة 5200–5400');
-      expect(airFullSeconds(_state(scan: 'default')), 28);
-      expect(airConfirmText(_state(clients: 0)), 'لا متّصلين عليه الآن. الراديو يترك قناته نحو 16 ثانية ليقيس الجوّ ثمّ يعود.');
+      expect(airFullSeconds(_state()), 20, reason: '12 قياس + 8 شبكات لقائمة 5200–5400');
+      expect(airFullSeconds(_state(scan: 'default')), 30);
+      expect(airConfirmText(_state(clients: 0)), 'لا متّصلين عليه الآن. الراديو يترك قناته نحو 20 ثانية ليقيس الجوّ ثمّ يعود.');
       expect(airConfirmText(_state(clients: 6)),
-          'عليه 6 متّصلين الآن: ينقطعون نحو 16 ثانية أثناء الفحص ثمّ يعودون وحدهم — الأفضل خارج وقت الذروة.');
+          'عليه 6 متّصلين الآن: ينقطعون نحو 20 ثانية أثناء الفحص ثمّ يعودون وحدهم — الأفضل خارج وقت الذروة.');
       expect(airConfirmText(_state(clients: null)), startsWith('عدد المتّصلين عليه لم يُقرأ'));
       const behind = ' وإن كان راديو وصلةٍ بين برجين فكلّ ما خلفها ينقطع المدّة نفسها.';
       expect(airConfirmText(_state(clients: 1)), endsWith(behind), reason: 'متّصلٌ واحد = غالباً طرف وصلة');
@@ -199,10 +206,10 @@ void main() {
     testWidgets('🚨 الفحص الكامل: تأكيدٌ بأرقام الراديو أوّلاً — والإلغاء لا يفحص', (t) async {
       AirScanScreen.loadRadios = (_) async => [_state(clients: 6)];
       await open(t, _dev(1, 'سكتر الجنوب'));
-      expect(textOf(t, 'air-full-hint'), 'يقيس انشغال التردّدات ويرى الشبكات حوله — الراديو يترك قناته نحو 16 ثانية.');
+      expect(textOf(t, 'air-full-hint'), 'يقيس انشغال التردّدات ويرى الشبكات حوله — الراديو يترك قناته نحو 20 ثانية.');
       await t.tap(find.byKey(const ValueKey('air-full')));
       await t.pumpAndSettle();
-      expect(find.text('عليه 6 متّصلين الآن: ينقطعون نحو 16 ثانية أثناء الفحص ثمّ يعودون وحدهم — الأفضل خارج وقت الذروة.'), findsOneWidget);
+      expect(find.text('عليه 6 متّصلين الآن: ينقطعون نحو 20 ثانية أثناء الفحص ثمّ يعودون وحدهم — الأفضل خارج وقت الذروة.'), findsOneWidget);
       await t.tap(find.text('إلغاء'));
       await t.pumpAndSettle();
       expect(calls, isEmpty, reason: 'لا فحص بلا تأكيد');
