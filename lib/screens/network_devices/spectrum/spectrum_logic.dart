@@ -256,6 +256,21 @@ bool _backToBack(SpectrumRadio a, SpectrumRadio b, SpectrumSiteHints h) {
   return null;
 }
 
+/// نطاقات بقيّة راديوات الوكيل بالنسبة لـ[of] — لفحص الجوّ («أهدأ قناة» لا تُقترح فوق جاره): القريبة (برجه، أو مجهولة
+/// الموقع — تتشابك معه لو جاورها) والبعيدة (أبراجٌ أخرى). طرفا وصلته ينتقلان معه، والمتعاكس معه بتثبيت الوكيل يُعاد
+/// استعمال قناته — ليسا جيراناً.
+({List<RadioBand> near, List<RadioBand> far}) neighborBands(SpectrumRadio of, List<SpectrumRadio> all,
+    {SpectrumSiteHints hints = SpectrumSiteHints.none}) {
+  final near = <RadioBand>[];
+  final far = <RadioBand>[];
+  for (final o in all) {
+    if (identical(o, of) || o.radio.band == null || o.band.family != of.band.family) continue;
+    if (_sameLink(of, o, hints) || _backToBack(of, o, hints)) continue;
+    (_relation(of, o) == SiteRelation.other ? far : near).add(o.band);
+  }
+  return (near: near, far: far);
+}
+
 int _rank(SpectrumConflict c) =>
     (c.kind == OverlapKind.adjacent ? 100 : 0) + (c.certain ? 0 : 10) + c.site.index * 20 + (c.kind == OverlapKind.same ? 0 : 1);
 

@@ -12,6 +12,7 @@ import '../../../core/util/bidi.dart';
 import '../../../core/util/error_text.dart';
 import '../../../core/widgets/fit_line.dart';
 import '../../../models/device_region.dart';
+import '../../../models/air_scan.dart';
 import '../../../models/network_device.dart';
 import '../../../models/radio_band.dart';
 import '../../../models/tower_layout.dart';
@@ -27,9 +28,12 @@ import '../device_vitals.dart';
 import '../tower/tower_logic.dart' show ShapeSource, TowerShapes;
 import '../widgets/_grade.dart';
 import '../widgets/device_groups_view.dart' show kDeviceRowReadingTtl;
+import 'air_scan_screen.dart';
+import 'air_scan_text.dart';
 import 'spectrum_chart.dart';
 import 'spectrum_logic.dart';
 import 'spectrum_text.dart';
+import 'spectrum_widgets.dart';
 
 /// «تشابك التردّدات» — المرحلة الأولى (٢٠ ديسمبر؛ المالك: «أهمّ شي فحص التشباك الترددي للسكاتر… وفحص أفضل قناة تردد
 /// فارغ»، ثمّ «ابدي بالمرحلة الأولى»): تردّدات أجهزة الوكيل اللاسلكيّة على خريطةٍ واحدة — أيّها يتراكب، وأين الفراغ بينها،
@@ -116,10 +120,53 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
     ];
     _loadHints();
     _readMissing(force: false);
+    AirScanStore.instance.changed.addListener(_onAirScan);
+  }
+
+  /// فحص جوٍّ جديد (من شاشته) ⇒ صفّ الراديو والاقتراح يعرضان نتيجته.
+  void _onAirScan() {
+    if (mounted) setState(() {});
+  }
+
+  /// يفتح «فحص الجوّ» لراديو — ومعه جيرانه من أجهزة الوكيل (لا تُقترح قناةٌ فوقهم).
+  void _openAir(SpectrumRadio r, SpectrumReport report) {
+    final n = neighborBands(r, report.radios, hints: _hints);
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => AirScanScreen(device: r.device, iface: r.radio.name.isEmpty ? null : r.radio.name, avoid: n.near, elsewhere: n.far),
+    ));
+  }
+
+  /// آخر فحصٍ كاملٍ طازج لراديو (وللجهاز براديو بلا اسمٍ مقروء: آخر فحوصه).
+  AirScan? _airOf(SpectrumRadio r) {
+    final s = r.radio.name.isEmpty
+        ? AirScanStore.instance.ofDevice(r.id).firstOrNull
+        : AirScanStore.instance.of(r.id, r.radio.name);
+    return s == null || DateTime.now().difference(s.at) > AirScanStore.fresh ? null : s;
+  }
+
+  /// سطر «أهدأ قناة» تحت صفّ الراديو من آخر فحصه — null بلا فحصٍ طازج أو بلا اقتراح.
+  String? _airNote(SpectrumRadio r, SpectrumReport report) {
+    final s = _airOf(r);
+    if (s == null || s.background) return null;
+    final n = neighborBands(r, report.radios, hints: _hints);
+    final best = s.quietest(r.band, avoid: n.near, elsewhere: n.far, max: 1).firstOrNull;
+    if (best == null) return null;
+    return tl('أهدأ قناة {0} ({1})', [iso('${best.band.controlMhz}'), iso(airPct(best.usePct))]);
+  }
+
+  /// الجوّ عند القناة المقترحة من آخر فحصٍ لجهازها: مقيسٌ بنسبته، أو «لم يُفحص» — null حين لا فحص ولا يُفحص هذا الجهاز هنا.
+  ({String text, AppTone tone})? _airAtMove(SpectrumMove m) {
+    if (!AirScanScreen.supports(m.radio.device) || m.radio.radio.isAp != true) return null;
+    final s = _airOf(m.radio);
+    if (s == null || s.background) return (text: tl('افحص الجوّ من صفّه بالأسفل قبل النقل — الاقتراح من أجهزتك وحدها'), tone: AppTone.neutral);
+    final use = s.useOf(m.to);
+    if (use == null) return (text: tl('الجوّ عند هذه القناة لم يُفحص — خارج قائمة مسح الجهاز'), tone: AppTone.neutral);
+    return (text: tl('الجوّ عندها بآخر فحص: {0}', [airUseText(use.usePct, use.peakPct)]), tone: airTone(use.usePct));
   }
 
   @override
   void dispose() {
+    AirScanStore.instance.changed.removeListener(_onAirScan);
     for (final o in _owners.values) {
       DeepProbeScheduler.instance.cancel(o);
     }
@@ -274,7 +321,7 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
           ),
     ];
     if (report.radios.isEmpty && report.noBand.isEmpty && unread.isEmpty && _reading.isEmpty) {
-      return _Empty(
+      return SpectrumEmpty(
         icon: LucideIcons.audioWaveform300,
         title: tl('لا أجهزة لاسلكيّة في قائمتك'),
         detail: tl('تظهر هنا السكترات واللنكات (ميكروتك، يوبيكويتي، ميموزا) بتردّداتها حين تُضاف ببيانات دخولها.'),
@@ -299,7 +346,7 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
           _Summary(report: report, unread: unread.length + report.noBand.length, reading: _reading.length, asked: _asked),
           for (final f in families) ...[
             const SizedBox(height: Sp.md),
-            _Card(
+            SpectrumCard(
               title: switch (f) { RadioFamily.g24 => iso('2.4 GHz'), RadioFamily.g5 => iso('5 GHz'), RadioFamily.g60 => iso('60 GHz') },
               trailing: _Legend(report: report, family: f),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -320,11 +367,11 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
           ],
           if (pressing.isNotEmpty) ...[
             const SizedBox(height: Sp.md),
-            _Card(
+            SpectrumCard(
               key: const ValueKey('spectrum-conflicts'),
               title: tl('التشابك'),
               // كلّ مجموعةٍ متشابكة مكبَّرةً: من يغطّي من، ثمّ أزواجها بسببها ومكانها
-              child: _Rows([
+              child: SpectrumRows([
                 for (final g in conflictClusters(report))
                   Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
                     SpectrumCloseUp(radios: g.radios, report: report),
@@ -338,11 +385,11 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
           ],
           if (report.moves.isNotEmpty) ...[
             const SizedBox(height: Sp.md),
-            _Card(
+            SpectrumCard(
               key: const ValueKey('spectrum-moves'),
               title: tl('اقتراح القنوات'),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _Rows([for (final m in report.moves) _MoveRow(move: m)]),
+                SpectrumRows([for (final m in report.moves) _MoveRow(move: m, air: _airAtMove(m))]),
                 const SizedBox(height: Sp.sm),
                 Text(
                   tl('اقتراحٌ من تردّدات أجهزتك المقروءة وحدها — تأكّد أنّ القناة مسموحةٌ على الجهاز وأنّ الجوّ حوله فارغ، '
@@ -354,15 +401,15 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
           ],
           if (report.findings.isNotEmpty) ...[
             const SizedBox(height: Sp.md),
-            _Card(
+            SpectrumCard(
               key: const ValueKey('spectrum-findings'),
               title: tl('قنواتٌ تستحقّ النظر'),
-              child: _Rows([for (final f in report.findings) _FindingRow(finding: f)]),
+              child: SpectrumRows([for (final f in report.findings) _FindingRow(finding: f)]),
             ),
           ],
           if (minor.isNotEmpty) ...[
             const SizedBox(height: Sp.md),
-            _Card(
+            SpectrumCard(
               key: const ValueKey('spectrum-minor'),
               title: tl('تلاصقٌ وتشابكٌ بين الأبراج ({0})', [minor.length]),
               onTitleTap: () => setState(() => _showMinor = !_showMinor),
@@ -374,33 +421,36 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
                         style: AppType.muted(),
                       ),
                       const SizedBox(height: Sp.sm),
-                      _Rows([for (final c in minor) _ConflictRow(conflict: c, regionName: _regionName)]),
+                      SpectrumRows([for (final c in minor) _ConflictRow(conflict: c, regionName: _regionName)]),
                     ])
                   : null,
             ),
           ],
           if (report.radios.isNotEmpty) ...[
             const SizedBox(height: Sp.md),
-            _Card(
+            SpectrumCard(
               key: const ValueKey('spectrum-radios'),
               title: tl('الراديوات بترتيب التردّد'),
-              child: _Rows([
+              child: SpectrumRows([
                 for (final r in report.radios)
                   _RadioRow(
                     radio: r,
                     conflicted: report.isConflicted(r),
                     regionName: _regionName(r.site),
                     onTap: widget.onOpenDevice == null ? null : () => widget.onOpenDevice!(r.device),
+                    // فحص الجوّ لراديو البثّ على جهازٍ يُفحص هنا (ميكروتك بالـAPI اليوم)
+                    onAir: r.radio.isAp == true && AirScanScreen.supports(r.device) ? () => _openAir(r, report) : null,
+                    airNote: _airNote(r, report),
                   ),
               ]),
             ),
           ],
           if (unread.isNotEmpty || report.noBand.isNotEmpty) ...[
             const SizedBox(height: Sp.md),
-            _Card(
+            SpectrumCard(
               key: const ValueKey('spectrum-unread'),
               title: tl('خارج الحساب'),
-              child: _Rows([
+              child: SpectrumRows([
                 for (final r in report.noBand)
                   _PlainRow(
                     name: r.label,
@@ -419,7 +469,8 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
           ],
           const SizedBox(height: Sp.md),
           Text(
-            tl('الحساب من تردّدات أجهزتك المقروءة وحدها. «فارغة» تعني فارغةً من أجهزتك — لا أنّ الجوّ فارغ.'),
+            tl('الحساب من تردّدات أجهزتك المقروءة وحدها. «فارغة» تعني فارغةً من أجهزتك — لا أنّ الجوّ فارغ: '
+                '«افحص الجوّ» من صفّ السكتر يقيسه (متاحٌ الآن لسكترات ميكروتك عبر الـAPI).'),
             style: AppType.muted(),
           ),
         ],
@@ -428,75 +479,7 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
   }
 }
 
-/// أعرض ما يمتدّ إليه عمود الشاشة.
-const kSpectrumMaxWidth = 760.0;
-
 // ═══════════════════════════════ القطع ═══════════════════════════════
-
-class _Empty extends StatelessWidget {
-  const _Empty({required this.icon, required this.title, required this.detail});
-  final IconData icon;
-  final String title, detail;
-
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(Sp.xxl),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 36, color: AppColors.textLow),
-            const SizedBox(height: Sp.md),
-            Text(title, textAlign: TextAlign.center, style: AppType.cardTitle()),
-            const SizedBox(height: Sp.x6),
-            Text(detail, textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
-          ]),
-        ),
-      );
-}
-
-class _Card extends StatelessWidget {
-  const _Card({super.key, required this.title, this.child, this.trailing, this.onTitleTap});
-  final String title;
-  final Widget? child;
-  final Widget? trailing;
-  final VoidCallback? onTitleTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final head = Row(children: [
-      Expanded(child: Text(title, style: AppType.labelBold(color: AppColors.textMid))),
-      if (trailing != null) ...[const SizedBox(width: Sp.sm), trailing!],
-    ]);
-    return Container(
-      decoration: Look.decor(BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.lg),
-        border: Border.all(color: AppColors.border),
-      )),
-      padding: const EdgeInsets.all(Sp.md),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        if (onTitleTap == null)
-          head
-        else
-          InkWell(onTap: onTitleTap, borderRadius: BorderRadius.circular(R.sm), child: Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: head)),
-        if (child != null) ...[const SizedBox(height: Sp.md), child!],
-      ]),
-    );
-  }
-}
-
-/// صفوفٌ يفصلها خطّ.
-class _Rows extends StatelessWidget {
-  const _Rows(this.rows);
-  final List<Widget> rows;
-
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) Divider(height: Sp.md * 2 - 1, thickness: 1, color: AppColors.divider),
-          rows[i],
-        ],
-      ]);
-}
 
 class _Summary extends StatelessWidget {
   const _Summary({required this.report, required this.unread, required this.reading, required this.asked});
@@ -645,8 +628,11 @@ class _ConflictRow extends StatelessWidget {
 }
 
 class _MoveRow extends StatelessWidget {
-  const _MoveRow({required this.move});
+  const _MoveRow({required this.move, this.air});
   final SpectrumMove move;
+
+  /// الجوّ عند القناة المقترحة من آخر فحص (أو أنّه لم يُفحص).
+  final ({String text, AppTone tone})? air;
 
   @override
   Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -657,6 +643,12 @@ class _MoveRow extends StatelessWidget {
             Text(moveTitle(move), style: AppType.bodyStrong(color: AppColors.textHi)),
             const SizedBox(height: 2),
             Text(moveDetail(move), style: AppType.body(color: AppColors.textMid)),
+            if (air != null) ...[
+              const SizedBox(height: 2),
+              Text(air!.text,
+                  key: const ValueKey('spectrum-move-air'),
+                  style: AppType.body(color: air!.tone == AppTone.neutral ? AppColors.textLow : air!.tone.onSoft)),
+            ],
           ]),
         ),
       ]);
@@ -687,11 +679,17 @@ class _FindingRow extends StatelessWidget {
 }
 
 class _RadioRow extends StatelessWidget {
-  const _RadioRow({required this.radio, required this.conflicted, this.regionName, this.onTap});
+  const _RadioRow({required this.radio, required this.conflicted, this.regionName, this.onTap, this.onAir, this.airNote});
   final SpectrumRadio radio;
   final bool conflicted;
   final String? regionName;
   final VoidCallback? onTap;
+
+  /// «افحص الجوّ» لهذا الراديو — null حين لا يُفحص هنا (محطّة، أو علامةٌ لم تُدعم بعد).
+  final VoidCallback? onAir;
+
+  /// خلاصة آخر فحصه («أهدأ قناة 5255 (6%)»).
+  final String? airNote;
 
   @override
   Widget build(BuildContext context) {
@@ -716,6 +714,20 @@ class _RadioRow extends StatelessWidget {
           const SizedBox(height: 2),
           Text([if (mode != null) mode, if (regionName != null) regionName!].join(' · '), style: AppType.body(color: AppColors.textMid)),
           if (facts.isNotEmpty) ...[const SizedBox(height: 3), Wrap(spacing: Sp.md, runSpacing: 2, children: facts)],
+          if (onAir != null)
+            InkWell(
+              key: ValueKey('spectrum-air-${radio.id}-${r.name}'),
+              onTap: onAir,
+              borderRadius: BorderRadius.circular(R.sm),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Sp.x6),
+                child: Wrap(spacing: Sp.x6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Icon(LucideIcons.radar300, size: 15, color: AppColors.brand),
+                  Text(tl('افحص الجوّ'), style: AppType.microBold(color: AppColors.brand)),
+                  if (airNote != null) Text(airNote!, style: AppType.micro(color: AppColors.textMid).copyWith(fontFeatures: tab)),
+                ]),
+              ),
+            ),
         ]),
       ),
       const SizedBox(width: Sp.sm),
