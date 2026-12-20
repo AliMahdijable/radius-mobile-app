@@ -63,6 +63,7 @@ import '../../services/merged_text.dart';
 import '../../widgets/employee_limits_card.dart';
 import '../setup/section_help.dart';
 import '../setup/setup_guide.dart';
+import '../main_traffic/main_traffic_card.dart' show MainTrafficCard;
 import '../whatsapp/schedules_v2.dart';
 import '../stories/feature_stories.dart';
 import '../employees/employee_my_ledger_screen.dart' show EmployeeLedgerCard;
@@ -353,6 +354,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           if (subs != null) out.add(subs);
           // ⚠️ الفراغ خارج الشرط كما كان: المالك الذي أخفى القسم يرى المسافات نفسها.
           out.add(const SizedBox(height: Sp.md));
+          // «حركة المرور» (٢١ ديسمبر): بعد المشتركين — مسافتها معها، ولا شيء ولا مساحة حين لا تُعرض
+          if (!MergedMode.active.value) out.add(const MainTrafficCard());
         case 'wallet':
           gap();
           if (wallet != null) out.add(wallet);
@@ -1387,6 +1390,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const SizedBox(height: Sp.md),
                     // «قصص الميزات» (٧ ديسمبر): بعد الأرقام — لا شيء ولا مساحة بلا قصص
                     if (!MergedMode.active.value) const FeatureStoriesRow(),
+                    // «حركة المرور» (٢١ ديسمبر): ما يدخل من خطّ المزوّد — لا شيء ولا مساحة حين لا تُعرض
+                    if (!MergedMode.active.value) const MainTrafficCard(),
                     // ٢٤ أكتوبر (إعادة تصميم الحاسبة): «التجديدات القادمة» بجانب «توزيع المشتركين» — عمل الوكيل
                     // اليوميّ (من يجدّد، ومن متّصل/منتهٍ) أوّل ما تراه العين بعد الأرقام.
                     if (_deskDistribution) ...[
