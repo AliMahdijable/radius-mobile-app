@@ -47,14 +47,16 @@ class DeviceCheckText {
   /// «لا يردّ على ping» — وحيث لم يُرسل ping أصلاً (iOS) «لا يردّ على الاتصال»: لا نقول ما لم نفعل.
   static String unreachableTitle({required bool icmpTried}) => icmpTried ? tl('لا يردّ على ping') : tl('لا يردّ على الاتصال');
 
-  static final unreachableHint = tl('تأكّد من العنوان والشبكة');
+  // ⚠️ getter لا `static final`: الحقل يُحسب مرّةً عند أوّل استعمال ويبقى بلغة تلك اللحظة — ٢٠ ديسمبر شريطٌ نصفه عربيّ ونصفه
+  // «Connection settings are fine…» بعد أن عاد التطبيق من الإنجليزيّة إلى العربيّة.
+  static String get unreachableHint => tl('تأكّد من العنوان والشبكة');
 
   /// خطأ قراءةٍ أجاب فيه الجهاز وبياناته هي التي لم تُقرأ: جداوله لا تطابق ما نعرفه، أو انقطعت قراءته في منتصفها (رسائل قرّاء
   /// الأولت «قراءةٌ ناقصة…» و«… لا يكشف …» تُرمى بعد أن أجاب SNMP بهويّته). ليس إعداداً خاطئاً — ٢٠ نوفمبر: أولتٌ بجداول
   /// NSCRTV قيل لوكيله «تأكّد من الـcommunity والمنفذ» وإعداداته سليمة.
   static bool isDataError(String error) => error.startsWith('قراءةٌ ناقصة') || error.contains('لا يكشف');
 
-  static final dataErrorHint = tl('إعدادات الاتصال سليمة — بياناته لم تُقرأ كاملة');
+  static String get dataErrorHint => tl('إعدادات الاتصال سليمة — بياناته لم تُقرأ كاملة');
 
   /// خدمة الإدارة المسجّلة: «SNMP:444» · «API (HTTP):8729» · «منفذ الإدارة 80».
   static String service(NetworkDevice d) {
