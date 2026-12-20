@@ -1,6 +1,7 @@
 import '../../core/i18n/tl.dart';
 import '../../core/util/bidi.dart';
 import '../../models/network_device.dart';
+import 'device_row_metrics.dart';
 import 'device_vitals.dart';
 import 'widgets/device_big_card.dart';
 
@@ -206,6 +207,42 @@ DeviceKey deviceKeyOf(NetworkDevice d, DeviceDetail? detail, {DateTime? now}) {
   }
 }
 
+/// «ستاك القياسات» بطرف صفّ السكتر (٢٠ ديسمبر — المالك على صورته لقائمة الأجهزة: «زمن الرد خلي بيه عدد المشتركين يطلع هيش
+/// كإشارة رقم… معدل الCCQ، معدل الإشارات»، واختار «ستاك بالطرف»): زمن الردّ، فعدد المتّصلين شارةً بارزة، فمتوسّط الإشارة ·
+/// معدّل CCQ خافتَين. كلّ خانةٍ null حين لا تُعرف — لا صفر ولا «…».
+class SectorStack {
+  const SectorStack({this.ms, this.connected, this.signal, this.ccq, this.connectedCount, this.signalDbm, this.ccqPct});
+
+  /// النصوص كما تُرسم (معزولة الاتّجاه): «12 ms» · «42» · «−63» · «93%» — والمعدّل وحده بلا إشارةٍ بجانبه يُسمّى «CCQ 93%»
+  /// (نسبةٌ عارية تلتبس)، ومعها «−63 · 93%» كما اختار المالك.
+  final String? ms, connected, signal, ccq;
+
+  /// الأرقام الخامّة — للّون وحده (الشارة رماديّة عند الصفر، [Grade.signal]، [Grade.percentHigherBetter]).
+  final int? connectedCount, signalDbm, ccqPct;
+
+  @override
+  String toString() => '${ms ?? ''} | ${connected ?? ''} | ${signal ?? ''} | ${ccq ?? ''}';
+}
+
+/// ستاك القياسات لصفٍّ، أو null ليبقى على «الرقم الأهمّ» ([deviceKeyOf]) كما كان. للسكتر السليم وحده (متّصل، ببيانات دخول، لا
+/// مفصول ولا متقطّع) الذي عُرف له قياسٌ واحد على الأقلّ من آخر قراءة ([DeviceRowMetrics]) — المفصول بمدّته، وما لم يُقرأ بزمن
+/// ردّه، واللنك بإشارته وسرعته، والأولت بمشتركيه: كلّها لم تتغيّر.
+SectorStack? sectorStackOf(NetworkDevice d, DeviceDetail? detail) {
+  if (detail == null || attentionOf(d) != DeviceAttention.ok || d.lastStatus != 'online' || !d.hasCredentials) return null;
+  if (DeviceRole.live(d, detail) != DeviceRole.sector) return null;
+  final m = DeviceRowMetrics.of(detail);
+  if (!m.hasAny) return null;
+  return SectorStack(
+    ms: d.lastResponseMs == null ? null : iso('${d.lastResponseMs} ms'),
+    connected: m.connected == null ? null : iso(_n(m.connected!)),
+    signal: m.signal == null ? null : iso(_n(m.signal!)),
+    ccq: m.ccq == null ? null : (m.signal == null ? 'CCQ ${_pct(m.ccq!)}' : _pct(m.ccq!)),
+    connectedCount: m.connected,
+    signalDbm: m.signal,
+    ccqPct: m.ccq,
+  );
+}
+
 /// ملخّص المجموعة من صفوفها وحدها (لا رقمٌ مكتوب بيده) — null حين لا قراءة تكفي.
 String? groupSummaryOf(DeviceRole role, List<NetworkDevice> devices, DeviceDetail? Function(NetworkDevice d) detailOf) {
   final live = [
@@ -216,9 +253,11 @@ String? groupSummaryOf(DeviceRole role, List<NetworkDevice> devices, DeviceDetai
   if (glances.isEmpty) return null;
   switch (role) {
     case DeviceRole.sector:
-      final known = [for (final x in glances) if (x.$2.glance.peersKnown) x.$2];
+      // العدد من القائمة المقروءة، أو من عدّ القراءة الخفيفة ([DeviceGlance.sectorClients]، ٢٠ ديسمبر) — كأرقام الصفوف تحته؛
+      // و«أضعفهم» من القوائم وحدها.
+      final known = [for (final x in glances) if (x.$2.glance.peersKnown || x.$2.glance.sectorClients != null) x.$2];
       if (known.isNotEmpty) {
-        final total = known.fold<int>(0, (a, dd) => a + dd.peers.length);
+        final total = known.fold<int>(0, (a, dd) => a + (dd.glance.peersKnown ? dd.peers.length : dd.glance.sectorClients!));
         int? w;
         for (final dd in known) {
           final s = weakestPeerSignal(dd);

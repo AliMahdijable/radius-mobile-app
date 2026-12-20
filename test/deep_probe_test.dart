@@ -543,12 +543,17 @@ void main() {
       final j = mtk.indexOf('TIER 2', i);
       expect(j, greaterThan(i), reason: 'الخروج قبل الطبقة الثانية');
       // ١٥ ديسمبر: «معدّل CCQ» للسكتر بالخفيفة — مخرجٌ قبل الطبقة الثانية أيضاً، بأمرين صغيرين لا جدول التسجيل.
-      final k = mtk.indexOf('if (vitalsOnly && sectorCcq) return tier1.copyWith(lightSectorCcq: await _lightSectorCcq(ch));');
+      // ٢٠ ديسمبر: ومن الأمرين نفسيهما عدد المشتركين ([MikrotikStats.lightSectorClients]) — المخرج نفسه، ولا أمر ثالث.
+      final k = mtk.indexOf('if (vitalsOnly && sectorCcq) {\n      final ls = await _lightSector(ch);\n'
+          '      return tier1.copyWith(lightSectorCcq: ls.ccq, lightSectorClients: ls.clients);');
       expect(k, greaterThan(0));
       expect(k, lessThan(j));
-      final body = mtk.substring(mtk.indexOf('static Future<int?> _lightSectorCcq('), mtk.indexOf('/// إعادة تشغيل الراوتر'));
+      final from = mtk.indexOf('static Future<({int? ccq, int? clients})> _lightSector(');
+      expect(from, greaterThan(0));
+      final body = mtk.substring(from, mtk.indexOf('/// إعادة تشغيل الراوتر'));
       expect(body.contains('registration-table'), isFalse, reason: 'لا جدول المشتركين في الخفيفة');
       expect(body.contains("'=.proplist=name,mode,disabled'"), isTrue);
+      expect(RegExp(r'ch\s*\.query\(').allMatches(body), hasLength(2), reason: 'أمران صغيران لا ثالث لهما');
     });
 
     test('البطاقة الكبيرة تطلب التفاصيل (تعرضها)، والتسخين خفيف', () {

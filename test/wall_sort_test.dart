@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
+import 'package:rad_mysvcs/screens/network_devices/device_row_metrics.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_sort.dart';
 import 'support/lib_source.dart';
 
@@ -58,13 +59,23 @@ void main() {
   });
 
   group('معايير الترتيب', () {
-    test('ثلاثة، والحالة أوّلها', () {
-      expect(DeviceSortField.values.length, 3);
+    test('ستّة: ثلاثة من السجلّ وثلاثة من القياسات، والحالة أوّلها', () {
+      // ٢٠ ديسمبر: أُضيفت قياسات السكتر (المتّصلون/الإشارة/معدّل CCQ) بعد
+      // الثلاثة الأصليّة — ترتيب الأصليّة وأسماؤها كما هي.
+      expect(DeviceSortField.values.length, 6);
       expect(DeviceSortField.values.first, DeviceSortField.health,
           reason: 'الافتراضيّ — تفتح الشاشة لتجد العطل لا لتتصفّح');
       expect(DeviceSortField.health.label, 'الحالة');
       expect(DeviceSortField.name.label, 'الاسم');
       expect(DeviceSortField.ip.label, 'العنوان');
+      expect(DeviceSortField.connected.label, 'المتّصلون');
+      expect(DeviceSortField.signal.label, 'الإشارة');
+      expect(DeviceSortField.ccq.label, 'معدّل CCQ');
+      expect(
+        [for (final f in DeviceSortField.values) if (f.needsMetrics) f],
+        [DeviceSortField.connected, DeviceSortField.signal, DeviceSortField.ccq],
+        reason: 'القياسات وحدها تحتاج قراءات الكاش',
+      );
     });
   });
 
@@ -88,10 +99,31 @@ void main() {
     final b = d('باء', '10.0.0.10', 'offline');
 
     test('تنازليّ يعكس تصاعديّ تماماً', () {
-      for (final f in DeviceSortField.values) {
+      // معايير السجلّ (الحالة/الاسم/العنوان): لكلّ جهازٍ قيمةٌ دائماً.
+      for (final f in DeviceSortField.values.where((f) => !f.needsMetrics)) {
         final asc = compareDevices(a, b, f, SortDir.asc);
         final desc = compareDevices(a, b, f, SortDir.desc);
         expect(desc, -asc, reason: 'المعيار ${f.label}');
+      }
+    });
+
+    test('القياسات: المقروءان ينعكسان تماماً، والمجهول ذيلٌ لا يقلبه الاتّجاه', () {
+      const ra = DeviceRowMetrics(connected: 3, signal: -60, ccq: 90);
+      const rb = DeviceRowMetrics(connected: 9, signal: -75, ccq: 70);
+      final both = {a.id: ra, b.id: rb};
+      final onlyA = {a.id: ra};
+      for (final f in DeviceSortField.values.where((f) => f.needsMetrics)) {
+        final asc = compareDevices(a, b, f, SortDir.asc, metrics: both);
+        final desc = compareDevices(a, b, f, SortDir.desc, metrics: both);
+        expect(asc, isNot(0), reason: 'المعيار ${f.label}');
+        expect(desc, -asc, reason: 'المعيار ${f.label}');
+        // غير المقروء ليس صفراً ولا أضعف قيمة: يبقى آخراً بالاتّجاهين.
+        for (final dir in SortDir.values) {
+          expect(compareDevices(a, b, f, dir, metrics: onlyA), lessThan(0),
+              reason: 'المقروء قبل المجهول — ${f.label} ${dir.name}');
+          expect(compareDevices(b, a, f, dir, metrics: onlyA), greaterThan(0),
+              reason: 'المجهول بعد المقروء — ${f.label} ${dir.name}');
+        }
       }
     });
 
@@ -141,7 +173,10 @@ void main() {
 
     test('القسم العامّ يرتّب باختيار المستخدم', () {
       expect(devices.contains('showDeviceSortSheet('), isTrue);
-      expect(devices.contains('compareDevices(a, b, _sortField, _sortDir)'),
+      // (٢٠ ديسمبر: الاستدعاء يحمل قراءات الصفوف لمعايير القياسات.)
+      expect(
+          devices.contains(
+              'compareDevices(a, b, _sortField, _sortDir, metrics: metrics)'),
           isTrue);
     });
 

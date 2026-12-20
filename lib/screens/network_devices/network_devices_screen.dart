@@ -28,6 +28,7 @@ import 'bulk_scan_screen.dart';
 import 'device_names_screen.dart';
 import 'device_alerts_screen.dart';
 import 'device_sort.dart';
+import 'device_row_metrics.dart';
 import 'devices_filters.dart';
 import 'device_groups.dart';
 import 'widgets/_grade.dart';
@@ -1331,8 +1332,20 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     // 2026-08-18: كان ترتيباً ثابتاً بالـIP تصاعديّاً. صار قابلاً
     // للاختيار (٢٠٢٦-٠٩-٠٢) بنفس وحدة «نظرة عامّة» — شاشتان تعرضان
     // الأجهزة نفسها يجب ألّا ترتّباها بمنطقين.
-    result.sort((a, b) => compareDevices(a, b, _sortField, _sortDir));
+    // ٢٠ ديسمبر: الفرز بقياسات السكتر يحتاج آخر قراءةٍ مخزَّنة لكلّ جهاز.
+    final metrics = _sortField.needsMetrics
+        ? {for (final d in result) d.id: _rowMetricsOf(d.id)}
+        : null;
+    result.sort((a, b) =>
+        compareDevices(a, b, _sortField, _sortDir, metrics: metrics));
     return result;
+  }
+
+  /// قراءات صفّ جهازٍ من الكاش (آخر فحصٍ ضمن مهلة الصفوف) — للفرز.
+  DeviceRowMetrics _rowMetricsOf(int id) {
+    final r = DeviceStatsCache.instance.listDetailOf(id, kDeviceRowReadingTtl);
+    final d = r?.detail;
+    return DeviceRowMetrics.of(d is DeviceDetail ? d : null);
   }
 
   List<NetworkDevice> get _filtered => _sortedShown(_facetsFor(_filter));

@@ -192,6 +192,21 @@ class MikrotikSnmp {
     return n > 0 ? (sum / n).round() : lone;
   }
 
+  /// عدد مشتركي راديوات البثّ من عمود العملاء (.6) بجدول نقطة الوصول (٢٠ ديسمبر — صفّ قائمة الأجهزة وفرزها). العمود لم
+  /// يُمسح أو فيه خانةٌ بلا رقم ⇒ null: عدٌّ ناقص رقمٌ يكذب، ولا صفرٌ مخترع.
+  static int? _apClients(Map<String, Varbind> all) {
+    final col = _table(all, wlApEntry)[6];
+    if (col == null || col.isEmpty) return null;
+    var total = 0;
+    for (final v in col.values) {
+      if (!v.isNumeric) return null;
+      final k = v.asInt;
+      if (k < 0) return null;
+      total += k;
+    }
+    return total;
+  }
+
   /// جولات المسح المنفرد لعمودٍ واحد (سقف [SnmpV2c.walk]).
   static const _walkRounds = 100;
 
@@ -403,7 +418,7 @@ class MikrotikSnmp {
       clientsRead: false,
       portsRead: ifsRead,
     );
-    if (vitalsOnly) return stats.copyWith(lightSectorCcq: _apOverallCcq(all));
+    if (vitalsOnly) return stats.copyWith(lightSectorCcq: _apOverallCcq(all), lightSectorClients: _apClients(all));
 
     // ── اللاسلكيّ ──
     String nameOf(String idx) => names[idx] ?? 'if$idx';
