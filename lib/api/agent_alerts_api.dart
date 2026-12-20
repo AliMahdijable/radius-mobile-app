@@ -131,6 +131,8 @@ class AgentAlertsStatus {
     this.unreached = const [],
     this.lastCheckMs,
     this.watchWhy,
+    this.lastDeskMs,
+    this.deskSource = false,
   });
 
   final bool available;
@@ -180,6 +182,16 @@ class AgentAlertsStatus {
 
   /// سبب «الخادم لا يراقب» حين النفق قائم: no_reach (لا يصل جهازاً واحداً من أجهزتك)
   final String? watchWhy;
+
+  /// آخر بلاغٍ من برنامج الحاسبة وهو يراقب بالخلفيّة (`client: desk` — ٢٠ ديسمبر) — null: خادمٌ أقدم، أو لا حاسبة بلّغت
+  final int? lastDeskMs;
+
+  /// الخادم يعدّ دفعة الحاسبة مصدراً مستقلّاً عن الهاتف (لكلّ مصدرٍ ما يصله) — بلا ذلك لا تراقب الحاسبة بالخلفيّة ([DeskDeviceWatch])
+  final bool deskSource;
+
+  /// حاسبة الوكيل تراقب الآن: بلاغها ضمن حداثة «تطبيقك يقيس» عند الخادم (٣ دقائق)
+  bool deskFreshAt(DateTime now) =>
+      lastDeskMs != null && now.millisecondsSinceEpoch - lastDeskMs! < const Duration(minutes: 3).inMilliseconds;
 
   /// آخر فحصٍ عرفناه من أيّ مصدر
   int? get lastSeenMs {
@@ -233,6 +245,8 @@ class AgentAlertsStatus {
           : const [],
       lastCheckMs: (j['last_check_ms'] as num?)?.toInt(),
       watchWhy: j['watch_why']?.toString(),
+      lastDeskMs: (j['last_desk_ms'] as num?)?.toInt(),
+      deskSource: j['desk_source'] == true,
     );
   }
 }

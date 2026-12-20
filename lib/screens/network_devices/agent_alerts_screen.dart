@@ -8,6 +8,7 @@ import '../../core/util/bidi.dart';
 import '../../core/util/server_time.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
+import '../../services/desk_device_watch.dart';
 import '../../services/notif_sound_engine.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
@@ -15,10 +16,9 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/alerts_pager.dart';
 import '../desktop/desk_widgets.dart';
-import '../whatsapp/conn_vpn_screen.dart';
 import 'agent_alert_levels_sheet.dart';
+import 'always_watch_screen.dart';
 import 'device_alerts_screen.dart';
-import 'mt_watch_card.dart';
 import '../../widgets/skeleton.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 import 'package:rad_mysvcs/core/util/format.dart' show arDays;
@@ -82,14 +82,10 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
   final _vitalsMore = AlertsReveal();
   final _powerMore = AlertsReveal();
 
-  /// الكهرباء و«كيف تُراقَب» تنطويان (٦ نوفمبر — المالك: «قسم الكهرباء شوفه هذا يكون توكل»؛ ولا كرت يكبر بلا داعٍ).
+  /// الكهرباء وحدود القراءات تنطويان (٦ نوفمبر — المالك: «قسم الكهرباء شوفه هذا يكون توكل»؛ ولا كرت يكبر بلا داعٍ).
   bool _powerOpen = false;
-  bool _howOpen = false;
   bool _advOpen = false;
-  // «شغّل المراقبة الدائمة» ينزل إلى ما يشغّلها (٢٠ ديسمبر): القائمة وموضعا «الإنذار الفوريّ من راوترك» و«كيف تُراقَب أجهزتك»
   final ScrollController _scroll = ScrollController();
-  final GlobalKey _mtKey = GlobalKey();
-  final GlobalKey _howKey = GlobalKey();
 
   /// الحال تتحدّث وحدها والشاشة مفتوحة (١١ نوفمبر — المالك: «تنبيهات الاجهزه كذلك غير دقيقه»): جولة قسم الأجهزة تجري تحتها كلّ
   /// ٢٠ث وتغيّر الحال بالخادم، وكانت الشاشة تبقى على ما جلبته أوّل مرّة حتى يسحبها الوكيل.
@@ -171,29 +167,11 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     if (i == 2 && _levels == null) unawaited(_loadLevels());
   }
 
-  /// «شغّل المراقبة الدائمة» (٢٠ ديسمبر — المالك: «انقره كلشي مجاي يسوي»): كان يختار تبويب «الإعدادات» وحده، وهو مفتوحٌ أصلاً أو
-  /// يُفتح من أعلاه فلا يظهر ما يشغّلها. الآن ينزل إلى آخره: «الإنذار الفوريّ من راوترك» إن كان مفتوحاً للحساب، وإلّا «كيف تُراقَب
-  /// أجهزتك» (بزرّ «ربط VPN»)، ويضعه أعلى الشاشة. «أهمّيّة الأجهزة» فوقهما يتغيّر طولها حين تصل الأجهزة ⇒ تُنتظر قليلاً قبل النزول.
-  Future<void> _goAlways() async {
-    setState(() => _tab = 2);
-    if (_levels == null && !_levelsFailed) {
-      await _loadLevels().timeout(const Duration(seconds: 4), onTimeout: () {});
-    }
-    if (!mounted) return;
-    await WidgetsBinding.instance.endOfFrame;
-    // طول القائمة يُقدَّر لما لم يُبنَ بعد ويثبت بعد بنائه ⇒ النزول للنهاية حتى يثبت (ثلاث خطواتٍ على الأكثر)
-    for (var i = 0; i < 3; i++) {
-      if (!mounted || !_scroll.hasClients) return;
-      final p = _scroll.position;
-      if (p.maxScrollExtent - p.pixels <= 1) break;
-      await p.animateTo(p.maxScrollExtent, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
-    }
-    if (!mounted) return;
-    final mt = _mtKey.currentContext;
-    final target = mt != null && mt.mounted && (mt.size?.height ?? 0) > 8 ? mt : _howKey.currentContext;
-    if (target != null && target.mounted) {
-      await Scrollable.ensureVisible(target, alignment: 0.0, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
-    }
+  /// «المراقبة الدائمة» (٢٠ ديسمبر — المالك: «انقره كلشي مجاي يسوي» ثمّ «اي كمل الحاسبة وخطوات الربط»): شاشةٌ بطرقها الثلاثة
+  /// (الخادم، راوترك، برنامج الحاسبة) وخطوات كلٍّ منها — كان الزرّ ينزل إلى آخر «الإعدادات» حيث بطاقاتها مبعثرة.
+  Future<void> _openAlways() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AlwaysWatchScreen(initial: _st)));
+    if (mounted) await _load(keepLog: true);
   }
 
   Future<void> _setPreset(String preset) async {
@@ -374,6 +352,8 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     final total = st.reachTotal;
     final reached = st.reachReached;
     final partial = total != null && reached != null && reached < total;
+    final nowAt = DateTime.now();
+    final deskNow = DeskDeviceWatch.state.value.watchingAt(nowAt) || st.deskFreshAt(nowAt);
     final (IconData icon, Color fg, Color bg, Color border, String head, String sub) = switch ((mode, ok)) {
       ('router', _) => (LucideIcons.shieldCheck300, AppColors.success, AppColors.successSoftBg, AppColors.successSoftBorder,
           tl('مراقَبة على مدار الساعة'), tl('راوترك يفحصها كلّ 10 ثوانٍ ولو كان التطبيق مغلقاً')),
@@ -387,6 +367,8 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
           st.watchWhy == 'no_reach'
               ? tl('طريقه لا يبلغ شبكة أجهزتك — تُفحص من تطبيقك وأنت على شبكتك')
               : tl('يعيد الاتّصال وحده — وتُفحص من تطبيقك وأنت على شبكتك')),
+      _ when deskNow => (LucideIcons.monitor300, AppColors.info, AppColors.infoSoftBg, AppColors.infoSoftBorder,
+          tl('حاسبتك تراقبها الآن'), tl('تبقى مراقَبةً ما دام برنامج الحاسبة مفتوحاً على شبكتك')),
       _ => (LucideIcons.smartphone300, AppColors.warningOnSoft, AppColors.warningSoftBg, AppColors.warningSoftBorder,
           fresh ? tl('تُراقَب الآن من تطبيقك فقط') : tl('أجهزتك لا يراقبها أحد الآن'),
           fresh ? tl('تتوقّف المراقبة حين تغلق قسم الأجهزة أو تغادر شبكتك') : tl('تُفحص فقط حين يكون التطبيق مفتوحاً على شبكتك')),
@@ -432,7 +414,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
           const SizedBox(height: Sp.sm),
           FilledButton.icon(
             key: const ValueKey('aa-watch-always'),
-            onPressed: _busy == 'watch' ? null : (oneTap ? _enableAlways : _goAlways),
+            onPressed: _busy == 'watch' ? null : (oneTap ? _enableAlways : _openAlways),
             icon: const Icon(LucideIcons.shieldCheck300, size: 18),
             label: Text(tl('شغّل المراقبة الدائمة')),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
@@ -473,13 +455,13 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     );
   }
 
-  /// «شغّل المراقبة الدائمة» بنقرة: الخادم يملك طريقاً إلى شبكتك ⇒ يشغّلها الآن؛ خادمٌ أقدم لا يعرف المسار ⇒ كما كان (ينزل للإعدادات).
+  /// «شغّل المراقبة الدائمة» بنقرة: الخادم يملك طريقاً إلى شبكتك ⇒ يشغّلها الآن؛ خادمٌ أقدم لا يعرف المسار ⇒ شاشة «المراقبة الدائمة».
   Future<void> _enableAlways() async {
     setState(() => _busy = 'watch');
     final res = await AgentAlertsApi.setWatch(true);
     if (!mounted) return;
     setState(() => _busy = null);
-    if (res.unsupported) return _goAlways();
+    if (res.unsupported) return _openAlways();
     ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(res.message ?? (res.ok ? tl('شُغّلت المراقبة الدائمة — يبدأ أوّل فحصٍ خلال دقيقة') : tl('تعذّر الآن — حاول بعد قليل')))));
     if (res.ok) await _load(keepLog: true);
@@ -605,10 +587,9 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         ],
       ];
 
-  /// «الإعدادات» (٢٠ ديسمبر — أبسط): متى ننبّهك (أربعة مفاتيح)، أجهزةٌ بلا تنبيه، حدود القراءات مطويّةً، ثمّ المراقبة الدائمة
-  /// (الخادم، وراوترك، وكيف تُراقَب) وكيف يعمل التنبيه.
+  /// «الإعدادات» (٢٠ ديسمبر — أبسط): متى ننبّهك (أربعة مفاتيح)، أجهزةٌ بلا تنبيه، حدود القراءات مطويّةً، ثمّ سطر «المراقبة الدائمة»
+  /// (يفتح شاشتها: الخادم وراوترك وبرنامج الحاسبة بخطواتها) وكيف يعمل التنبيه.
   List<Widget> _settingsTab(AgentAlertsStatus st) {
-    final server = _serverWatch(st);
     return [
       _section(tl('متى ننبّهك')),
       _settings(st),
@@ -620,63 +601,46 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       ],
       const SizedBox(height: Sp.lg),
       _section(tl('المراقبة الدائمة')),
-      if (server != null) server,
-      // «الإنذار الفوريّ من راوترك» (١٢ ديسمبر) — تختفي وحدها حين لا تكون مفتوحةً للحساب (المسافة داخلها)
-      KeyedSubtree(key: _mtKey, child: MtWatchCard(gapBefore: server != null ? Sp.sm : 0, onChanged: () => _load(keepLog: true))),
-      const SizedBox(height: Sp.sm),
-      KeyedSubtree(key: _howKey, child: _howCard(st)),
+      _alwaysRow(st),
       const SizedBox(height: Sp.lg),
       _rulesCard(),
     ];
   }
 
-  /// «الخادم يفحص أجهزتي» — تُشغَّل وتُطفأ هنا لمن للخادم طريقٌ إلى شبكته (نفق شركته، أو ملفّه/قالب شركته).
-  Widget? _serverWatch(AgentAlertsStatus st) {
-    final r = st.remote;
-    if (r == null || !(r.on || r.canEnable)) return null;
-    final String sub;
-    if (r.on) {
-      sub = r.backup
-          ? tl('اتّصال شركتك متوقّف الآن — يفحصها بملفّك الخاصّ احتياطاً')
-          : r.auto
-              ? tl('شُغّلت تلقائيّاً: اتّصال شركتك يصل شبكتك — تُطفئها من هنا')
-              : tl('كلّ دقيقة ولو كان التطبيق مغلقاً');
-    } else {
-      sub = r.viaOwnUser
-          ? tl('يتّصل بيوزر الـVPN الخاصّ بك — اجعل لنظامنا يوزراً مستقلّاً حتى لا ينقطع اتّصالك أنت')
-          : tl('مطفأة — شغّلها ليفحص الخادم أجهزتك وأنت بعيد عن شبكتك');
-    }
-    return _box(
-      key: const ValueKey('aa-server-watch'),
-      child: Row(children: [
-        Icon(LucideIcons.shieldCheck300, size: 18, color: r.on ? AppColors.success : AppColors.textMid),
-        const SizedBox(width: Sp.sm),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tl('الخادم يفحص أجهزتي'), style: AppType.body(color: AppColors.textHi)),
-            const SizedBox(height: 2),
-            Text(sub, style: AppType.micro(color: AppColors.textMid)),
-          ]),
-        ),
-        const SizedBox(width: Sp.sm),
-        _busy == 'watch'
-            ? const SizedBox(width: 40, height: 24, child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))))
-            : Switch(
-                key: const ValueKey('aa-switch-watch'),
-                value: r.on,
-                onChanged: st.canEdit && _busy == null ? (v) => _setWatch(v) : null,
-              ),
-      ]),
+  /// سطر «المراقبة الدائمة»: من يراقب أجهزتك والتطبيق مغلق الآن — ونقرته تفتح شاشتها (طرقها وخطوات ربطها).
+  Widget _alwaysRow(AgentAlertsStatus st) {
+    final nowAt = DateTime.now();
+    final mode = st.watchMode ?? (st.alwaysWatched ? ((st.remote?.on ?? false) ? 'server' : 'router') : 'app');
+    final ok = st.watchMode != null ? st.watchOk : true;
+    final deskNow = DeskDeviceWatch.state.value.watchingAt(nowAt) || st.deskFreshAt(nowAt);
+    final (bool on, String head) = switch ((mode, ok)) {
+      ('router', _) => (true, tl('راوترك يفحصها كلّ 10 ثوانٍ')),
+      ('server', true) => (true, tl('الخادم يفحصها كلّ دقيقة')),
+      ('server', false) => (false, tl('الخادم لا يصل شبكتك الآن')),
+      _ when deskNow => (false, tl('حاسبتك تراقبها ما دام برنامجها مفتوحاً')),
+      _ => (false, tl('غير مشغَّلة')),
+    };
+    return InkWell(
+      key: const ValueKey('aa-always-row'),
+      borderRadius: BorderRadius.circular(R.lg),
+      onTap: _openAlways,
+      child: _box(
+        child: Row(children: [
+          Icon(on ? LucideIcons.shieldCheck300 : LucideIcons.shield300, size: 18, color: on ? AppColors.success : AppColors.textMid),
+          const SizedBox(width: Sp.sm),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(head, key: const ValueKey('aa-always-head'), style: AppType.body(color: AppColors.textHi)),
+              const SizedBox(height: 2),
+              Text(tl('الخادم، أو راوترك، أو برنامج الحاسبة — بخطوات كلّ طريق'), style: AppType.micro(color: AppColors.textMid)),
+            ]),
+          ),
+          const SizedBox(width: Sp.sm),
+          Icon(Directionality.of(context) == TextDirection.rtl ? LucideIcons.chevronLeft300 : LucideIcons.chevronRight300,
+              size: 18, color: AppColors.textMid),
+        ]),
+      ),
     );
-  }
-
-  Future<void> _setWatch(bool on) async {
-    setState(() => _busy = 'watch');
-    final res = await AgentAlertsApi.setWatch(on);
-    if (!mounted) return;
-    setState(() => _busy = null);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(res.message ?? tl('تعذّر الآن — حاول بعد قليل'))));
-    if (res.ok) await _load(keepLog: true);
   }
 
   /// حدود القراءات مطويّةٌ (٢٠ ديسمبر): درجاتها وأرقامها لمن يريدها — لا تزاحم المفاتيح الأربعة.
@@ -697,7 +661,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         ],
       ]);
 
-  /// «كيف يعمل التنبيه» بكلامٍ بسيط — ثلاث قواعد (لا «٣ فشلٍ متتالية»).
+  /// «كيف يعمل التنبيه» بكلامٍ بسيط — خمس قواعد (لا «٣ فشلٍ متتالية»).
   Widget _rulesCard() => _box(
         key: const ValueKey('aa-rules'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -707,6 +671,8 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
           _line(LucideIcons.activity300, tl('«ينقطع ويعود»: 3 مرّاتٍ في ساعتين — إشعارٌ واحد ثمّ لا تنبيه عنه حتى يستقرّ ساعة')),
           _line(LucideIcons.radioTower300, tl('البرج كلّه انقطع: إشعارٌ واحد للبرج لا لكلّ جهاز')),
           _line(LucideIcons.circleCheck300, tl('«عاد»: استجاب مرّتين متتاليتين')),
+          // كانت في طيّة «كيف تُراقَب أجهزتك» (انتقلت طرقها لشاشة «المراقبة الدائمة») — القاعدة نفسها تبقى هنا
+          _line(LucideIcons.eyeOff300, tl('جهازٌ لم يُرَ يعمل قطّ: لا تنبيه عنه حتى يستجيب أوّل مرّة')),
         ]),
       );
 
@@ -1024,50 +990,6 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         if (!st.canEdit) ...[
           const SizedBox(height: Sp.sm),
           Text(tl('التعديل للمدير أو لمن يملك «إدارة الأجهزة»'), style: AppType.micro(color: AppColors.textMid)),
-        ],
-      ]),
-    );
-  }
-
-  Widget _howCard(AgentAlertsStatus st) {
-    final r = st.remote;
-    return _box(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _foldHead(
-          key: 'aa-how-head',
-          icon: LucideIcons.info300,
-          title: tl('كيف تُراقَب أجهزتك'),
-          sub: r != null && r.on ? tl('من هاتفك على شبكتك، والخادم عبر VPN وأنت بعيد') : tl('من هاتفك وأنت على شبكتك'),
-          open: _howOpen,
-          onTap: () => setState(() => _howOpen = !_howOpen),
-        ),
-        if (_howOpen) ...[
-          const SizedBox(height: Sp.xs),
-          _line(LucideIcons.smartphone300, tl('من هاتفك وأنت على شبكتك وقسم الأجهزة مفتوح (كلّ 20 ثانية)')),
-          if (st.lastMtMs != null)
-            _line(LucideIcons.zap300, tl('من راوترك كلّ 10 ثوانٍ — الإنذار الفوريّ، ولو كان التطبيق مغلقاً'), color: AppColors.success),
-          _line(
-            r != null && r.on ? LucideIcons.shieldCheck300 : LucideIcons.cloudOff300,
-            r?.text ?? tl('الفحص عن بُعد غير مفتوح لحسابك بعد — تُراقَب من هاتفك وأنت على شبكتك'),
-            color: r != null && r.on ? AppColors.success : null,
-          ),
-        ],
-        if (r != null && r.fixableInVpn)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: () async {
-                await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ConnVpnScreen()));
-                if (mounted) _load(keepLog: true);
-              },
-              icon: const Icon(LucideIcons.shieldPlus300, size: 16),
-              label: Text(tl('ربط VPN')),
-            ),
-          ),
-        if (_howOpen) ...[
-          const SizedBox(height: Sp.xs),
-          Text(tl('الجهاز الذي لم يُرَ يعمل قطّ لا يُنبَّه عنه — يبدأ تنبيهه بعد أوّل مرّةٍ يستجيب فيها'),
-              style: AppType.micro(color: AppColors.textMid)),
         ],
       ]),
     );

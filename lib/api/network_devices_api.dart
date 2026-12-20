@@ -739,21 +739,30 @@ class NetworkDevicesApi {
   /// المحلّيّ نجح أصلاً، وفشل الحفظ لا يُبطله.
   static Future<bool> saveProbeResults(
       List<({int id, String status, int? responseMs})> results) async {
-    if (results.isEmpty) return true;
+    final code = await postProbeResults(results);
+    return code >= 200 && code < 300;
+  }
+
+  /// كـ[saveProbeResults] ويعيد رمز ردّ الخادم (0 = لم يصله الطلب) — لمراقبة الحاسبة بالخلفيّة ([DeskDeviceWatch]): 403 و409
+  /// يوقفانها مدّةً بدل أن تعيد كلّ جولة. [client] يقول للخادم من أرسل الدفعة (`desk` = الحاسبة بالخلفيّة)؛ خادمٌ أقدم يتجاهله.
+  static Future<int> postProbeResults(
+      List<({int id, String status, int? responseMs})> results, {String? client}) async {
+    if (results.isEmpty) return 200;
     try {
-      await ApiClient.dio.post<Map<String, dynamic>>(
+      final r = await ApiClient.dio.post<Map<String, dynamic>>(
         '/api/v2/admin/devices/probe-results',
         data: {
           'results': [
             for (final r in results)
               {'id': r.id, 'status': r.status, 'response_ms': r.responseMs},
           ],
+          if (client != null) 'client': client,
         },
       );
-      return true;
+      return r.statusCode ?? 200;
     } on DioException catch (e) {
       if (kDebugMode) print('⚠️ saveProbeResults: ${e.message}');
-      return false;
+      return e.response?.statusCode ?? 0;
     }
   }
 

@@ -4,6 +4,7 @@ import 'package:rad_mysvcs/api/agent_alerts_api.dart';
 import 'package:rad_mysvcs/api/agent_alerts_mt_api.dart';
 import 'package:rad_mysvcs/screens/network_devices/agent_alert_levels_sheet.dart';
 import 'package:rad_mysvcs/screens/network_devices/agent_alerts_screen.dart';
+import 'package:rad_mysvcs/screens/network_devices/always_watch_screen.dart';
 import 'package:rad_mysvcs/screens/network_devices/mt_watch_card.dart';
 import 'package:rad_mysvcs/services/mt_watch_installer.dart';
 
@@ -98,7 +99,7 @@ void main() {
       server.reply('GET', '/api/v2/agent-alerts/devices', 200, _devices());
     });
 
-    testWidgets('سطر المراقبة: راوترك · الخادم قائم · الخادم لا يصل · تطبيقك وحده (وزرّه يفتح «الإعدادات»)', (t) async {
+    testWidgets('سطر المراقبة: راوترك · الخادم قائم · الخادم لا يصل · تطبيقك وحده (وزرّه يفتح «المراقبة الدائمة»)', (t) async {
       final cases = <(Map<String, dynamic>, String, bool)>[
         ({'mode': 'router', 'ok': true}, 'راوترك يفحصها كلّ 10 ثوانٍ ولو كان التطبيق مغلقاً', false),
         ({'mode': 'server', 'ok': true}, 'الخادم يفحصها كلّ دقيقة ولو كان التطبيق مغلقاً', false),
@@ -114,11 +115,12 @@ void main() {
       }
       await t.tap(find.byKey(const ValueKey('aa-watch-always')));
       await t.pumpAndSettle();
-      expect(find.byKey(const ValueKey('aa-how-head')).hitTestable(), findsOneWidget, reason: '«الإعدادات» ونزل إلى ما يشغّلها');
+      expect(find.byType(AlwaysWatchScreen), findsOneWidget, reason: 'شاشة «المراقبة الدائمة» بطرقها');
+      expect(find.text('لا مراقبة دائمة بعد'), findsOneWidget);
       await simDrain(t);
     });
 
-    testWidgets('«شغّل المراقبة الدائمة» بلا طريقٍ للخادم: ينقلك إلى «الإعدادات» وينزل إلى «الإنذار الفوريّ من راوترك»؛ والرجوع يعيدك للرئيسيّة', (t) async {
+    testWidgets('«شغّل المراقبة الدائمة» بلا طريقٍ للخادم: يفتح «المراقبة الدائمة» وفيها «الإنذار الفوريّ من راوترك»؛ والرجوع يعيدك للرئيسيّة', (t) async {
       MtWatchCard.loadStatus = () async => MtStatus.fromJson({
             'available': true, 'can_use': true, 'can_edit': true,
             'candidates': [{'id': 4, 'name': 'راوتر البرج', 'ip': '192.168.88.1', 'type': 'router', 'protocol': 'api', 'has_creds': true}],
@@ -130,10 +132,20 @@ void main() {
       expect(find.byKey(const ValueKey('aa-tab-0')), findsNothing, reason: 'لا رجوع داخليّ وأنت على الرئيسيّة');
       await t.tap(find.byKey(const ValueKey('aa-watch-always')));
       await t.pumpAndSettle();
-      expect(find.text('إعدادات التنبيه'), findsOneWidget);
+      expect(find.byType(AlwaysWatchScreen), findsOneWidget);
+      expect(find.text('المراقبة الدائمة'), findsOneWidget, reason: 'عنوان شاشتها');
       expect(find.byKey(const ValueKey('mt-card')).hitTestable(), findsOneWidget, reason: 'البطاقة التي تشغّلها ظاهرة');
-      // رجوع النظام من عرضٍ فرعيّ يعيد للرئيسيّة (لا يغلق الشاشة)
+      // الرجوع يعيد إلى «تنبيهات أجهزتي»
       final dynamic app = t.state(find.byType(WidgetsApp));
+      await app.didPopRoute();
+      await t.pumpAndSettle();
+      expect(find.byType(AlwaysWatchScreen), findsNothing);
+      expect(find.byKey(const ValueKey('aa-watch-line')), findsOneWidget);
+      // رجوع النظام من عرضٍ فرعيّ (الإعدادات) يعيد للرئيسيّة (لا يغلق الشاشة)
+      await t.tap(find.byKey(const ValueKey('aa-tab-2')));
+      await t.pumpAndSettle();
+      expect(find.text('إعدادات التنبيه'), findsOneWidget);
+      expect(find.byKey(const ValueKey('mt-card')), findsNothing, reason: 'بطاقة الراوتر انتقلت لشاشة «المراقبة الدائمة»');
       await app.didPopRoute();
       await t.pumpAndSettle();
       expect(find.byType(AgentAlertsScreen), findsOneWidget);
@@ -217,7 +229,7 @@ void main() {
       await simDrain(t);
     });
 
-    testWidgets('خادمٌ أقدم لا يعرف «المراقبة الدائمة» (404) ⇒ الزرّ ينزل للإعدادات كما كان؛ وموظّفٌ بلا «إدارة الأجهزة» كذلك بلا طلب', (t) async {
+    testWidgets('خادمٌ أقدم لا يعرف «المراقبة الدائمة» (404) ⇒ الزرّ يفتح شاشتها؛ وموظّفٌ بلا «إدارة الأجهزة» كذلك بلا طلب ومفتاحها معطّل', (t) async {
       server.reply('GET', '/api/v2/agent-alerts/status', 200,
           _status(watch: {'mode': 'app', 'ok': false}, remote: {'on': false, 'why': 'reverse_off', 'via': 'company'}));
       server.reply('PUT', '/api/v2/agent-alerts/watch', 404, {'success': false, 'message': 'غير موجود'});
@@ -226,7 +238,10 @@ void main() {
       await t.tap(find.byKey(const ValueKey('aa-watch-always')));
       await t.pumpAndSettle();
       expect(server.calls('PUT', '/api/v2/agent-alerts/watch'), hasLength(1));
-      expect(find.byKey(const ValueKey('aa-how-head')).hitTestable(), findsOneWidget, reason: 'نزل إلى ما يشغّلها');
+      expect(find.byType(AlwaysWatchScreen), findsOneWidget, reason: 'فتح ما يشغّلها');
+      final dynamic app = t.state(find.byType(WidgetsApp));
+      await app.didPopRoute();
+      await t.pumpAndSettle();
       server.reply('GET', '/api/v2/agent-alerts/status', 200,
           _status(watch: {'mode': 'app', 'ok': false}, remote: {'on': false, 'why': 'reverse_off', 'via': 'company'}, canEdit: false));
       await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey()));
@@ -235,6 +250,9 @@ void main() {
       await t.tap(find.byKey(const ValueKey('aa-watch-always')));
       await t.pumpAndSettle();
       expect(server.calls('PUT', '/api/v2/agent-alerts/watch'), hasLength(1), reason: 'لا طلب ثانٍ');
+      expect(find.byType(AlwaysWatchScreen), findsOneWidget);
+      expect(t.widget<Switch>(find.byKey(const ValueKey('aa-switch-watch'))).onChanged, isNull, reason: 'لا يعدّل');
+      expect(find.byKey(const ValueKey('aw-readonly')), findsOneWidget);
       await simDrain(t);
     });
 
@@ -395,28 +413,38 @@ void main() {
       await simDrain(t);
     });
 
-    testWidgets('الإعدادات: «الخادم يفحص أجهزتي» يُطفأ ويُشغَّل من مفتاحه (PUT watch)، و«كيف يعمل التنبيه» بثلاث قواعد بلا «٣ فشل»', (t) async {
+    testWidgets('الإعدادات: سطر «المراقبة الدائمة» يقول من يراقب ويفتح شاشتها (ومفتاح الخادم فيها يُطفأ بـPUT watch)، و«كيف يعمل التنبيه» بلا «٣ فشل»', (t) async {
       server.reply('GET', '/api/v2/agent-alerts/status', 200,
           _status(watch: {'mode': 'server', 'ok': true}, remote: {'on': true, 'via': 'company', 'healthy': true, 'auto': true}));
       server.reply('PUT', '/api/v2/agent-alerts/watch', 200, {'success': true, 'message': 'أُوقفت المراقبة الدائمة', 'data': {'on': false}});
       await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey(), initialTab: 2));
       await t.pumpAndSettle();
       expect(find.text('متى ننبّهك'), findsOneWidget);
-      await t.scrollUntilVisible(find.byKey(const ValueKey('aa-switch-watch')), 300, scrollable: find.byType(Scrollable).first);
-      expect(find.text('شُغّلت تلقائيّاً: اتّصال شركتك يصل شبكتك — تُطفئها من هنا'), findsOneWidget);
+      expect(find.byKey(const ValueKey('aa-switch-watch')), findsNothing, reason: 'مفتاح الخادم في شاشة «المراقبة الدائمة» لا هنا');
+      await t.scrollUntilVisible(find.byKey(const ValueKey('aa-always-row')), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.text('الخادم يفحصها كلّ دقيقة'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('aa-always-row')));
+      await t.pumpAndSettle();
+      expect(find.byType(AlwaysWatchScreen), findsOneWidget);
+      expect(find.text('شُغّل تلقائيّاً: اتّصال شركتك يصل شبكتك — كلّ دقيقة'), findsOneWidget);
       expect(t.widget<Switch>(find.byKey(const ValueKey('aa-switch-watch'))).value, true);
       await t.tap(find.byKey(const ValueKey('aa-switch-watch')));
       await t.pumpAndSettle();
       expect(server.bodies('PUT', '/api/v2/agent-alerts/watch').single, {'on': false});
       expect(find.text('أُوقفت المراقبة الدائمة'), findsOneWidget);
+      final dynamic app = t.state(find.byType(WidgetsApp));
+      await app.didPopRoute();
+      await t.pumpAndSettle();
       await t.scrollUntilVisible(find.byKey(const ValueKey('aa-rules')), 300, scrollable: find.byType(Scrollable).first);
       expect(find.text('«انقطع»: لم يستجب الجهاز دقيقةً كاملة'), findsOneWidget);
+      expect(find.text('جهازٌ لم يُرَ يعمل قطّ: لا تنبيه عنه حتى يستجيب أوّل مرّة'), findsOneWidget, reason: 'القاعدة بقيت بعد نقل «كيف تُراقَب»');
       expect(find.textContaining('متتالية خلال دقيقة'), findsNothing);
-      // بلا طريقٍ للخادم ⇒ لا مفتاح
+      // لا أحد يراقب دائماً ⇒ السطر يقولها
       server.reply('GET', '/api/v2/agent-alerts/status', 200, _status(watch: {'mode': 'app', 'ok': false}, remote: {'on': false, 'why': 'not_linked'}));
       await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey(), initialTab: 2));
       await t.pumpAndSettle();
-      expect(find.byKey(const ValueKey('aa-server-watch')), findsNothing);
+      await t.scrollUntilVisible(find.byKey(const ValueKey('aa-always-row')), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.descendant(of: find.byKey(const ValueKey('aa-always-row')), matching: find.text('غير مشغَّلة')), findsOneWidget);
       await simDrain(t);
     });
 
