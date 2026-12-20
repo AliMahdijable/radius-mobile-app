@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/api/agent_alerts_api.dart';
 import 'package:rad_mysvcs/screens/network_devices/agent_alerts_screen.dart';
+import 'package:rad_mysvcs/screens/network_devices/always_watch_screen.dart';
 import 'package:rad_mysvcs/theme/colors.dart';
 
 import 'sim_el/sim_harness.dart';
@@ -170,23 +171,23 @@ void main() {
       expect(find.text('تجربة'), findsOneWidget);
       expect(find.text('بلا إشعار'), findsOneWidget);
       expect(find.text('سكتر 2'), findsNothing, reason: 'الطافية في «الآن»');
-      // «شغّل المراقبة الدائمة» (على الرئيسيّة) بلا طريق ⇒ «الإعدادات» حيث «ربط VPN»
+      // «شغّل المراقبة الدائمة» (على الرئيسيّة) بلا طريق ⇒ شاشة «المراقبة الدائمة»: الخطوة الأولى «أضف VPN شبكتك» بزرّها
       await _tab(t, 0);
       await t.tap(find.byKey(const ValueKey('aa-watch-always')));
       await t.pumpAndSettle();
-      await t.scrollUntilVisible(find.text('ربط VPN'), 300, scrollable: find.byType(Scrollable).first);
-      expect(find.text('ربط VPN'), findsOneWidget, reason: 'الإجراء ظاهرٌ والقسم مطويّ');
-      // «كيف تُراقَب» تنطوي (٦ نوفمبر) — تُفتح أوّلاً
-      await t.scrollUntilVisible(find.byKey(const ValueKey('aa-how-head')), 300, scrollable: find.byType(Scrollable).first);
-      await t.tap(find.byKey(const ValueKey('aa-how-head')));
+      expect(find.byType(AlwaysWatchScreen), findsOneWidget);
+      expect(find.text('أضف VPN شبكتك'), findsOneWidget);
+      expect(find.byKey(const ValueKey('aw-vpn-add')), findsOneWidget, reason: 'الخطوة التالية بزرّها');
+      expect(find.byKey(const ValueKey('aw-watch-on')), findsNothing, reason: 'الخطوة الثالثة بعد الربط والفحص');
+      final dynamic app = t.state(find.byType(WidgetsApp));
+      await app.didPopRoute();
       await t.pumpAndSettle();
-      expect(find.textContaining('اربط VPN بنظامنا'), findsWidgets);
+      // الإطفاء من «الإعدادات»
       server.reply('GET', '/api/v2/agent-alerts/status', 200, _status(enabled: false, remote: {'on': false, 'why': 'reverse_off'}));
-      await t.scrollUntilVisible(find.text('نبّهني حين ينقطع جهاز'), -300, scrollable: find.byType(Scrollable).first);
+      await _tab(t, 2);
       await t.tap(find.byType(Switch).first);
       await t.pumpAndSettle();
       expect(server.bodies('PUT', '/api/v2/agent-alerts/settings').single, {'enabled': false});
-      await t.scrollUntilVisible(find.byKey(const ValueKey('aa-tab-0')), -300, scrollable: find.byType(Scrollable).first);
       await _tab(t, 0);
       expect(find.text('التنبيه مطفأ — لا يُقال لك شيء'), findsOneWidget);
       await simDrain(t);
@@ -274,12 +275,15 @@ void main() {
       final sw = t.widget<Switch>(find.byType(Switch).first);
       expect(sw.onChanged, isNull);
       expect(find.textContaining('التعديل للمدير'), findsWidgets);
-      // «كيف تُراقَب» تنطوي (٦ نوفمبر) — تُفتح أوّلاً
-      await t.scrollUntilVisible(find.byKey(const ValueKey('aa-how-head')), 300, scrollable: find.byType(Scrollable).first);
-      await t.tap(find.byKey(const ValueKey('aa-how-head')));
+      // سطر «المراقبة الدائمة» يقول من يراقب، وشاشتها: مفتاح الخادم معطّلٌ لمن لا يعدّل
+      await t.scrollUntilVisible(find.byKey(const ValueKey('aa-always-row')), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.text('الخادم يفحصها كلّ دقيقة'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('aa-always-row')));
       await t.pumpAndSettle();
-      expect(find.textContaining('والخادم يفحصها عبر الـVPN كلّ دقيقة'), findsOneWidget);
-      expect(find.text('ربط VPN'), findsNothing);
+      expect(find.byType(AlwaysWatchScreen), findsOneWidget);
+      expect(t.widget<Switch>(find.byKey(const ValueKey('aa-switch-watch'))).onChanged, isNull);
+      expect(find.byKey(const ValueKey('aw-readonly')), findsOneWidget);
+      expect(find.byKey(const ValueKey('aw-vpn-add')), findsNothing);
       await simDrain(t);
     });
 

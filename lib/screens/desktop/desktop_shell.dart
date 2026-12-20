@@ -13,6 +13,7 @@ import '../../core/widgets/desk_pressable.dart';
 import '../../core/platform/desk_nav_guard.dart';
 import '../../services/active_company.dart';
 import '../../services/alerts_service.dart';
+import '../../services/desk_device_watch.dart';
 import '../../services/fiber/fiber_watch.dart';
 import '../../services/permissions_service.dart';
 import '../../services/linked_companies.dart';
@@ -103,11 +104,14 @@ class _DesktopShellState extends State<DesktopShell> {
     // أعطال الألياف بالخلفيّة ما دام البرنامج مفتوحاً — الحاسبة بالمكتب على شبكة الأولت، والإشعار يصل للهاتف. باسم هذا الغلاف:
     // غلافٌ قديم يُنهى بعد أن يبدأ الجديد لا يوقفها عنه (المراجعة الثانية)
     FiberWatch.start(this);
+    // وأجهزة الشبكة كذلك (٢٠ ديسمبر): تُفحص كلّ ٢٠ ثانية ما دام البرنامج مفتوحاً، في أيّ قسمٍ كان — فيصل «انقطع» لهاتف الوكيل وهو بعيد.
+    DeskDeviceWatch.start(this);
   }
 
   @override
   void dispose() {
     FiberWatch.stop(this);
+    DeskDeviceWatch.stop(this);
     DesktopLayout.shellUnmounted();
     super.dispose();
   }

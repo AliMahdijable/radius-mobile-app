@@ -54,6 +54,7 @@ import '../api/network_devices_api.dart';
 import 'device_stats_cache.dart';
 import 'fiber/fiber_monitor.dart';
 import 'fiber/fiber_store.dart';
+import 'desk_device_watch.dart';
 import 'fiber/fiber_watch.dart';
 import 'fcm_service.dart';
 import 'inbox_service.dart';
@@ -204,6 +205,8 @@ class SessionManager {
     _guardSync('PayDiscount.reset', () => PayDiscount.reset());
     // شبكة الألياف: مراقبات الأولتات تتوقّف (لا يُقرأ أولت سابقه ولا يُبلَّغ عن عطله)، وتخطيطه يفرغ من الذاكرة.
     _guardSync('FiberWatch.halt', FiberWatch.halt);
+    // «الحاسبة تراقب بالخلفيّة»: لا تُفحص أجهزة الجلسة السابقة ولا يُبلَّغ عنها في التالية — غلاف الجلسة الجديدة يبدؤها من جديد.
+    _guardSync('DeskDeviceWatch.halt', DeskDeviceWatch.halt);
     _guardSync('FiberMonitor.resetAll', () => FiberMonitor.resetAll());
     _guardSync('FiberStore.reset', () => FiberStore.reset());
     // «السكتر / PON» بجدول الحاسبة: فهرس ربط الألياف وأسماء الأولتات ومفتاح المفتوحة لا تعبر لحسابٍ آخر.

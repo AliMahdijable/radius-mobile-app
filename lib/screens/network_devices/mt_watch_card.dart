@@ -333,8 +333,9 @@ class _MtWatchCardState extends State<MtWatchCard> {
         Icon(LucideIcons.router300, size: 16, color: AppColors.textMid),
         const SizedBox(width: Sp.xs),
         Expanded(
+          // اسم الراوتر لا يُقصّ (٢٠ ديسمبر — شاشة «المراقبة الدائمة» بعرض ٣٢٠ وخطٍّ مكبَّر): يلتفّ على سطرٍ ثانٍ وثالث
           child: Text(tl('على «{0}»', [c.name]),
-              key: const ValueKey('mt-router'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textHi)),
+              key: const ValueKey('mt-router'), maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textHi)),
         ),
         if (many) TextButton(key: const ValueKey('mt-choose'), onPressed: _busy == null ? _choose : null, child: Text(tl('تغيير'))),
       ]),

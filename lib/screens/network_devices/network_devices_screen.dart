@@ -15,6 +15,7 @@ import '../../models/device_region.dart';
 import '../../models/network_device.dart';
 import '../../services/device_alerts_service.dart';
 import '../../services/device_events.dart';
+import '../../services/desk_device_watch.dart';
 import '../../services/device_sweep_coordinator.dart';
 import '../../services/device_warmup.dart';
 import '../../services/permissions_service.dart';
@@ -791,6 +792,8 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     // لتبديل CPI ↔ زرّ. تغيير الـflag بلا setState → الأيقونة تعلق.
     setState(() => _probing = true);
     _probeRoundCount++;
+    // الحاسبة: هذه الجولة تفحص وتبلغ بنفسها — مراقبة الخلفيّة ([DeskDeviceWatch]) تسكت بعدها فلا فحصان معاً
+    DeskDeviceWatch.screenRound();
     // جولةٌ عبر الـVPN (DeviceNet يمرّرها) — نتائجها لا تقول أين الموبايل
     final vpnRound = VpnNow.devicesMode;
     try {
@@ -921,8 +924,11 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
       // طلب واحد لكلّ الجولة. fire-and-forget مقصود: الفحص المحلّيّ
       // انتهى وحالة الشاشة تُحدَّث من `updates` أدناه بلا انتظار الخادم.
       if (probed.isNotEmpty) {
-        unawaited(NetworkDevicesApi.saveProbeResults(probed)
-            .catchError((_) => false)
+        // على الحاسبة ومصدرها مفتوحٌ بالخادم ([DeskDeviceWatch.deskSource]): الجولة تُبلَّغ بعلامة الحاسبة كمراقبة الخلفيّة — مصدرٌ
+        // واحد للجهاز الواحد (لكلّ مصدرٍ ما يصله من مكانه). بـ«وضع VPN» الجولة عبر النفق لا من مكان الحاسبة ⇒ كما كانت. والهاتف كما كان حرفاً.
+        final mark = !vpnRound && DeskDeviceWatch.deskSource ? DeskDeviceWatch.clientMark : null;
+        unawaited(NetworkDevicesApi.postProbeResults(probed, client: mark)
+            .catchError((_) => 0)
             .then((_) => _afterRoundSaved()));
       }
 
