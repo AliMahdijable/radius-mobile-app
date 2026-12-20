@@ -1071,6 +1071,10 @@ class _PoolBanner extends StatelessWidget {
   }
 }
 
+/// أكواد الموادّ داخل رسالة الخادم («MS-00012»، «TP-Link») معزولةً بالاتّجاه — لا تنكسر عند الشرطة داخل سطرٍ عربيّ (كالويب isolateCodes).
+String _isolateCodes(String m) =>
+    m.replaceAllMapped(RegExp(r'[A-Za-z0-9]+(?:[-._/][A-Za-z0-9]+)+'), (x) => SaleCategoryTree.codeInText(x[0]!));
+
 /// نافذة «المخزن المشترك»: صفحات الحساب بخانات الاختيار، وصاحب المخزن، وحفظٌ/فكّ — يرجع true حين تغيّر شيء.
 class _SalesPoolSheet extends StatefulWidget {
   const _SalesPoolSheet({required this.account, required this.pageId});
@@ -1127,7 +1131,7 @@ class _SalesPoolSheetState extends State<_SalesPoolSheet> {
     }
     setState(() {
       _busy = false;
-      _error = r.message ??
+      _error = (r.message == null ? null : _isolateCodes(r.message!)) ??
           (r.unsure
               ? tl('تعذّر التأكّد من النتيجة — أعد فتح «المخزن المشترك» لترى حاله الآن قبل أيّ إعادة')
               : tl('تعذّرت العمليّة — حاول بعد قليل'));
@@ -1151,7 +1155,7 @@ class _SalesPoolSheetState extends State<_SalesPoolSheet> {
     setState(() {
       _busy = false;
       _confirmDissolve = false;
-      _error = r.message ??
+      _error = (r.message == null ? null : _isolateCodes(r.message!)) ??
           (r.unsure
               ? tl('تعذّر التأكّد من النتيجة — أعد فتح «المخزن المشترك» لترى حاله الآن قبل أيّ إعادة')
               : tl('تعذّرت العمليّة — حاول بعد قليل'));
