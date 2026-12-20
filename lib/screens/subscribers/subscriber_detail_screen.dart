@@ -1248,11 +1248,13 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     });
     if (success) SubscriberEvents.notifyChange();
     // 2026-08-18: overlay بدل ScaffoldMessenger → يظهر فوق أي modal مفتوح.
+    // ٢٠ ديسمبر: رفضٌ بسببٍ من الخادم (الوطنيّ: «غير متّصل الآن» / «لا صلاحيّة فصل الجلسات» / «لم يتأكّد») يُقال بنصّه لا «تعذّر الفصل».
+    final why = (result.message ?? '').trim();
     showSheetSnack(
       context,
       success
           ? 'subscribers.disconnect_ok_user'.tr()
-          : 'subscribers.disconnect_failed'.tr(),
+          : (why.isNotEmpty ? why : 'subscribers.disconnect_failed'.tr()),
       isError: !success,
     );
   }

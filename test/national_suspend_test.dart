@@ -35,12 +35,12 @@ Map<String, Object?> _row({bool online = true, bool enabled = true}) => {
       'notes': '0',
     };
 
-/// قدرات صاحب حساب الوطنيّ والتعليق مفتوح (canonicalPermissions: toggle بلا disconnect).
+/// قدرات صاحب حساب الوطنيّ والتعليق مفتوح (canonicalPermissions: toggle وdisconnect — «فصل الجلسة» منذ ٢٠ ديسمبر).
 const _ownerCaps = <String, bool>{
   'subscribers.view': true,
   'subscribers.activate': true,
   'subscribers.toggle': true,
-  'subscribers.disconnect': false,
+  'subscribers.disconnect': true,
   'subscribers.edit': false,
   'subscribers.delete': false,
   'subscribers.extend': false,
@@ -63,13 +63,16 @@ void main() {
     }
   });
 
-  test('«فصل» والتعليق الجماعيّ: مخفيّان للوطنيّ، و«فصل» الشركة المُضافة بقدرتها، وموظّفها كما كان', () {
+  test('«فصل»: الوطنيّ بقدرته من الخادم (٢٠ ديسمبر) والتعليق الجماعيّ مخفيّ له؛ والشركة المُضافة بقدرتها، وموظّفها كما كان', () {
     ProviderService.debugSet('watani');
     PermissionsService.debugSet(isEmployee: false, managerRestricted: true, managerCaps: _ownerCaps);
-    expect(subscriberDisconnectHidden(), isTrue);
-    expect(bulkToggleHidden(), isTrue);
+    expect(subscriberDisconnectHidden(), isFalse, reason: 'الخادم يعلن subscribers.disconnect («فصل الجلسة»)');
+    expect(bulkToggleHidden(), isTrue, reason: 'لا فصل/تعليق جماعيّ للوطنيّ (ميزانيّة البوّابة)');
+    PermissionsService.debugSet(
+        isEmployee: false, managerRestricted: true, managerCaps: {..._ownerCaps, 'subscribers.disconnect': false});
+    expect(subscriberDisconnectHidden(), isTrue, reason: 'خادمٌ أقدم: القدرة false ⇒ مخفيّ');
     PermissionsService.debugSet(isEmployee: true, permissions: const {'subscribers.toggle': true});
-    expect(subscriberDisconnectHidden(), isTrue, reason: 'وموظّف الوطنيّ أيضاً');
+    expect(subscriberDisconnectHidden(), isFalse, reason: 'موظّف الوطنيّ بمفتاح subscribers.toggle كما يحكمه الخادم');
 
     ProviderService.debugSet('nabd', label: 'نبض');
     PermissionsService.debugSet(
@@ -139,7 +142,7 @@ void main() {
       await t.pump(const Duration(seconds: 25));
     }
 
-    testWidgets('متّصلٌ يعمل: «تعليق» بلا «فصل»؛ والتعليق يرسل enabled:false ويقول «تم تعليق المشترك»', (t) async {
+    testWidgets('متّصلٌ يعمل: «تعليق» و«فصل»؛ والتعليق يرسل enabled:false ويقول «تم تعليق المشترك»', (t) async {
       PermissionsService.debugSet(isEmployee: false, managerRestricted: true, managerCaps: _ownerCaps);
       server.reply('POST', '/api/v2/subscribers/$_idx/toggle-enabled', 200, {
         'success': true,
@@ -148,7 +151,7 @@ void main() {
       await openDetail(t);
       expect(find.text('تعليق'), findsOneWidget);
       expect(find.byIcon(LucideIcons.pause300), findsOneWidget);
-      expect(find.text('فصل'), findsNothing, reason: 'لا فصل للمقاول في البوّابة');
+      expect(find.text('فصل'), findsOneWidget, reason: '«فصل الجلسة» (٢٠ ديسمبر)');
       expect(find.text('تعطيل'), findsNothing);
       await t.tap(find.text('تعليق'));
       await t.pump();
@@ -204,18 +207,55 @@ void main() {
       await close(t);
     });
 
-    testWidgets('موظّفٌ بلا subscribers.toggle: «تعليق» بمكانه مقفلاً، و«فصل» غائب', (t) async {
+    testWidgets('موظّفٌ بلا subscribers.toggle: «تعليق» و«فصل» بمكانهما مقفلَين', (t) async {
       PermissionsService.debugSet(isEmployee: true, permissions: const {'subscribers.view': true, 'subscribers.toggle': false});
       await openDetail(t);
       final tile = find.text('تعليق');
       expect(tile, findsOneWidget);
       expect(find.byType(PermLockBadge), findsWidgets);
-      expect(find.text('فصل'), findsNothing);
+      expect(find.text('فصل'), findsOneWidget, reason: 'مقفلٌ لا مخفيّ (كموظّفي الساس)');
+      await t.tap(find.text('فصل'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.text('فصل المستخدم'), findsNothing, reason: 'المقفل لا يفتح التأكيد');
+      expect(server.calls('POST', '/api/v2/subscribers/$_idx/disconnect'), isEmpty);
       await t.tap(tile);
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
       expect(find.text('تعليق المشترك'), findsNothing, reason: 'المقفل لا يفتح التأكيد');
       expect(server.calls('POST', '/api/v2/subscribers/$_idx/toggle-enabled'), isEmpty);
+      await close(t);
+    });
+
+    testWidgets('«فصل»: التأكيد ⇒ POST /disconnect ⇒ «تم فصل المستخدم»؛ ورفض البوّابة يُقال بنصّه', (t) async {
+      PermissionsService.debugSet(isEmployee: false, managerRestricted: true, managerCaps: _ownerCaps);
+      server.reply('POST', '/api/v2/subscribers/$_idx/disconnect', 200, {'success': true, 'message': 'تم الفصل'});
+      await openDetail(t);
+      await t.tap(find.text('فصل'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.text('فصل المستخدم'), findsOneWidget);
+      await t.tap(find.widgetWithText(FilledButton, 'فصل'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(server.calls('POST', '/api/v2/subscribers/$_idx/disconnect'), hasLength(1));
+      expect(find.text('تم فصل المستخدم'), findsOneWidget);
+      await close(t);
+    });
+
+    testWidgets('«فصل» يرفضه الخادم (غير متّصل في البوّابة) ⇒ نصّه لا «تعذّر الفصل»', (t) async {
+      PermissionsService.debugSet(isEmployee: false, managerRestricted: true, managerCaps: _ownerCaps);
+      server.reply('POST', '/api/v2/subscribers/$_idx/disconnect', 200,
+          {'success': false, 'message': 'المشترك غير متّصل الآن — لا جلسة لفصلها'});
+      await openDetail(t);
+      await t.tap(find.text('فصل'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      await t.tap(find.widgetWithText(FilledButton, 'فصل'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('المشترك غير متّصل الآن — لا جلسة لفصلها'), findsOneWidget);
+      expect(find.text('تعذّر الفصل'), findsNothing);
       await close(t);
     });
 

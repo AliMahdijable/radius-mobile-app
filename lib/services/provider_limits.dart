@@ -138,11 +138,11 @@ const Set<String> _addSubscriberKeys = {'subscribers.add', 'subscribers.create'}
 /// المشترك — لا يخدمه الوطنيّ (قدرات صاحبه false)، فيبقى مخفيّاً للموظّف كما هو لصاحب الحساب.
 const Set<String> _nationalPortalOnlyKeys = {'reports.sessions', 'subscribers.edit', 'subscribers.add'}; // + «إضافة مشترك» (بوّابته، ٣ نوفمبر)
 
-/// «فصل الاتصال» لا يخدمه مزوّد الجلسة: المشروع الوطنيّ (البوّابة لا تسمح به للمقاول — يُخفى للمالك وللموظّف)، أو شركةٌ مُضافة
-/// قدرتها `subscribers.disconnect` false لصاحب الحساب. كان الفصل يتبع `subscribers.toggle` وحده، فيظهر للوطنيّ حين يُفتح التعليق
-/// ويردّه الخادم بـ409.
-bool subscriberDisconnectHidden() =>
-    ProviderService.togglesAsSuspend || (sessionIsKit && !Perms.isEmployee && !Perms.has('subscribers.disconnect'));
+/// «فصل الاتصال» لا يخدمه مزوّد الجلسة: شركةٌ مُضافة قدرتها `subscribers.disconnect` false لصاحب الحساب. المشروع الوطنيّ يخدمه منذ
+/// ٢٠ ديسمبر («فصل الجلسة» في بوّابته — الخادم يعلن القدرة؛ وخادمٌ أقدم يقولها false فيبقى مخفيّاً لصاحب الحساب)، وموظّفه بمفتاح
+/// `subscribers.toggle` كموظّفي غيره (الخادم يحكمه بالمفتاح نفسه). كان الفصل يتبع `subscribers.toggle` وحده، فيظهر لشركةٍ لا تخدمه
+/// ويردّه الخادم بـ409. والفصل الجماعيّ للوطنيّ مخفيٌّ بـ[bulkToggleHidden] (ميزانيّة نداءات البوّابة).
+bool subscriberDisconnectHidden() => sessionIsKit && !Perms.isEmployee && !Perms.has('subscribers.disconnect');
 
 /// التعليق/التشغيل الجماعيّ — لا للوطنيّ (كلّ تعليقٍ ~٣ نداءات للبوّابة، والخادم يحدّه ٤/د و٢٠/١٠د لكلّ شريك).
 bool bulkToggleHidden() => ProviderService.togglesAsSuspend;
