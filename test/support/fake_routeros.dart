@@ -23,6 +23,15 @@ class FakeRouterOs {
   /// ردود `monitor`/`monitor-traffic`: المفتاح `<الأمر>|<numbers أو interface>`.
   final monitors = <String, Map<String, String>>{};
 
+  /// أوامر مؤقّتة تنتهي بمدّتها (`scan` · `frequency-monitor`): المفتاح `<الأمر>|<number>` ← أقسامها (كلّ قسمٍ صفوفه) —
+  /// تُرسل قسماً بعد قسم بفاصل [timedGap] وكلّ صفٍّ يحمل `.section` ثمّ `!done`، كالجهاز الحقيقيّ (قسمٌ كلّ ثانية تقريباً؛
+  /// التُقط حيّاً ٢٠ ديسمبر). غائبٌ ⇒ «no such item».
+  final timed = <String, List<List<Map<String, String>>>>{};
+  Duration timedGap = const Duration(milliseconds: 15);
+
+  /// أمرٌ مؤقّت يرفضه الجهاز: المفتاح نفسه ← رسالته.
+  final timedTraps = <String, String>{};
+
   /// الأوامر كما وصلت (بعد الدخول)، والجمل كاملة، وعدد الدخولات والاتّصالات.
   final asked = <String>[];
   final sentences = <List<String>>[];
@@ -112,6 +121,26 @@ class FakeRouterOs {
               return;
             }
             s.add(_enc(['!re', for (final e in m.entries) '=${e.key}=${e.value}']));
+            s.add(_enc(['!done']));
+            return;
+          }
+          if (cmd == '/interface/wireless/scan' || cmd == '/interface/wireless/frequency-monitor') {
+            final key = '$cmd|${p['number'] ?? ''}';
+            final refused = timedTraps[key];
+            final sections = timed[key];
+            if (refused != null || sections == null) {
+              s.add(_enc(['!trap', '=message=${refused ?? 'no such item'}']));
+              s.add(_enc(['!done']));
+              return;
+            }
+            var n = 0;
+            for (final section in sections) {
+              n++;
+              await Future<void>.delayed(timedGap);
+              for (final row in section) {
+                s.add(_enc(['!re', for (final e in row.entries) '=${e.key}=${e.value}', '=.section=$n']));
+              }
+            }
             s.add(_enc(['!done']));
             return;
           }
