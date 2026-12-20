@@ -323,42 +323,137 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     ];
   }
 
-  /// سطر المراقبة (١٧ ديسمبر): كيف تُراقَب أجهزتك الآن بكلمةٍ واحدة — ٢٤ ساعة (راوترك أو الخادم) أو فقط والتطبيق مفتوح على شبكتك.
+  /// بطاقة المراقبة (٢٠ ديسمبر — المالك: «الوكيل اريد يكون واضح يعرف شلون يفعل التنبيهات التلقائية… هسه كله مبهم»): هل يراقب أجهزتَك
+  /// أحدٌ الآن ولو كان التطبيق مغلقاً؟ بكلمةٍ صريحة وبآخر فحص، وزرٌّ واحد يشغّلها حين يملك الخادم طريقاً إلى شبكتك، و«جرّب التنبيه».
   Widget _watchLine(AgentAlertsStatus st) {
     final mode = st.watchMode ?? (st.lastMtMs != null && st.alwaysWatched ? 'router' : (st.remote?.on ?? false) ? 'server' : 'app');
     final ok = st.watchMode != null ? st.watchOk : (mode == 'server' ? (st.remote?.healthy ?? false) : mode == 'router');
-    final (IconData icon, Color fg, Color bg, Color border, String text) = switch ((mode, ok)) {
-      ('router', _) => (LucideIcons.zap300, AppColors.success, AppColors.successSoftBg, AppColors.successSoftBorder,
-          tl('تُراقَب على مدار الساعة من راوترك — ولو كان التطبيق مغلقاً')),
+    final r = st.remote;
+    final last = st.lastSeenMs;
+    final fresh = last != null && DateTime.now().millisecondsSinceEpoch - last < const Duration(minutes: 3).inMilliseconds;
+    final total = st.reachTotal;
+    final reached = st.reachReached;
+    final partial = total != null && reached != null && reached < total;
+    final (IconData icon, Color fg, Color bg, Color border, String head, String sub) = switch ((mode, ok)) {
+      ('router', _) => (LucideIcons.shieldCheck300, AppColors.success, AppColors.successSoftBg, AppColors.successSoftBorder,
+          tl('مراقَبة على مدار الساعة'), tl('راوترك يفحصها كلّ 10 ثوانٍ ولو كان التطبيق مغلقاً')),
       ('server', true) => (LucideIcons.shieldCheck300, AppColors.success, AppColors.successSoftBg, AppColors.successSoftBorder,
-          tl('تُراقَب على مدار الساعة من الخادم عبر الـVPN — ولو كان التطبيق مغلقاً')),
+          tl('مراقَبة على مدار الساعة'),
+          partial
+              ? tl('الخادم يفحصها كلّ دقيقة ويصل {0} من {1}', [reached, countDevices(total)])
+              : tl('الخادم يفحصها كلّ دقيقة ولو كان التطبيق مغلقاً')),
       ('server', false) => (LucideIcons.cloudOff300, AppColors.warningOnSoft, AppColors.warningSoftBg, AppColors.warningSoftBorder,
-          tl('الخادم لا يصل شبكتك الآن عبر الـVPN — يعيد الاتّصال وحده')),
+          st.watchWhy == 'no_reach' ? tl('الخادم لا يصل أجهزتك') : tl('الخادم لا يصل شبكتك الآن'),
+          st.watchWhy == 'no_reach'
+              ? tl('طريقه لا يبلغ شبكة أجهزتك — تُفحص من تطبيقك وأنت على شبكتك')
+              : tl('يعيد الاتّصال وحده — وتُفحص من تطبيقك وأنت على شبكتك')),
       _ => (LucideIcons.smartphone300, AppColors.warningOnSoft, AppColors.warningSoftBg, AppColors.warningSoftBorder,
-          tl('تُراقَب فقط وهاتفك على شبكتك وقسم الأجهزة مفتوح')),
+          fresh ? tl('تُراقَب الآن من تطبيقك فقط') : tl('أجهزتك لا يراقبها أحد الآن'),
+          fresh ? tl('تتوقّف المراقبة حين تغلق قسم الأجهزة أو تغادر شبكتك') : tl('تُفحص فقط حين يكون التطبيق مفتوحاً على شبكتك')),
+    };
+    final oneTap = st.canEdit && (r?.canEnable ?? false);
+    final phones = st.phones;
+    final phonesText = switch (phones) {
+      null => tl('الإشعار يصل إلى هواتف حسابك'),
+      0 => tl('لا هاتف يستلم الإشعار'),
+      1 => tl('الإشعار يصل إلى هاتفٍ واحد'),
+      2 => tl('الإشعار يصل إلى هاتفين'),
+      final n when n <= 10 => tl('الإشعار يصل إلى {0} هواتف', [n]),
+      final n => tl('الإشعار يصل إلى {0} هاتفاً', [n]),
     };
     return _box(
       key: const ValueKey('aa-watch-line'),
       color: bg,
       border: border,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Icon(icon, size: 18, color: fg),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.only(top: 2), child: Icon(icon, size: 20, color: fg)),
           const SizedBox(width: Sp.sm),
-          Expanded(child: Text(text, style: AppType.body(color: fg))),
-        ]),
-        if (mode == 'app')
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              key: const ValueKey('aa-watch-always'),
-              onPressed: _goAlways,
-              icon: const Icon(LucideIcons.zap300, size: 16),
-              label: Text(tl('شغّل المراقبة الدائمة')),
-            ),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(head, key: const ValueKey('aa-watch-head'), style: AppType.bodyStrong(color: fg)),
+              const SizedBox(height: 2),
+              Text(sub, style: AppType.micro(color: fg)),
+              Text(
+                last != null ? tl('آخر فحص {0}', [timeAgoAr(DateTime.fromMillisecondsSinceEpoch(last))]) : tl('لم تُفحص بعد'),
+                key: const ValueKey('aa-watch-last'),
+                style: AppType.micro(color: fg),
+              ),
+              if (mode == 'server' && ok && st.unreached.isNotEmpty)
+                Text(
+                  tl('لا يصلها الخادم: {0}', [st.unreached.take(3).map((n) => '«$n»').join('، ')]),
+                  key: const ValueKey('aa-watch-unreached'),
+                  style: AppType.micro(color: AppColors.textMid),
+                ),
+            ]),
           ),
+        ]),
+        if (mode == 'app') ...[
+          const SizedBox(height: Sp.sm),
+          FilledButton.icon(
+            key: const ValueKey('aa-watch-always'),
+            onPressed: _busy == 'watch' ? null : (oneTap ? _enableAlways : _goAlways),
+            icon: const Icon(LucideIcons.shieldCheck300, size: 18),
+            label: Text(tl('شغّل المراقبة الدائمة')),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+          ),
+          if (oneTap)
+            Padding(
+              padding: const EdgeInsets.only(top: Sp.xs),
+              child: Text(
+                (r?.viaOwnUser ?? false)
+                    ? tl('يتّصل الخادم بيوزر الـVPN الخاصّ بك — اجعل لنظامنا يوزراً مستقلّاً حتى لا ينقطع اتّصالك أنت')
+                    : tl('نقرةٌ واحدة: الخادم يفحص أجهزتك كلّ دقيقة ولو كان التطبيق مغلقاً'),
+                key: const ValueKey('aa-watch-hint'),
+                textAlign: TextAlign.center,
+                style: AppType.micro(color: fg),
+              ),
+            ),
+        ],
+        if (st.enabled) ...[
+          Divider(height: Sp.lg, color: border),
+          Row(children: [
+            Icon(phones == 0 ? LucideIcons.bellOff300 : LucideIcons.bell300, size: 18, color: AppColors.textMid),
+            const SizedBox(width: Sp.sm),
+            Expanded(child: Text(phonesText, key: const ValueKey('aa-watch-phones'), style: AppType.micro(color: AppColors.textMid))),
+            TextButton(
+              key: const ValueKey('aa-test'),
+              onPressed: _busy == 'test' ? null : _testAlert,
+              style: TextButton.styleFrom(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+              child: Text(tl('جرّب التنبيه')),
+            ),
+          ]),
+        ],
       ]),
     );
+  }
+
+  /// «شغّل المراقبة الدائمة» بنقرة: الخادم يملك طريقاً إلى شبكتك ⇒ يشغّلها الآن؛ خادمٌ أقدم لا يعرف المسار ⇒ كما كان (ينزل للإعدادات).
+  Future<void> _enableAlways() async {
+    setState(() => _busy = 'watch');
+    final res = await AgentAlertsApi.setWatch(true);
+    if (!mounted) return;
+    setState(() => _busy = null);
+    if (res.unsupported) return _goAlways();
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res.message ?? (res.ok ? tl('شُغّلت المراقبة الدائمة — يبدأ أوّل فحصٍ خلال دقيقة') : tl('تعذّر الآن — حاول بعد قليل')))));
+    if (res.ok) await _load(keepLog: true);
+  }
+
+  Future<void> _testAlert() async {
+    setState(() => _busy = 'test');
+    final res = await AgentAlertsApi.testAlert();
+    if (!mounted) return;
+    setState(() => _busy = null);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(res.message ?? tl('تعذّر الآن — حاول بعد قليل'))));
+    if (res.ok) unawaited(_log.reload(keepDepth: true));
+  }
+
+  Future<void> _unquiet(AgentAlertDevice d) async {
+    final res = await AgentAlertsApi.unquiet(d.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(res.message ?? tl('تعذّر الآن — حاول بعد قليل'))));
+    if (res.ok) await _load(keepLog: true);
   }
 
   /// «لا هاتف يستلم تنبيهاتك» (الخادم يعدّ الهواتف) و«الإشعارات مطفأة على هذا الهاتف» (إذن الهاتف نفسه).
@@ -440,10 +535,15 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
           for (final d in _downMore.take(st.down)) _deviceRow(d, quiet: false),
           if (_downMore.hasMore(st.down)) _revealMore('aa-more-down', _downMore),
         ],
+        if (st.suspects.isNotEmpty) ...[
+          const SizedBox(height: Sp.lg),
+          _section(tl('لا تستجيب — نتأكّد منها')),
+          for (final d in st.suspects.take(10)) _suspectRow(d),
+        ],
         if (st.quiet.isNotEmpty) ...[
           const SizedBox(height: Sp.lg),
           _section(tl('تنقطع وتعود — لا تنبيه عنها حتى تستقرّ')),
-          for (final d in _quietMore.take(st.quiet)) _deviceRow(d, quiet: true),
+          for (final d in _quietMore.take(st.quiet)) _deviceRow(d, quiet: true, onUnquiet: st.canEdit ? () => _unquiet(d) : null),
           if (_quietMore.hasMore(st.quiet)) _revealMore('aa-more-quiet', _quietMore),
         ],
         if (_vit != null && _vit!.available && _vit!.canUse) ...[
@@ -633,6 +733,9 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
 
   Widget _stateCard(AgentAlertsStatus st) {
     final bad = st.networkDown || st.down.isNotEmpty;
+    // لم يفحصها أحدٌ منذ ربع ساعة ⇒ «كلّها تعمل» ليست دعوى عن الآن (٢٠ ديسمبر: كانت خضراء وآخر فحصٍ قبل ساعات)
+    final seenAt = st.lastSeenMs;
+    final unseen = seenAt == null || DateTime.now().millisecondsSinceEpoch - seenAt > const Duration(minutes: 15).inMilliseconds;
     final String head;
     if (!st.enabled) {
       head = tl('التنبيه مطفأ — لا يُقال لك شيء');
@@ -650,22 +753,25 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     } else if (st.downStale.isNotEmpty) {
       // لا «كلّ أجهزتك تعمل» وبعضها لم يُعرف حاله منذ آخر فحص
       head = tl('لا شيء منقطع الآن ممّا فُحص — {0} لم {1} منذ مدّة', [countDevices(st.downStale.length), st.downStale.length == 1 ? tl('يُفحص') : tl('تُفحص')]);
+    } else if (unseen) {
+      head = tl('كانت كلّها تعمل عند آخر فحص');
     } else {
       head = tl('كلّ أجهزتك تعمل');
     }
+    final calm = !bad && unseen && st.enabled && st.monitored > 0;
     final seen = <String>[
       if (st.lastAppMs != null) tl('من هاتفك {0}', [timeAgoAr(DateTime.fromMillisecondsSinceEpoch(st.lastAppMs!))]),
       if (st.lastVpnMs != null) tl('من الخادم {0}', [timeAgoAr(DateTime.fromMillisecondsSinceEpoch(st.lastVpnMs!))]),
       if (st.lastMtMs != null) tl('من راوترك {0}', [timeAgoAr(DateTime.fromMillisecondsSinceEpoch(st.lastMtMs!))]),
     ];
     return _box(
-      color: !st.enabled ? null : (bad ? AppColors.dangerSoftBg : AppColors.successSoftBg),
-      border: !st.enabled ? null : (bad ? AppColors.dangerSoftBorder : AppColors.successSoftBorder),
+      color: !st.enabled || calm ? null : (bad ? AppColors.dangerSoftBg : AppColors.successSoftBg),
+      border: !st.enabled || calm ? null : (bad ? AppColors.dangerSoftBorder : AppColors.successSoftBorder),
       child: Row(children: [
         Icon(
-          !st.enabled ? LucideIcons.bellOff300 : (bad ? LucideIcons.triangleAlert300 : LucideIcons.shieldCheck300),
+          !st.enabled ? LucideIcons.bellOff300 : (bad ? LucideIcons.triangleAlert300 : (calm ? LucideIcons.clock300 : LucideIcons.shieldCheck300)),
           size: 22,
-          color: !st.enabled ? AppColors.textMid : (bad ? AppColors.dangerOnSoft : AppColors.success),
+          color: !st.enabled || calm ? AppColors.textMid : (bad ? AppColors.dangerOnSoft : AppColors.success),
         ),
         const SizedBox(width: Sp.md),
         Expanded(
@@ -685,7 +791,31 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     );
   }
 
-  Widget _deviceRow(AgentAlertDevice d, {required bool quiet, bool stale = false}) {
+  /// «لا يستجيب — نتأكّد منه»: فشل فحصه ولم تمضِ الدقيقة التي تحسم «انقطع» — يُقال كم بقي حتى الحسم.
+  Widget _suspectRow(AgentAlertDevice d) {
+    final left = d.confirmMs != null ? ((d.confirmMs! - DateTime.now().millisecondsSinceEpoch) / 1000).ceil() : null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Sp.xs),
+      child: _box(
+        key: ValueKey('aa-suspect-${d.id}'),
+        child: Row(children: [
+          Icon(LucideIcons.circleHelp300, size: 18, color: AppColors.warning),
+          const SizedBox(width: Sp.sm),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textHi)),
+              if (d.place != null)
+                Text(d.place!, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+            ]),
+          ),
+          const SizedBox(width: Sp.sm),
+          Text(left != null && left > 0 ? tl('يُحسم بعد {0} ث', [left]) : tl('يُحسم الآن'), style: AppType.micro(color: AppColors.textMid)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _deviceRow(AgentAlertDevice d, {required bool quiet, bool stale = false, VoidCallback? onUnquiet}) {
     final when = quiet
         ? (d.untilMs != null ? tl('حتى {0}', [_clock(d.untilMs!)]) : null)
         : stale
@@ -693,10 +823,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
                 ? tl('آخر فحص {0}', [timeAgoAr(DateTime.fromMillisecondsSinceEpoch(d.checkedMs!))])
                 : (d.sinceMs != null ? tl('انقطع {0}', [timeAgoAr(DateTime.fromMillisecondsSinceEpoch(d.sinceMs!))]) : null))
             : (d.sinceMs != null ? tl('منذ {0}', [_dur(DateTime.now().millisecondsSinceEpoch - d.sinceMs!)]) : null);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Sp.xs),
-      child: _box(
-        child: Row(children: [
+    final row = Row(children: [
           Icon(quiet ? LucideIcons.activity300 : (stale ? LucideIcons.circleHelp300 : LucideIcons.wifiOff300),
               size: 18, color: quiet ? AppColors.warning : (stale ? AppColors.textMid : AppColors.error)),
           const SizedBox(width: Sp.sm),
@@ -711,7 +838,24 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
             const SizedBox(width: Sp.sm),
             Text(when, style: AppType.micro(color: AppColors.textMid)),
           ],
-        ]),
+        ]);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Sp.xs),
+      child: _box(
+        child: onUnquiet == null
+            ? row
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                row,
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    key: ValueKey('aa-unquiet-${d.id}'),
+                    onPressed: onUnquiet,
+                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                    child: Text(tl('أعد التنبيه')),
+                  ),
+                ),
+              ]),
       ),
     );
   }

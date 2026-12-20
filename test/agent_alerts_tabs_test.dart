@@ -100,10 +100,10 @@ void main() {
 
     testWidgets('سطر المراقبة: راوترك · الخادم قائم · الخادم لا يصل · تطبيقك وحده (وزرّه يفتح «الإعدادات»)', (t) async {
       final cases = <(Map<String, dynamic>, String, bool)>[
-        ({'mode': 'router', 'ok': true}, 'تُراقَب على مدار الساعة من راوترك — ولو كان التطبيق مغلقاً', false),
-        ({'mode': 'server', 'ok': true}, 'تُراقَب على مدار الساعة من الخادم عبر الـVPN — ولو كان التطبيق مغلقاً', false),
-        ({'mode': 'server', 'ok': false}, 'الخادم لا يصل شبكتك الآن عبر الـVPN — يعيد الاتّصال وحده', false),
-        ({'mode': 'app', 'ok': true}, 'تُراقَب فقط وهاتفك على شبكتك وقسم الأجهزة مفتوح', true),
+        ({'mode': 'router', 'ok': true}, 'راوترك يفحصها كلّ 10 ثوانٍ ولو كان التطبيق مغلقاً', false),
+        ({'mode': 'server', 'ok': true}, 'الخادم يفحصها كلّ دقيقة ولو كان التطبيق مغلقاً', false),
+        ({'mode': 'server', 'ok': false}, 'الخادم لا يصل شبكتك الآن', false),
+        ({'mode': 'app', 'ok': true}, 'تُراقَب الآن من تطبيقك فقط', true),
       ];
       for (final (w, text, button) in cases) {
         server.reply('GET', '/api/v2/agent-alerts/status', 200, _status(watch: w));
@@ -135,6 +135,152 @@ void main() {
       await t.pumpAndSettle();
       expect(t.state<ScrollableState>(list).position.pixels, greaterThan(before), reason: 'كان لا يتحرّك شيء');
       expect(find.byKey(const ValueKey('mt-card')).hitTestable(), findsOneWidget, reason: 'البطاقة التي تشغّلها ظاهرة');
+      await simDrain(t);
+    });
+
+    testWidgets('بطاقة المراقبة: «مراقَبة على مدار الساعة» بآخر فحصٍ وبما يصله الخادم؛ ولا يصل جهازاً ⇒ «الخادم لا يصل أجهزتك»', (t) async {
+      Map<String, dynamic> st(Map<String, dynamic> extra) {
+        final m = _status(watch: {'mode': 'server', 'ok': true}, remote: {'on': true, 'via': 'company', 'healthy': true, 'auto': true});
+        (m['data'] as Map<String, dynamic>).addAll(extra);
+        return m;
+      }
+      server.reply('GET', '/api/v2/agent-alerts/status', 200, st({
+        'vpn_reach': {'total': 6, 'reached': 4, 'unreached': [{'id': 7, 'name': 'سويتش المخزن'}, {'id': 8, 'name': 'لنك 5'}]},
+        'last_check_ms': _ago(const Duration(seconds: 30)),
+      }));
+      await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey()));
+      await t.pumpAndSettle();
+      expect(find.text('مراقَبة على مدار الساعة'), findsOneWidget);
+      expect(find.text('الخادم يفحصها كلّ دقيقة ويصل 4 من 6 أجهزة'), findsOneWidget);
+      expect(find.byKey(const ValueKey('aa-watch-last')), findsOneWidget);
+      expect(find.text('لا يصلها الخادم: «سويتش المخزن»، «لنك 5»'), findsOneWidget);
+      expect(find.byKey(const ValueKey('aa-watch-always')), findsNothing);
+      expect(find.text('الإشعار يصل إلى هاتفين'), findsOneWidget);
+      // النفق قائم ولا يصل جهازاً واحداً ⇒ ليست مراقبة
+      final none = st({'vpn_reach': {'total': 6, 'reached': 0, 'unreached': []}, 'watch_why': 'no_reach'});
+      (none['data'] as Map<String, dynamic>)['watch'] = {'mode': 'server', 'ok': false};
+      server.reply('GET', '/api/v2/agent-alerts/status', 200, none);
+      await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey()));
+      await t.pumpAndSettle();
+      expect(find.text('الخادم لا يصل أجهزتك'), findsOneWidget);
+      expect(find.text('مراقَبة على مدار الساعة'), findsNothing);
+      await simDrain(t);
+    });
+
+    testWidgets('«شغّل المراقبة الدائمة» بنقرةٍ واحدة حين يملك الخادم طريقاً: PUT watch {on:true} ثمّ الحال الجديدة؛ وبيوزره الخاصّ تنبيهه', (t) async {
+      server.reply('GET', '/api/v2/agent-alerts/status', 200,
+          _status(watch: {'mode': 'app', 'ok': false}, remote: {'on': false, 'why': 'reverse_off', 'via': 'company'}));
+      server.reply('PUT', '/api/v2/agent-alerts/watch', 200, {
+        'success': true, 'message': 'شُغّلت المراقبة الدائمة — يبدأ أوّل فحصٍ خلال دقيقة', 'data': {'on': true},
+      });
+      await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey()));
+      await t.pumpAndSettle();
+      expect(find.text('نقرةٌ واحدة: الخادم يفحص أجهزتك كلّ دقيقة ولو كان التطبيق مغلقاً'), findsOneWidget);
+      expect(find.text('كلّ أجهزتك تعمل'), findsOneWidget, reason: 'فُحصت قبل دقيقة');
+      server.reply('GET', '/api/v2/agent-alerts/status', 200,
+          _status(watch: {'mode': 'server', 'ok': true}, remote: {'on': true, 'via': 'company', 'healthy': true}));
+      await t.tap(find.byKey(const ValueKey('aa-watch-always')));
+      await t.pumpAndSettle();
+      expect(server.bodies('PUT', '/api/v2/agent-alerts/watch').single, {'on': true});
+      expect(find.text('شُغّلت المراقبة الدائمة — يبدأ أوّل فحصٍ خلال دقيقة'), findsOneWidget);
+      expect(find.text('مراقَبة على مدار الساعة'), findsOneWidget, reason: 'الحال تُجلب بعد التشغيل');
+      expect(find.byKey(const ValueKey('aa-watch-always')), findsNothing);
+      // طريقه يوزره الخاصّ ⇒ التنبيه قبل النقر
+      server.reply('GET', '/api/v2/agent-alerts/status', 200,
+          _status(watch: {'mode': 'app', 'ok': false}, remote: {'on': false, 'why': 'user_off', 'via': 'own'}));
+      await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey()));
+      await t.pumpAndSettle();
+      expect(find.textContaining('اجعل لنظامنا يوزراً مستقلّاً'), findsOneWidget);
+      await simDrain(t);
+    });
+
+    testWidgets('لم يفحصها أحدٌ منذ ساعات ⇒ «أجهزتك لا يراقبها أحد الآن» و«كانت كلّها تعمل عند آخر فحص» — لا «كلّ أجهزتك تعمل» خضراء', (t) async {
+      final m = _status(watch: {'mode': 'app', 'ok': false}, remote: {'on': false, 'why': 'reverse_off', 'via': 'company'});
+      (m['data'] as Map<String, dynamic>)['last_app_ms'] = _ago(const Duration(hours: 4));
+      server.reply('GET', '/api/v2/agent-alerts/status', 200, m);
+      await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey()));
+      await t.pumpAndSettle();
+      expect(find.text('أجهزتك لا يراقبها أحد الآن'), findsOneWidget);
+      expect(find.text('تُفحص فقط حين يكون التطبيق مفتوحاً على شبكتك'), findsOneWidget);
+      expect(find.text('كانت كلّها تعمل عند آخر فحص'), findsOneWidget);
+      expect(find.text('كلّ أجهزتك تعمل'), findsNothing);
+      await simDrain(t);
+    });
+
+    testWidgets('خادمٌ أقدم لا يعرف «المراقبة الدائمة» (404) ⇒ الزرّ ينزل للإعدادات كما كان؛ وموظّفٌ بلا «إدارة الأجهزة» كذلك بلا طلب', (t) async {
+      server.reply('GET', '/api/v2/agent-alerts/status', 200,
+          _status(watch: {'mode': 'app', 'ok': false}, remote: {'on': false, 'why': 'reverse_off', 'via': 'company'}));
+      server.reply('PUT', '/api/v2/agent-alerts/watch', 404, {'success': false, 'message': 'غير موجود'});
+      await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey()));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('aa-watch-always')));
+      await t.pumpAndSettle();
+      expect(server.calls('PUT', '/api/v2/agent-alerts/watch'), hasLength(1));
+      expect(find.byKey(const ValueKey('aa-how-head')).hitTestable(), findsOneWidget, reason: 'نزل إلى ما يشغّلها');
+      server.reply('GET', '/api/v2/agent-alerts/status', 200,
+          _status(watch: {'mode': 'app', 'ok': false}, remote: {'on': false, 'why': 'reverse_off', 'via': 'company'}, canEdit: false));
+      await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey()));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('aa-watch-hint')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('aa-watch-always')));
+      await t.pumpAndSettle();
+      expect(server.calls('PUT', '/api/v2/agent-alerts/watch'), hasLength(1), reason: 'لا طلب ثانٍ');
+      await simDrain(t);
+    });
+
+    testWidgets('«جرّب التنبيه» يرسل POST test ويقول نتيجته؛ و«نتأكّد منها» بموعد الحسم؛ و«أعد التنبيه» للمتذبذب', (t) async {
+      final m = _status(watch: {'mode': 'server', 'ok': true}, remote: {'on': true, 'via': 'company', 'healthy': true});
+      (m['data'] as Map<String, dynamic>).addAll({
+        'suspects': [{'id': 4, 'name': 'لنك الحيّ الصناعي', 'since_ms': _ago(const Duration(seconds: 20)),
+          'confirm_ms': DateTime.now().add(const Duration(seconds: 40)).millisecondsSinceEpoch}],
+        'quiet': [{'id': 6, 'name': 'سكتر الجنوب', 'until_ms': DateTime.now().add(const Duration(minutes: 40)).millisecondsSinceEpoch}],
+      });
+      server.reply('GET', '/api/v2/agent-alerts/status', 200, m);
+      server.reply('POST', '/api/v2/agent-alerts/test', 200, {
+        'success': true, 'message': 'أُرسل الإشعار التجريبيّ — استلمه هاتفان', 'data': {'sent': 2, 'failed': 0},
+      });
+      server.reply('POST', '/api/v2/agent-alerts/unquiet', 200, {'success': true, 'message': 'عاد تنبيه الجهاز', 'data': {'cleared': true}});
+      await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey()));
+      await t.pumpAndSettle();
+      expect(find.text('لا تستجيب — نتأكّد منها'), findsOneWidget);
+      expect(find.byKey(const ValueKey('aa-suspect-4')), findsOneWidget);
+      expect(find.textContaining('يُحسم بعد'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('aa-test')));
+      await t.pumpAndSettle();
+      expect(server.calls('POST', '/api/v2/agent-alerts/test'), hasLength(1));
+      expect(find.text('أُرسل الإشعار التجريبيّ — استلمه هاتفان'), findsOneWidget);
+      await t.ensureVisible(find.byKey(const ValueKey('aa-unquiet-6')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('aa-unquiet-6')));
+      await t.pumpAndSettle();
+      expect(server.bodies('POST', '/api/v2/agent-alerts/unquiet').single, {'device_id': 6});
+      await simDrain(t);
+    });
+
+    testWidgets('بطاقة المراقبة بعرض ٣٢٠ وخطٍّ ×١٫٢: بلا فيضٍ ولا نصٍّ مقصوص (الزرّ وتنبيهه، وما لا يصله الخادم، و«أعد التنبيه»)', (t) async {
+      const narrow = SimVariant(320, dark: false);
+      Widget big(Widget w) => MediaQuery(data: const MediaQueryData(size: Size(320, 780), textScaler: TextScaler.linear(1.2)), child: w);
+      final a = _status(watch: {'mode': 'app', 'ok': false}, remote: {'on': false, 'why': 'reverse_off', 'via': 'own'}, phones: null);
+      (a['data'] as Map<String, dynamic>)['quiet'] = [
+        {'id': 6, 'name': 'سكتر الجنوب الطويل الاسم جدّاً للتجربة', 'until_ms': DateTime.now().add(const Duration(minutes: 40)).millisecondsSinceEpoch},
+      ];
+      server.reply('GET', '/api/v2/agent-alerts/status', 200, a);
+      await pumpSim(t, narrow, home: (_) => big(AgentAlertsScreen(key: UniqueKey())));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.byKey(const ValueKey('aa-watch-hint')), findsOneWidget);
+      expect(find.byKey(const ValueKey('aa-unquiet-6')), findsOneWidget);
+      final b = _status(watch: {'mode': 'server', 'ok': true}, remote: {'on': true, 'via': 'company', 'healthy': true}, phones: 12);
+      (b['data'] as Map<String, dynamic>)['vpn_reach'] = {
+        'total': 14, 'reached': 11,
+        'unreached': [{'id': 1, 'name': 'سويتش المخزن الخلفيّ'}, {'id': 2, 'name': 'لنك الحيّ الصناعيّ 5'}, {'id': 3, 'name': 'سكتر الشمال الشرقيّ'}],
+      };
+      server.reply('GET', '/api/v2/agent-alerts/status', 200, b);
+      await pumpSim(t, narrow, home: (_) => big(AgentAlertsScreen(key: UniqueKey())));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.text('الإشعار يصل إلى 12 هاتفاً'), findsOneWidget);
+      expect(find.byKey(const ValueKey('aa-watch-unreached')), findsOneWidget);
       await simDrain(t);
     });
 
@@ -223,6 +369,8 @@ void main() {
       expect(find.textContaining('الإشارة دون \u2068-80 dBm\u2069'), findsOneWidget, reason: 'معزولةً بوحدتها');
       expect(find.text('متوسّط: يناسب أغلب الشبكات'), findsOneWidget);
       expect(find.textContaining('المعالج فوق 90٪ لعشر دقائق'), findsOneWidget);
+      await t.ensureVisible(find.byKey(const ValueKey('aa-preset-sensitive')));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey('aa-preset-sensitive')));
       await t.pumpAndSettle();
       expect(server.bodies('PUT', '/api/v2/agent-alerts/vitals/settings').single, {'preset': 'sensitive'});

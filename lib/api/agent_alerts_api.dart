@@ -10,7 +10,7 @@ import 'api_client.dart';
 
 class AgentAlertDevice {
   const AgentAlertDevice(
-      {required this.id, required this.name, this.type, this.place, this.sinceMs, this.untilMs, this.checkedMs});
+      {required this.id, required this.name, this.type, this.place, this.sinceMs, this.untilMs, this.checkedMs, this.confirmMs});
   final int id;
   final String name;
   final String? type;
@@ -25,6 +25,9 @@ class AgentAlertDevice {
   /// «طافٍ عند آخر فحص»: متى رُصد طافياً آخر مرّة — null: لا يُعرف (الخادم أُعيد تشغيله بعدها)
   final int? checkedMs;
 
+  /// «لا يستجيب — نتأكّد منه» (خادم ٢٠ ديسمبر): متى يُحسم «انقطع» إن بقي بلا استجابة (دقيقةٌ من أوّل فشل)
+  final int? confirmMs;
+
   static AgentAlertDevice? fromJson(Object? j) {
     if (j is! Map) return null;
     final id = (j['id'] as num?)?.toInt();
@@ -37,20 +40,28 @@ class AgentAlertDevice {
       sinceMs: (j['since_ms'] as num?)?.toInt(),
       untilMs: (j['until_ms'] as num?)?.toInt(),
       checkedMs: (j['checked_ms'] as num?)?.toInt(),
+      confirmMs: (j['confirm_ms'] as num?)?.toInt(),
     );
   }
 }
 
 /// هل يفحص الخادم شبكتك عن بُعد؟ (heartbeat.remoteOf بالخادم)
 class AgentAlertRemote {
-  const AgentAlertRemote({required this.on, this.why, this.via, this.healthy = false, this.lastMs});
+  const AgentAlertRemote(
+      {required this.on, this.why, this.via, this.healthy = false, this.lastMs, this.auto = false, this.backup = false});
   final bool on;
 
-  /// off · vpn_off · not_linked · own · template · reverse_off
+  /// off · vpn_off · not_linked · own · template · reverse_off · user_off (أطفأ «المراقبة الدائمة» بنفسه — خادم ٢٠ ديسمبر)
   final String? why;
   final String? via;
   final bool healthy;
   final int? lastMs;
+
+  /// تُراقَب تلقائيّاً (نفق شركتك يصل شبكتك) بلا أن تشغّلها بنفسك
+  final bool auto;
+
+  /// نفق شركتك ساقطٌ الآن والخادم يفحصها بملفّك الخاصّ احتياطاً
+  final bool backup;
 
   static AgentAlertRemote? fromJson(Object? j) {
     if (j is! Map) return null;
@@ -60,15 +71,25 @@ class AgentAlertRemote {
       via: j['via']?.toString(),
       healthy: j['healthy'] == true,
       lastMs: (j['last_ms'] as num?)?.toInt(),
+      auto: j['auto'] == true,
+      backup: j['backup'] == true,
     );
   }
 
-  /// «ربط VPN» يحلّها (فعّل «الاتصال العكسي» أو اربط) — زرٌّ إليها
-  bool get fixableInVpn => why == 'reverse_off' || why == 'not_linked';
+  /// «المراقبة الدائمة» تُشغَّل بنقرة (خادم ٢٠ ديسمبر): للخادم طريقٌ إلى شبكتك (نفق شركتك، أو ملفّك/قالب شركتك) ولم تُشغَّل بعد أو
+  /// أطفأتَها بنفسك.
+  bool get canEnable => !on && via != null && (why == 'reverse_off' || why == 'user_off');
+
+  /// الطريق بيوزر الـVPN الخاصّ بك (ملفّك أو قالب شركتك): اتّصالٌ دائم به قد يقطع دخولك أنت إن كان يوزرك نفسه
+  bool get viaOwnUser => via == 'own' || via == 'template';
+
+  /// «ربط VPN» يحلّها (اربط شبكتك) — زرٌّ إليها. ما يُشغَّل بنقرةٍ ([canEnable]) لا يحتاجها.
+  bool get fixableInVpn => why == 'not_linked' || (why == 'reverse_off' && via == null);
 
   /// سطرٌ للوكيل بكلماتٍ يفهمها
   String get text {
     if (on) return healthy ? 'والخادم يفحصها عبر الـVPN كلّ دقيقة وأنت بعيد' : 'والخادم يفحصها عبر الـVPN — النفق يعيد الاتّصال الآن';
+    if (canEnable) return 'شغّل «المراقبة الدائمة» أعلى الشاشة ليفحصها الخادم كلّ دقيقة وأنت بعيد عن شبكتك';
     switch (why) {
       case 'reverse_off':
         return 'فعّل «الاتصال العكسي» في «ربط VPN» ليفحصها الخادم وأنت بعيد عن شبكتك';
@@ -104,6 +125,12 @@ class AgentAlertsStatus {
     this.watchMode,
     this.watchOk = false,
     this.phones,
+    this.suspects = const [],
+    this.reachTotal,
+    this.reachReached,
+    this.unreached = const [],
+    this.lastCheckMs,
+    this.watchWhy,
   });
 
   final bool available;
@@ -137,6 +164,29 @@ class AgentAlertsStatus {
 
   /// كم هاتفاً يستلم هذه التنبيهات (المدير + الموظّف بمفتاحه + هواتف الحساب) — null: لا يُعرف (خادمٌ أقدم أو تعذّر)
   final int? phones;
+
+  /// لا تستجيب ولم تُحسم بعد («نتأكّد منها») — خادم ٢٠ ديسمبر؛ قبله فارغة
+  final List<AgentAlertDevice> suspects;
+
+  /// كم جهازاً يصله الخادم عبر الـVPN (خلال أسبوع) من كلّ أجهزتك — null: خادمٌ أقدم
+  final int? reachTotal;
+  final int? reachReached;
+
+  /// أسماء ما لا يصله الخادم (خمسةٌ على الأكثر)
+  final List<String> unreached;
+
+  /// آخر فحصٍ من أيّ مصدر (تطبيقك، الخادم، راوترك) — null: خادمٌ أقدم ([lastSeenMs] يحسبه ممّا يعرف)
+  final int? lastCheckMs;
+
+  /// سبب «الخادم لا يراقب» حين النفق قائم: no_reach (لا يصل جهازاً واحداً من أجهزتك)
+  final String? watchWhy;
+
+  /// آخر فحصٍ عرفناه من أيّ مصدر
+  int? get lastSeenMs {
+    if (lastCheckMs != null) return lastCheckMs;
+    final all = [lastAppMs, lastVpnMs, lastMtMs].whereType<int>();
+    return all.isEmpty ? null : all.reduce((a, b) => a > b ? a : b);
+  }
 
   /// المراقبة الدائمة (والتطبيق مغلق): راوترك أو الخادم — من الحقل الجديد، وإلّا ممّا عرفناه قبله
   bool get alwaysWatched {
@@ -172,6 +222,17 @@ class AgentAlertsStatus {
       watchMode: j['watch'] is Map ? (j['watch'] as Map)['mode']?.toString() : null,
       watchOk: j['watch'] is Map && (j['watch'] as Map)['ok'] == true,
       phones: (j['phones'] as num?)?.toInt(),
+      suspects: list(j['suspects']),
+      reachTotal: j['vpn_reach'] is Map ? ((j['vpn_reach'] as Map)['total'] as num?)?.toInt() : null,
+      reachReached: j['vpn_reach'] is Map ? ((j['vpn_reach'] as Map)['reached'] as num?)?.toInt() : null,
+      unreached: j['vpn_reach'] is Map && (j['vpn_reach'] as Map)['unreached'] is List
+          ? [
+              for (final x in (j['vpn_reach'] as Map)['unreached'] as List)
+                if (x is Map && x['name'] != null) '${x['name']}',
+            ]
+          : const [],
+      lastCheckMs: (j['last_check_ms'] as num?)?.toInt(),
+      watchWhy: j['watch_why']?.toString(),
     );
   }
 }
@@ -491,6 +552,49 @@ class AgentAlertsApi {
       if (kDebugMode) debugPrint('⚠️ agent-alerts status: $e');
     }
     return null;
+  }
+
+  /// «المراقبة الدائمة» بنقرة (خادم ٢٠ ديسمبر — مستقلّةٌ عن «الاتصال العكسي»). unsupported: خادمٌ أقدم لا يعرف المسار (404، أو
+  /// بوّابة شركةٍ تبتلعه بردٍّ بلا data) ⇒ الواجهة ترشد للإعدادات كما كانت.
+  static Future<({bool ok, bool unsupported, String? message})> setWatch(bool on) async {
+    try {
+      final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/agent-alerts/watch', data: {'on': on});
+      final d = r.data?['data'];
+      final known = d is Map && d['on'] is bool;
+      return (ok: r.data?['success'] == true && known, unsupported: !known, message: r.data?['message']?.toString());
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      return (ok: false, unsupported: code == 404 || code == 405, message: _msg(e, 'تعذّر الآن — حاول بعد قليل'));
+    } catch (e) {
+      return (ok: false, unsupported: false, message: 'تعذّر الآن — حاول بعد قليل');
+    }
+  }
+
+  /// «جرّب التنبيه»: إشعارٌ تجريبيّ الآن بالطريق نفسه — الخادم يقول كم هاتفاً استلمه (مرّةٌ بالدقيقة).
+  static Future<({bool ok, int sent, String? message})> testAlert() async {
+    try {
+      final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/v2/agent-alerts/test');
+      final d = r.data?['data'];
+      final known = r.data?['success'] == true && d is Map;
+      return (
+        ok: known,
+        sent: known ? ((d['sent'] as num?)?.toInt() ?? 0) : 0,
+        message: known ? (r.data?['message']?.toString()) : 'حدّث التطبيق أو أعد المحاولة لاحقاً — التجربة غير متاحةٍ الآن',
+      );
+    } catch (e) {
+      return (ok: false, sent: 0, message: _msg(e, 'تعذّر الآن — حاول بعد قليل'));
+    }
+  }
+
+  /// «أعد التنبيه»: يرفع سكوت «ينقطع ويعود» عن جهاز.
+  static Future<({bool ok, String? message})> unquiet(int deviceId) async {
+    try {
+      final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/v2/agent-alerts/unquiet', data: {'device_id': deviceId});
+      final ok = r.data?['success'] == true && r.data?['data'] is Map;
+      return (ok: ok, message: ok ? (r.data?['message']?.toString()) : 'تعذّر الآن — حاول بعد قليل');
+    } catch (e) {
+      return (ok: false, message: _msg(e, 'تعذّر الآن — حاول بعد قليل'));
+    }
   }
 
   static Future<({bool ok, String? message})> save({bool? enabled, bool? notifyUp}) async {

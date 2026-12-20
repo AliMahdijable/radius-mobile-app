@@ -63,8 +63,16 @@ void main() {
     )['data'] as Map));
     expect(stale.down, isEmpty);
     expect(stale.downStale.map((d) => [d.id, d.checkedMs]), [[9, 7], [10, null]]);
-    expect(st.remote!.fixableInVpn, true);
-    expect(st.remote!.text, contains('«الاتصال العكسي»'));
+    // ٢٠ ديسمبر: للخادم طريقٌ (via) ولم تُشغَّل ⇒ تُشغَّل بنقرةٍ من البطاقة لا من «ربط VPN»؛ وبلا via (خادمٌ أقدم) كما كان
+    expect(st.remote!.canEnable, true);
+    expect(st.remote!.fixableInVpn, false);
+    expect(st.remote!.text, contains('«المراقبة الدائمة»'));
+    expect(const AgentAlertRemote(on: false, why: 'reverse_off').fixableInVpn, true);
+    expect(const AgentAlertRemote(on: false, why: 'reverse_off').canEnable, false);
+    expect(const AgentAlertRemote(on: false, why: 'reverse_off').text, contains('«الاتصال العكسي»'));
+    expect(const AgentAlertRemote(on: false, why: 'user_off', via: 'own').canEnable, true);
+    expect(const AgentAlertRemote(on: false, why: 'user_off', via: 'own').viaOwnUser, true);
+    expect(const AgentAlertRemote(on: false, why: 'not_linked').fixableInVpn, true);
     expect(const AgentAlertRemote(on: false, why: 'template').text, contains('يقفل دخولك أنت'));
     expect(const AgentAlertRemote(on: true, healthy: true).text, contains('كلّ دقيقة'));
     final e = AgentAlertEvent.fromJson({'id': 7, 'kind': 'tower_up', 'title': '🟢 رجع برج «النصر»', 'devices': [1, 2], 'push': 'dry', 'at_ms': 1});
@@ -122,9 +130,10 @@ void main() {
     });
 
     testWidgets('المدير: التجربة، الطافية بمكانها ومدّتها، المتذبذب، السجلّ بوسومه، و«ربط VPN» حين يلزم؛ الإطفاء يرسل enabled:false', (t) async {
+      // لا طريق للخادم إلى شبكته بعد (not_linked) ⇒ الزرّ ينزل إلى «ربط VPN» — وما له طريق يُشغَّل بنقرة (agent_alerts_tabs_test)
       server.reply('GET', '/api/v2/agent-alerts/status', 200, _status(
         dry: true,
-        remote: {'on': false, 'why': 'reverse_off', 'via': 'company'},
+        remote: {'on': false, 'why': 'not_linked'},
         down: [
           {'id': 3, 'name': 'سكتر 2', 'place': 'برج «النصر»', 'since_ms': _ago(const Duration(minutes: 12))},
           {'id': 5, 'name': 'لنك الحيّ', 'since_ms': _ago(const Duration(minutes: 3))},
@@ -147,7 +156,8 @@ void main() {
       expect(find.text('منذ 12 د'), findsOneWidget);
       expect(find.text('سويتش 1'), findsOneWidget);
       // ١٧ ديسمبر: سطر المراقبة أعلاها — الخادم لا يفحص (الاتصال العكسي مطفأ) ⇒ «فقط وهاتفك على شبكتك» وزرّ المراقبة الدائمة
-      expect(find.text('تُراقَب فقط وهاتفك على شبكتك وقسم الأجهزة مفتوح'), findsOneWidget);
+      expect(find.text('تُراقَب الآن من تطبيقك فقط'), findsOneWidget, reason: 'تطبيقه فحص قبل دقيقتين');
+      expect(find.text('تتوقّف المراقبة حين تغلق قسم الأجهزة أو تغادر شبكتك'), findsOneWidget);
       expect(find.byKey(const ValueKey('aa-watch-always')), findsOneWidget);
       expect(find.text('طفى برج «النصر»'), findsNothing, reason: 'السجلّ في تبويبه');
       await _tab(t, 1);
@@ -155,7 +165,7 @@ void main() {
       expect(find.text('تجربة'), findsOneWidget);
       expect(find.text('بلا إشعار'), findsOneWidget);
       expect(find.text('سكتر 2'), findsNothing, reason: 'الطافية في «الآن»');
-      // «شغّل المراقبة الدائمة» ⇒ «الإعدادات»
+      // «شغّل المراقبة الدائمة» بلا طريق ⇒ «الإعدادات» حيث «ربط VPN»
       await t.tap(find.byKey(const ValueKey('aa-watch-always')));
       await t.pumpAndSettle();
       await t.scrollUntilVisible(find.text('ربط VPN'), 300, scrollable: find.byType(Scrollable).first);
@@ -164,7 +174,7 @@ void main() {
       await t.scrollUntilVisible(find.byKey(const ValueKey('aa-how-head')), 300, scrollable: find.byType(Scrollable).first);
       await t.tap(find.byKey(const ValueKey('aa-how-head')));
       await t.pumpAndSettle();
-      expect(find.textContaining('«الاتصال العكسي»'), findsWidgets);
+      expect(find.textContaining('اربط VPN بنظامنا'), findsWidgets);
       server.reply('GET', '/api/v2/agent-alerts/status', 200, _status(enabled: false, remote: {'on': false, 'why': 'reverse_off'}));
       await t.scrollUntilVisible(find.text('نبّهني حين ينقطع جهاز'), -300, scrollable: find.byType(Scrollable).first);
       await t.tap(find.byType(Switch).first);
@@ -249,7 +259,8 @@ void main() {
       await pumpSim(t, _v, home: (_) => const AgentAlertsScreen());
       await t.pumpAndSettle();
       expect(find.text('كلّ أجهزتك تعمل'), findsOneWidget);
-      expect(find.text('تُراقَب على مدار الساعة من الخادم عبر الـVPN — ولو كان التطبيق مغلقاً'), findsOneWidget);
+      expect(find.text('مراقَبة على مدار الساعة'), findsOneWidget);
+      expect(find.text('الخادم يفحصها كلّ دقيقة ولو كان التطبيق مغلقاً'), findsOneWidget);
       expect(find.byKey(const ValueKey('aa-watch-always')), findsNothing);
       await _tab(t, 1);
       expect(find.textContaining('لا شيء بعد'), findsOneWidget);
