@@ -618,11 +618,20 @@ class HuaweiCliTarget {
   final String pass;
 
   /// من بيانات الجهاز المحفوظة (`cli_user` · `cli_pass` · `cli_port`) — `null` حين لا دخول أوامر.
-  static HuaweiCliTarget? fromCredentials(String host, Map<String, dynamic> creds) {
+  /// ٢٠ ديسمبر: بدّالةٌ مسجّلة ببروتوكول SSH (لا SNMP) يوزرها وباسوردها هما دخول سطر الأوامر نفسه — كانت أوامر الـONT لا تظهر
+  /// لها (بدّالة المالك MA5608T) لأنّ خانتَي «دخول الأوامر» لا تظهران إلّا مع SNMP. منفذها منفذ البروتوكول ([sshPort]) وإلّا 22.
+  static HuaweiCliTarget? fromCredentials(String host, Map<String, dynamic> creds, {String? protocol, int? sshPort}) {
     final u = (creds['cli_user'] ?? '').toString().trim();
     final p = (creds['cli_pass'] ?? '').toString();
-    if (u.isEmpty || p.isEmpty) return null;
-    final port = int.tryParse('${creds['cli_port'] ?? ''}') ?? 22;
-    return HuaweiCliTarget(host: host, port: port, user: u, pass: p);
+    if (u.isNotEmpty && p.isNotEmpty) {
+      final port = int.tryParse('${creds['cli_port'] ?? ''}') ?? 22;
+      return HuaweiCliTarget(host: host, port: port, user: u, pass: p);
+    }
+    if ((protocol ?? '').toLowerCase() != 'ssh') return null;
+    final su = (creds['user'] ?? '').toString().trim();
+    final sp = (creds['pass'] ?? '').toString();
+    if (su.isEmpty || sp.isEmpty) return null;
+    final port = sshPort != null && sshPort > 0 && sshPort < 65536 ? sshPort : 22;
+    return HuaweiCliTarget(host: host, port: port, user: su, pass: sp);
   }
 }

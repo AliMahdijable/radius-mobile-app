@@ -875,13 +875,25 @@ class ZteOntParse {
       return _fixed(v.abs() > 100 ? v / 10000 : v, 1);
     }
 
+    // ٢٠ ديسمبر (فحصٌ حقيقيّ — إشعار «حرارة جهاز الفايبر 3325°C» عند وكيل): بعض أجهزة ZXIC تكتب الحرارة بأجزاء المئة (3325 =
+    // 33.25°C) كما تكتب القدرة بـ١/١٠٠٠٠ dBm. قيمةٌ بمدى جهاز (‎-40…150°C) كما هي؛ أجزاء المئة تُقسم إن وقعت بالمدى؛ وغيرهما
+    // ليست قراءة («» لا رقم كاذب يصير تنبيهاً).
+    String celsius(String? raw) {
+      final t = (raw ?? '').trim();
+      final v = num.tryParse(t);
+      if (v == null) return '';
+      if (v >= -40 && v <= 150) return t;
+      final c = v / 100;
+      return c >= -40 && c <= 150 ? _fixed(c, 1) : '';
+    }
+
     final mv = num.tryParse(volt ?? '');
     final ua = num.tryParse(current ?? '');
     return OntOpticalInfo(
       rxPower: los ? '--' : dbm(rx),
       txPower: los ? '--' : dbm(tx),
       voltage: mv == null ? '' : _fixed(mv / 1000, 0),
-      temperature: temp ?? '',
+      temperature: celsius(temp),
       bias: (los || ua == null) ? '' : _fixed(ua / 1000, 1),
       sendStatus: los ? 'LOS' : '',
       vendor: 'zte',

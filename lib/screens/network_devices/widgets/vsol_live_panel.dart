@@ -1188,7 +1188,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     setState(() => _ontBusy.add(o.ifIndex));
     try {
       final creds = await NetworkDevicesApi.getCredentials(widget.device.id);
-      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds);
+      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds, protocol: widget.device.protocol, sshPort: widget.device.apiPort);
       if (target == null) {
         throw HuaweiCliException(tl('أضف يوزر وباسورد «دخول الأوامر» من تعديل الجهاز أوّلاً'));
       }
@@ -1236,7 +1236,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     setState(() => _ontBusy.add(o.ifIndex));
     try {
       final creds = await NetworkDevicesApi.getCredentials(widget.device.id);
-      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds);
+      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds, protocol: widget.device.protocol, sshPort: widget.device.apiPort);
       if (target == null) {
         throw HuaweiCliException(tl('أضف يوزر وباسورد «دخول الأوامر» من تعديل الجهاز أوّلاً'));
       }
@@ -1284,7 +1284,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   Future<({HuaweiCliTarget target, String community})?> _admin() async {
     final messenger = ScaffoldMessenger.of(context);
     final creds = await NetworkDevicesApi.getCredentials(widget.device.id);
-    final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds);
+    final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds, protocol: widget.device.protocol, sshPort: widget.device.apiPort);
     if (target == null) {
       _say(messenger, SnackBar(content: Text(tl('أضف يوزر وباسورد «دخول الأوامر» من تعديل الجهاز أوّلاً'))));
       return null;
@@ -1315,7 +1315,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     }
     final messenger = ScaffoldMessenger.of(context);
     final creds = await NetworkDevicesApi.getCredentials(widget.device.id);
-    final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds);
+    final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds, protocol: widget.device.protocol, sshPort: widget.device.apiPort);
     if (target == null || !mounted) return;
     setState(() => _saving = true);
     if (announce) _say(messenger, SnackBar(content: Text(tl('يحفظ إعداد البدالة…'))));
@@ -1511,7 +1511,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     final messenger = ScaffoldMessenger.of(context);
     try {
       final creds = await NetworkDevicesApi.getCredentials(widget.device.id);
-      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds);
+      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds, protocol: widget.device.protocol, sshPort: widget.device.apiPort);
       if (!mounted) return;
       if (target == null) {
         messenger.showSnackBar(SnackBar(content: Text(tl('أضف يوزر وباسورد «دخول الأوامر» من تعديل الجهاز أوّلاً'))));
@@ -1550,7 +1550,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     try {
       // البيانات مخزّنةٌ مؤقّتاً (والتعديل يمسحها) — فسؤالها كلّ نبضةٍ رخيص.
       final creds = await NetworkDevicesApi.getCredentials(id);
-      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds);
+      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds, protocol: widget.device.protocol, sshPort: widget.device.apiPort);
       if (target == null) return;
       final account = Object.hash(target.host, target.port, target.user, target.pass);
       final hold = _cliHold[id];
@@ -1582,7 +1582,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     final id = widget.device.id;
     try {
       final creds = await NetworkDevicesApi.getCredentials(id);
-      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds);
+      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds, protocol: widget.device.protocol, sshPort: widget.device.apiPort);
       if (!mounted) return;
       if (target == null) {
         messenger.showSnackBar(SnackBar(content: Text(tl('أضف يوزر وباسورد «دخول الأوامر» من تعديل الجهاز أوّلاً'))));

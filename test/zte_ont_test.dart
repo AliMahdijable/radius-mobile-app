@@ -23,14 +23,14 @@ document.fLogin.submit();
 </script>
 ''';
 
-String _opticalPage({String los = '0'}) => '''
+String _opticalPage({String los = '0', String temp = '41'}) => '''
 <title>MH80</title>
 <td id="Frm_RxPower" name="Frm_RxPower" class="tdright">
 <font id="Fnt_RxPower" name="Fnt_RxPower"></font>
 </td>
 <td id="Frm_Volt" name="Frm_Volt" class="tdright">3244000</td>
 <td id="Frm_Current" name="Frm_Current"  class="tdright"></td>
-<td id="Frm_Temp" name="Frm_Temp" class="tdright">41</td>
+<td id="Frm_Temp" name="Frm_Temp" class="tdright">$temp</td>
 <SCRIPT>
 function doRxTxPowerShow()
 {
@@ -93,6 +93,16 @@ void main() {
       expect(o.model, 'MH80');
       // مؤشّرات «جيّد/سيّئ» نفسها تعمل على القيم المحوّلة
       expect([o.rxOk, o.txOk, o.voltageOk, o.tempOk, o.biasOk], everyElement(isTrue));
+    });
+
+    test('الحرارة: بمداها كما هي، وبأجزاء المئة (3325) تُقسم، والمستحيلة ليست قراءة — لا «3325°C» (٢٠ ديسمبر)', () {
+      expect(ZteOntParse.optical(_opticalPage(temp: '3325'))!.temperature, '33.3');
+      expect(ZteOntParse.optical(_opticalPage(temp: '3325'))!.tempOk, isTrue);
+      expect(ZteOntParse.optical(_opticalPage(temp: '150'))!.temperature, '150');
+      expect(ZteOntParse.optical(_opticalPage(temp: '-5'))!.temperature, '-5');
+      expect(ZteOntParse.optical(_opticalPage(temp: '999999'))!.temperature, '', reason: 'لا رقم كاذب');
+      expect(ZteOntParse.optical(_opticalPage(temp: ''))!.temperature, '');
+      expect(ZteOntParse.optical(_opticalPage(temp: 'N/A'))!.temperature, '');
     });
 
     test('LosInfo=1 (لا ضوء) ⇒ القدرتان «--» والليف «LOS» — لا قراءةٌ قديمة كأنّها حيّة', () {

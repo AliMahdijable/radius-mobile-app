@@ -56,6 +56,9 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
   late String _type;
   late String _brand;
   String? _protocol;
+
+  /// بيانات الدخول المحفوظة كما قرأها التعديل — ما لا تكتبه خانات البروتوكول الظاهر يُعاد كما هو عند الحفظ ([_buildCredentials]).
+  Map<String, dynamic> _storedCreds = const {};
   String _snmpVersion = 'v2c';
   int? _regionId;
   List<DeviceRegion> _regions = const [];
@@ -148,6 +151,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
     try {
       final creds = await NetworkDevicesApi.getCredentials(deviceId);
       if (!mounted) return;
+      _storedCreds = Map<String, dynamic>.from(creds);
       setState(() {
         _userCtrl.text = (creds['user'] ?? '').toString();
         _passCtrl.text = (creds['pass'] ?? '').toString();
@@ -289,6 +293,15 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
     });
   }
 
+  /// ٢٠ ديسمبر: الخادم يستبدل بيانات الدخول كلّها بما يُرسل — فما لا تكتبه خانات هذا البروتوكول من المحفوظ يُعاد كما هو. كانت بدّالة
+  /// هواوي المسجّلة بـSSH (وكلمة SNMP محفوظةٌ لها لقراءتها ومراقبتها) تفقد الكلمة بأوّل حفظ ({user, pass} وحدهما) فتسقط القراءة
+  /// والمراقبة بصمت. [owned]: مفاتيح الخانات الظاهرة — ما تُفرغه الخانة يُحذف، وغيرها يبقى.
+  Map<String, dynamic> _keepUnshown(Map<String, dynamic> shown, Set<String> owned) => {
+        for (final e in _storedCreds.entries)
+          if (!owned.contains(e.key) && !shown.containsKey(e.key)) e.key: e.value,
+        ...shown,
+      };
+
   Map<String, dynamic>? _buildCredentials() {
     if (_protocol == null) return null;
     if (_protocol == 'snmp') {
@@ -296,20 +309,24 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
       if (community.isEmpty) return null;
       final wu = _webUserCtrl.text.trim();
       final wp = _webPassCtrl.text;
-      return {
+      return _keepUnshown({
         'community': community,
         'version': _snmpVersion,
         // أولت HSGQ وحده: دخول صفحته يُحفظ مع الـcommunity (مشفّراً على الخادم كبقيّة بيانات الجهاز)
         if (_brand == 'hsgq' && wu.isNotEmpty && wp.isNotEmpty) ...{'web_user': wu, 'web_pass': wp},
         // أولت هواوي وحده: دخول سطر الأوامر للتعديلات (إعادة تشغيل الـONT وتعطيله) — مشفّراً على الخادم كالبقيّة.
         if (_isHuaweiOlt && wu.isNotEmpty && wp.isNotEmpty) ...{'cli_user': wu, 'cli_pass': wp},
-      };
+      }, {
+        'community', 'version',
+        if (_brand == 'hsgq') ...{'web_user', 'web_pass'},
+        if (_isHuaweiOlt) ...{'cli_user', 'cli_pass'},
+      });
     }
     final u = _userCtrl.text.trim();
     final p = _passCtrl.text;
     // نحفظ حتى لو user فارغ (بعض UBNT airFiber بلا user) — يكفي password
     if (u.isEmpty && p.isEmpty) return null;
-    return {'user': u, 'pass': p};
+    return _keepUnshown({'user': u, 'pass': p}, const {'user', 'pass'});
   }
 
   Future<void> _submit() async {

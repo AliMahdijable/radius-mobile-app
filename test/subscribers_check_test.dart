@@ -66,6 +66,22 @@ void main() {
     expect(r.of(ConnectionProblemKind.fiberRx).single.sub.username, 'c');
     expect(r.of(ConnectionProblemKind.fiberTemp).single.sub.username, 'c');
   });
+  test('٢٠ ديسمبر: من لا يردّ بشبكةٍ لا يصلها ملفّ الـVPN (الخادم unrouted) سببه بكلمته، وغيره «لا يستجيب»، والأقسام بلغة الواجهة', () {
+    final subs = [_sub('u1'), _sub('u2')];
+    final reads = <String, VpnSubReading>{
+      'u1': const VpnSubReading(src: 'dead', err: 'unrouted'),
+      'u2': const VpnSubReading(src: 'dead'),
+    };
+    final r = SubscribersCheck.vpn(subs, limits, reading: (s) => reads[s.username]);
+    final by = {for (final m in r.missing) m.sub.username: m};
+    expect([by['u1']!.why, by['u2']!.why], [SubsMissWhy.dead, SubsMissWhy.dead]);
+    expect(SubscribersCheck.missText(by['u1']!), 'شبكته لا يصلها ملفّ الـVPN');
+    expect(SubscribersCheck.missText(by['u2']!), 'لا يستجيب');
+    expect(SubscribersCheck.catOf(SubsMissWhy.dead), SubsCheckCat.noReply);
+    expect([for (final c in SubsCheckCat.values) c.label],
+        ['بمشكلة', 'سليم', 'عند المشترك', 'جهازه لم يُقرأ', 'غير متّصل الآن', 'بلا مقاييس', 'لم يُفحص']);
+  });
+
   test('القراءة كاملةً لكلّ مقروء (المالك: «اظهار معلومات ال ccq كذلك») — والسليم الأقرب للحدّ أوّلاً', () {
     // ١٠ نوفمبر: «ما ردّ» لمن فُحص وما ردّ (f) — ومن لم يُفحص أصلاً «لم يُفحص» (h بعنوانه، i بلا عنوان) لا «ما ردّ»
     final subs = [

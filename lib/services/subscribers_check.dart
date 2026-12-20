@@ -178,20 +178,29 @@ typedef SubsMissing = ({Subscriber sub, SubsMissWhy why, String? note});
 /// يمثل الفحص هيج راح يبرك الوكيل»): المقروء بمشكلة أو سليم، والمتّصل الذي ما ردّ جهازه، ثمّ من لا يُقرأ أصلاً — غير المتّصل
 /// (ليس عطلاً)، وجهازٌ بلا مقاييس، ومن لم يصله الفحص. الكلمات نفسها في الشاشة والتقرير المنسوخ وجواب الأمر الصوتيّ.
 enum SubsCheckCat {
-  problems('بمشكلة'),
-  healthy('سليم'),
+  problems,
+  healthy,
 
   /// «مشترك بجهازين» (١٤ نوفمبر — مقترحٌ قبله المالك): النانو سليم وراوتر المشترك لا يردّ ⇒ «راوتر المشترك مطفي» — عند المشترك،
   /// لا يُحسب عطل شبكة.
-  atSubscriber('عند المشترك'),
+  atSubscriber,
   // ٢٠ ديسمبر: «جهازه لم يُقرأ» (كان «جهازه ما ردّ») — فيه من يردّ ولم تُقرأ مقاييسه أيضاً، والسبب بجانب كلٍّ
-  noReply('جهازه لم يُقرأ'),
-  offline('غير متّصل الآن'),
-  noMetrics('بلا مقاييس'),
-  unchecked('لم يُفحص');
+  noReply,
+  offline,
+  noMetrics,
+  unchecked;
 
-  const SubsCheckCat(this.label);
-  final String label;
+  /// الاسم بلغة الواجهة. ٢٠ ديسمبر (فحصٌ على المحاكي بالإنكليزيّة): كانت ثوابت عربيّة بلا tl ⇒ «بمشكلة»/«سليم»/«جهازه لم يُقرأ»
+  /// تظهر عربيّةً بالواجهة الإنكليزيّة. tl بالنصّ الحرفيّ ليجده مستخرج الترجمة.
+  String get label => switch (this) {
+        problems => tl('بمشكلة'),
+        healthy => tl('سليم'),
+        atSubscriber => tl('عند المشترك'),
+        noReply => tl('جهازه لم يُقرأ'),
+        offline => tl('غير متّصل الآن'),
+        noMetrics => tl('بلا مقاييس'),
+        unchecked => tl('لم يُفحص'),
+      };
 
   /// «لم يُفحص بعد» ما دام الفحص جارياً.
   String labelFor({bool running = false}) => this == unchecked && running ? tl('لم يُفحص بعد') : label;
@@ -400,6 +409,10 @@ class SubscribersCheck {
   /// «لم يصله الفحص»/«بانتظار الفحص» في صفّه و«لم يُفحص — لم يُفحص عبر VPN بعد» في الجواب.
   static final vpnNotYetNote = tl('لم يُفحص بعد عبر VPN');
 
+  /// ٢٠ ديسمبر (فحصٌ حقيقيّ: admin105 ‏٤٠٠ متّصل، ~١٦٠ «لا يستجيب» بشبكاتٍ /24 كاملة لم يردّ منها أحد وغيرها يردّ): الخادم يعلّمهم
+  /// `err: unrouted` ⇒ السبب الحقيقيّ ملفّ الـVPN لا الجهاز.
+  static final unroutedNote = tl('شبكته لا يصلها ملفّ الـVPN');
+
   /// قسم من لم يُقرأ.
   static SubsCheckCat catOf(SubsMissWhy why) => switch (why) {
         SubsMissWhy.dead || SubsMissWhy.unmeasured || SubsMissWhy.noReply => SubsCheckCat.noReply,
@@ -410,7 +423,7 @@ class SubscribersCheck {
 
   /// سبب من لم يُقرأ بكلمات الوكيل — بجانب اسمه في الشاشة، وفي التقرير المنسوخ، وفي جواب الأمر الصوتيّ.
   static String missText(SubsMissing m, {bool running = false}) => switch (m.why) {
-        SubsMissWhy.dead => tl('لا يستجيب'),
+        SubsMissWhy.dead => m.note ?? tl('لا يستجيب'),
         SubsMissWhy.unmeasured => m.note ?? tl('يردّ، لم تُقرأ مقاييسه'),
         SubsMissWhy.noReply => m.note ?? tl('ما ردّ من شبكتك'),
         SubsMissWhy.noMetrics => tl('جهازه بلا مقاييس'),
@@ -751,7 +764,7 @@ class SubscribersCheck {
       if (checkedAt == null) return (sub: s, why: SubsMissWhy.unchecked, note: vpnNotYetNote);
       return (sub: s, why: SubsMissWhy.unchecked, note: vpnUnreadNote);
     }
-    if (r.dead) return (sub: s, why: SubsMissWhy.dead, note: null);
+    if (r.dead) return (sub: s, why: SubsMissWhy.dead, note: r.err == 'unrouted' ? unroutedNote : null);
     return unmeasured(s, r);
   }
 
@@ -832,7 +845,7 @@ class SubscribersCheck {
       }
       final note = companyNote?.call(s.companyKey);
       missing.add(v != null && v.dead
-          ? (sub: s, why: SubsMissWhy.dead, note: null)
+          ? (sub: s, why: SubsMissWhy.dead, note: v.err == 'unrouted' ? unroutedNote : null)
           : note != null
               ? (sub: s, why: SubsMissWhy.company, note: note)
               : p?.snap != null
