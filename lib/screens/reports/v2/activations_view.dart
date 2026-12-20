@@ -16,6 +16,7 @@ import 'report_period.dart';
 import '../../../core/util/bidi.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 import '../../../services/credit_fee_note.dart';
+import '../../../services/quick_discount.dart';
 
 // «التفعيلات» على الشكل الموحّد (٢٢ نوفمبر — المالك: «ادمج التفعيلات واليوميّة»): التقريران تقريرٌ واحد، و«اليوم» فترةٌ فيه.
 // كلّ رقمٍ من سطور الفترة كاملةً (ReportsApi.activitiesAll) بقاعدة التقرير الماليّ نفسها: «نقداً» = مبالغ التفعيل غير «غير نقدي»
@@ -343,6 +344,8 @@ class ActivationsView {
             // «زيادة الآجل» (٩ ديسمبر): داخل المبلغ أصلاً — سطرٌ يسمّيها
             // («ما يراه الموظّف»: لا سطر لمن أُخفي عنه السعر — creditFeeNote)
             if (k == ActKind.cash || k == ActKind.debt) creditFeeNote(r.creditFee),
+            // «الخصم السريع» (٢٠ ديسمبر): خارج المبلغ (المبلغ بعده) — سطرٌ يسمّيه للنقديّ
+            if (k == ActKind.cash) QuickDiscount.note(r.quickDiscount),
           ].whereType<String>().join(' · ').ifEmptyNull,
           commission),
       balanceAfter: r.balanceAfter,

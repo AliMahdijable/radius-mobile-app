@@ -255,6 +255,9 @@ class MergedFinanceApi {
       // «زيادة الآجل»: للعرض — تُجمع كما هي (شركةٌ بلا زيادة أو بخادمٍ أقدم أصفار)
       creditFeeSum: n((k) => k.creditFeeSum),
       creditFeeCount: i((k) => k.creditFeeCount),
+      // «الخصم السريع»: للعرض — يُجمع كما هو (شركةٌ بلا خصمٍ أو بخادمٍ أقدم أصفار)
+      quickDiscountSum: n((k) => k.quickDiscountSum),
+      quickDiscountCount: i((k) => k.quickDiscountCount),
       // شركةٌ بلا الحقل (خادمٌ أقدم) ⇒ ديْن مبيعاتها المكتملة مكانه — كقاعدة الشركة الواحدة.
       balanceAddSalesSum: ks.any((k) => k.balanceAddSalesSum != null)
           ? n((k) => k.balanceAddSalesSum ?? k.goodsDebtSum)

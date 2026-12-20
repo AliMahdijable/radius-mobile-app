@@ -26,6 +26,7 @@ import 'payment_void_sheet.dart';
 import '../widgets/op_message_line.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 import '../../../services/credit_fee_note.dart';
+import '../../../services/quick_discount.dart';
 
 /// Subscriber movements / account-statement sheet — direct port of
 /// v1's _SubscriberMovementsSheetContent from
@@ -856,6 +857,17 @@ class _MovementTile extends StatelessWidget {
                     fee,
                     key: const ValueKey('movement-credit-fee'),
                     style: AppType.micro(color: AppColors.warningOnSoft).copyWith(fontWeight: FontWeight.w600),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                // «الخصم السريع» (٢٠ ديسمبر): مبلغ التفعيل بعده — سطرٌ يسمّيه بمبلغه
+                if (QuickDiscount.note(QuickDiscount.ofDesc(desc)) case final qd?) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    qd,
+                    key: const ValueKey('movement-quick-discount'),
+                    style: AppType.micro(color: AppColors.brandOnSoft).copyWith(fontWeight: FontWeight.w600),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

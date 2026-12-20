@@ -20,6 +20,8 @@ import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../employee_account_screen.dart' show EmployeeLimitsFields;
 import '../../../widgets/pay_discount_cap_fields.dart';
+import '../../../services/quick_discount.dart';
+import '../../../widgets/quick_discount_cap_field.dart';
 import '../employee_ledger_widgets.dart' show EmployeeSalaryFields, EmployeeSalaryForm;
 import '../employee_form_kit.dart';
 import '../../../core/util/fit_hint.dart';
@@ -260,6 +262,19 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     if (mounted && shown) setState(() {});
   }
 
+  // ── «الخصم السريع» عند التفعيل (٢٠ ديسمبر): سقف خصم الموظّف — المدير وحده وحين يحمل الكتالوج صلاحيّته (الخادم يُظهرها حين تُفتح
+  //    الميزة للحساب)؛ يُحفظ بعد سقف «تسديد بخصم» (PUT /api/v2/employees/:id/quick-discount-cap). ──
+  final _qdCap = QuickDiscountCapForm();
+
+  Future<void> _loadQdCap() async {
+    final shown = await _qdCap.load(
+      widget.employee?.id,
+      isManager: !PermissionsService.isEmployee,
+      featureOn: widget.catalog.permissions.containsKey(kQuickDiscountPerm),
+    );
+    if (mounted && shown) setState(() {});
+  }
+
   /// يحفظ الحدود إن تغيّرت — null نجاح/لا تغيير، وإلّا رسالة الخادم.
   Future<String?> _saveLimits(int? employeeId) async {
     if (!_limitsShown || employeeId == null) return null;
@@ -363,6 +378,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     _loadLimits();
     _loadSalary();
     _loadPdCap();
+    _loadQdCap();
   }
 
   @override
@@ -377,6 +393,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     _debtCapCtrl.dispose();
     _salary.dispose();
     _pdCap.dispose();
+    _qdCap.dispose();
     _cashCapCtrl.dispose();
     _profitCtrl.dispose();
     super.dispose();
@@ -532,10 +549,12 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     final limitsOnlyError = ok ? await _saveLimits(savedId) : null;
     final salaryError = ok ? await _salary.save(savedId) : null;
     final pdCapError = ok ? await _pdCap.save(savedId) : null;
+    final qdCapError = ok ? await _qdCap.save(savedId) : null;
     final limitsError = [
       if (limitsOnlyError != null) tl('الحدود: {0}', [limitsOnlyError]),
       if (salaryError != null) tl('الراتب: {0}', [salaryError]),
       if (pdCapError != null) tl('سقف الخصم: {0}', [pdCapError]),
+      if (qdCapError != null) tl('سقف الخصم السريع: {0}', [qdCapError]),
     ].join(' · ');
     if (!mounted) return;
     setState(() => _saving = false);
@@ -809,6 +828,20 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
             subtitle: tl('أقصى خصمٍ بالعمليّة ونسبته من الدين'),
             child: PayDiscountCapFields(
               form: _pdCap,
+              onChanged: () => setState(() => _error = null),
+            ),
+          ),
+        ],
+        if (_qdCap.shown) ...[
+          const SizedBox(height: Sp.md),
+          EmpFormSection(
+            icon: LucideIcons.tag300,
+            tone: EmpTone.debt,
+            title: tl('سقف الخصم السريع عند التفعيل'),
+            titleKey: const ValueKey('emp-quickdisc-section'),
+            subtitle: tl('أقصى خصمٍ سريع بالعمليّة'),
+            child: QuickDiscountCapField(
+              form: _qdCap,
               onChanged: () => setState(() => _error = null),
             ),
           ),

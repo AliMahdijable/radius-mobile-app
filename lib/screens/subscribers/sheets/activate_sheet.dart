@@ -44,6 +44,8 @@ import '../../../widgets/merged_write_lock.dart';
 import '../../../services/transfer_pay.dart';
 import '../../../widgets/paid_via_picker.dart';
 import '../../../services/employee_visibility.dart';
+import '../../../services/quick_discount.dart';
+import '../../../widgets/quick_discount_box.dart';
 import '../widgets/pay_offer_card.dart';
 import '../../../core/widgets/permission_locked.dart';
 import '../../../services/permissions_service.dart';
@@ -192,6 +194,11 @@ class _ActivateSheetState extends State<_ActivateSheet> {
 
   /// «زيادة الآجل» (٩ ديسمبر): أزالها المدير (أو موظّفه بإذنه) لهذا التفعيل — تُلغى حين يقول الخادم إنّها تغيّرت.
   bool _cfWaived = false;
+
+  /// «الخصم السريع» (٢٠ ديسمبر): مبلغٌ بضغطةٍ أو يُكتب لهذا التفعيل وحده — [_qdCustom] = «مبلغ آخر» مفتوح.
+  int _qdDigits = 0;
+  bool _qdCustom = false;
+  final _qdCtrl = TextEditingController();
 
   /// «استلمته» (٢٣ نوفمبر — «الحوالات»): كاش افتراضيّاً، أو حوالة بطريقتها — للنقديّ والجزئيّ وحدهما. طلب تجديدٍ حوّل بزين كاش/ماستر
   /// ⇒ طريقته مسبقاً ([TransferPay.initialFor]).
@@ -481,6 +488,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     TransferPay.companyTick.removeListener(_onCompanyTransfer);
     _cardPoll?.cancel();
     _partialCtrl.dispose();
+    _qdCtrl.dispose();
     _deposit.removeListener(_onDepositChanged);
     _deposit.dispose();
     _identifierCtrl.dispose();
@@ -868,8 +876,66 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   /// ما يُضاف فعلاً ويُرسل `creditFee` — صفرٌ حين لا تسري أو أُزيلت.
   num get _feeShown => _feeApplies && !_cfWaivedNow ? _feeFull : 0;
 
-  /// ما على المشترك بهذا التفعيل (السعر + الزيادة) — الدين بعده والوصل.
-  num get _chargePrice => _displayPrice + _feeShown;
+  // ── «الخصم السريع» (٢٠ ديسمبر — server/quickDiscount.js؛ كالموقع ActivationModal) ──
+  /// الخادم يعرضه لصفحتك: `quick_discount {allowed, max_amount, step}` — غيابه (خادمٌ أقدم، أو الميزة غير مفتوحة) = لا حقل والطلب كما
+  /// كان حرفاً. «عرض الشهرين» بلا خصمٍ سريع.
+  QuickDiscountQuote? get _qdQuote => _offerMode ? null : QuickDiscountQuote.parse(_data?['quick_discount']);
+
+  /// للنقديّ والجزئيّ — لا الدفع بالبطاقة ولا محفظة المشترك «من رصيده»؛ و«ما يراه الموظّف»: من أُخفي عنه السعر لا حقل له.
+  bool get _qdOffered =>
+      _qdQuote != null &&
+      Sees.prices &&
+      (_pay == _PayType.cash || _pay == _PayType.partial) &&
+      !(_fxMode && _kitCard) &&
+      !(_kitCust && !_custSale);
+
+  /// المكتوب وما يُرسل وما يمنع الإرسال — قاعدة الخادم نفسها.
+  QuickDiscountState get _qd => QuickDiscount.state(
+        quote: _qdOffered ? _qdQuote : null,
+        digits: _qdDigits,
+        price: _displayPrice,
+        pay: switch (_pay) {
+          _PayType.cash => QuickDiscountPay.cash,
+          _PayType.partial => QuickDiscountPay.partial,
+          _PayType.debt => QuickDiscountPay.debt,
+        },
+        partial: _partialAmount,
+        fee: _feeShown,
+      );
+
+  /// `quickDiscount` للطلب: ما كُتب وصحّ — null بلا خصم (الطلب كما كان حرفاً).
+  int? get _quickDiscountSend => _qd.applied > 0 ? _qd.applied : null;
+
+  /// 409 QUICK_DISCOUNT_OFF (لم يعد مفتوحاً لصفحتك — لم يُفعَّل شيء) ⇒ تُعاد قراءة النافذة بلا حقله ويُمسح المكتوب. true ⇒ عولج هنا.
+  Future<bool> _quickDiscountOff(String? code, String? message) async {
+    if (code != 'QUICK_DISCOUNT_OFF') return false;
+    _qdDigits = 0;
+    _qdCustom = false;
+    _qdCtrl.clear();
+    await _load();
+    if (!mounted) return true;
+    final m = (message ?? '').trim();
+    showSheetSnack(context, m.isNotEmpty ? m : tl('«الخصم السريع» غير متاح الآن — لم يُفعَّل شيء'), isError: true);
+    return true;
+  }
+
+  /// بعد تفعيلٍ ناجح: ما أكّده الخادم من الخصم المُرسل [sent] — وسطر متابعةٍ حين لم يؤكّده. خادمٌ أُعيد لنسخةٍ أقدم والنافذة مفتوحة
+  /// يتجاهل الحقل فيفعّل بالسعر الكامل: يُقال صراحةً، والوصل بما سُجِّل فعلاً (لا يُطرح منه ما لم يُطبَّق).
+  ({int applied, OpFollowUp? follow}) _quickDiscountConfirmed(String idx, int? sent) {
+    final applied = SubscribersApi.takeAppliedQuickDiscount(idx, companyKey: widget.sub.companyKey);
+    if (sent == null || sent <= 0) return (applied: 0, follow: null);
+    if (applied == sent) return (applied: sent, follow: null);
+    return (
+      applied: applied,
+      follow: (
+        text: tl('الخصم السريع ({0}) لم يُسجَّل — سُجّل التفعيل بالسعر الكامل', [formatIQD(sent)]),
+        duration: const Duration(seconds: 12),
+      ),
+    );
+  }
+
+  /// ما على المشترك بهذا التفعيل (السعر − الخصم السريع + الزيادة) — الدين بعده والوصل.
+  num get _chargePrice => _displayPrice - _qd.applied + _feeShown;
 
   /// `creditFee` للطلب: ما عُرض (0 = لا تسري لهذا النوع أو أُزيلت) حين يعرضها الخادم، وإلّا لا شيء (الطلب كما كان حرفاً). الخادم
   /// يطابقه قبل أيّ نداءٍ للشركة: غيره ⇒ 409 CREDIT_FEE_CHANGED ولا يُفعَّل شيء.
@@ -1089,6 +1155,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       // Don't gate on amount >= price.
       if (_partialAmount <= 0) return false;
     }
+    // «الخصم السريع»: مبلغٌ لا يقبله الخادم (أكبر من السعر، فوق السقف، جزئيٌّ لا يغطّي…) لا يُرسل — سببه تحت الحقل
+    if (_qdOffered && _qd.error != null) return false;
     // «الحوالات»: «أخرى» بلا اسم لا تُرسل (الخادم يرفضها PAID_VIA_NAME_REQUIRED)
     if (_viaOn && !_paidVia.valid) return false;
     return true;
@@ -1126,6 +1194,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       // «زيادة الآجل»: لقطةٌ قبل الانتظار — ما عُرض يُرسل، والخادم يطبّقه هو أو يرفض (فهو نفسه على الوصل)
       final elFeeEcho = _creditFeeEcho;
       final elFee = _feeShown;
+      // «الخصم السريع»: لقطةٌ قبل الانتظار — ما صحّ يُرسل، والخادم يطبّقه هو أو يرفض (فهو نفسه على الوصل)
+      final elQd = _quickDiscountSend;
       // «موعد التسديد»: لقطةٌ قبل الانتظار — يبقى عليه دين بحساب النافذة
       final elDueDebt = _dueApplies;
       setState(() => _submitting = true);
@@ -1152,6 +1222,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         confirmRepeat: _confirmRepeat,
         paidVia: elPaidVia,
         creditFee: elFeeEcho,
+        quickDiscount: elQd,
       ));
       if (!mounted) return;
       setState(() {
@@ -1180,6 +1251,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       }
       _confirmRepeat = false;
       if (!result.ok && await _creditFeeChanged(result.code, result.message)) return;
+      if (!result.ok && await _quickDiscountOff(result.code, result.message)) return;
       if (!mounted) return;
       if (!result.ok) {
         // مهلة/نتيجةٌ غير مؤكّدة ⇒ `_failureText` يعرض «ربّما تفعّل… راجع
@@ -1189,6 +1261,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         return;
       }
       SubscriberEvents.notifyChange();
+      // «الخصم السريع»: ما أكّده الخادم (غير المؤكَّد سطر متابعةٍ، والوصل بما سُجِّل)
+      final elQdc = _quickDiscountConfirmed(idx, elQd);
       // «موعد التسديد» بعد النجاح وحده — تعذّره سطر متابعةٍ لا يمسّ التجديد
       final elDue = await _commitDue(elDueDebt);
       if (!mounted) return;
@@ -1208,6 +1282,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
               text: result.debtWriteMessage ?? 'sheets.activate_debt_not_recorded'.tr(),
               duration: const Duration(seconds: 8),
             ),
+          if (elQdc.follow != null) elQdc.follow!,
           if (elDue.follow != null) elDue.follow!,
         ],
       ));
@@ -1216,7 +1291,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         final printed = await ReceiptService.printActivation(
           sub: widget.sub,
           // «زيادة الآجل»: «المبلغ» = السعر + الزيادة التي طبّقها الخادم، وسطرها تحته
-          price: _elChargePrice,
+          price: _elChargePrice - elQdc.applied, // − «الخصم السريع» الذي أكّده الخادم: «المبلغ» ما دفعه المشترك
           creditFee: elFee,
           // «موعد التسديد» (بند 36): ما حُفظ لدين هذا التجديد وحده
           dueDate: elDue.saved ? elDue.date : null,
@@ -1263,6 +1338,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     // «زيادة الآجل»: لقطةٌ قبل الانتظار — ما عُرض يُرسل، والخادم يطبّقه هو أو يرفض (فهو نفسه على الوصل)
     final feeEcho = _creditFeeEcho;
     final feeSent = _feeShown;
+    // «الخصم السريع»: لقطةٌ قبل الانتظار — ما صحّ يُرسل، والخادم يطبّقه هو أو يرفض (فهو نفسه على الوصل)
+    final qdSent = _quickDiscountSend;
     // «موعد التسديد»: لقطةٌ قبل الانتظار — يبقى عليه دين بحساب النافذة
     final dueDebt = _dueApplies;
     final result = await MergedOps.run(widget.sub, () => SubscribersApi.activate(
@@ -1278,6 +1355,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       offerId: _offerMode ? widget.offerId : null,
       offerPrice: offerPrice,
       creditFee: feeEcho,
+      quickDiscount: qdSent,
     ));
     if (!mounted) return;
     setState(() {
@@ -1303,6 +1381,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       if (openStock) CardsState.invalidate();
     }
     if (!result.ok && await _creditFeeChanged(result.code, result.message)) return;
+    if (!result.ok && await _quickDiscountOff(result.code, result.message)) return;
     if (!mounted) return;
     if (!result.ok) {
       showSheetSnack(context, _failureText(result.code, result.message),
@@ -1311,6 +1390,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     }
     if (openStock) CardsState.consumeOne();
     SubscriberEvents.notifyChange();
+    // «الخصم السريع»: ما أكّده الخادم (غير المؤكَّد سطر متابعةٍ، والوصل بما سُجِّل)
+    final qdc = _quickDiscountConfirmed(idx, qdSent);
     // «موعد التسديد» بعد النجاح وحده — تعذّره سطر متابعةٍ لا يمسّ التجديد
     final due = await _commitDue(dueDebt);
     if (!mounted) return;
@@ -1326,7 +1407,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       pressedAt: pressedAt,
       wa: result.wa,
       manual: manualMode,
-      followUps: [if (due.follow != null) due.follow!],
+      followUps: [if (qdc.follow != null) qdc.follow!, if (due.follow != null) due.follow!],
     ));
     // 2026-07-13: طباعة تلقائية بعد النجاح لو الـcheckbox مُفعَّل.
     if (_printReceiptChecked) {
@@ -1334,7 +1415,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       final effPrice = _offerMode ? soldPrice : (_effectivePrice > 0 ? _effectivePrice : _userPrice);
       final printed = await ReceiptService.printActivation(
         sub: widget.sub,
-        price: effPrice,
+        price: effPrice - qdc.applied, // − «الخصم السريع» الذي أكّده الخادم: «المبلغ» ما دفعه المشترك
         // «زيادة الآجل»: «المبلغ» = السعر + الزيادة التي طبّقها الخادم، وسطرها تحته — «عرض الشهرين» بلا زيادة
         creditFee: feeSent,
         // «موعد التسديد» (بند 36): ما حُفظ لدين هذا التجديد وحده
@@ -1572,10 +1653,11 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             : (_isKit && _kitMonths > 1 ? _monthsLabel(_kitMonths) : ((_duration ?? '').isEmpty ? null : _duration)),
         amountLabel: 'sheets.amount_due'.tr(),
         // «ما يراه الموظّف» (٣٠ نوفمبر): السعر مخفيّ ⇒ «مخفي» بمكان المبلغ، بلا الأصليّ المشطوب — والتفعيل كما هو
-        amount: Sees.price('$cur ${formatIQD(price.round())}'),
+        // «الخصم السريع»: «المبلغ المطلوب» بعده، وسعر التفعيل قبله مشطوباً (حين لا مشطوبَ آخر)
+        amount: Sees.price('$cur ${formatIQD((price - _qd.applied).round())}'),
         // السعر الأصلي مشطوباً بجانب النهائي — أوضح من صفَّي «السعر
         // الأصلي» و«الخصم» المنفصلين اللذين كانا في الكارت الأبيض.
-        strikethrough: Sees.prices ? strike : null,
+        strikethrough: Sees.prices ? (strike ?? (_qd.applied > 0 ? formatIQD(price.round()) : null)) : null,
       ),
       const SizedBox(height: 14),
       if (_payOffer != null && Sees.prices) ...[
@@ -1855,6 +1937,33 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                     ),
                   ],
                 ),
+              ),
+            ],
+            // «الخصم السريع» (٢٠ ديسمبر): للنقديّ، وللجزئيّ الذي يغطّي مدفوعُه الاشتراك — مبلغٌ يُطرح من سعر هذا التفعيل وحده ويظهر بالتقارير
+            if (_qdOffered) ...[
+              const SizedBox(height: Sp.md),
+              QuickDiscountBox(
+                quote: _qdQuote!,
+                price: _displayPrice,
+                digits: _qdDigits,
+                custom: _qdCustom,
+                controller: _qdCtrl,
+                applied: _qd.applied,
+                error: _qd.error,
+                total: _chargePrice,
+                enabled: !_submitting && !_done,
+                onPick: (v) => setState(() {
+                  // المسح أوّلاً: حقل «مبلغ آخر» ما زال مركّباً فيُبلّغ بصفرٍ عند مسحه — والمبلغ المختار يُكتب بعده فلا يضيع.
+                  _qdCtrl.clear();
+                  _qdCustom = false;
+                  _qdDigits = v;
+                }),
+                onCustom: () => setState(() {
+                  _qdCustom = true;
+                  _qdDigits = 0;
+                  _qdCtrl.clear();
+                }),
+                onDigits: (v) => setState(() => _qdDigits = v),
               ),
             ],
             // «زيادة الآجل» (٩ ديسمبر): تفعيلٌ يبقى فيه دين ⇒ فوق السعر من إعدادك، وتقدر تزيلها لهذا المشترك (الموظّف بإذن المدير)
@@ -2817,6 +2926,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     // «زيادة الآجل»: لقطةٌ قبل الانتظار — ما عُرض (× الأشهر) يُرسل، والخادم يطبّقه هو أو يرفض (فهو نفسه على الوصل)
     final fxFeeEcho = _creditFeeEcho;
     final fxFee = _feeShown;
+    // «الخصم السريع»: لقطةٌ قبل الانتظار — ما صحّ يُرسل، والخادم يطبّقه هو أو يرفض (فهو نفسه على الوصل)
+    final fxQd = custOwn ? null : _quickDiscountSend;
     // «موعد التسديد»: لقطةٌ قبل الانتظار (فايبر اكس: الخادم يقول «غير متاح» فلا قسم)
     final fxDueDebt = _dueApplies;
     final result = await MergedOps.run(widget.sub, () => SubscribersApi.activate(
@@ -2838,6 +2949,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       months: months > 1 ? months : null,
       expectedCost: expectedCost,
       creditFee: fxFeeEcho,
+      quickDiscount: fxQd,
     ));
     if (!mounted) return;
     setState(() {
@@ -2894,6 +3006,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       return;
     }
     if (!result.ok && await _creditFeeChanged(result.code, result.message)) return;
+    if (!result.ok && await _quickDiscountOff(result.code, result.message)) return;
     if (!mounted) return;
     if (!result.ok) {
       showSheetSnack(context, _failureText(result.code, result.message), isError: true);
@@ -2902,6 +3015,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     SubscriberEvents.notifyChange();
     // طُلبت أشهرٌ وقال الخادم غيرها (أو لم يقلها: خادمٌ أقدم) ⇒ يُقال لا يُخفى (كالموقع)
     final doneMonths = SubscribersApi.takeActivatedMonths(idx);
+    // «الخصم السريع»: ما أكّده الخادم (غير المؤكَّد سطر متابعةٍ، والوصل بما سُجِّل)
+    final fxQdc = _quickDiscountConfirmed(idx, fxQd);
     // «موعد التسديد» بعد النجاح وحده — تعذّره سطر متابعةٍ لا يمسّ التجديد
     final fxDue = await _commitDue(fxDueDebt);
     if (!mounted) return;
@@ -2926,6 +3041,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             text: tl('تفعّل المشترك لـ{0} لا لـ{1} — راجع المشترك', [_monthsLabel(doneMonths ?? 1), _monthsLabel(months)]),
             duration: const Duration(seconds: 12),
           ),
+        if (fxQdc.follow != null) fxQdc.follow!,
         if (fxDue.follow != null) fxDue.follow!,
       ],
     ));
@@ -2934,7 +3050,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       final printed = await ReceiptService.printActivation(
         sub: widget.sub,
         // «زيادة الآجل»: «المبلغ» = السعر + الزيادة التي طبّقها الخادم، وسطرها تحته
-        price: _elChargePrice,
+        price: _elChargePrice - fxQdc.applied, // − «الخصم السريع» الذي أكّده الخادم: «المبلغ» ما دفعه المشترك
         creditFee: fxFee,
         // «موعد التسديد» (بند 36): ما حُفظ لدين هذا التجديد وحده
         dueDate: fxDue.saved ? fxDue.date : null,

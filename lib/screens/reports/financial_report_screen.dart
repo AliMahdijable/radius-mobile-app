@@ -594,6 +594,9 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                   : tl('منها أرباح الآجل {0} — داخل المبيعات أعلاه', [formatIQD(k.creditFeeSum)]),
               warn: false,
             ),
+          // «الخصم السريع» (٢٠ ديسمبر): خارج المبيعات أصلاً (المسجَّل هو المقبوض) — سطرٌ يسمّيه، لا يُطرح من شيء
+          if (k.quickDiscountSum > 0)
+            _heroNote(tl('خصومات سريعة عند التفعيل {0} — خارج المبيعات أعلاه', [formatIQD(k.quickDiscountSum)]), warn: false),
         ],
       ),
     );
