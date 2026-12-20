@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/net/device_net.dart';
 import '../core/util/dev_log.dart';
+import '../models/radio_band.dart';
 
 import 'mikrotik_binary_api.dart';
 import 'mikrotik_snmp.dart';
@@ -175,6 +176,10 @@ class MikrotikApi {
 
     /// مع [vitalsOnly]: «معدّل CCQ» للسكتر أيضاً (أمران صغيران — [MikrotikStats.lightSectorCcq]).
     bool sectorCcq = false,
+
+    /// مع [sectorCcq]: قناة **كلّ** راديو مفعّل لا نقاط الوصول وحدها (المحطّة لا تُعرف قناتها إلّا من monitor) — لشاشة
+    /// «تشابك التردّدات» ([MikrotikStats.lightRadios])؛ التسخين لا يطلبه.
+    bool allRadios = false,
   }) async {
     final fake = debugFetch;
     if (fake != null) {
@@ -191,6 +196,7 @@ class MikrotikApi {
           community: community,
           vitalsOnly: vitalsOnly,
           sectorCcq: sectorCcq,
+          allRadios: allRadios,
           onPartialReady: onPartialReady);
     }
     final user = (creds['user'] ?? '').toString();
@@ -205,7 +211,13 @@ class MikrotikApi {
       pass: pass,
       timeout: timeout,
       body: (ch) => _collect(ch,
-          ip: ip, user: user, pass: pass, vitalsOnly: vitalsOnly, sectorCcq: sectorCcq, onPartialReady: onPartialReady),
+          ip: ip,
+          user: user,
+          pass: pass,
+          vitalsOnly: vitalsOnly,
+          sectorCcq: sectorCcq,
+          allRadios: allRadios,
+          onPartialReady: onPartialReady),
     );
   }
 
@@ -477,6 +489,7 @@ class MikrotikApi {
     required String pass,
     required bool vitalsOnly,
     bool sectorCcq = false,
+    bool allRadios = false,
     void Function(MikrotikStats partial)? onPartialReady,
   }) async {
     // ═══════ TIER 1 (fast — عرض جزئي) ═══════
@@ -737,8 +750,8 @@ class MikrotikApi {
     // ١٥ ديسمبر: ومعها «معدّل CCQ» للسكتر لمن يطلبه (الجدول والبطاقات) — أمران صغيران، لا جدول التسجيل ولا SSH.
     // ٢٠ ديسمبر: ومن الأمرين نفسيهما عدد المشتركين (صفّ قائمة الأجهزة وفرزها) — بلا أمرٍ جديد.
     if (vitalsOnly && sectorCcq) {
-      final ls = await _lightSector(ch);
-      return tier1.copyWith(lightSectorCcq: ls.ccq, lightSectorClients: ls.clients);
+      final ls = await _lightSector(ch, allRadios: allRadios);
+      return tier1.copyWith(lightSectorCcq: ls.ccq, lightSectorClients: ls.clients, lightRadios: ls.radios);
     }
     if (vitalsOnly) return tier1;
 
@@ -981,19 +994,21 @@ class MikrotikApi {
     // [55,96,97] ⇒ 74 (والموزون بالبايتات 69، والعاديّ 82.7)، وقبله بخمس ثوانٍ 97 — يتبع من ينزّل الآن.
     // واجهة بثٍّ قديمة عليها مشتركٌ وحدها؛ `.proplist` ردٌّ صغير (الطباعة الكاملة علقت عبر النفق)؛ الرفض أو المهلة ⇒ لا رقم
     // ([MikrotikStats.sectorCcq] يحسبه حينها من مشتركيها).
+    // ٢٠ ديسمبر («تشابك التردّدات»): والمحطّة تُسأل الأمر نفسه لقناتها وضجيجها — تردّد إعدادها ليس قناتها (تتبع نقطتها).
     for (final w in wirelessRows.take(legacyCount)) {
       final name = w['name'] ?? '';
-      if (name.isEmpty ||
-          !MikrotikWireless.apMode(w['mode'] ?? '') ||
-          (w['disabled'] ?? '').toLowerCase() == 'true' ||
-          !wirelessClients.any((c) => c['interface'] == name)) {
-        continue;
-      }
+      if (name.isEmpty || (w['disabled'] ?? '').toLowerCase() == 'true') continue;
+      final mode = w['mode'] ?? '';
+      final busyAp = MikrotikWireless.apMode(mode) && wirelessClients.any((c) => c['interface'] == name);
+      if (!busyAp && !mode.startsWith('station')) continue;
       try {
-        final r = await ch.query(['/interface/wireless/monitor', '=numbers=$name', '=once=', '=.proplist=overall-tx-ccq'])
+        // ٢٠ ديسمبر: والقناة الفعليّة والضجيج من الأمر نفسه («تشابك التردّدات») — الردّ يبقى ثلاثة حقول.
+        final r = await ch
+            .query(['/interface/wireless/monitor', '=numbers=$name', '=once=', '=.proplist=overall-tx-ccq,channel,noise-floor'])
             .timeout(const Duration(seconds: 4));
         final v = r.isEmpty ? null : MikrotikWireless.ccqOrNull(r.first['overall-tx-ccq']);
         if (v != null) w['overall-tx-ccq'] = '$v';
+        if (r.isNotEmpty) MikrotikWireless.putMonitor(w, r.first);
       } catch (_) {/* monitor مرفوض أو بطيء — المعدّل من المشتركين */}
     }
 
@@ -1072,10 +1087,14 @@ class MikrotikApi {
   /// ٢٠ ديسمبر (المالك على صورته لقائمة الأجهزة: «زمن الرد خلي بيه عدد المشتركين يطلع»): الأمران نفساهما يعطيان **عدد
   /// المشتركين** (registered-clients — كان يُستعمل وزناً ثمّ يُرمى) بلا أمرٍ جديد: يُعرف حين تجيب به **كلّ** واجهات البثّ
   /// المفعّلة، وإلّا null (عدٌّ ناقص رقمٌ يكذب). متوسّط إشارتهم يحتاج جدول المشتركين — ليس هنا (القاعدة: الخفيفة بلا الجدول).
-  static Future<({int? ccq, int? clients})> _lightSector(RouterOsChannel ch) async {
+  ///
+  /// ومنهما أيضاً («تشابك التردّدات»): القناة الفعليّة والضجيج لكلّ راديو بثٍّ ([MikrotikStats.lightRadios]) — أعمدةٌ أكثر في
+  /// الردّين نفسيهما. [allRadios] (شاشة التردّدات وحدها): يُسأل monitor المحطّة أيضاً، فقناتها لا تُعرف من إعدادها.
+  static Future<({int? ccq, int? clients, List<MikrotikWireless> radios})> _lightSector(RouterOsChannel ch,
+      {bool allRadios = false}) async {
     try {
       final rows = await ch
-          .query(['/interface/wireless/print', '=.proplist=name,mode,disabled'])
+          .query(['/interface/wireless/print', '=.proplist=name,mode,disabled,frequency,channel-width,band,ssid,master-interface'])
           .timeout(const Duration(seconds: 4));
       var sum = 0;
       var n = 0;
@@ -1083,15 +1102,25 @@ class MikrotikApi {
       var total = 0;
       var radios = 0;
       var counted = true;
+      final seen = <MikrotikWireless>[];
       for (final w in rows) {
         final name = w['name'] ?? '';
-        if (name.isEmpty || !MikrotikWireless.apMode(w['mode'] ?? '') || (w['disabled'] ?? '').toLowerCase() == 'true') {
-          continue;
-        }
-        radios++;
+        if (name.isEmpty || (w['disabled'] ?? '').toLowerCase() == 'true') continue;
+        final ap = MikrotikWireless.apMode(w['mode'] ?? '');
+        if (!ap && !allRadios) continue;
+        if (ap) radios++;
         final r = await ch
-            .query(['/interface/wireless/monitor', '=numbers=$name', '=once=', '=.proplist=overall-tx-ccq,registered-clients'])
+            .query([
+              '/interface/wireless/monitor',
+              '=numbers=$name',
+              '=once=',
+              '=.proplist=overall-tx-ccq,registered-clients,channel,noise-floor'
+            ])
             .timeout(const Duration(seconds: 4));
+        if (r.isNotEmpty) MikrotikWireless.putMonitor(w, r.first);
+        // الواجهة الافتراضيّة تبثّ على قناة أمّها — ليست راديو ثانياً في الجوّ
+        if ((w['master-interface'] ?? '').isEmpty) seen.add(MikrotikWireless.fromApiMap(w));
+        if (!ap) continue;
         // بلا رقمٍ في الردّ (راديو لا يعمل، إصدارٌ لا يرجعه) ⇒ العدد مجهولٌ للجهاز كلّه؛ ووزن المعدّل صفرٌ كما كان.
         final known = r.isEmpty ? null : int.tryParse((r.first['registered-clients'] ?? '').replaceAll(RegExp(r'[^0-9]'), ''));
         if (known == null) {
@@ -1109,9 +1138,9 @@ class MikrotikApi {
           lone ??= v;
         }
       }
-      return (ccq: n > 0 ? (sum / n).round() : lone, clients: radios > 0 && counted ? total : null);
+      return (ccq: n > 0 ? (sum / n).round() : lone, clients: radios > 0 && counted ? total : null, radios: seen);
     } catch (_) {
-      return (ccq: null, clients: null);
+      return (ccq: null, clients: null, radios: const <MikrotikWireless>[]);
     }
   }
 
@@ -1417,6 +1446,10 @@ class MikrotikStats {
   /// ([wirelessClients]).
   final int? lightSectorClients;
 
+  /// راديوات الجهاز من **القراءة الخفيفة** (٢٠ ديسمبر، «تشابك التردّدات»): نقاط الوصول المفعّلة بقناتها الفعليّة وضجيجها،
+  /// ومعها المحطّات حين تُطلب ([MikrotikApi.fetchStatsFor] ‏allRadios). الكاملة تحملها [wirelessInterfaces] نفسها.
+  final List<MikrotikWireless> lightRadios;
+
   /// «معدّل CCQ» للجهاز كلّه: كلّ واجهة بثٍّ ([sectorCcqOf]) موزونةً بعدد مشتركيها؛ بلا واجهاتٍ مقروءة ⇒ رقم القراءة الخفيفة.
   int? get sectorCcqAll {
     var sum = 0;
@@ -1469,6 +1502,7 @@ class MikrotikStats {
     this.capsRead = false,
     this.lightSectorCcq,
     this.lightSectorClients,
+    this.lightRadios = const [],
   });
 
   bool get hasWireless => wirelessInterfaces.isNotEmpty;
@@ -1531,6 +1565,7 @@ class MikrotikStats {
     bool? capsRead,
     int? lightSectorCcq,
     int? lightSectorClients,
+    List<MikrotikWireless>? lightRadios,
   }) =>
       MikrotikStats(
         cpuLoad: cpuLoad,
@@ -1564,6 +1599,7 @@ class MikrotikStats {
         capsRead: capsRead ?? this.capsRead,
         lightSectorCcq: lightSectorCcq ?? this.lightSectorCcq,
         lightSectorClients: lightSectorClients ?? this.lightSectorClients,
+        lightRadios: lightRadios ?? this.lightRadios,
       );
   int get downInterfacesCount =>
       interfaces.where((i) => !i.running && !i.disabled).length;
@@ -1586,6 +1622,18 @@ class MikrotikWireless {
   /// مشتركيه موزوناً بترافيكهم. null = لم يُقرأ (طريق SSH بلا monitor، wifi بـRouterOS 7 بلا CCQ، أو بلا مشتركين).
   final int? overallTxCcq;
 
+  /// نصّ `channel-width` كما كتبه الجهاز («20/40mhz-Ce») — منه اتّجاه الامتداد؛ [channelWidth] عرضه الكلّيّ رقماً.
+  final String channelWidthRaw;
+
+  /// القناة الفعليّة من `monitor` («5180/20-Ce/an(27dBm)») حين سُئل — تغلب الإعداد (التردّد «auto»، والمحطّة تتبع نقطتها).
+  final String? monitorChannel;
+
+  /// أرضيّة الضجيج dBm من `monitor` — null حين لم يُسأل أو لم يُرجعها.
+  final int? noiseFloor;
+
+  /// واجهةٌ افتراضيّة على راديو [masterInterface] — تبثّ على قناته، لا قناة لها.
+  final String? masterInterface;
+
   const MikrotikWireless({
     required this.name,
     required this.ssid,
@@ -1597,7 +1645,37 @@ class MikrotikWireless {
     required this.disabled,
     required this.running,
     this.overallTxCcq,
+    this.channelWidthRaw = '',
+    this.monitorChannel,
+    this.noiseFloor,
+    this.masterInterface,
   });
+
+  /// النطاق الذي يشغله هذا الراديو: القناة الفعليّة (monitor، أو عمود «band» بالـSNMP حين يحملها) ثمّ الإعداد. null حين لا
+  /// يُعرف التردّد أو العرض (تردّد «auto» بلا monitor، محطّةٌ لم تُسأل).
+  RadioBand? get radioBand {
+    final live = RadioBand.fromMikrotikChannel(monitorChannel) ?? RadioBand.fromMikrotikChannel(band);
+    if (live != null) return live;
+    // المحطّة تمسح قائمة تردّدات وتتبع نقطتها — تردّد إعدادها ليس قناتها
+    if (isStation) return null;
+    return RadioBand.fromMikrotikConfig(frequency, channelWidthRaw) ??
+        (frequency > 0 && channelWidth > 0 ? RadioBand.control(frequency, channelWidth) : null);
+  }
+
+  /// يضع حقلَي monitor (القناة والضجيج) في صفّ الواجهة قبل بنائه — بمفتاحين لا يتصادمان مع أعمدة الطباعة.
+  static void putMonitor(Map<String, String> row, Map<String, String> monitor) {
+    final ch = (monitor['channel'] ?? '').trim();
+    if (ch.isNotEmpty) row['monitor-channel'] = ch;
+    final nf = (monitor['noise-floor'] ?? '').trim();
+    if (nf.isNotEmpty) row['monitor-noise-floor'] = nf;
+  }
+
+  /// «-110» أو «-110dBm» ⇒ −110؛ وما ليس ضجيجاً معقولاً (غير سالب، أو دون −140) ⇒ null.
+  static int? noiseOrNull(String? raw) {
+    final m = RegExp(r'-?\d+').firstMatch(raw ?? '');
+    final v = m == null ? null : int.tryParse(m.group(0)!);
+    return v == null || v >= 0 || v < -140 ? null : v;
+  }
 
   /// وضع بثّ (ap-bridge · bridge · ap…) — مشتركوه في جدول التسجيل.
   static bool apMode(String mode) => mode.startsWith('ap') || mode == 'bridge';
@@ -1620,12 +1698,16 @@ class MikrotikWireless {
       mode: j['mode'] ?? '',
       band: j['band'] ?? '',
       frequency: _iOrZero(j['frequency']),
-      channelWidth:
-          _iOrZero(j['channel-width']?.replaceAll(RegExp(r'[^0-9]'), '')),
+      // 🐛 كان يحذف غير الأرقام: «20/40mhz-Ce» ⇒ 2040 MHz على الشاشة وفي فحص تداخل البرج ([RadioBand.mikrotikWidth]).
+      channelWidth: RadioBand.mikrotikWidth(j['channel-width']) ?? 0,
       txPower: _iOrZero(j['tx-power']),
       disabled: asBool(j['disabled']),
       running: asBool(j['running']),
       overallTxCcq: ccqOrNull(j['overall-tx-ccq']),
+      channelWidthRaw: j['channel-width'] ?? '',
+      monitorChannel: _nonEmpty(j['monitor-channel']),
+      noiseFloor: noiseOrNull(j['monitor-noise-floor']),
+      masterInterface: _nonEmpty(j['master-interface']),
     );
   }
 }

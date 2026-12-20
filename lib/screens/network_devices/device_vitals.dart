@@ -20,6 +20,7 @@ import '../../api/snmp_client.dart';
 import '../../api/ubnt_api.dart';
 import '../../api/vsol_olt_api.dart';
 import '../../models/network_device.dart';
+import '../../models/radio_band.dart';
 import '../../services/device_stats_cache.dart';
 import '../../services/fiber/fiber_monitor.dart';
 import '../../theme/colors.dart';
@@ -204,7 +205,12 @@ class DeviceDetail {
     this.onuLightsWanted,
     this.onuLightsAnswered,
     this.onuLightsServer = false,
+    this.radios = const [],
   });
+
+  /// راديوات الجهاز بنطاق كلٍّ في الجوّ (٢٠ ديسمبر، «تشابك التردّدات») — من الجلسة نفسها. فارغةٌ لما لا راديو له أو لم يُقرأ
+  /// راديوه؛ وراديو بلا [RadioInfo.band] قُرئ ولم يُعرف تردّده أو عرضه. الواجهات الافتراضيّة ليست راديوات (قناة أمّها).
+  final List<RadioInfo> radios;
 
   /// أولت: ضوء كلّ ONU متّصلة مقروء (الأضعف أوّلاً) — «الفحص الشامل» وحده يطلبه (`withOnuLights`).
   final List<OnuLight> onuLights;
@@ -359,6 +365,53 @@ class PonGlance {
   final String label;
   final bool up;
   final int online, total;
+}
+
+/// راديو واحد من خلاصةٍ بلا تفصيل الواجهات (قراءة الخادم عبر الـVPN): التردّد قناة تحكّم والعرض كلّيّ — ما كان أوسع من ٢٠
+/// فاتّجاه امتداده مجهول ([RadioBand.exact] false). عرضٌ غير معقول (خادمٌ يكتب «2040») ⇒ بلا نطاق: التردّد وحده.
+List<RadioInfo> radiosFromGlance(DeviceGlance g, {int? clients}) {
+  final f = g.freqMhz ?? 0;
+  if (f <= 0) return const [];
+  final w = g.widthMhz ?? 0;
+  final sane = (w > 0 && w <= 200) || w == 1080 || w == 2160;
+  return [
+    RadioInfo(
+      band: !sane ? null : (f >= 10000 ? RadioBand.centered(f, w) : RadioBand.control(f, w)),
+      freqMhz: f,
+      isAp: g.isAp,
+      ssid: g.ssid,
+      noise: g.noise,
+      clients: clients,
+      ccq: g.sectorCcq ?? g.ccq,
+    ),
+  ];
+}
+
+/// راديوات ميكروتك: واجهات الجلسة الكاملة، أو ما سألته القراءة الخفيفة ([MikrotikStats.lightRadios])، ووصلات الـ60 GHz.
+/// المعطَّلة والافتراضيّة خارجها؛ ومتّصلو الافتراضيّة يُعدّون على راديو أمّها (الكاملة وحدها تعرف من على من).
+List<RadioInfo> mikrotikRadios(MikrotikStats s, {required bool detailed}) {
+  final all = detailed || s.wirelessInterfaces.isNotEmpty ? s.wirelessInterfaces : s.lightRadios;
+  final counted = detailed && s.clientsRead;
+  final out = <RadioInfo>[];
+  for (final w in all) {
+    if (w.disabled || w.masterInterface != null || w.is60g) continue;
+    final ifaces = {w.name, for (final v in all) if (v.masterInterface == w.name) v.name};
+    out.add(RadioInfo(
+      name: w.name,
+      band: w.radioBand,
+      freqMhz: w.isStation ? null : (w.frequency > 0 ? w.frequency : null),
+      isAp: w.isAp ? true : (w.isStation ? false : null),
+      ssid: w.ssid.isNotEmpty ? w.ssid : null,
+      noise: w.noiseFloor,
+      clients: counted && w.isAp ? s.wirelessClients.where((c) => ifaces.contains(c.iface)).length : null,
+      ccq: w.overallTxCcq,
+    ));
+  }
+  for (final l in s.w60gLinks) {
+    if ((l.frequency ?? 0) <= 0) continue;
+    out.add(RadioInfo(name: l.iface, band: RadioBand.centered(l.frequency!, 2160), freqMhz: l.frequency));
+  }
+  return out;
 }
 
 /// حصيلة جلسة واحدة.
@@ -671,6 +724,7 @@ class DeviceVitals {
         model: s(v['model']),
         ports: ports,
         peers: peers,
+        radios: radiosFromGlance(glance, clients: glance.peersKnown ? peers.length : null),
         peersLabel: airos ? tl('المحطّات') : tl('العملاء اللاسلكيّون'),
         extras: [
           if (glance.ppp != null) (k: tl('جلسات PPP'), v: '${glance.ppp}'),
@@ -693,6 +747,7 @@ class DeviceVitals {
       bool withOnuLights = false,
       DateTime? lightsUntil,
       bool Function()? isCancelled,
+      bool radio = false,
       void Function(ProbeResult partial)? onPartial}) async {
     final r = await _fetch(d,
         prev: prev,
@@ -700,6 +755,7 @@ class DeviceVitals {
         withOnuLights: withOnuLights,
         lightsUntil: lightsUntil,
         isCancelled: isCancelled,
+        radio: radio,
         onPartial: onPartial);
     // «القراءات الحسّاسة» (٤ نوفمبر): ما قُرئ يُرفع للخادم — المعالج والحرارة والفولتيّة والإشارة وCCQ ([VitalsReporter]؛ لا شيء ما لم
     // تُفتح للشركة)
@@ -713,6 +769,7 @@ class DeviceVitals {
       bool withOnuLights = false,
       DateTime? lightsUntil,
       bool Function()? isCancelled,
+      bool radio = false,
       void Function(ProbeResult partial)? onPartial}) async {
     final creds = await NetworkDevicesApi.getCredentials(d.id);
     if (_isOlt(d)) {
@@ -721,7 +778,7 @@ class DeviceVitals {
     }
     switch (d.brand.toLowerCase()) {
       case 'mikrotik':
-        return _mikrotik(d, creds, prev, detailed, onPartial: onPartial);
+        return _mikrotik(d, creds, prev, detailed, radio: radio, onPartial: onPartial);
       case 'ubnt':
         // سويتش EdgeSwitch: REST كصفحته (EdgeSwitchLivePanel) — جلسة airOS عليه «لم نستلم بيانات» أو تنتظر مهلتها
         // (المراجعة الثالثة: كان «لم يُقرأ — مستخدمه بلا صلاحيّة» في كلّ فحص وصفحته تقرؤه)
@@ -805,7 +862,7 @@ class DeviceVitals {
 
   static Future<ProbeResult> _mikrotik(NetworkDevice d,
       Map<String, dynamic> creds, CounterSample? prev, bool detailed,
-      {void Function(ProbeResult partial)? onPartial}) async {
+      {bool radio = false, void Function(ProbeResult partial)? onPartial}) async {
     final s = await MikrotikApi.fetchStatsFor(
       ip: d.ip,
       protocol: d.protocol,
@@ -813,7 +870,9 @@ class DeviceVitals {
       creds: creds,
       vitalsOnly: !detailed,
       // الخفيفة لسكتر/نقطة وصول: «معدّل CCQ» أيضاً (أمران صغيران) — للجدول والبطاقات (١٥ ديسمبر)
-      sectorCcq: !detailed && (d.type == 'sector' || d.type == 'ap'),
+      // [radio] (شاشة «تشابك التردّدات»): الأمران نفساهما لأيّ نوعٍ مسجَّل، ولكلّ راديو مفعّل لا نقاط الوصول وحدها
+      sectorCcq: !detailed && (d.type == 'sector' || d.type == 'ap' || radio),
+      allRadios: !detailed && radio,
       // الطبقة الأولى (الموارد والصحّة والمنافذ) لمن يطلبها — «الفحص الشامل» يحكم بها إن تأخّر الباقي (٩ نوفمبر)
       onPartialReady: onPartial == null || !detailed ? null : (t1) => onPartial(mikrotikResult(d, t1, prev, detailed: true)),
     );
@@ -940,8 +999,10 @@ class DeviceVitals {
       ccq: upstream == null ? null : pos(upstream.txCcq) ?? pos(upstream.rxCcq),
       sectorCcq: s.sectorCcqAll,
       sectorClients: s.lightSectorClients,
-      freqMhz: pos(wl?.frequency) ?? w60?.frequency,
-      widthMhz: pos(wl?.channelWidth),
+      // القناة الفعليّة (monitor) تغلب الإعداد: المحطّة تتبع نقطتها، وتردّد «auto» صفر ([MikrotikWireless.radioBand])
+      freqMhz: wl?.radioBand?.controlMhz ?? pos(wl?.frequency) ?? w60?.frequency,
+      widthMhz: wl?.radioBand?.widthMhz ?? pos(wl?.channelWidth),
+      noise: wl?.noiseFloor,
       distanceM: w60?.distanceMeters?.round(),
       // 60GHz: سرعة الربط باتّجاه الإرسال وحده (monitor) — لا رقم للاستقبال، لا نسخه.
       rxRateMbps: pos(upstream?.rxRate),
@@ -993,6 +1054,7 @@ class DeviceVitals {
         model: s.boardName.isNotEmpty ? s.boardName : null,
         ports: ports,
         peers: peers,
+        radios: mikrotikRadios(s, detailed: detailed),
         peersLabel: s.w60gLinks.isNotEmpty && s.wirelessClients.isEmpty ? tl('الطرف الآخر') : tl('العملاء اللاسلكيّون'),
         link: [
           for (final l in s.w60gLinks) ...[
@@ -1131,6 +1193,19 @@ class DeviceVitals {
         model: s.host.devmodel.isNotEmpty ? s.host.devmodel : null,
         ports: ports,
         peers: peers,
+        radios: w == null
+            ? const []
+            : [
+                RadioInfo(
+                  band: w.radioBand,
+                  freqMhz: w.frequency > 0 ? w.frequency : null,
+                  isAp: w.mode.isEmpty ? null : w.mode.toLowerCase().startsWith('ap'),
+                  ssid: w.essid.isNotEmpty ? w.essid : null,
+                  noise: w.hasNoise ? w.noise : null,
+                  clients: (s.stationsRead || s.stations.isNotEmpty) ? s.stations.length : null,
+                  ccq: s.sectorCcq ?? (w.hasCcq ? w.ccq : null),
+                ),
+              ],
         peersLabel: tl('المحطّات'),
         link: [
           if (w != null && w.ccq > 0) (k: tl('الجودة CCQ'), v: tl('{0}٪', [w.ccq])),
@@ -1309,6 +1384,18 @@ class DeviceVitals {
               ),
         ],
         peersLabel: tl('المحطّات'),
+        // السلاسل على تردّدٍ واحد راديو واحد؛ والوضع المزدوج (قناتان) راديوان — كلٌّ بمركزه وعرضه.
+        radios: [
+          for (final f in {for (final c in s.chains) if ((c.centerFreqMhz ?? 0) > 0) c.centerFreqMhz!})
+            RadioInfo(
+              band: (s.channelWidthMhz ?? 0) > 0 ? RadioBand.centered(f, s.channelWidthMhz!) : null,
+              freqMhz: f,
+              isAp: isAp,
+              ssid: glance.ssid,
+              noise: glance.noise,
+              clients: clientsRead ? clients.where((c) => c.online).length : null,
+            ),
+        ],
         glance: glance,
         link: [
           if (s.ssid?.isNotEmpty ?? false) (k: tl('الوصلة'), v: s.ssid!),
@@ -1664,6 +1751,10 @@ Future<ProbeResult> _ruijie(NetworkDevice d, Map<String, dynamic> creds, Counter
       uptime: s.uptime == null ? null : DeviceVitals.fmtUptime(s.uptime!.inSeconds),
       model: s.sysName,
       ports: ports,
+      // التردّد يُقرأ والعرض لا — راديو بلا نطاق: يُعرض تردّده ولا يدخل حساب التشابك (لا عرض مخترع).
+      radios: (link?.freqMhz ?? link?.centerFreqMhz ?? 0) > 0
+          ? [RadioInfo(freqMhz: link!.freqMhz ?? link.centerFreqMhz, isAp: false, ssid: link.ssid, noise: link.noiseDbm)]
+          : const [],
       link: [
         if (link?.ssid != null) (k: tl('الوصلة'), v: link!.ssid!),
         if (link?.snrDb != null) (k: 'SNR', v: '${link!.snrDb} dB'),

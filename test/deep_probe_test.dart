@@ -544,15 +544,17 @@ void main() {
       expect(j, greaterThan(i), reason: 'الخروج قبل الطبقة الثانية');
       // ١٥ ديسمبر: «معدّل CCQ» للسكتر بالخفيفة — مخرجٌ قبل الطبقة الثانية أيضاً، بأمرين صغيرين لا جدول التسجيل.
       // ٢٠ ديسمبر: ومن الأمرين نفسيهما عدد المشتركين ([MikrotikStats.lightSectorClients]) — المخرج نفسه، ولا أمر ثالث.
-      final k = mtk.indexOf('if (vitalsOnly && sectorCcq) {\n      final ls = await _lightSector(ch);\n'
-          '      return tier1.copyWith(lightSectorCcq: ls.ccq, lightSectorClients: ls.clients);');
+      final k = mtk.indexOf('if (vitalsOnly && sectorCcq) {\n      final ls = await _lightSector(ch, allRadios: allRadios);\n'
+          '      return tier1.copyWith(lightSectorCcq: ls.ccq, lightSectorClients: ls.clients, lightRadios: ls.radios);');
       expect(k, greaterThan(0));
       expect(k, lessThan(j));
-      final from = mtk.indexOf('static Future<({int? ccq, int? clients})> _lightSector(');
+      final from = mtk.indexOf('static Future<({int? ccq, int? clients, List<MikrotikWireless> radios})> _lightSector(');
       expect(from, greaterThan(0));
       final body = mtk.substring(from, mtk.indexOf('/// إعادة تشغيل الراوتر'));
       expect(body.contains('registration-table'), isFalse, reason: 'لا جدول المشتركين في الخفيفة');
-      expect(body.contains("'=.proplist=name,mode,disabled'"), isTrue);
+      // ٢٠ ديسمبر («تشابك التردّدات»): القناة والضجيج أعمدةٌ أكثر في الأمرين نفسيهما — لا أمر ثالث.
+      expect(body.contains("'=.proplist=name,mode,disabled,frequency,channel-width,band,ssid,master-interface'"), isTrue);
+      expect(body.contains("'=.proplist=overall-tx-ccq,registered-clients,channel,noise-floor'"), isTrue);
       expect(RegExp(r'ch\s*\.query\(').allMatches(body), hasLength(2), reason: 'أمران صغيران لا ثالث لهما');
     });
 

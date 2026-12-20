@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'mikrotik_api.dart';
 import 'snmp_client.dart';
+import '../models/radio_band.dart';
 
 /// ميكروتك عبر SNMP v2c — حين يختار الوكيل SNMP لأنّ الـAPI والويب وSSH مقفولة عليه.
 ///
@@ -81,6 +82,10 @@ class MikrotikSnmp {
 
     /// مع [vitalsOnly]: عمودا جدول نقطة الوصول (.10 Overall Tx CCQ · .6 العملاء) — «معدّل CCQ» للسكتر ([MikrotikStats.lightSectorCcq]).
     bool sectorCcq = false,
+
+    /// مع [sectorCcq] (شاشة «تشابك التردّدات» وحدها): جدولا نقطة الوصول والمحطّة كاملَين — صفٌّ لكلّ راديو — فتُعرف قناة كلٍّ
+    /// ([MikrotikStats.lightRadios]). التسخين يبقى على العمودين.
+    bool allRadios = false,
     void Function(MikrotikStats partial)? onPartialReady,
   }) async {
     final fake = debugFetch;
@@ -165,6 +170,9 @@ class MikrotikSnmp {
       for (final t in [wlApEntry, wlStatEntry, wlRtabEntry, w60gEntry, w60gStaEntry]) {
         if (!await walk(t)) clientsRead = false;
       }
+    } else if (sectorCcq && allRadios && !swos) {
+      await walk(wlApEntry);
+      await walk(wlStatEntry);
     } else if (sectorCcq && !swos) {
       await walk('$wlApEntry.10');
       await walk('$wlApEntry.6');
@@ -418,42 +426,59 @@ class MikrotikSnmp {
       clientsRead: false,
       portsRead: ifsRead,
     );
-    if (vitalsOnly) return stats.copyWith(lightSectorCcq: _apOverallCcq(all), lightSectorClients: _apClients(all));
+    // ── راديوات الجهاز من جدولَي نقطة الوصول والمحطّة — للكاملة وللخفيفة حين مُسح الجدولان ([fetch] ‏allRadios) ──
+    String nameOf(String idx) => names[idx] ?? 'if$idx';
+    final ap = _table(all, wlApEntry);
+    final st = _table(all, wlStatEntry);
+    // عمود «band» يحمل القناة الفعليّة («5660/20/an») في الإصدارات التي قيست — منه العرض والامتداد ([RadioBand]).
+    int widthOf(String? band) => RadioBand.fromMikrotikChannel(band)?.widthMhz ?? 0;
+    // .9 أرضيّة الضجيج — تُقبل حين تبدو ضجيجاً فقط (سالبة بين −140 و−1)، وإلّا تبقى مجهولة.
+    int? noiseOf(Varbind? v) => v == null || !v.isNumeric ? null : MikrotikWireless.noiseOrNull('${v.asInt}');
+    MikrotikWireless apRadio(String idx) => MikrotikWireless(
+          name: nameOf(idx),
+          ssid: ap[4]?[idx]?.asString ?? '',
+          mode: 'ap-bridge',
+          band: ap[8]?[idx]?.asString ?? '',
+          frequency: ap[7]?[idx]?.asInt ?? 0,
+          channelWidth: widthOf(ap[8]?[idx]?.asString),
+          txPower: 0,
+          disabled: admin[idx]?.asInt == 2,
+          running: oper[idx]?.asInt == 1,
+          // ١٥ ديسمبر («العلوه» بفرات نت): جدول التسجيل بالـSNMP بلا CCQ لكلّ مشترك — معدّل الجهاز وحده هنا.
+          overallTxCcq: MikrotikWireless.ccqOrNull(ap[10]?[idx]?.asInt),
+          noiseFloor: noiseOf(ap[9]?[idx]),
+        );
+    MikrotikWireless staRadio(String idx) => MikrotikWireless(
+          name: nameOf(idx),
+          ssid: st[5]?[idx]?.asString ?? '',
+          mode: 'station',
+          band: st[8]?[idx]?.asString ?? '',
+          frequency: st[7]?[idx]?.asInt ?? 0,
+          channelWidth: widthOf(st[8]?[idx]?.asString),
+          txPower: 0,
+          disabled: admin[idx]?.asInt == 2,
+          running: oper[idx]?.asInt == 1,
+        );
+    final apKeys = (ap[4] ?? ap[7] ?? const <String, Varbind>{}).keys;
+    final stKeys = (st[5] ?? st[7] ?? const <String, Varbind>{}).keys;
+
+    if (vitalsOnly) {
+      return stats.copyWith(
+        lightSectorCcq: _apOverallCcq(all),
+        lightSectorClients: _apClients(all),
+        lightRadios: [for (final idx in apKeys) apRadio(idx), for (final idx in stKeys) staRadio(idx)],
+      );
+    }
 
     // ── اللاسلكيّ ──
-    String nameOf(String idx) => names[idx] ?? 'if$idx';
     final wireless = <MikrotikWireless>[];
     final clients = <MikrotikWirelessClient>[];
-    final ap = _table(all, wlApEntry);
-    for (final idx in (ap[4] ?? ap[7] ?? const <String, Varbind>{}).keys) {
-      wireless.add(MikrotikWireless(
-        name: nameOf(idx),
-        ssid: ap[4]?[idx]?.asString ?? '',
-        mode: 'ap-bridge',
-        band: ap[8]?[idx]?.asString ?? '',
-        frequency: ap[7]?[idx]?.asInt ?? 0,
-        channelWidth: 0,
-        txPower: 0,
-        disabled: admin[idx]?.asInt == 2,
-        running: oper[idx]?.asInt == 1,
-        // ١٥ ديسمبر («العلوه» بفرات نت): جدول التسجيل بالـSNMP بلا CCQ لكلّ مشترك — معدّل الجهاز وحده هنا.
-        overallTxCcq: MikrotikWireless.ccqOrNull(ap[10]?[idx]?.asInt),
-      ));
+    for (final idx in apKeys) {
+      wireless.add(apRadio(idx));
     }
-    final st = _table(all, wlStatEntry);
-    for (final idx in (st[5] ?? st[7] ?? const <String, Varbind>{}).keys) {
+    for (final idx in stKeys) {
       final name = nameOf(idx);
-      wireless.add(MikrotikWireless(
-        name: name,
-        ssid: st[5]?[idx]?.asString ?? '',
-        mode: 'station',
-        band: st[8]?[idx]?.asString ?? '',
-        frequency: st[7]?[idx]?.asInt ?? 0,
-        channelWidth: 0,
-        txPower: 0,
-        disabled: admin[idx]?.asInt == 2,
-        running: oper[idx]?.asInt == 1,
-      ));
+      wireless.add(staRadio(idx));
       // المحطّة: الطرف الآخر نقطة الوصول — كما يُرجعه جدول التسجيل عبر الـAPI.
       final bssid = st[6]?[idx]?.asMac;
       final sig = st[4]?[idx]?.asInt ?? 0;

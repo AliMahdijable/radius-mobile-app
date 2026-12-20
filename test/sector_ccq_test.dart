@@ -227,7 +227,7 @@ void main() {
       expect(w.overallTxCcq, 74);
       expect(s.sectorCcqOf(w), 74);
       expect(monitorAsks(), hasLength(1));
-      expect(monitorAsks().single, containsAll(['=numbers=wlan1', '=once=', '=.proplist=overall-tx-ccq']),
+      expect(monitorAsks().single, containsAll(['=numbers=wlan1', '=once=', '=.proplist=overall-tx-ccq,channel,noise-floor']),
           reason: 'ردٌّ صغير يمرّ بالنفق (الطباعة الكاملة علقت حيّاً عبر الـVPN)');
       expect(ros.forbidden, isEmpty);
     });
@@ -263,7 +263,8 @@ void main() {
       expect(s.wirelessInterfaces, isEmpty, reason: 'الخفيفة لا تبني واجهات — أدوار البطاقات وأعلامها كما كانت');
       expect(s.sectorCcqAll, 78);
       expect(ros.asked.where((c) => c.contains('registration-table')), isEmpty, reason: 'بلا جدول المشتركين');
-      expect(ros.sentences.firstWhere((x) => x.first == '/interface/wireless/print'), contains('=.proplist=name,mode,disabled'));
+      expect(ros.sentences.firstWhere((x) => x.first == '/interface/wireless/print'),
+          contains('=.proplist=name,mode,disabled,frequency,channel-width,band,ssid,master-interface'));
       expect(monitorAsks(), hasLength(2));
       expect(ros.forbidden, isEmpty);
     });
@@ -327,10 +328,10 @@ void main() {
       expect(ros.asked.where((c) => c.startsWith('/interface/wireless')), isEmpty, reason: 'غير السكتر: الخفيفة كما كانت');
     });
 
-    test('المحطّة (SXT عند المشترك) ⇒ لا monitor للمعدّل', () async {
+    test('المحطّة (SXT عند المشترك) ⇒ لا معدّل؛ وmonitor يُسأل لقناتها الفعليّة وحدها (إعدادها ليس قناتها)', () async {
       ros.sxtNano();
       final s = await read();
-      expect(monitorAsks(), isEmpty);
+      expect(monitorAsks().single, containsAll(['=numbers=wlan1', '=once=']));
       expect(s.sectorCcqOf(s.wirelessInterfaces.single), isNull);
     });
   });

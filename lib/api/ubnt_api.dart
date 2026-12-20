@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/net/device_net.dart';
 import '../core/util/dev_log.dart';
+import '../models/radio_band.dart';
 import 'ubnt_udapi.dart';
 
 /// UBNT airOS SSH client — يستعمل SSH لتشغيل `mca-status` وجلب المعلومات.
@@ -640,6 +641,7 @@ class UbntApi {
         _set(map, 'wlanRxRate', w['rxrate'] ?? w['rx_rate']);
         _set(map, 'wlanChan', w['channel']);
         _set(map, 'wlanFrequency', w['frequency'] ?? w['freq']);
+        _set(map, 'wlanCenterFreq', w['center1_freq'] ?? w['centerFreq']);
         _set(map, 'wlanDistance', w['distance']);
         _set(map, 'wlanChanWidth', w['chanbw'] ?? w['chwidth']);
       }
@@ -1326,6 +1328,8 @@ class UbntStats {
         chanbw: _n(m['wlanChanWidth']) != 0
             ? _n(m['wlanChanWidth'])
             : _n(m['chanbw']),
+        // mca-status يكتب مركز القناة بجانب تردّدها (قيس على PowerBeam M5 ‏XW 6.3.11: freq=5810 · centerFreq=5820 · chanbw=40)
+        centerFreq: _n(m['wlanCenterFreq']) != 0 ? _n(m['wlanCenterFreq']) : _n(m['centerFreq']),
       );
     }
 
@@ -1354,6 +1358,7 @@ class UbntStats {
         frequency: txFreq,
         distance: _n(m['distance']),
         chanbw: txBw,
+        centerBased: true,
       );
       if (rxFreq > 0 && rxFreq != txFreq) extras.add((k: 'تردّد الاستقبال', v: '$rxFreq MHz'));
       final rxBw = _n(m['afRxchanbw']);
@@ -1743,6 +1748,12 @@ class UbntWireless {
   final int distance;
   final int chanbw;
 
+  /// مركز القناة MHz كما يكتبه الجهاز (mca-status ‏centerFreq) — 0 = لم يُعطِه. به تُعرف حافّتا عرض ٤٠ فأكثر ([radioBand]).
+  final int centerFreq;
+
+  /// [frequency] نفسه مركز القناة لا قناة تحكّم (airFiber X، والجيل الثالث Wave/LTU).
+  final bool centerBased;
+
   const UbntWireless({
     required this.essid,
     required this.mode,
@@ -1757,7 +1768,19 @@ class UbntWireless {
     required this.frequency,
     required this.distance,
     required this.chanbw,
+    this.centerFreq = 0,
+    this.centerBased = false,
   });
+
+  /// النطاق الذي يشغله الراديو («تشابك التردّدات»، ٢٠ ديسمبر) — null بلا تردّدٍ أو عرضٍ مقروء. 60 GHz قناتها 2160 حول
+  /// تردّدها؛ وما دونها بمركزه إن عُرف، وإلّا قناة تحكّمٍ اتّجاه امتدادها مجهول ([RadioBand.fromUbnt]).
+  RadioBand? get radioBand {
+    if (frequency <= 0) return null;
+    if (frequency >= 10000) return RadioBand.centered(frequency, chanbw >= 1000 ? chanbw : 2160);
+    if (chanbw <= 0) return null;
+    if (centerBased) return RadioBand.centered(frequency, chanbw);
+    return RadioBand.fromUbnt(freq: frequency, centerFreq: centerFreq, chanbw: chanbw);
+  }
 
   /// SNR — يُفضّل explicit من الجهاز (wstalist prs_sta.snr) على المحسوب
   int? get snr {
