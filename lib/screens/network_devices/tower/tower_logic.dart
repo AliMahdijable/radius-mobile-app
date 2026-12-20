@@ -654,6 +654,9 @@ class TowerText {
         TowerType.lattice => tl('برج شبكي'),
         TowerType.pole => tl('عمود'),
         TowerType.roof => tl('سطح بناية'),
+        TowerType.guyed => tl('صاري بحبال'),
+        TowerType.minaret => tl('منارة'),
+        TowerType.utility => tl('عمود كهرباء'),
       };
 
   /// مدّة التشغيل بالعربيّ: صيغة RouterOS («3w3d12h34m6s») تُترجَم، وما كُتب بالعربيّ (يوبيكويتي) يبقى.

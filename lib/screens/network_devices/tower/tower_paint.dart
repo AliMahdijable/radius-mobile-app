@@ -28,10 +28,21 @@ class TowerGeometry {
     towerH = usable * f;
     topY = groundY - towerH;
     baseHalf = math.min(w * 0.11, 42.0);
-    topHalf = settings.type == TowerType.lattice ? 7.0 : 2.6;
+    topHalf = switch (settings.type) {
+      TowerType.lattice => 7.0,
+      TowerType.guyed => 4.5,
+      TowerType.minaret => 8.0,
+      _ => 2.6,
+    };
     buildingH = settings.type == TowerType.roof ? math.min(usable * 0.3, 92.0) : 0.0;
     final n = settings.rings.clamp(1, 8);
-    final firstY = settings.type == TowerType.roof ? topY + 8 : topY + towerH * 0.08;
+    // ٢٠ ديسمبر: حلقات المنارة تحت قبّتها، وحلقات عمود الكهرباء تحت ذراعه
+    final firstY = switch (settings.type) {
+      TowerType.roof => topY + 8,
+      TowerType.minaret => topY + towerH * 0.2,
+      TowerType.utility => topY + towerH * 0.16,
+      _ => topY + towerH * 0.08,
+    };
     final lastY = settings.type == TowerType.roof ? groundY - buildingH - 12 : topY + towerH * 0.8;
     ringYs = [for (var i = 0; i < n; i++) n == 1 ? firstY : firstY + i * (lastY - firstY) / (n - 1)];
   }
@@ -50,9 +61,16 @@ class TowerGeometry {
   /// نصف عرض الهيكل عند ارتفاعٍ ما (الأرجل تقترب نحو القمّة).
   double halfAt(double y) {
     if (settings.type == TowerType.roof) return 3;
+    // الصاري بحبال بعرضٍ واحد من الأرض إلى القمّة
+    if (settings.type == TowerType.guyed) return topHalf;
     final bottom = groundY;
     final t = ((bottom - y) / towerH).clamp(0.0, 1.0);
-    final base = settings.type == TowerType.lattice ? baseHalf : 5.0;
+    final base = switch (settings.type) {
+      TowerType.lattice => baseHalf,
+      TowerType.minaret => 15.0,
+      TowerType.utility => 4.0,
+      _ => 5.0,
+    };
     return base - (base - topHalf) * t;
   }
 
@@ -145,6 +163,13 @@ class SideTowerPainter extends CustomPainter {
         _pole(canvas);
       case TowerType.roof:
         _roof(canvas, strong, soft);
+      // ٢٠ ديسمبر (المالك: «ارسمهن كبار هم»): الأنواع الجديدة برسمها الكبير — والأجهزة على حلقاتها كما هي
+      case TowerType.guyed:
+        _guyed(canvas);
+      case TowerType.minaret:
+        _minaret(canvas);
+      case TowerType.utility:
+        _utility(canvas);
     }
 
     for (var i = 0; i < g.ringYs.length; i++) {
@@ -153,12 +178,23 @@ class SideTowerPainter extends CustomPainter {
       canvas.drawOval(Rect.fromCenter(center: Offset(g.cx, y), width: rx * 2, height: rx * 2 * kTowerSquash), ringPaint);
     }
 
-    // القمّة: عمود الهوائيّ والضوء الأحمر.
-    final tipTop = g.topY - 20;
-    canvas.drawLine(Offset(g.cx, g.topY), Offset(g.cx, tipTop), Paint()
-      ..color = AppColors.textBody
-      ..strokeWidth = 2);
-    canvas.drawCircle(Offset(g.cx, tipTop - 2), 3.6, Paint()..color = AppColors.error);
+    // القمّة: عمود الهوائيّ والضوء الأحمر — إلّا المنارة (هلالها يرسمه شكلها) وعمود الكهرباء (هوائيٌّ دائريّ قصير بلا ضوء).
+    switch (g.settings.type) {
+      case TowerType.minaret:
+        break;
+      case TowerType.utility:
+        canvas.drawLine(Offset(g.cx, g.topY), Offset(g.cx, g.topY - 20), Paint()
+          ..color = AppColors.textBody
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round);
+        canvas.drawCircle(Offset(g.cx, g.topY - 22), 2.4, Paint()..color = AppColors.textBody);
+      default:
+        final tipTop = g.topY - 20;
+        canvas.drawLine(Offset(g.cx, g.topY), Offset(g.cx, tipTop), Paint()
+          ..color = AppColors.textBody
+          ..strokeWidth = 2);
+        canvas.drawCircle(Offset(g.cx, tipTop - 2), 3.6, Paint()..color = AppColors.error);
+    }
 
     // الكابينة والكيبل إليها.
     final cab = g.cabinet(cabinetCount);
@@ -259,6 +295,164 @@ class SideTowerPainter extends CustomPainter {
     final guyY = g.topY + (roofY - g.topY) * 0.45;
     canvas.drawLine(Offset(g.cx, guyY), Offset(g.cx - bw * 0.32, roofY), soft);
     canvas.drawLine(Offset(g.cx, guyY), Offset(g.cx + bw * 0.32, roofY), soft);
+  }
+
+  /// صاري بحبال: ساقان متوازيتان بسلالم متعرّجة، وحبال شدٍّ من ثلاثة ارتفاعات إلى مرسيين على الأرض.
+  void _guyed(Canvas canvas) {
+    final g = geo;
+    final h = g.topHalf;
+    final leg = Paint()
+      ..color = AppColors.textBody
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(g.cx - h, g.groundY), Offset(g.cx - h, g.topY), leg);
+    canvas.drawLine(Offset(g.cx + h, g.groundY), Offset(g.cx + h, g.topY), leg);
+    final steps = math.max(6, (g.towerH / 14).round());
+    final zig = Path()..moveTo(g.cx - h, g.groundY);
+    for (var j = 1; j <= steps; j++) {
+      zig.lineTo(j.isEven ? g.cx - h : g.cx + h, g.groundY - j * g.towerH / steps);
+    }
+    canvas.drawPath(zig, Paint()
+      ..color = AppColors.textMid
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1);
+    final reach = math.min(g.size.width / 2 - 14, g.towerH * 0.55);
+    final wire = Paint()
+      ..color = AppColors.textLow
+      ..strokeWidth = 1.1;
+    for (final f in const [0.35, 0.62, 0.9]) {
+      final y = g.groundY - g.towerH * f;
+      canvas.drawLine(Offset(g.cx - h, y), Offset(g.cx - reach, g.groundY), wire);
+      canvas.drawLine(Offset(g.cx + h, y), Offset(g.cx + reach, g.groundY), wire);
+    }
+    for (final side in const [-1.0, 1.0]) {
+      canvas.drawCircle(Offset(g.cx + side * reach, g.groundY), 3.2, Paint()..color = AppColors.textMid);
+    }
+    canvas.drawLine(Offset(g.cx - 14, g.groundY), Offset(g.cx + 14, g.groundY), Paint()
+      ..color = AppColors.textMid
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round);
+  }
+
+  /// منارة: جذعٌ يستدقّ بنوافذ مقوّسة، وشرفتان على حاملٍ، وقبّةٌ بصليّة في القمّة يعلوها هلال — بلا ضوءٍ أحمر.
+  void _minaret(Canvas canvas) {
+    final g = geo;
+    final domeH = g.towerH * 0.12;
+    final neckY = g.topY + domeH;
+    final body = Path()
+      ..moveTo(g.cx - g.halfAt(g.groundY), g.groundY)
+      ..lineTo(g.cx - g.halfAt(neckY), neckY)
+      ..lineTo(g.cx + g.halfAt(neckY), neckY)
+      ..lineTo(g.cx + g.halfAt(g.groundY), g.groundY)
+      ..close();
+    canvas.drawPath(body, Paint()..color = AppColors.surfaceSunken);
+    canvas.drawPath(body, Paint()
+      ..color = AppColors.textBody
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeJoin = StrokeJoin.round);
+    final win = Paint()
+      ..color = AppColors.textLow
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    for (final f in const [0.12, 0.3, 0.56]) {
+      final y = g.groundY - g.towerH * f;
+      final arch = Path()
+        ..moveTo(g.cx - 2.6, y)
+        ..lineTo(g.cx - 2.6, y - 7)
+        ..quadraticBezierTo(g.cx, y - 11, g.cx + 2.6, y - 7)
+        ..lineTo(g.cx + 2.6, y);
+      canvas.drawPath(arch, win);
+    }
+    for (final f in const [0.42, 0.74]) {
+      final y = g.groundY - g.towerH * f;
+      final h = g.halfAt(y);
+      final w = h + 9;
+      final corbel = Path()
+        ..moveTo(g.cx - h, y + 7)
+        ..lineTo(g.cx - w, y + 1.5)
+        ..lineTo(g.cx + w, y + 1.5)
+        ..lineTo(g.cx + h, y + 7)
+        ..close();
+      canvas.drawPath(corbel, Paint()..color = AppColors.textMid);
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(g.cx - w - 2, y - 3, g.cx + w + 2, y + 1.5), const Radius.circular(1.5)),
+          Paint()..color = AppColors.textBody);
+    }
+    final nh = g.halfAt(neckY);
+    final dome = Path()
+      ..moveTo(g.cx - nh, neckY)
+      ..cubicTo(g.cx - nh * 2.1, neckY - domeH * 0.45, g.cx - nh * 0.6, neckY - domeH * 0.8, g.cx, g.topY)
+      ..cubicTo(g.cx + nh * 0.6, neckY - domeH * 0.8, g.cx + nh * 2.1, neckY - domeH * 0.45, g.cx + nh, neckY)
+      ..close();
+    canvas.drawPath(dome, Paint()..color = AppColors.textBody);
+    final rod = Paint()
+      ..color = AppColors.textBody
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(g.cx, g.topY), Offset(g.cx, g.topY - 9), rod);
+    // الهلال: قوسٌ قرناه للأعلى
+    canvas.drawArc(Rect.fromCircle(center: Offset(g.cx, g.topY - 14), radius: 5), 0.1 * math.pi, 0.8 * math.pi, false,
+        rod..style = PaintingStyle.stroke);
+    canvas.drawLine(Offset(g.cx - 20, g.groundY), Offset(g.cx + 20, g.groundY), Paint()
+      ..color = AppColors.textMid
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round);
+  }
+
+  /// عمود كهرباء: عمودٌ يستدقّ قليلاً، وذراعٌ قرب القمّة بعوازل تمتدّ منها أسلاك الشبكة لحافّتي المنظر، وصندوقٌ مثبّت على
+  /// العمود (جهة اليسار — الكابينة يميناً).
+  void _utility(Canvas canvas) {
+    final g = geo;
+    final pole = Path()
+      ..moveTo(g.cx - g.halfAt(g.groundY), g.groundY)
+      ..lineTo(g.cx - g.topHalf, g.topY)
+      ..lineTo(g.cx + g.topHalf, g.topY)
+      ..lineTo(g.cx + g.halfAt(g.groundY), g.groundY)
+      ..close();
+    canvas.drawPath(pole, Paint()..color = AppColors.textMid);
+    final armY = g.topY + g.towerH * 0.07;
+    final armW = math.min(46.0, g.size.width * 0.13);
+    canvas.drawLine(Offset(g.cx - armW, armY), Offset(g.cx + armW, armY), Paint()
+      ..color = AppColors.textBody
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round);
+    final brace = Paint()
+      ..color = AppColors.textMid
+      ..strokeWidth = 1.4;
+    canvas.drawLine(Offset(g.cx - armW * 0.55, armY), Offset(g.cx, armY + 14), brace);
+    canvas.drawLine(Offset(g.cx + armW * 0.55, armY), Offset(g.cx, armY + 14), brace);
+    final insulator = Paint()
+      ..color = AppColors.textBody
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round;
+    final wire = Paint()
+      ..color = AppColors.textLow
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    for (final x in [-armW * 0.85, -armW * 0.3, armW * 0.3, armW * 0.85]) {
+      final tip = Offset(g.cx + x, armY - 7);
+      canvas.drawLine(Offset(g.cx + x, armY), tip, insulator);
+      final edge = x < 0 ? 0.0 : g.size.width;
+      canvas.drawPath(
+          Path()
+            ..moveTo(tip.dx, tip.dy)
+            ..quadraticBezierTo((tip.dx + edge) / 2, tip.dy + 10, edge, tip.dy + 2),
+          wire);
+    }
+    final boxY = g.groundY - g.towerH * 0.42;
+    final poleLeft = g.cx - g.halfAt(boxY);
+    final box = RRect.fromRectAndRadius(Rect.fromLTWH(poleLeft - 24, boxY - 14, 20, 28), const Radius.circular(3));
+    canvas.drawLine(Offset(box.right, boxY - 6), Offset(poleLeft, boxY - 6), brace);
+    canvas.drawLine(Offset(box.right, boxY + 6), Offset(poleLeft, boxY + 6), brace);
+    canvas.drawRRect(box, Paint()..color = AppColors.surfaceSunken);
+    canvas.drawRRect(box, Paint()
+      ..color = AppColors.textMid
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4);
+    canvas.drawLine(Offset(g.cx - 16, g.groundY), Offset(g.cx + 16, g.groundY), Paint()
+      ..color = AppColors.textMid
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round);
   }
 
   @override

@@ -355,8 +355,11 @@ class TopoRoute {
 
   /// من أسفل الرئيسيّ لأعلى الفرعيّ (تاركةً [pillRoom] لحبّة السرعة)، ومن الجانب للجانب حين يتجاوران في صفّ، ومن الأعلى
   /// للأسفل حين يكون الفرعيّ فوق (وصلةٌ راجعة).
-  static TopoRoute direct(Rect a, Rect b, {double pillRoom = 0}) {
-    if (b.top >= a.bottom - 1) return TopoRoute(from: a.bottomCenter, to: Offset(b.center.dx, b.top - pillRoom));
+  /// [startRoom] مكان حبّةٍ تحت الرئيسيّ (٢٠ ديسمبر: برجٌ يغذّيه أكثر من برج — حبّة كلّ وصلةٍ تحت مصدرها).
+  static TopoRoute direct(Rect a, Rect b, {double pillRoom = 0, double startRoom = 0}) {
+    if (b.top >= a.bottom - 1) {
+      return TopoRoute(from: Offset(a.center.dx, a.bottom + startRoom), to: Offset(b.center.dx, b.top - pillRoom));
+    }
     if (b.bottom <= a.top + 1) return TopoRoute(from: a.topCenter, to: b.bottomCenter);
     return b.center.dx >= a.center.dx
         ? TopoRoute(from: Offset(a.right, a.top + a.height * 0.3), to: Offset(b.left, b.top + b.height * 0.3))
@@ -628,19 +631,19 @@ class TopoLayout {
   }
 
   /// مسار الوصلة [e]: مباشرٌ لصفٍّ تالٍ (أو لوصلةٍ خارج الشجرة)، وعبر ممرّ عمود الفرعيّ حين يتخطّى صفوفاً.
-  /// [pillRoom] مكان حبّة السرعة فوق الفرعيّ (وصلة الشجرة وحدها).
-  TopoRoute routeOf(TopoEdge e, {double pillRoom = 0}) {
+  /// [pillRoom] مكان حبّة السرعة فوق الفرعيّ (وصلة الشجرة وحدها)، و[startRoom] مكانها تحت الرئيسيّ (أيّ وصلة).
+  TopoRoute routeOf(TopoEdge e, {double pillRoom = 0, double startRoom = 0}) {
     final a = rectOf(e.from);
     final b = rectOf(e.to);
-    if (!e.tree) return TopoRoute.direct(a, b);
+    if (!e.tree) return TopoRoute.direct(a, b, startRoom: startRoom);
     final rp = rowOf[e.from];
     final rc = rowOf[e.to];
     final s = slot;
-    if (rp == null || rc == null || s == null || rc <= rp + 1) return TopoRoute.direct(a, b, pillRoom: pillRoom);
+    if (rp == null || rc == null || s == null || rc <= rp + 1) return TopoRoute.direct(a, b, pillRoom: pillRoom, startRoom: startRoom);
     // الممرّ عند حدّ عمود الفرعيّ من جهة أوّل الصفّ — لكلّ عمودٍ ممرّه، فلا تتشارك وصلتان إلّا لعمودٍ واحد
     final x = (b.center.dx + (rtl ? s / 2 : -s / 2)).clamp(pad / 2, size.width - pad / 2);
     return TopoRoute(
-      from: a.bottomCenter,
+      from: Offset(a.center.dx, a.bottom + startRoom),
       to: Offset(b.center.dx, b.top - pillRoom),
       channelX: x,
       channelTop: rowTops[rp + 1] - pillRoom,

@@ -18,6 +18,7 @@ import 'tower_logic.dart';
 import 'tower_paint.dart';
 import 'tower_place_screen.dart';
 import 'tower_reading.dart';
+import 'tower_topology_paint.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ما يرجع لشاشة البرج: الشكل والمواقع كما صارت، و«افتح جولة البوصلة» إن اختارها الوكيل.
@@ -463,12 +464,30 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(tl('شكل البرج'), style: AppType.bodyStrong(color: AppColors.textHi)),
           const SizedBox(height: Sp.sm),
-          Row(children: [
-            for (final (i, t) in TowerType.values.indexed) ...[
-              if (i > 0) const SizedBox(width: Sp.sm),
-              Expanded(child: _typeTile(t)),
-            ],
-          ]),
+          // ٢٠ ديسمبر: ستّة أنواعٍ برسمها نفسه (كما تظهر بالترابط) — ثلاثةٌ بالصفّ (صفّان متساويان)، والستّة بصفٍّ واحد على
+          // الشاشة العريضة؛ الصفّ الناقص (إن صار) بالوسط، وبلاطات الصفّ بارتفاعٍ واحد حين يلتفّ اسمٌ لسطرين
+          LayoutBuilder(builder: (context, c) {
+            final per = c.maxWidth >= 560 ? 6 : 3;
+            final tileW = (c.maxWidth - Sp.sm * (per - 1)) / per;
+            const types = TowerType.values;
+            return Column(children: [
+              for (var i = 0; i < types.length; i += per) ...[
+                if (i > 0) const SizedBox(height: Sp.sm),
+                IntrinsicHeight(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var j = i; j < types.length && j < i + per; j++) ...[
+                        if (j > i) const SizedBox(width: Sp.sm),
+                        SizedBox(key: ValueKey('tower-type-${types[j].name}'), width: tileW, child: _typeTile(types[j])),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ]);
+          }),
           const SizedBox(height: Sp.md),
           _stepper(
             title: tl('الارتفاع'),
@@ -516,11 +535,6 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
 
   Widget _typeTile(TowerType t) {
     final on = _settings.type == t;
-    final icon = switch (t) {
-      TowerType.lattice => LucideIcons.radioTower300,
-      TowerType.pole => LucideIcons.antenna300,
-      TowerType.roof => LucideIcons.building2300,
-    };
     return Semantics(
       button: true,
       selected: on,
@@ -535,10 +549,19 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
             borderRadius: BorderRadius.circular(R.md),
             border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder, width: on ? 1.5 : 1),
           ), animated: true),
-          child: Column(children: [
-            Icon(icon, size: 22, color: on ? AppColors.brand : AppColors.textMid),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            SizedBox(
+              width: 46,
+              height: 42,
+              child: CustomPaint(
+                painter: MiniTowerPainter(type: t, strong: on ? AppColors.brand : AppColors.textBody, soft: AppColors.textMid),
+              ),
+            ),
             const SizedBox(height: 4),
-            Text(TowerText.type(t), style: AppType.bodyStrong(color: on ? AppColors.brand : AppColors.textHi)),
+            Text(TowerText.type(t),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: AppType.label(color: on ? AppColors.brand : AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
           ]),
         ),
       ),
