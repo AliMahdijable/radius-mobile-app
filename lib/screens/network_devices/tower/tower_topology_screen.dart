@@ -746,39 +746,65 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
   /// الحبّة بسطرين حين تعمل وقُرئ ما يعبرها بأيٍّ من الجهتين.
   static bool _twoWay(LinkFlow f) => f.state != LinkState.down && (f.toSubBps != null || f.toMainBps != null);
 
+  /// ٢٠ ديسمبر (المالك مع صورة «ترابط الأبراج»: أربعة رئيسيّة تغذّي «برج الريبتر» فحبّاتها فوق بعض عنده): برجٌ تصله أكثر من
+  /// وصلة ⇒ حبّة كلّ وصلةٍ إليه **تحت برج مصدرها** — والمصادر متباعدة بطبعها — ما لم يكن للمصدر نفسه أكثر من وصلةٍ نازلة
+  /// (فتتزاحم تحته) أو كان الفرعيّ ليس تحته؛ وإلّا كما كان (فوق الفرعيّ لوصلة الشجرة، ومنتصف الوصلة لغيرها).
+  static Set<TopoEdge> pillsAtSource(TowerTopology topo, TopoLayout layout) {
+    final fanIn = <int, int>{};
+    final fanOut = <int, int>{};
+    for (final e in topo.edges) {
+      fanIn[e.to] = (fanIn[e.to] ?? 0) + 1;
+      fanOut[e.from] = (fanOut[e.from] ?? 0) + 1;
+    }
+    return {
+      for (final e in topo.edges)
+        if ((fanIn[e.to] ?? 0) > 1 && (fanOut[e.from] ?? 0) == 1 && layout.rectOf(e.to).top >= layout.rectOf(e.from).bottom - 1) e,
+    };
+  }
+
   Widget _drawing(TowerTopology topo, TopoLayout layout, Map<int, LinkFlow> flows) {
     final shapes = <TopoEdgeShape>[];
     final pills = <Widget>[];
+    final atSource = pillsAtSource(topo, layout);
     for (final e in topo.edges) {
+      final a = layout.rectOf(e.from);
       final b = layout.rectOf(e.to);
       final flow = LinkFlow.merge(e.links.map((l) => flows[l.id]!));
-      // مكان الحبّة فوق الفرعيّ بارتفاعها — فتنتهي الوصلة عند أعلاها أيّاً كان عدد أسطرها
+      // مكان الحبّة فوق الفرعيّ (أو تحت مصدرها) بارتفاعها — فتنتهي الوصلة (أو تبدأ) عند طرفها أيّاً كان عدد أسطرها
       final ph = _twoWay(flow) ? _pillTwoH : _pillOneH;
       final room = ph + 4;
+      final src = atSource.contains(e);
       final shape = TopoEdgeShape(
-        route: layout.routeOf(e, pillRoom: room),
+        route: src ? layout.routeOf(e, startRoom: room) : layout.routeOf(e, pillRoom: room),
         state: flow.state,
         tree: e.tree,
-        hasPill: e.tree,
+        hasPill: e.tree && !src,
         fiber: e.fiber,
       );
       shapes.add(shape);
-      // وصلة الشجرة: ما ينزل للفرعيّ فوقه مباشرةً؛ غيرها حبّتها في منتصفها
-      final at = e.tree ? Offset(b.center.dx, b.top - room / 2 - 1) : shape.middle;
+      // تحت مصدرها؛ وإلّا وصلة الشجرة ما ينزل للفرعيّ فوقه مباشرةً، وغيرها حبّتها في منتصفها
+      final at = src
+          ? Offset(a.center.dx, a.bottom + room / 2 + 1)
+          : e.tree
+              ? Offset(b.center.dx, b.top - room / 2 - 1)
+              : shape.middle;
       // مساحة اللمس أوسع من الحبّة (٢٢ ارتفاعاً لا تكفي إصبعاً): تمتدّ فوقها على طرف الوصلة، لا على البرج تحتها
+      // تحت المصدر: تمتدّ تحتها على الوصلة لا فوقها على برج المصدر (نقرته تفتح البرج)
       pills.add(Positioned(
         left: at.dx - 44,
-        top: at.dy - ph / 2 - 15,
+        top: src ? at.dy - ph / 2 - 1 : at.dy - ph / 2 - 15,
         width: 88,
         height: ph + 16,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _openEdge(e),
           child: Align(
-            alignment: Alignment.bottomCenter,
+            alignment: src ? Alignment.topCenter : Alignment.bottomCenter,
             child: SizedBox(
               height: ph + 2,
-              child: Center(child: _edgePill(e, flow, e.tree ? layout.pillMaxFor(e.to) : TopoLayout.pillWidest)),
+              child: Center(
+                  child: _edgePill(
+                      e, flow, src ? layout.pillMaxFor(e.from) : (e.tree ? layout.pillMaxFor(e.to) : TopoLayout.pillWidest))),
             ),
           ),
         ),

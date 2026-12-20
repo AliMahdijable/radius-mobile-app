@@ -765,6 +765,60 @@ void main() {
     });
   });
 
+  group('برجٌ تغذّيه عدّة أبراج (٢٠ ديسمبر — صورة المالك: أربعة رئيسيّة على «برج الريبتر» فحبّاتها فوق بعض)', () {
+    testWidgets('🚨 حبّة كلّ وصلةٍ تحت برج مصدرها ولا تتراكب — ووصلة الفرعيّ الوحيد فوقه كما كانت — بكلّ عرض هاتف', (t) async {
+      final regions = [
+        _r(1, 'A', null), _r(2, 'B', null), _r(3, 'C', null), _r(4, 'D', null),
+        _r(5, 'برج الريبتر', null), _r(6, 'برج الفاو', null), _r(7, 'برج السوق', null),
+      ];
+      const n = 'ABCD';
+      final devices = [
+        for (var i = 1; i <= 4; i++) _d(100 + i, 'ماستر ${n[i - 1]}', i, type: 'link'),
+        for (var i = 1; i <= 4; i++) _d(500 + i, 'سليف ${n[i - 1]}', 5, type: 'link'),
+        _d(561, 'ماستر الفاو', 5, type: 'link'), _d(601, 'سليف الفاو', 6, type: 'link'),
+        _d(571, 'ماستر السوق', 5, type: 'link'), _d(701, 'سليف السوق', 7, type: 'link'),
+      ];
+      final links = [
+        for (var i = 1; i <= 4; i++) _l(i, 100 + i, 500 + i),
+        _l(5, 561, 601), _l(6, 571, 701),
+      ];
+      final readings = {
+        for (var i = 1; i <= 4; i++) 100 + i: _rd(mode: 'ap', tx: 90000000, rx: 9000000, signal: -55, ccq: 95),
+        for (var i = 1; i <= 4; i++) 500 + i: _rd(mode: 'sta', rx: 90000000, tx: 9000000, signal: -56, ccq: 94),
+        561: _rd(mode: 'ap', tx: 9300000, rx: 1600000, signal: -58, ccq: 92),
+        601: _rd(mode: 'sta', rx: 9300000, tx: 1600000, signal: -58, ccq: 92),
+        571: _rd(mode: 'ap', tx: 77000000, rx: 12000000, signal: -58, ccq: 92),
+        701: _rd(mode: 'sta', rx: 77000000, tx: 12000000, signal: -58, ccq: 92),
+      };
+      for (final d in [p320, p360, p390, p430]) {
+        await boot(t, regions: regions, devices: devices, links: links, readings: readings);
+        await openHub(t, tall(d, 1300));
+        final hub = t.getRect(find.byKey(const ValueKey('topo-node-5')));
+        final pills = <Rect>[];
+        for (var i = 1; i <= 4; i++) {
+          final pill = t.getRect(find.byKey(ValueKey('topo-pill-$i-5')));
+          final src = t.getRect(find.byKey(ValueKey('topo-node-$i')));
+          expect((pill.center.dx - src.center.dx).abs(), lessThan(1.5), reason: '${d.tag}: حبّة $i تحت برجها');
+          expect(pill.top, greaterThanOrEqualTo(src.bottom - 1), reason: '${d.tag}: حبّة $i أسفل برجها');
+          expect(pill.bottom, lessThan(hub.top), reason: '${d.tag}: حبّة $i فوق الريبتر لا عليه');
+          pills.add(pill);
+        }
+        for (var i = 0; i < pills.length; i++) {
+          for (var j = i + 1; j < pills.length; j++) {
+            expect(pills[i].overlaps(pills[j]), isFalse, reason: '${d.tag}: الحبّتان ${i + 1} و${j + 1} متراكبتان');
+          }
+        }
+        // الريبتر يغذّي الفاو وحده (وصلةٌ واحدة إليه) ⇒ حبّتها فوق الفاو كما كانت
+        final child = t.getRect(find.byKey(const ValueKey('topo-node-6')));
+        final pill6 = t.getRect(find.byKey(const ValueKey('topo-pill-5-6')));
+        expect((pill6.center.dx - child.center.dx).abs(), lessThan(1.5), reason: '${d.tag}: فوق الفاو');
+        expect(pill6.bottom, lessThanOrEqualTo(child.top + 1), reason: '${d.tag}: فوق الفاو لا تحت الريبتر');
+        expect(t.takeException(), isNull);
+        await close(t);
+      }
+    });
+  });
+
   group('أبراجي — التنقّل', () {
     testWidgets('نقرة برجٍ على الرسم تفتحه في مكانه والشريط يعلّمه، و«الترابط» يرجع — بلا رجوعٍ لقائمة', (t) async {
       await boot(t);

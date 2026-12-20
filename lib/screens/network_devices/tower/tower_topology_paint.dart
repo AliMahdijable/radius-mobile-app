@@ -10,7 +10,10 @@ import 'tower_topology_logic.dart';
 /// رسم «الترابط» — بلغة رسم البرج نفسها (tower_paint.dart): الهيكل بألوان النصّ الهادئة، الضوء الأحمر في القمّة، وسير
 /// البيانات شرطاتٌ تتحرّك؛ وكلّه بتوكنات اللوحة فيصحّ بالفاتح والداكن.
 
-/// برجٌ مصغّر بنوعه (شبكيّ · عمود · سطح بناية) — رمز البرج على رسم الترابط. [waves] موجتا بثٍّ عند القمّة للبرج الرئيسيّ.
+/// برجٌ مصغّر بنوعه — رمز البرج على رسم الترابط وفي «شكل البرج» (يرى الوكيل ما يختاره). [waves] موجتا بثٍّ عند القمّة للبرج
+/// الرئيسيّ. ٢٠ ديسمبر (المالك: «رمز البرج اريد تغيره بتصمم اجمل» ثمّ «نخلي الوكيل يختار رمز البرج … كلها» ثمّ «خزان ماء الغي»): ستّة أنواع بخطٍّ
+/// واحد — الهيكل بلون [strong]، والتفاصيل بـ[soft]، والهوائيّات القطاعيّة مستطيلاتٌ ممتلئة، والضوء الأحمر على قمّة ما هو برجٌ وحده
+/// (لا على المنارة ولا عمود الكهرباء).
 class MiniTowerPainter extends CustomPainter {
   MiniTowerPainter({required this.type, required this.strong, required this.soft, this.waves});
 
@@ -19,6 +22,36 @@ class MiniTowerPainter extends CustomPainter {
   final Color soft;
   final Color? waves;
 
+  Paint _line(Color c, double w) => Paint()
+    ..color = c
+    ..strokeWidth = w
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round
+    ..style = PaintingStyle.stroke;
+
+  /// هوائيٌّ قطاعيّ: مستطيلٌ ممتلئ بزوايا ناعمة.
+  void _panel(Canvas canvas, Offset c, {double h = 8}) => canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: 2.8, height: h), const Radius.circular(1.2)), Paint()..color = strong);
+
+  /// موجتا البثّ للرئيسيّ حول [c].
+  void _waves(Canvas canvas, Offset c) {
+    final wave = waves;
+    if (wave == null) return;
+    final p = _line(wave, 1.5);
+    for (final r in const [6.5, 10.5]) {
+      final rect = Rect.fromCircle(center: c, radius: r);
+      p.color = wave.withValues(alpha: r > 8 ? 0.55 : 1);
+      canvas.drawArc(rect, -math.pi / 5, math.pi * 2 / 5, false, p);
+      canvas.drawArc(rect, math.pi - math.pi / 5, math.pi * 2 / 5, false, p);
+    }
+  }
+
+  /// الضوء الأحمر في القمّة (+ الموجتان للرئيسيّ).
+  void _beacon(Canvas canvas, Offset c) {
+    canvas.drawCircle(c, 2.3, Paint()..color = AppColors.error);
+    _waves(canvas, c);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
@@ -26,84 +59,154 @@ class MiniTowerPainter extends CustomPainter {
     final cx = w / 2;
     final ground = h - 3.0;
     const top = 13.0;
-    final legs = Paint()
-      ..color = strong
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    final brace = Paint()
-      ..color = soft
-      ..strokeWidth = 1.2
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-
-    // الأرض
-    canvas.drawLine(Offset(cx - w * 0.36, ground + 1), Offset(cx + w * 0.36, ground + 1), brace);
+    final fill = Paint()..color = strong;
+    final brace = _line(soft, 1.0);
+    void groundLine([double half = 0.32]) => canvas.drawLine(Offset(cx - w * half, ground + 1), Offset(cx + w * half, ground + 1), _line(soft, 1.2));
 
     switch (type) {
       case TowerType.lattice:
-        final baseHalf = w * 0.25;
-        const topHalf = 2.6;
-        double halfAt(double y) => baseHalf - (baseHalf - topHalf) * ((ground - y) / (ground - top));
-        const steps = 4;
-        final zig = Path();
-        for (var j = 0; j <= steps; j++) {
-          final y = ground - j * (ground - top) / steps;
-          final half = halfAt(y);
-          final x = j.isEven ? cx - half : cx + half;
-          j == 0 ? zig.moveTo(x, y) : zig.lineTo(x, y);
-          if (j > 0 && j < steps) canvas.drawLine(Offset(cx - half, y), Offset(cx + half, y), brace);
+        // شبكيّ: ساقان، تقاطعات X بثلاث طبقات، ومنصّةٌ عند القمّة بهوائيّين قطاعيّين
+        final baseHalf = w * 0.23;
+        const topHalf = 2.4;
+        const plat = top + 3;
+        double halfAt(double y) => baseHalf - (baseHalf - topHalf) * ((ground - y) / (ground - plat));
+        final levels = [ground, ground - (ground - plat) * 0.42, ground - (ground - plat) * 0.75, plat];
+        for (var i = 0; i < levels.length - 1; i++) {
+          final y0 = levels[i], y1 = levels[i + 1];
+          canvas.drawLine(Offset(cx - halfAt(y0), y0), Offset(cx + halfAt(y1), y1), brace);
+          canvas.drawLine(Offset(cx + halfAt(y0), y0), Offset(cx - halfAt(y1), y1), brace);
+          if (i > 0) canvas.drawLine(Offset(cx - halfAt(y0), y0), Offset(cx + halfAt(y0), y0), brace);
         }
-        canvas.drawPath(zig, brace);
-        canvas.drawLine(Offset(cx - baseHalf, ground), Offset(cx - topHalf, top), legs);
-        canvas.drawLine(Offset(cx + baseHalf, ground), Offset(cx + topHalf, top), legs);
+        final legs = _line(strong, 2.0);
+        canvas.drawLine(Offset(cx - baseHalf, ground), Offset(cx - topHalf, plat), legs);
+        canvas.drawLine(Offset(cx + baseHalf, ground), Offset(cx + topHalf, plat), legs);
+        canvas.drawLine(Offset(cx - 7, plat), Offset(cx + 7, plat), _line(strong, 1.6));
+        _panel(canvas, Offset(cx - 7, plat - 2.5));
+        _panel(canvas, Offset(cx + 7, plat - 2.5));
+        canvas.drawLine(Offset(cx, plat), Offset(cx, top - 5), _line(strong, 1.6));
+        groundLine();
+        _beacon(canvas, Offset(cx, top - 7));
       case TowerType.pole:
+        // عمود (مونوبول): جسمٌ مدبّب، رأسٌ بثلاثة هوائيّات قطاعيّة، وصحن ميكروويف بمنتصفه
         final body = Path()
-          ..moveTo(cx - 3.4, ground)
-          ..lineTo(cx - 1.5, top)
-          ..lineTo(cx + 1.5, top)
-          ..lineTo(cx + 3.4, ground)
+          ..moveTo(cx - 2.9, ground)
+          ..lineTo(cx - 1.3, top + 2)
+          ..lineTo(cx + 1.3, top + 2)
+          ..lineTo(cx + 2.9, ground)
           ..close();
-        canvas.drawPath(body, Paint()..color = strong);
-        // ذراعان صغيران — يُعرف أنّه عمود أجهزة لا خطّاً
-        canvas.drawLine(Offset(cx - 7, top + 9), Offset(cx + 7, top + 9), brace);
-        canvas.drawLine(Offset(cx - 5.5, top + 17), Offset(cx + 5.5, top + 17), brace);
+        canvas.drawPath(body, fill);
+        canvas.drawLine(Offset(cx - 8.5, top + 2), Offset(cx + 8.5, top + 2), _line(strong, 1.4));
+        _panel(canvas, Offset(cx - 8.5, top + 1), h: 9.5);
+        _panel(canvas, Offset(cx + 8.5, top + 1), h: 9.5);
+        _panel(canvas, Offset(cx, top - 0.5));
+        final dc = Offset(cx + 6.2, top + 14);
+        canvas.drawLine(Offset(cx + 2, dc.dy), Offset(dc.dx - 1.5, dc.dy), _line(strong, 1.3));
+        canvas.drawPath(Path()..addArc(Rect.fromCircle(center: dc, radius: 4.4), -math.pi / 2, math.pi), _line(strong, 1.6));
+        canvas.drawLine(dc.translate(0, -4.4), dc.translate(0, 4.4), brace);
+        canvas.drawLine(Offset(cx - 6, ground + 0.5), Offset(cx + 6, ground + 0.5), _line(strong, 1.8));
+        canvas.drawLine(Offset(cx, top - 3), Offset(cx, top - 6), _line(strong, 1.4));
+        _beacon(canvas, Offset(cx, top - 8));
       case TowerType.roof:
-        final bh = (ground - top) * 0.46;
-        final bw = w * 0.56;
+        // سطح بناية: بنايةٌ بشبّاكين، وفوقها صاري بهوائيّين
+        final bh = (ground - top) * 0.5;
+        final bw = w * 0.6;
         final box = Rect.fromLTWH(cx - bw / 2, ground - bh, bw, bh);
-        canvas.drawRect(box, Paint()..color = soft.withValues(alpha: 0.18));
-        canvas.drawRect(box, brace);
-        // شبّاكان
+        canvas.drawRect(box, Paint()..color = soft.withValues(alpha: 0.16));
+        canvas.drawRect(box, _line(soft, 1.2));
         final win = Paint()..color = soft;
-        canvas.drawRect(Rect.fromLTWH(box.left + bw * 0.18, box.top + bh * 0.3, bw * 0.2, bh * 0.28), win);
-        canvas.drawRect(Rect.fromLTWH(box.right - bw * 0.38, box.top + bh * 0.3, bw * 0.2, bh * 0.28), win);
-        canvas.drawLine(Offset(box.left - 2, box.top), Offset(box.right + 2, box.top), legs);
-        canvas.drawLine(Offset(cx, box.top), Offset(cx, top), legs);
-        canvas.drawLine(Offset(cx, top + (box.top - top) * 0.4), Offset(cx - bw * 0.36, box.top), brace);
-        canvas.drawLine(Offset(cx, top + (box.top - top) * 0.4), Offset(cx + bw * 0.36, box.top), brace);
-    }
-
-    // عمود الهوائيّ والضوء الأحمر — كالبرج الكبير
-    canvas.drawLine(Offset(cx, top), Offset(cx, top - 6), Paint()
-      ..color = strong
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round);
-    canvas.drawCircle(Offset(cx, top - 8), 2.3, Paint()..color = AppColors.error);
-
-    final wave = waves;
-    if (wave != null) {
-      final p = Paint()
-        ..color = wave
-        ..strokeWidth = 1.5
-        ..strokeCap = StrokeCap.round
-        ..style = PaintingStyle.stroke;
-      final c = Offset(cx, top - 8);
-      for (final r in const [6.5, 10.5]) {
-        final rect = Rect.fromCircle(center: c, radius: r);
-        canvas.drawArc(rect, -math.pi / 5, math.pi * 2 / 5, false, p..color = wave.withValues(alpha: r > 8 ? 0.55 : 1));
-        canvas.drawArc(rect, math.pi - math.pi / 5, math.pi * 2 / 5, false, p);
-      }
+        for (final fx in const [0.18, 0.62]) {
+          canvas.drawRect(Rect.fromLTWH(box.left + bw * fx, box.top + bh * 0.28, bw * 0.2, bh * 0.26), win);
+          canvas.drawRect(Rect.fromLTWH(box.left + bw * fx, box.top + bh * 0.64, bw * 0.2, bh * 0.2), win);
+        }
+        canvas.drawLine(Offset(box.left - 2, box.top), Offset(box.right + 2, box.top), _line(strong, 2.0));
+        canvas.drawLine(Offset(cx, box.top), Offset(cx, top - 4), _line(strong, 1.8));
+        canvas.drawLine(Offset(cx - 5.5, top + 3), Offset(cx + 5.5, top + 3), _line(strong, 1.3));
+        _panel(canvas, Offset(cx - 5.5, top + 1.5));
+        _panel(canvas, Offset(cx + 5.5, top + 1.5));
+        _beacon(canvas, Offset(cx, top - 6));
+      case TowerType.guyed:
+        // صاري بحبال: صاري نحيف بسلالم، وحبالٌ إلى مرسيين، وهوائيّان عند القمّة
+        final mast = _line(strong, 1.3);
+        canvas.drawLine(Offset(cx - 1.4, ground), Offset(cx - 1.4, top), mast);
+        canvas.drawLine(Offset(cx + 1.4, ground), Offset(cx + 1.4, top), mast);
+        for (var y = ground - 4; y > top + 1; y -= 4.5) {
+          canvas.drawLine(Offset(cx - 1.4, y), Offset(cx + 1.4, y - 2.2), brace);
+        }
+        final guy = _line(soft, 1.0);
+        final ax = w * 0.38;
+        for (final s in const [-1.0, 1.0]) {
+          canvas.drawLine(Offset(cx + s * 1.4, top + 5), Offset(cx + s * ax, ground), guy);
+          canvas.drawLine(Offset(cx + s * 1.4, top + 15), Offset(cx + s * ax, ground), guy);
+          canvas.drawCircle(Offset(cx + s * ax, ground), 1.6, Paint()..color = soft);
+        }
+        _panel(canvas, Offset(cx - 4.4, top + 1), h: 7.5);
+        _panel(canvas, Offset(cx + 4.4, top + 1), h: 7.5);
+        canvas.drawLine(Offset(cx - 4.4, top + 1), Offset(cx + 4.4, top + 1), _line(strong, 1.1));
+        canvas.drawLine(Offset(cx, top), Offset(cx, top - 5), _line(strong, 1.4));
+        _beacon(canvas, Offset(cx, top - 7));
+      case TowerType.minaret:
+        // منارة: جذعٌ يستدقّ بنافذةٍ مقوّسة، وشرفةٌ على حاملٍ عليها هوائيّان، وجذعٌ أعلى قصير، وقبّةٌ بصليّة يعلوها هلال
+        // — بلا ضوءٍ أحمر
+        const balcony = top + 9.0;
+        const neck = top + 4.5;
+        final body = Paint()..color = soft.withValues(alpha: 0.22);
+        final shaft = Path()
+          ..moveTo(cx - 4.4, ground)
+          ..lineTo(cx - 3.2, balcony + 4.5)
+          ..lineTo(cx + 3.2, balcony + 4.5)
+          ..lineTo(cx + 4.4, ground)
+          ..close();
+        canvas.drawPath(shaft, body);
+        canvas.drawPath(shaft, _line(strong, 1.6));
+        final window = Path()
+          ..moveTo(cx - 1, ground - 5.5)
+          ..lineTo(cx - 1, ground - 8.6)
+          ..quadraticBezierTo(cx, ground - 10.2, cx + 1, ground - 8.6)
+          ..lineTo(cx + 1, ground - 5.5);
+        canvas.drawPath(window, _line(soft, 1.1));
+        final corbel = Path()
+          ..moveTo(cx - 3.2, balcony + 4.5)
+          ..lineTo(cx - 6.6, balcony + 2.2)
+          ..lineTo(cx + 6.6, balcony + 2.2)
+          ..lineTo(cx + 3.2, balcony + 4.5)
+          ..close();
+        canvas.drawPath(corbel, fill);
+        canvas.drawRRect(
+            RRect.fromRectAndRadius(Rect.fromLTRB(cx - 7, balcony - 0.6, cx + 7, balcony + 2.4), const Radius.circular(1)), fill);
+        final upper = Rect.fromLTRB(cx - 2.3, neck, cx + 2.3, balcony - 0.6);
+        canvas.drawRect(upper, body);
+        canvas.drawRect(upper, _line(strong, 1.4));
+        final dome = Path()
+          ..moveTo(cx - 2.6, neck + 0.4)
+          ..cubicTo(cx - 5.4, neck - 2.2, cx - 1.6, neck - 4.6, cx, neck - 6.4)
+          ..cubicTo(cx + 1.6, neck - 4.6, cx + 5.4, neck - 2.2, cx + 2.6, neck + 0.4)
+          ..close();
+        canvas.drawPath(dome, fill);
+        canvas.drawLine(Offset(cx, neck - 6.4), Offset(cx, neck - 8.6), _line(strong, 1.1));
+        // الهلال: قوسٌ قرناه للأعلى
+        canvas.drawArc(Rect.fromCircle(center: Offset(cx, neck - 10.4), radius: 1.7), 0.1 * math.pi, 0.8 * math.pi, false,
+            _line(strong, 1.1));
+        _panel(canvas, Offset(cx - 5.6, balcony - 3.6), h: 6.5);
+        _panel(canvas, Offset(cx + 5.6, balcony - 3.6), h: 6.5);
+        groundLine(0.28);
+        _waves(canvas, Offset(cx, neck - 9));
+      case TowerType.utility:
+        // عمود كهرباء: عمودٌ بذراعٍ وعوازل، وصندوق موزّعٍ مثبّت، وهوائيٌّ دائريّ قصير — بلا ضوءٍ أحمر
+        canvas.drawLine(Offset(cx, ground), Offset(cx, top + 1), _line(strong, 2.4));
+        canvas.drawLine(Offset(cx - 9.5, top + 5), Offset(cx + 9.5, top + 5), _line(strong, 1.7));
+        final ins = Paint()..color = soft;
+        for (final dx in const [-8.0, -3.5, 3.5, 8.0]) {
+          canvas.drawCircle(Offset(cx + dx, top + 3), 1.4, ins);
+        }
+        final boxR = RRect.fromRectAndRadius(Rect.fromLTWH(cx + 1.8, top + 14, 7, 8), const Radius.circular(1.2));
+        canvas.drawRRect(boxR, Paint()..color = soft.withValues(alpha: 0.2));
+        canvas.drawRRect(boxR, _line(strong, 1.3));
+        canvas.drawLine(Offset(cx + 5.3, top + 14), Offset(cx + 5.3, top + 9), _line(strong, 1.2));
+        canvas.drawCircle(Offset(cx + 5.3, top + 8.4), 1.2, Paint()..color = strong);
+        canvas.drawLine(Offset(cx, top + 1), Offset(cx, top - 6), _line(strong, 1.4));
+        canvas.drawCircle(Offset(cx, top - 6.5), 1.6, Paint()..color = strong);
+        groundLine(0.2);
+        _waves(canvas, Offset(cx, top - 6.5));
     }
   }
 

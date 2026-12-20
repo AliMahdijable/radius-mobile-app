@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'dart:ui' show Offset, Rect, Size;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:rad_mysvcs/models/tower_layout.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_vitals.dart';
 import 'package:rad_mysvcs/screens/network_devices/tower/tower_logic.dart';
 import 'package:rad_mysvcs/screens/network_devices/tower/tower_paint.dart';
+import 'package:rad_mysvcs/screens/network_devices/tower/tower_topology_paint.dart';
 import 'package:rad_mysvcs/screens/network_devices/tower/tower_reading.dart';
 import 'package:rad_mysvcs/theme/colors.dart';
 
@@ -67,6 +69,74 @@ TowerReading reading({
     );
 
 void main() {
+  group('أنواع البرج الستّة (٢٠ ديسمبر — المالك: «سويهن كلهن وارسمهن كبار هم خزان ماء الغي»)', () {
+    test('القراءة من الخادم: الأنواع الجديدة بأسمائها، والمجهول (ومنه الخزّان الملغى) «شبكيّ»، والكتابة باسم النوع', () {
+      for (final ty in TowerType.values) {
+        final s = TowerSettings.fromJson({'region_id': 1, 'tower_type': ty.name, 'height_m': 24, 'rings': 3})!;
+        expect(s.type, ty);
+        expect(s.toJson()['tower_type'], ty.name);
+      }
+      expect(TowerType.values.map((x) => x.name), ['lattice', 'pole', 'roof', 'guyed', 'minaret', 'utility']);
+      for (final raw in ['tank', 'Minaret', '', null, 7]) {
+        expect(TowerSettings.fromJson({'region_id': 1, 'tower_type': raw})!.type, TowerType.lattice, reason: '$raw');
+      }
+    });
+
+    test('لكلّ نوعٍ اسمٌ عربيّ مختلف', () {
+      final names = [for (final ty in TowerType.values) TowerText.type(ty)];
+      expect(names.toSet().length, TowerType.values.length);
+      expect(names, contains('منارة'));
+      expect(names, contains('صاري بحبال'));
+      expect(names, contains('عمود كهرباء'));
+    });
+
+    test('الهندسة: الصاري بعرضٍ واحد، والمنارة أعرض وحلقاتها تحت قبّتها، وعمود الكهرباء حلقاته تحت ذراعه — والقديمة كما كانت', () {
+      TowerGeometry g(TowerType ty, {int rings = 4}) =>
+          TowerGeometry(const Size(390, 430), TowerSettings(regionId: 1, type: ty, rings: rings));
+      final guyed = g(TowerType.guyed);
+      expect(guyed.halfAt(guyed.groundY), guyed.halfAt(guyed.topY));
+      expect(guyed.halfAt(guyed.groundY), 4.5);
+      final minaret = g(TowerType.minaret);
+      expect(minaret.halfAt(minaret.groundY), 15);
+      expect(minaret.halfAt(minaret.topY), 8);
+      expect(minaret.ringYs.first, greaterThanOrEqualTo(minaret.topY + minaret.towerH * 0.2 - 0.01), reason: 'لا جهاز على القبّة');
+      final utility = g(TowerType.utility);
+      expect(utility.ringYs.first, greaterThanOrEqualTo(utility.topY + utility.towerH * 0.16 - 0.01), reason: 'لا جهاز على الذراع');
+      final pole = g(TowerType.pole);
+      expect([pole.halfAt(pole.groundY), pole.topHalf, pole.ringYs.first], [5, 2.6, pole.topY + pole.towerH * 0.08]);
+      final lattice = g(TowerType.lattice);
+      expect([lattice.halfAt(lattice.groundY), lattice.topHalf], [lattice.baseHalf, 7]);
+      for (final ty in TowerType.values) {
+        for (final rings in [1, 4, 8]) {
+          final x = g(ty, rings: rings);
+          expect(x.ringYs.length, rings);
+          for (final y in x.ringYs) {
+            expect(y, inInclusiveRange(x.topY, x.groundY), reason: '$ty $rings');
+          }
+        }
+      }
+    });
+
+    test('كلّ نوعٍ يُرسم بلا خطأ: الكبير بكلّ عددٍ من الحلقات ومقاسين، والرمز الصغير بالرئيسيّ وبدونه', () {
+      for (final ty in TowerType.values) {
+        for (final size in const [Size(390, 430), Size(320, 300)]) {
+          for (final rings in [1, 3, 8]) {
+            final rec = ui.PictureRecorder();
+            final geo = TowerGeometry(size, TowerSettings(regionId: 1, type: ty, rings: rings));
+            SideTowerPainter(geo: geo, cabinetCount: 2).paint(ui.Canvas(rec), size);
+            rec.endRecording().dispose();
+          }
+        }
+        for (final waves in [null, AppColors.brand]) {
+          final rec = ui.PictureRecorder();
+          MiniTowerPainter(type: ty, strong: AppColors.textBody, soft: AppColors.textMid, waves: waves)
+              .paint(ui.Canvas(rec), const Size(46, 42));
+          rec.endRecording().dispose();
+        }
+      }
+    });
+  });
+
   group('الشكل من الموديل أوّلاً', () {
     TowerShape shapeOf(String? model, {String type = 'router', String brand = 'mikrotik'}) =>
         TowerShapes.detect(dev(1, 'x', model: model, type: type, brand: brand)).shape;

@@ -226,6 +226,15 @@ void main() {
       expect([back.from, back.to], [below.topCenter, a.bottomCenter], reason: 'وصلةٌ راجعة للأعلى');
     });
 
+    test('٢٠ ديسمبر: حبّةٌ تحت المصدر — الوصلة تبدأ بعدها (startRoom) وتنتهي عند الفرعيّ نفسه بلا مكان حبّة', () {
+      const a = Rect.fromLTWH(140, 10, 80, 100);
+      const below = Rect.fromLTWH(20, 168, 80, 100);
+      final v = TopoRoute.direct(a, below, startRoom: 26);
+      expect(v.from, const Offset(180, 136));
+      expect(v.to, below.topCenter);
+      expect(TopoRoute.direct(a, below).from, a.bottomCenter, reason: 'بلا حبّة تحت المصدر كما كان');
+    });
+
     // بلاغ المحاكاة (١١ نوفمبر): ستّة فرعيّات على هاتف ٣٦٠ تُلفّ صفّين، ووصلة الصفّ الثاني كانت تمرّ خلف أبراج الأوّل فتبدو
     // خارجةً منها — كأنّ الفرعيّ يغذّي فرعيّاً.
     group('مستوى يُلفّ: الوصلة تنزل في الممرّ بين الأبراج لا من خلفها', () {

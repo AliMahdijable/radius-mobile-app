@@ -134,6 +134,46 @@ void main() {
     expect(r.settings.rings, 8);
   });
 
+  testWidgets('«شكل البرج»: ستّة أنواع برسمها — صفّان من ثلاثة ببلاطاتٍ متساوية، و«منارة» تُختار وتُرجَع', (t) async {
+    t.view.physicalSize = const Size(400, 1000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final result = await _host(
+      t,
+      TowerBuilderScreen(
+        regionId: 1,
+        regionName: 'برج الحيّ',
+        devices: _devices,
+        readings: const {},
+        saved: const {},
+        settings: const TowerSettings(regionId: 1),
+        canEdit: true,
+        serverReady: false,
+      ),
+    );
+    await t.pump();
+    await t.tap(find.text('افتح'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('يدويّ'));
+    await t.pumpAndSettle();
+    final rects = [for (final ty in TowerType.values) t.getRect(find.byKey(ValueKey('tower-type-${ty.name}')))];
+    expect(rects.length, 6);
+    for (final row in [rects.sublist(0, 3), rects.sublist(3)]) {
+      expect(row.map((r) => r.top).toSet().length, 1, reason: 'صفٌّ واحد');
+      expect(row.map((r) => r.height).toSet().length, 1, reason: 'بارتفاعٍ واحد');
+    }
+    expect(rects[3].top, greaterThan(rects[0].bottom), reason: 'الصفّ الثاني تحت الأوّل');
+    expect(find.text('خزّان ماء'), findsNothing);
+    await t.ensureVisible(find.text('منارة'));
+    await t.tap(find.text('منارة'));
+    await t.pump();
+    await t.tap(find.byIcon(LucideIcons.arrowRight300));
+    await t.pumpAndSettle();
+    final r = await result() as TowerBuilderResult;
+    expect(r.settings.type, TowerType.minaret);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('مكان الجهاز بلا بوصلة: الأزرار تثبّت، والكابينة بلا اتّجاه، والمستوى يتغيّر', (t) async {
     t.view.physicalSize = const Size(400, 1000);
     t.view.devicePixelRatio = 1;
