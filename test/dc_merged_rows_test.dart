@@ -45,7 +45,12 @@ String _refOf(String key, String idx) => 'r_${key.substring(1)}x${idx.padLeft(9,
 /// مرجع عرض التفعيل (activation-data ⇒ activate) — بصيغة مراجع الخادم نفسها (r_ + ٢٢).
 String _quoteOf(String key, String idx) => 'r_${key.substring(1)}q${idx.padLeft(9, '0')}';
 
-final _runAt = DateTime.utc(2026, 12, 20, 7).millisecondsSinceEpoch;
+// ٢٠ ديسمبر: كان 2026-12-20 07:00 UTC ثابتاً ⇒ بعد العاشرة بتوقيت بغداد من ذلك اليوم صار الموعد ماضياً فرفض الحفظ («اختر موعداً بعد
+// الوقت الحاليّ») وسقط الطقم. الآن غداً العاشرة بتوقيت بغداد من يوم الفحص — مستقبلٌ دائماً.
+final _runAt = () {
+  final b = DateTime.now().toUtc().add(const Duration(hours: 3));
+  return DateTime.utc(b.year, b.month, b.day + 1, 7).millisecondsSinceEpoch;
+}();
 
 Map<String, dynamic> _manualItem() => {'id': 12, 'idx': '1520', 'username': 'ali.k', 'run_at': _runAt, 'status': 'pending', 'warn': true};
 
