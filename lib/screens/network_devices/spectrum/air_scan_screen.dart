@@ -7,6 +7,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../api/mikrotik_air_scan.dart';
 import '../../../api/mikrotik_binary_api.dart';
 import '../../../api/network_devices_api.dart';
+import '../../../api/ubnt_air_scan.dart';
+import '../../../api/ubnt_api.dart' show UbntException;
 import '../../../core/i18n/tl.dart';
 import '../../../core/util/bidi.dart';
 import '../../../core/util/error_text.dart';
@@ -33,7 +35,9 @@ import 'spectrum_widgets.dart';
 /// الفحص الكامل يترك الراديو قناته نحو ٢٠ ثانية (المتّصلون عليه ينقطعون ثمّ يعودون): يُعرض حاله الآن ويُؤكَّد قبل البدء —
 /// «المالك يُنبَّه ولا يُمنع». لا يكتب على الجهاز شيئاً ولا يغيّر تردّداً: «انقل للقناة» مرحلةٌ تالية بكلمته.
 ///
-/// اليوم: ميكروتك عبر الـAPI ([MikrotikAirScan]) — الصيغ التُقطت حيّةً من سكترَي المالك؛ يوبيكويتي ينتظر تجربةً مثلها.
+/// ميكروتك عبر الـAPI ([MikrotikAirScan]): يقيس انشغال التردّدات ويرى الشبكات — الصيغ التُقطت حيّةً من سكترَي المالك.
+/// يوبيكويتي airOS 6 عبر SSH ([UbntAirScan]، ٢١ ديسمبر بعد تجربةٍ حيّة على PowerBeam له): يرى الشبكات وحدها على تردّدات
+/// الجهاز كلّها — لا نسبة انشغال، فالاقتراح قنواتٌ خالية من الشبكات المرئيّة.
 class AirScanScreen extends StatefulWidget {
   const AirScanScreen({super.key, required this.device, this.iface, this.avoid = const [], this.elsewhere = const []});
 
@@ -48,8 +52,18 @@ class AirScanScreen extends StatefulWidget {
   /// نطاقات أجهزته على أبراجٍ أخرى: تُقترح أخيراً بعلامتها.
   final List<RadioBand> elsewhere;
 
-  /// هل يُفحص جوّ هذا الجهاز هنا؟ ميكروتك بطريقٍ يصل الـAPI (SNMP قراءةٌ فقط).
-  static bool supports(NetworkDevice d) => d.brand.toLowerCase() == 'mikrotik' && d.protocol != 'snmp' && d.protocol != 'telnet';
+  /// هل يُفحص جوّ هذا الجهاز هنا؟ ميكروتك بطريقٍ يصل الـAPI (SNMP قراءةٌ فقط)، ويوبيكويتي بالـSSH — و[firmware] حين عُرف
+  /// (من قراءة الجهاز) يستثني ما لم يُجرَّب: يُفحص airOS 6 على سلسلة M وحده ([UbntAirScan.supportedFirmware]).
+  static bool supports(NetworkDevice d, {String? firmware}) {
+    if (d.protocol == 'snmp' || d.protocol == 'telnet') return false;
+    return switch (d.brand.toLowerCase()) {
+      'mikrotik' => true,
+      'ubnt' => (firmware ?? '').trim().isEmpty || UbntAirScan.supportedFirmware(firmware),
+      _ => false,
+    };
+  }
+
+  static bool _isUbnt(NetworkDevice d) => d.brand.toLowerCase() == 'ubnt';
 
   /// قراءة حال الراديوات وتشغيل الفحص — يُستبدلان في الاختبار.
   @visibleForTesting
@@ -60,12 +74,14 @@ class AirScanScreen extends StatefulWidget {
 
   static Future<List<AirRadioState>> _loadRadios(NetworkDevice d) async {
     final creds = await NetworkDevicesApi.getCredentials(d.id);
+    if (_isUbnt(d)) return UbntAirScan.radios(ip: d.ip, port: d.apiPort ?? 22, creds: creds);
     return MikrotikAirScan.radios(ip: d.ip, protocol: d.protocol, apiPort: d.apiPort, creds: creds);
   }
 
   static Future<AirScan> _runScan(
       NetworkDevice d, AirRadioState radio, bool background, void Function(AirScanStep, Duration) onStep) async {
     final creds = await NetworkDevicesApi.getCredentials(d.id);
+    if (_isUbnt(d)) return UbntAirScan.run(ip: d.ip, port: d.apiPort ?? 22, creds: creds, radio: radio, onStep: onStep);
     return MikrotikAirScan.run(
         ip: d.ip, protocol: d.protocol, apiPort: d.apiPort, creds: creds, radio: radio, background: background, onStep: onStep);
   }
@@ -109,6 +125,7 @@ class _AirScanScreenState extends State<AirScanScreen> {
       // رسائل القارئ عربيّة تُعرض كما هي (طبقة lib/api لا تُترجم)؛ ورسالة الجهاز الإنجليزيّة تُنسب له
       return RegExp('[\\u0600-\\u06FF]').hasMatch(e.message) ? e.message : tl('رفض الجهاز الفحص: {0}', [iso(e.message)]);
     }
+    if (e is UbntException) return e.message;
     return humanError(e, fallback: fallback);
   }
 
@@ -311,7 +328,7 @@ class _RadioCard extends StatelessWidget {
               style: AppType.body(color: (radio.clients ?? 0) > 0 ? AppTone.warning.onSoft : AppColors.textMid)),
         ],
         const SizedBox(height: 3),
-        Text(airCoverageText(radio.scanList), key: const ValueKey('air-radio-coverage'), style: AppType.body(color: AppColors.textMid)),
+        Text(airRadioCoverageText(radio), key: const ValueKey('air-radio-coverage'), style: AppType.body(color: AppColors.textMid)),
       ]),
     );
   }
@@ -345,11 +362,7 @@ class _Actions extends StatelessWidget {
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
       ),
       const SizedBox(height: Sp.xs),
-      Text(
-        tl('يقيس انشغال التردّدات ويرى الشبكات حوله — الراديو يترك قناته نحو {0} ثانية.', [airFullSeconds(radio)]),
-        key: const ValueKey('air-full-hint'),
-        style: AppType.micro(color: AppColors.textMid),
-      ),
+      Text(airFullHintText(radio), key: const ValueKey('air-full-hint'), style: AppType.micro(color: AppColors.textMid)),
       if (radio.backgroundOk) ...[
         const SizedBox(height: Sp.md),
         OutlinedButton.icon(
@@ -414,10 +427,14 @@ class _Result extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final own = scan.own;
+    // يوبيكويتي: لا نسبة انشغال — حال القناة واقتراحها بالشبكات المرئيّة وحدها
+    final nets = scan.byNetworks;
     final now = own == null ? null : scan.useOf(own);
     final onOwn = own == null ? const <AirNetwork>[] : scan.over(own);
-    final picks = own == null ? const <AirPick>[] : scan.quietest(own, avoid: avoid, elsewhere: elsewhere);
+    // بلا نسبةٍ تفاضل بين القنوات: نافذةٌ خالية رابعة تُعرض (البعيدة عن قناته والقريبة معاً)
+    final picks = own == null ? const <AirPick>[] : scan.picksFor(own, avoid: avoid, elsewhere: elsewhere, max: nets ? 4 : 3);
     final ownSig = [for (final n in onOwn) if (n.signal != null) n.signal!];
+    final ownStrongest = ownSig.isEmpty ? null : ownSig.reduce(math.max);
     const tab = [FontFeature.tabularFigures()];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       SpectrumCard(
@@ -436,16 +453,25 @@ class _Result extends StatelessWidget {
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(
-                    now == null
-                        ? (scan.background ? tl('الفحص الخفيف لا يقيس الانشغال') : tl('خارج ما غطّاه الفحص — انشغالها لم يُقَس'))
-                        : airUseText(now.usePct, now.peakPct),
-                    key: const ValueKey('air-now-use'),
-                    style: AppType.bodyStrong(color: now == null ? AppColors.textMid : airTone(now.usePct).onSoft),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(airNeighborsText(onOwn.length, ownSig.isEmpty ? null : ownSig.reduce(math.max)),
-                      key: const ValueKey('air-now-neighbors'), style: AppType.body(color: AppColors.textMid)),
+                  if (nets) ...[
+                    Text(airNeighborsText(onOwn.length, ownStrongest),
+                        key: const ValueKey('air-now-use'),
+                        style: AppType.bodyStrong(color: airNetTone(onOwn.length, ownStrongest).onSoft)),
+                    const SizedBox(height: 2),
+                    Text(tl('يوبيكويتي لا يقيس نسبة الانشغال — الحكم بالشبكات المرئيّة وحدها.'),
+                        key: const ValueKey('air-now-basis'), style: AppType.body(color: AppColors.textMid)),
+                  ] else ...[
+                    Text(
+                      now == null
+                          ? (scan.background ? tl('الفحص الخفيف لا يقيس الانشغال') : tl('خارج ما غطّاه الفحص — انشغالها لم يُقَس'))
+                          : airUseText(now.usePct, now.peakPct),
+                      key: const ValueKey('air-now-use'),
+                      style: AppType.bodyStrong(color: now == null ? AppColors.textMid : airTone(now.usePct).onSoft),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(airNeighborsText(onOwn.length, ownStrongest),
+                        key: const ValueKey('air-now-neighbors'), style: AppType.body(color: AppColors.textMid)),
+                  ],
                 ]),
               ),
               const SizedBox(width: Sp.sm),
@@ -459,10 +485,33 @@ class _Result extends StatelessWidget {
         SpectrumCard(
           key: const ValueKey('air-picks'),
           title: tl('أهدأ القنوات'),
-          child: picks.isEmpty
-              ? Text(tl('لا قناة أخرى قيست كاملةً خارج أجهزتك القريبة — وسّع قائمة مسح الجهاز ليغطّي الفحص أكثر.'),
-                  style: AppType.body(color: AppColors.textMid))
-              : SpectrumRows([for (final p in picks) _PickRow(pick: p, better: now == null ? null : p.usePct < now.usePct)]),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            if (picks.isEmpty)
+              Text(
+                nets
+                    ? (scan.scanned.isEmpty
+                        ? tl('قائمة تردّدات الجهاز لم تُقرأ — لا اقتراح قناة.')
+                        : tl('لا قناة أخرى خالية من الشبكات المرئيّة ضمن تردّدات الجهاز وخارج أجهزتك القريبة.'))
+                    : tl('لا قناة أخرى قيست كاملةً خارج أجهزتك القريبة — وسّع قائمة مسح الجهاز ليغطّي الفحص أكثر.'),
+                key: const ValueKey('air-picks-none'),
+                style: AppType.body(color: AppColors.textMid),
+              )
+            else
+              SpectrumRows([
+                for (final p in picks)
+                  _PickRow(
+                    pick: p,
+                    better: p.usePct == null
+                        ? airBetterByNetworks(p, onOwn.length, ownStrongest)
+                        : (now == null ? null : p.usePct! < now.usePct),
+                  ),
+              ]),
+            if (nets) ...[
+              const SizedBox(height: Sp.sm),
+              Text(tl('الترتيب بالشبكات المرئيّة وحدها: ما لا يسمعه الراديو (قنوات العرض 5 و10، وغير الواي فاي) لا يظهر له.'),
+                  key: const ValueKey('air-picks-basis'), style: AppType.micro(color: AppColors.textLow)),
+            ],
+          ]),
         ),
       ],
       if (scan.usage.isNotEmpty) ...[
@@ -488,9 +537,12 @@ class _PickRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = airTone(pick.usePct);
+    // مقيسة الانشغال: النسبة عنواناً والشبكات ملاحظة؛ وبلا قياس (يوبيكويتي): الشبكات المرئيّة هي العنوان
+    final use = pick.usePct;
+    final tone = use == null ? airNetTone(pick.neighbors, pick.strongest) : airTone(use);
     final notes = <String>[
-      airNeighborsText(pick.neighbors, pick.strongest),
+      if (use != null) airNeighborsText(pick.neighbors, pick.strongest),
+      if (pick.window != null) airWindowText(pick.window!),
       pick.usedElsewhere ? tl('مستعملة ببرجٍ آخر عندك') : tl('فارغة من أجهزتك'),
       if (better == false) tl('ليست أهدأ من قناتك'),
     ];
@@ -502,7 +554,8 @@ class _PickRow extends StatelessWidget {
       const SizedBox(width: Sp.sm),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text(airUseText(pick.usePct, pick.peakPct), style: AppType.bodyStrong(color: tone.onSoft)),
+          Text(use == null ? airNeighborsText(pick.neighbors, pick.strongest) : airUseText(use, pick.peakPct ?? use),
+              style: AppType.bodyStrong(color: tone.onSoft)),
           const SizedBox(height: 2),
           // كلّ ملاحظةٍ قطعة: على الشاشة الضيّقة تنزل كاملةً لسطرٍ تالٍ، لا تنكسر وسط جملتها
           Wrap(spacing: Sp.md, runSpacing: 2, children: [for (final n in notes) Text(n, style: AppType.body(color: AppColors.textMid))]),

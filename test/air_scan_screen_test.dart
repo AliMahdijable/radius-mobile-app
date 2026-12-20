@@ -4,8 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:rad_mysvcs/api/mikrotik_air_scan.dart';
 import 'package:rad_mysvcs/api/mikrotik_api.dart';
+import 'package:rad_mysvcs/api/ubnt_api.dart' show UbntException;
 import 'package:rad_mysvcs/models/air_scan.dart';
 import 'package:rad_mysvcs/models/device_region.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
@@ -16,12 +16,14 @@ import 'package:rad_mysvcs/screens/network_devices/spectrum/air_scan_screen.dart
 import 'package:rad_mysvcs/screens/network_devices/spectrum/air_scan_text.dart';
 import 'package:rad_mysvcs/screens/network_devices/spectrum/spectrum_logic.dart';
 import 'package:rad_mysvcs/screens/network_devices/spectrum/spectrum_screen.dart';
+import 'package:rad_mysvcs/screens/network_devices/spectrum/spectrum_widgets.dart';
 import 'package:rad_mysvcs/services/deep_probe_scheduler.dart';
 import 'package:rad_mysvcs/services/device_stats_cache.dart';
 import 'package:rad_mysvcs/services/permissions_service.dart';
 import 'package:rad_mysvcs/theme/colors.dart';
 
 import 'sim_el/sim_harness.dart';
+import 'support/airos_fixture.dart' as airos;
 
 /// «فحص الجوّ» — الشاشة والنصوص وربطها بشاشة «تشابك التردّدات» (٢٠ ديسمبر، المرحلة الثانية). القارئ والحساب في air_scan_test.
 
@@ -73,7 +75,33 @@ AirScan _scan({bool background = false, bool? back = true, DateTime? at, Map<int
   );
 }
 
-String _plain(String s) => s.replaceAll(RegExp('[\u2066-\u2069]'), '');
+/// راديو PowerBeam كما يقرؤه قارئ يوبيكويتي: بثٌّ على 5810/40، وتردّدات الجهاز 4920–6100، وفحصه نحو 50 ثانية.
+AirRadioState _pb({int? clients = 0, bool ap = true, List<int>? freqs}) => AirRadioState(
+      name: 'ath0',
+      isAp: ap,
+      band: airos.own,
+      clients: clients,
+      scanList: freqs != null && freqs.isEmpty ? '' : '4920-6100',
+      kind: AirRadioKind.airOs,
+      freqs: freqs ?? airos.allFreqs,
+      surveyFor: const Duration(seconds: 50),
+    );
+
+/// فحص يوبيكويتي على مثال ما رآه PowerBeam المالك: الشبكات وحدها (لا نسبة انشغال)، وثلاثٌ منها على قناته أقواها −43.
+AirScan _survey({DateTime? at, bool? back = true, List<int>? scanned}) => AirScan(
+      at: at ?? DateTime.now().subtract(const Duration(minutes: 2)),
+      iface: 'ath0',
+      own: airos.own,
+      kind: AirRadioKind.airOs,
+      networks: AirScan.networksFromSurvey(airos.liveLike()),
+      scanned: scanned ?? airos.allFreqs,
+      scanList: '4920-6100',
+      backOnChannel: back,
+      clientsBefore: 0,
+    );
+
+/// النصّ بلا حروف التحكّم: عزل الاتّجاه، ولاصق المدى (U+2060).
+String _plain(String s) => s.replaceAll(RegExp('[\u2066-\u2069\u2060]'), '');
 
 void main() {
   setUpAll(simSetUpAll);
@@ -173,11 +201,47 @@ void main() {
       expect(airSsidText(const AirNetwork(bssid: 'x')), 'بلا اسم');
     });
 
-    test('أيّ جهازٍ يُفحص هنا: ميكروتك بطريقٍ يصل الـAPI — لا SNMP ولا علامةٌ أخرى', () {
+    test('أيّ جهازٍ يُفحص هنا: ميكروتك بطريقٍ يصل الـAPI، ويوبيكويتي airOS 6 بالـSSH — لا SNMP ولا علامةٌ أخرى', () {
       expect(AirScanScreen.supports(_dev(1, 'S')), isTrue);
       expect(AirScanScreen.supports(_dev(2, 'S', protocol: 'ssh')), isTrue, reason: 'الـAPI يُجرَّب على 8728');
       expect(AirScanScreen.supports(_dev(3, 'S', protocol: 'snmp')), isFalse);
-      expect(AirScanScreen.supports(_dev(4, 'PB', brand: 'ubnt')), isFalse, reason: 'airOS ينتظر تجربةً حيّة لصيغه');
+      final pb = _dev(4, 'PB', brand: 'ubnt', protocol: 'ssh');
+      expect(AirScanScreen.supports(pb), isTrue, reason: 'إصدارٌ لم يُقرأ بعد: الشاشة تسأل الجهاز وتقول');
+      expect(AirScanScreen.supports(pb, firmware: 'XW.v6.3.11'), isTrue, reason: 'ما جُرّب حيّاً');
+      expect(AirScanScreen.supports(pb, firmware: 'WA.v8.7.11'), isFalse, reason: 'airOS 8 لم يُجرَّب');
+      expect(AirScanScreen.supports(pb, firmware: 'XM.v5.6.15'), isFalse, reason: 'airOS 5 لم يُجرَّب');
+      expect(AirScanScreen.supports(_dev(5, 'M', brand: 'mimosa', protocol: 'snmp')), isFalse);
+      expect(AirScanScreen.supports(_dev(6, 'C', brand: 'cisco', protocol: 'ssh')), isFalse);
+      expect(AirScanScreen.supports(_dev(7, 'S'), firmware: 'XM.v5.6.15'), isTrue, reason: 'الإصدار قيدٌ ليوبيكويتي وحده');
+    });
+
+    test('يوبيكويتي: التغطية تردّدات الجهاز كلّها، والمدّة المقدَّرة، ولا فحص خفيف — وما لم يُقرأ يُقال', () {
+      expect(_plain(airRadioCoverageText(_pb())), 'يمرّ الفحص على تردّدات الجهاز كلّها: 4920–6100');
+      expect(airRadioCoverageText(_pb(freqs: const [])), 'قائمة تردّدات الجهاز لم تُقرأ — تُعرض الشبكات بلا اقتراح قناة');
+      expect(airRadioCoverageText(_state()), airCoverageText('5200-5400'), reason: 'ميكروتك كما كان');
+      expect(airFullSeconds(_pb()), 50);
+      expect(airFullHintText(_pb()), 'يرى الشبكات حوله على تردّدات الجهاز كلّها — الراديو يترك قناته نحو 50 ثانية. يوبيكويتي لا يقيس نسبة الانشغال.');
+      expect(airFullHintText(_state()), 'يقيس انشغال التردّدات ويرى الشبكات حوله — الراديو يترك قناته نحو 20 ثانية.');
+      expect((_pb().backgroundOk, _pb().measuresUse, _state().measuresUse), (false, false, true));
+      expect(airConfirmText(_pb(clients: 0)), 'لا متّصلين عليه الآن. الراديو يترك قناته نحو 50 ثانية ليقيس الجوّ ثمّ يعود.');
+      expect(_plain(airWindowText((low: 5840, high: 5895))), 'نافذة خالية 5840–5895');
+    });
+
+    test('يوبيكويتي: لون القناة بالشبكات المرئيّة عليها، و«أهدأ من قناتك» بلا نسبة', () {
+      expect(airNetTone(0, null), AppTone.success);
+      expect(airNetTone(2, -43), AppTone.danger);
+      expect(airNetTone(1, -65), AppTone.danger);
+      expect(airNetTone(1, -70), AppTone.warning);
+      expect(airNetTone(1, -76), AppTone.neutral);
+      expect(airNetTone(1, null), AppTone.warning, reason: 'إشارةٌ لم تُقرأ ليست «ضعيفة»');
+      final free = AirPick(band: RadioBand.centered(5700, 20));
+      final weak = AirPick(band: RadioBand.centered(5700, 20), neighbors: 2, strongest: -84);
+      expect(airBetterByNetworks(free, 3, -43), isTrue);
+      expect(airBetterByNetworks(free, 0, null), isFalse, reason: 'قناته خاليةٌ مثلها');
+      expect(airBetterByNetworks(weak, 3, -43), isTrue, reason: 'أضعف شبكاتٍ من قناته');
+      expect(airBetterByNetworks(weak, 1, -90), isFalse);
+      expect(airBetterByNetworks(weak, 0, null), isFalse);
+      expect(airBetterByNetworks(weak, 2, null), isNull, reason: 'لا إشارة تُقارَن');
     });
   });
 
@@ -376,6 +440,132 @@ void main() {
     });
   });
 
+  group('يوبيكويتي — الحكم بالشبكات المرئيّة', () {
+    NetworkDevice pbDev() => _dev(1515, 'لنك PowerBeam إلى البرج الشماليّ بالاسم الطويل', type: 'link', brand: 'ubnt', protocol: 'ssh');
+
+    for (final (name, width, dark, scale) in [
+      ('390 ليل', 390.0, true, 1.0),
+      ('390 فاتح', 390.0, false, 1.0),
+      ('320 × خطّ 1.2 ليل', 320.0, true, 1.2),
+      ('320 × خطّ 1.2 فاتح', 320.0, false, 1.2),
+    ]) {
+      testWidgets('$name: الحال والقنوات الخالية والشبكات بلا فيضان — ولا نسبة انشغال تُعرض', (t) async {
+        AirScanStore.instance.put(1515, _survey());
+        AirScanScreen.loadRadios = (_) async => [_pb()];
+        await open(t, pbDev(), width: width, dark: dark, scale: scale);
+        expect(t.takeException(), isNull);
+        expect(textOf(t, 'air-radio-band'), '5810 / 40 · بثّ');
+        expect(textOf(t, 'air-radio-clients'), 'بلا متّصلين الآن');
+        expect(textOf(t, 'air-radio-coverage'), 'يمرّ الفحص على تردّدات الجهاز كلّها: 4920–6100');
+        expect(textOf(t, 'air-full-hint'), endsWith('نحو 50 ثانية. يوبيكويتي لا يقيس نسبة الانشغال.'));
+        expect(find.byKey(const ValueKey('air-full')), findsOneWidget);
+        expect(find.byKey(const ValueKey('air-light')), findsNothing, reason: 'لا فحص خفيف في airOS');
+        expect(textOf(t, 'air-now-use'), '3 شبكات عليها، أقواها −43');
+        expect(textOf(t, 'air-now-basis'), 'يوبيكويتي لا يقيس نسبة الانشغال — الحكم بالشبكات المرئيّة وحدها.');
+        expect(find.byKey(const ValueKey('air-now-neighbors')), findsNothing);
+        for (final k in ['air-usage', 'air-usage-chart', 'air-picks-none']) {
+          expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
+        }
+        final picks = textsIn(t, 'air-picks');
+        expect(picks, containsAllInOrder(['لا شبكة مرئيّة عليها', 'نافذة خالية 5985–6110', 'فارغة من أجهزتك', '6015 / 40', '6005–6045']));
+        expect(picks.where((x) => RegExp(r'^\d{4} / 40$').hasMatch(x)), ['6015 / 40', '4935 / 40', '5855 / 40', '5700 / 40'],
+            reason: 'أربع نوافذ: الأبعد عن الشبكات ثمّ الأقرب لقناته');
+        expect(picks.where((x) => x.contains('%')), isEmpty, reason: 'لا نسبة تُدّعى');
+        expect(picks.where((x) => x == 'ليست أهدأ من قناتك'), isEmpty, reason: 'كلّها خالية وقناته عليها ثلاث');
+        expect(textOf(t, 'air-picks-basis'), startsWith('الترتيب بالشبكات المرئيّة وحدها'));
+        expect(_plain(t.widget<SpectrumCard>(find.byKey(const ValueKey('air-networks'))).title), 'الشبكات المرئيّة (${airos.liveLike().length})');
+        expect(textsIn(t, 'air-networks').indexOf('Sector-5830'), greaterThanOrEqualTo(0), reason: 'الأقوى (−43) بين المعروضة');
+        expect(textsIn(t, 'air-networks'), containsAllInOrder(['Sector-5830', '5830 / 20', '−43']));
+        await close(t);
+      });
+    }
+
+    testWidgets('🚨 التأكيد بمدّة الفحص المقدَّرة وتنبيه الوصلة — ثمّ الفحص يُحفظ لراديو ath0', (t) async {
+      AirScanScreen.loadRadios = (_) async => [_pb()];
+      AirScanScreen.runScan = (d, r, bg, onStep) async {
+        calls.add('${r.name}:${bg ? 'light' : 'full'}');
+        return _survey(at: DateTime.now());
+      };
+      await open(t, pbDev());
+      await t.tap(find.byKey(const ValueKey('air-full')));
+      await t.pumpAndSettle();
+      final said = airConfirmText(_pb(), link: true);
+      expect(said, allOf(contains('نحو 50 ثانية'), contains('كلّ ما خلفها ينقطع')));
+      expect(find.text(said), findsOneWidget);
+      await t.tap(find.text('إلغاء'));
+      await t.pumpAndSettle();
+      expect(calls, isEmpty, reason: 'لا فحص بلا تأكيد');
+      await t.tap(find.byKey(const ValueKey('air-full')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('افحص الآن'));
+      await t.pumpAndSettle();
+      expect(calls, ['ath0:full']);
+      expect(AirScanStore.instance.of(1515, 'ath0')!.byNetworks, isTrue);
+      expect(find.byKey(const ValueKey('air-picks')), findsOneWidget);
+      await close(t);
+    });
+
+    testWidgets('قناته خالية: تُقال خضراء — والمقترحات «ليست أهدأ من قناتك»؛ وقائمةٌ لم تُقرأ بلا اقتراح', (t) async {
+      final quiet = AirScan(
+        at: DateTime.now(),
+        iface: 'ath0',
+        own: airos.own,
+        kind: AirRadioKind.airOs,
+        networks: AirScan.networksFromSurvey([airos.ap('0A:00:00:00:00:01', 5700, -70), airos.ap('0A:00:00:00:00:02', 5900, -82)]),
+        scanned: airos.allFreqs,
+        backOnChannel: true,
+      );
+      AirScanStore.instance.put(1515, quiet);
+      AirScanScreen.loadRadios = (_) async => [_pb()];
+      await open(t, pbDev());
+      expect(textOf(t, 'air-now-use'), 'لا شبكة مرئيّة عليها');
+      expect(t.widget<Text>(find.byKey(const ValueKey('air-now-use'))).style!.color, AppTone.success.onSoft);
+      expect(textsIn(t, 'air-picks').where((x) => x == 'ليست أهدأ من قناتك'), isNotEmpty);
+      await close(t);
+
+      AirScanStore.instance.put(1515, _survey(scanned: const []));
+      AirScanScreen.loadRadios = (_) async => [_pb(freqs: const [])];
+      await open(t, pbDev());
+      expect(textOf(t, 'air-radio-coverage'), 'قائمة تردّدات الجهاز لم تُقرأ — تُعرض الشبكات بلا اقتراح قناة');
+      expect(textOf(t, 'air-picks-none'), 'قائمة تردّدات الجهاز لم تُقرأ — لا اقتراح قناة.');
+      expect(textOf(t, 'air-now-use'), '3 شبكات عليها، أقواها −43', reason: 'الشبكات على قناته تُعرض كما رُئيت');
+      await close(t);
+    });
+
+    testWidgets('الراديو لم يعد لقناته يُقال بالأحمر؛ ورفض القارئ (إصدارٌ لم يُجرَّب) يُعرض كما قاله؛ والمحطّة لا تُفحص', (t) async {
+      AirScanStore.instance.put(1515, _survey(back: false));
+      AirScanScreen.loadRadios = (_) async => [_pb()];
+      await open(t, pbDev());
+      expect(find.byKey(const ValueKey('air-not-back')), findsOneWidget);
+      await close(t);
+
+      AirScanStore.instance.clear();
+      const said = 'فحص الجوّ مجرَّب على airOS 6 (سلسلة M) وحده — هذا الجهاز على WA.v8.7.11';
+      AirScanScreen.loadRadios = (_) async => throw UbntException(said);
+      await open(t, pbDev());
+      expect(find.text(said), findsOneWidget);
+      expect(find.byKey(const ValueKey('air-retry')), findsOneWidget);
+      expect(find.byKey(const ValueKey('air-full')), findsNothing);
+      await close(t);
+
+      AirScanScreen.loadRadios = (_) async => [_pb(ap: false, clients: null)];
+      await open(t, pbDev());
+      expect(find.byKey(const ValueKey('air-station')), findsOneWidget);
+      expect(find.byKey(const ValueKey('air-full')), findsNothing, reason: 'محطّةٌ تفحص = وصلتها تنقطع');
+      await close(t);
+
+      AirScanScreen.loadRadios = (_) async => [_pb()];
+      AirScanScreen.runScan = (d, r, bg, onStep) async => throw UbntException('الجهاز لم يُنهِ الفحص في مدّته — افتحه وتحقّق من قناته');
+      await open(t, pbDev());
+      await t.tap(find.byKey(const ValueKey('air-full')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('افحص الآن'));
+      await t.pumpAndSettle();
+      expect(textOf(t, 'air-error'), 'الجهاز لم يُنهِ الفحص في مدّته — افتحه وتحقّق من قناته');
+      await close(t);
+    });
+  });
+
   group('من شاشة «تشابك التردّدات»', () {
     final layouts = SpectrumScreen.loadLayouts;
     final reader = SpectrumScreen.readDevice;
@@ -401,7 +591,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 200));
     }
 
-    testWidgets('«افحص الجوّ» بصفّ راديو البثّ لميكروتك وحده — ويفتح الشاشة بجيرانه (القريب لا يُقترح فوقه)', (t) async {
+    testWidgets('«افحص الجوّ» بصفّ راديو البثّ (ميكروتك ويوبيكويتي) — ويفتح الشاشة بجيرانه (القريب لا يُقترح فوقه)', (t) async {
       DeviceStatsCache.instance.putLight(1, ap(5385));
       DeviceStatsCache.instance.putLight(2, ap(5420));
       DeviceStatsCache.instance.putLight(3, ap(5210));
@@ -420,7 +610,7 @@ void main() {
       await spectrum(t, devices);
       expect(find.byKey(const ValueKey('spectrum-air-1-wlan1')), findsOneWidget);
       expect(find.byKey(const ValueKey('spectrum-air-2-wlan1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('spectrum-air-4-wlan1')), findsNothing, reason: 'يوبيكويتي لم يُدعم بعد');
+      expect(find.byKey(const ValueKey('spectrum-air-4-wlan1')), findsOneWidget, reason: 'بثّ يوبيكويتي بالـSSH يُفحص (الإصدار لم يُقرأ بعد)');
       expect(find.byKey(const ValueKey('spectrum-air-5-wlan1')), findsNothing, reason: 'محطّة');
       expect(find.byKey(const ValueKey('spectrum-air-6-wlan1')), findsNothing, reason: 'SNMP قراءةٌ فقط');
       await t.tap(find.byKey(const ValueKey('spectrum-air-1-wlan1')));
@@ -456,6 +646,54 @@ void main() {
       AirScanStore.instance.put(1, _scan(at: DateTime.now().subtract(const Duration(minutes: 45))));
       await t.pump();
       expect(find.descendant(of: find.byKey(const ValueKey('spectrum-air-1-wlan1')), matching: find.textContaining('أهدأ قناة')), findsNothing);
+      await close(t);
+    });
+
+    testWidgets('يوبيكويتي: الزرّ لبثّ airOS 6 وحده حين قُرئ إصداره — وبعد الفحص صفّه يسمّي القناة الخالية والاقتراح يقول ما عند هدفه', (t) async {
+      DeviceDetail pb(int f, {String? fw, int clients = 0}) => DeviceDetail(
+            firmware: fw,
+            radios: [RadioInfo(band: RadioBand.control(f, 40, blocksBelow: 0), isAp: true, clients: clients)],
+            glance: DeviceGlance(isAp: true, sectorClients: clients),
+          );
+      DeviceStatsCache.instance.putLight(11, pb(5810, fw: 'XW.v6.3.11'));
+      DeviceStatsCache.instance.putLight(12, pb(5810, fw: 'WA.v8.7.11', clients: 9));
+      DeviceStatsCache.instance.putLight(13, pb(5500));
+      final devices = [
+        _dev(11, 'PowerBeam M5', type: 'link', brand: 'ubnt', protocol: 'ssh', region: 1),
+        _dev(12, 'LiteAP AC', brand: 'ubnt', protocol: 'ssh', region: 1),
+        _dev(13, 'Rocket M5', brand: 'ubnt', protocol: 'ssh', region: 1),
+      ];
+      await spectrum(t, devices);
+      expect(find.byKey(const ValueKey('spectrum-air-11-')), findsOneWidget);
+      expect(find.byKey(const ValueKey('spectrum-air-12-')), findsNothing, reason: 'airOS 8 لم يُجرَّب');
+      expect(find.byKey(const ValueKey('spectrum-air-13-')), findsOneWidget, reason: 'إصدارٌ لم يُقرأ: الشاشة تسأل الجهاز وتقول');
+      final target = analyzeSpectrum([
+        for (final d in devices)
+          SpectrumRadio(device: d, radio: (DeviceStatsCache.instance.listDetailOf(d.id, const Duration(hours: 1))!.detail as DeviceDetail).radios.single, site: 1),
+      ]).moves.single;
+      expect(target.radio.id, 11, reason: 'الأقلّ مشتركين يُنقل');
+      expect(_plain(t.widget<Text>(find.byKey(const ValueKey('spectrum-move-air'))).data!),
+          'افحص الجوّ من صفّه بالأسفل قبل النقل — الاقتراح من أجهزتك وحدها');
+
+      final s = _survey(at: DateTime.now());
+      AirScanStore.instance.put(11, s);
+      await t.pump();
+      // راديو يوبيكويتي بلا اسمٍ بالخريطة: آخر فحوص الجهاز (ath0) هو فحصه
+      final note = find.descendant(of: find.byKey(const ValueKey('spectrum-air-11-')), matching: find.textContaining('قناة بلا شبكاتٍ مرئيّة'));
+      expect(_plain(t.widget<Text>(note).data!), 'قناة بلا شبكاتٍ مرئيّة: 6015');
+      final hit = s.over(target.to);
+      final sig = [for (final n in hit) if (n.signal != null) n.signal!];
+      final said = _plain(t.widget<Text>(find.byKey(const ValueKey('spectrum-move-air'))).data!);
+      expect(said, 'الجوّ عندها بآخر فحص: ${_plain(airNeighborsText(hit.length, sig.isEmpty ? null : sig.reduce(math.max)))}',
+          reason: 'هدف الاقتراح ${target.to}: ما رآه الفحص عليه — لا نسبة');
+      expect(said, isNot(contains('%')));
+
+      // هدفٌ خارج تردّدات الجهاز «لم يُفحص» لا «خالٍ»
+      AirScanStore.instance.put(11, _survey(at: DateTime.now(), scanned: [for (var f = 5745; f <= 5825; f += 5) f]));
+      await t.pump();
+      if (!AirScanStore.instance.of(11, 'ath0')!.sweeps(target.to)) {
+        expect(_plain(t.widget<Text>(find.byKey(const ValueKey('spectrum-move-air'))).data!), 'الجوّ عند هذه القناة لم يُفحص — خارج تردّدات الجهاز');
+      }
       await close(t);
     });
   });

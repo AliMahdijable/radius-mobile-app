@@ -25,16 +25,33 @@ String airClientsText(AirRadioState r) {
   return tl('{0} الآن', [arCount(n, one: tl('متّصل واحد'), two: tl('متّصلان'), few: tl('متّصلين'), many: tl('متّصلاً'))]);
 }
 
+/// «5200–5400» مدىً لا ينكسر وسط السطر: الشرطة تلتصق بما بعدها (U+2060) — على الشاشة الضيّقة ينزل المدى كاملاً لسطرٍ
+/// تالٍ، لا «5200–» في سطر و«5400» في آخر.
+String airRangeText(Object low, Object high) => iso('$low–\u2060$high');
+
 /// ما يغطّيه الفحص: قائمة مسح الواجهة كما كتبها الجهاز.
 String airCoverageText(String scanList) {
   final s = scanList.trim();
   if (s.isEmpty || s.toLowerCase() == 'default') return tl('يغطّي الفحص كلّ ما يسمح به الجهاز (قائمة مسحه الافتراضيّة)');
   final m = RegExp(r'^(\d{4,5})\s*-\s*(\d{4,5})$').firstMatch(s);
-  return tl('يغطّي الفحص قائمة مسح الجهاز وحدها: {0}', [iso(m == null ? s : '${m.group(1)}–${m.group(2)}')]);
+  return tl('يغطّي الفحص قائمة مسح الجهاز وحدها: {0}', [m == null ? iso(s) : airRangeText(m.group(1)!, m.group(2)!)]);
 }
 
-/// كم ثانيةً يترك الراديو قناته في الفحص الكامل.
-int airFullSeconds(AirRadioState r) => r.monitorFor.inSeconds + MikrotikAirScan.scanFor.inSeconds;
+/// ما يغطّيه فحص هذا الراديو: قائمة مسحه (RouterOS)، أو تردّدات الجهاز كلّها (airOS) — وما لم يُقرأ يُقال.
+String airRadioCoverageText(AirRadioState r) {
+  if (r.kind != AirRadioKind.airOs) return airCoverageText(r.scanList);
+  if (r.freqs.isEmpty) return tl('قائمة تردّدات الجهاز لم تُقرأ — تُعرض الشبكات بلا اقتراح قناة');
+  return tl('يمرّ الفحص على تردّدات الجهاز كلّها: {0}', [airRangeText(r.freqs.first, r.freqs.last)]);
+}
+
+/// كم ثانيةً يترك الراديو قناته في الفحص الكامل: مدّة فحص الشبكات المقدَّرة (airOS)، أو القياس ثمّ الشبكات (RouterOS).
+int airFullSeconds(AirRadioState r) => r.surveyFor?.inSeconds ?? (r.monitorFor.inSeconds + MikrotikAirScan.scanFor.inSeconds);
+
+/// ما يفعله الفحص الكامل لهذا الراديو — سطرٌ تحت زرّه.
+String airFullHintText(AirRadioState r) => r.measuresUse
+    ? tl('يقيس انشغال التردّدات ويرى الشبكات حوله — الراديو يترك قناته نحو {0} ثانية.', [airFullSeconds(r)])
+    : tl('يرى الشبكات حوله على تردّدات الجهاز كلّها — الراديو يترك قناته نحو {0} ثانية. يوبيكويتي لا يقيس نسبة الانشغال.',
+        [airFullSeconds(r)]);
 
 /// نصّ التأكيد قبل الفحص الكامل — بأرقام الراديو الآن. [link]: الجهاز مسجَّل لنكاً (ما خلفه ينقطع معه).
 String airConfirmText(AirRadioState r, {bool link = false}) {
@@ -85,6 +102,25 @@ String _netsOn(int n) {
 String airNeighborsText(int n, int? strongest) {
   if (n == 0) return tl('لا شبكة مرئيّة عليها');
   return strongest == null ? _netsOn(n) : tl('{0}، أقواها {1}', [_netsOn(n), iso(signedText(strongest))]);
+}
+
+/// لون حال قناةٍ بالشبكات المرئيّة عليها: خالية أخضر · قويّة (من −65) أحمر · من −75 كهرمانيّ · أضعف محايد.
+AppTone airNetTone(int n, int? strongest) {
+  if (n == 0) return AppTone.success;
+  if (strongest == null) return AppTone.warning;
+  return strongest >= -65 ? AppTone.danger : (strongest >= AirScan.strongDbm ? AppTone.warning : AppTone.neutral);
+}
+
+/// «نافذة خالية 5840–5895» — المدى الذي تقع فيه القناة المقترحة بلا شبكةٍ مرئيّة.
+String airWindowText(({double low, double high}) w) => tl('نافذة خالية {0}', [airRangeText(w.low.round(), w.high.round())]);
+
+/// هل المقترحة أهدأ من قناته بالشبكات المرئيّة؟ خاليةٌ وقناته عليها شبكات ⇒ نعم؛ قناته خالية ⇒ لا؛ وإلّا أضعف شبكاتٍ ⇒ نعم.
+/// null حين لا إشارة تُقارَن.
+bool? airBetterByNetworks(AirPick p, int ownCount, int? ownStrongest) {
+  if (p.neighbors == 0) return ownCount > 0;
+  if (ownCount == 0) return false;
+  if (p.strongest == null || ownStrongest == null) return null;
+  return p.strongest! < ownStrongest;
 }
 
 /// اسم الشبكة كما يُعرض: اسمها، أو «بلا اسم» للمخفيّة.

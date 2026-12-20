@@ -7,59 +7,6 @@ import '../models/radio_band.dart';
 import 'mikrotik_api.dart';
 import 'mikrotik_binary_api.dart';
 
-/// حال راديو قبل فحص الجوّ — ما تعرضه نافذة التأكيد بأرقامٍ طازجة.
-@immutable
-class AirRadioState {
-  const AirRadioState({
-    required this.name,
-    required this.isAp,
-    this.band,
-    this.clients,
-    this.scanList = '',
-    this.protocol = '',
-    this.running = true,
-  });
-
-  final String name;
-  final bool isAp;
-
-  /// قناته الآن (من monitor ثمّ الإعداد) — null حين لا تُعرف.
-  final RadioBand? band;
-
-  /// المتّصلون عليه الآن (وعلى واجهاته الافتراضيّة) — null حين لم يقل الجهاز عدداً.
-  final int? clients;
-
-  /// قائمة المسح كما كتبها الجهاز: الفحص يغطّيها وحدها.
-  final String scanList;
-
-  /// البروتوكول العامل («802.11» · «nv2» · «nstreme»).
-  final String protocol;
-  final bool running;
-
-  /// الفحص الخلفيّ (بلا ترك القناة) يعمل ببروتوكول 802.11 وحده.
-  bool get backgroundOk => protocol.toLowerCase() == '802.11';
-
-  /// حدّا قائمة المسح حين كُتبت مدىً واحداً («5200-5400»)، وإلّا null («default»، قائمة تردّدات، اسم قناة).
-  ({int low, int high})? get scanRange {
-    final m = RegExp(r'^\s*(\d{4,5})\s*-\s*(\d{4,5})\s*$').firstMatch(scanList);
-    if (m == null) return null;
-    final a = int.parse(m.group(1)!);
-    final b = int.parse(m.group(2)!);
-    return a < b ? (low: a, high: b) : null;
-  }
-
-  /// كم ثانيةً يُقاس الانشغال: أربع مرّاتٍ على القائمة (الجهاز يقيس ~22 تردّداً بالثانية — قيس حيّاً)، بين 12 و26 ثانية.
-  /// القراءة الواحدة لحظيّة تتأرجح (في 12 ثانية على 41 تردّداً نال بعضها 3 قراءات وبعضها 11) ⇒ مدّةٌ أقصر أرقامها أضعف.
-  /// قائمةٌ لا يُعرف طولها («default» = كلّ ما يسمح به الجهاز) ⇒ 22.
-  Duration get monitorFor {
-    final r = scanRange;
-    if (r == null) return const Duration(seconds: 22);
-    final freqs = (r.high - r.low) ~/ 5 + 1;
-    final pass = (freqs / 22).ceil();
-    return Duration(seconds: (pass * 4 + 4).clamp(12, 26));
-  }
-}
-
 /// «فحص الجوّ» على ميكروتك (RouterOS 6، حزمة wireless) عبر الـAPI الثنائيّ — الصيغ كما التُقطت حيّةً ٢٠ ديسمبر
 /// ([AirScan]). ثلاثة أوامر وحدها، كلّها مؤقّتة بمدّةٍ تُنهيها (`=duration=`) ولا تغيّر إعداداً:
 /// - `/interface/wireless/frequency-monitor` — انشغال كلّ تردّدٍ من قائمة المسح (يترك الراديو قناته مدّة القياس).
@@ -252,6 +199,3 @@ class MikrotikAirScan {
     });
   }
 }
-
-/// خطوات الفحص للتقدّم.
-enum AirScanStep { usage, networks, verify }
