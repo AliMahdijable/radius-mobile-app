@@ -169,6 +169,15 @@ class TemplateAgentInfo {
 final RegExp _aiBidi = RegExp('[\u200E\u200F\u202A-\u202E\u2066-\u2069]');
 
 /// قالبٌ تتغيّر رسالته بـ«أضف معلوماتي للقوالب»: نوعه واسمه وحاله، ونصّه بعد الإضافة بعيّنة مشتركٍ وبمعلومات الحساب.
+/// «هكذا تصل» (٢٠ ديسمبر): مسودّة القالب مملوءةً كما يُرسل — [wa] بعلامات واتساب («*…*» عريض) لصيغة الوكيل وسُمك خطّه، و[text]
+/// بلا علامات، و[unknown] متغيّراتٌ لا يعرفها الخادم (تصل كما كُتبت).
+class TemplatePreview {
+  const TemplatePreview({required this.wa, required this.text, this.unknown = const []});
+  final String wa;
+  final String text;
+  final List<String> unknown;
+}
+
 class TemplateInfoChange {
   const TemplateInfoChange({
     required this.type,
@@ -1089,6 +1098,40 @@ class WhatsAppApi {
         changes: const <TemplateInfoChange>[],
         saved: 0,
       );
+    }
+  }
+
+  /// POST /api/v2/whatsapp/template/preview — «هكذا تصل» في محرّر القوالب (٢٠ ديسمبر): المسودّة مملوءةً بمشتركٍ نموذجيّ وبمعلومات
+  /// الحساب ورمزه، بصيغتَي الوكيل (المبلغ والتاريخ) وسُمك خطّه — الطبقة نفسها التي يمرّ بها كلّ إرسال. خادمٌ أقدم بلا `wa` ⇒
+  /// النصّ نفسه بلا علامات. null مع رسالة ⇒ تعذّرت (المحرّر يقولها ولا يمنع الحفظ).
+  static Future<({TemplatePreview? preview, String? message})> templatePreview({
+    required String type,
+    required String content,
+  }) async {
+    try {
+      final r = await ApiClient.dio.post<Map<String, dynamic>>(
+        '/api/v2/whatsapp/template/preview',
+        data: {'templateType': type, 'messageContent': content},
+      );
+      final body = r.data ?? const {};
+      if (body['success'] != true) {
+        return (preview: null, message: body['message']?.toString() ?? 'تعذّرت المعاينة الآن');
+      }
+      final text = body['preview']?.toString() ?? '';
+      final wa = body['wa']?.toString();
+      final unknown = <String>[
+        for (final x in (body['unknown'] is List ? body['unknown'] as List : const [])) if (x != null && '$x'.isNotEmpty) '$x',
+      ];
+      return (
+        preview: TemplatePreview(wa: wa == null || wa.isEmpty ? text : wa, text: text, unknown: unknown),
+        message: null,
+      );
+    } on DioException catch (e) {
+      _log('whatsapp/template/preview', e);
+      return (preview: null, message: humanError(e, fallback: 'تعذّرت المعاينة الآن'));
+    } catch (e) {
+      _log('whatsapp/template/preview', e);
+      return (preview: null, message: 'تعذّرت المعاينة الآن');
     }
   }
 
