@@ -85,6 +85,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
   /// الكهرباء و«كيف تُراقَب» تنطويان (٦ نوفمبر — المالك: «قسم الكهرباء شوفه هذا يكون توكل»؛ ولا كرت يكبر بلا داعٍ).
   bool _powerOpen = false;
   bool _howOpen = false;
+  bool _advOpen = false;
   // «شغّل المراقبة الدائمة» ينزل إلى ما يشغّلها (٢٠ ديسمبر): القائمة وموضعا «الإنذار الفوريّ من راوترك» و«كيف تُراقَب أجهزتك»
   final ScrollController _scroll = ScrollController();
   final GlobalKey _mtKey = GlobalKey();
@@ -166,6 +167,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
 
   void _selectTab(int i) {
     setState(() => _tab = i);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
     if (i == 2 && _levels == null) unawaited(_loadLevels());
   }
 
@@ -243,29 +245,67 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: deskPageBar(
-        context,
-        mobile: AppBar(
-          backgroundColor: AppColors.appBar,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          iconTheme: IconThemeData(color: AppColors.textHi),
-          title: Text(tl('تنبيهات أجهزتي'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+    // شاشةٌ واحدة (٢٠ ديسمبر — المالك: «القسم مخربط كلش يحتاج ثورة»): الرئيسيّة هي الحال وما يحتاج انتباهك؛ «السجلّ» و«الإعدادات»
+    // عرضان يُفتحان من الرأس ويُرجع منهما إليها (زرّ الرجوع ورجوع النظام) — لا تبويبات.
+    final sub = _tab != 0;
+    final title = switch (_tab) { 1 => tl('سجلّ التنبيهات'), 2 => tl('إعدادات التنبيه'), _ => tl('تنبيهات أجهزتي') };
+    final st = _st;
+    final ready = !_loading && !_failed && st != null && st.available && st.canUse;
+    return PopScope(
+      canPop: !sub,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _selectTab(0);
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.bg,
+        appBar: deskPageBar(
+          context,
+          mobile: AppBar(
+            backgroundColor: AppColors.appBar,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            iconTheme: IconThemeData(color: AppColors.textHi),
+            leading: sub
+                ? IconButton(
+                    key: const ValueKey('aa-tab-0'),
+                    tooltip: tl('تنبيهات أجهزتي'),
+                    icon: const BackButtonIcon(),
+                    onPressed: () => _selectTab(0),
+                  )
+                : null,
+            title: Text(title, style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+            actions: ready
+                ? [
+                    if (_tab != 1)
+                      IconButton(
+                        key: const ValueKey('aa-tab-1'),
+                        tooltip: tl('سجلّ التنبيهات'),
+                        icon: const Icon(LucideIcons.history300),
+                        onPressed: () => _selectTab(1),
+                      ),
+                    if (_tab != 2)
+                      IconButton(
+                        key: const ValueKey('aa-tab-2'),
+                        tooltip: tl('إعدادات التنبيه'),
+                        icon: const Icon(LucideIcons.settings300),
+                        onPressed: () => _selectTab(2),
+                      ),
+                  ]
+                : null,
+          ),
+          title: title,
         ),
-        title: tl('تنبيهات أجهزتي'),
-      ),
-      body: _loading
-          ? const LookLoading(child: Center(child: CircularProgressIndicator()))
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
-                children: _body(),
+        body: _loading
+            ? const LookLoading(child: Center(child: CircularProgressIndicator()))
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  controller: _scroll,
+                  padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
+                  children: _body(),
+                ),
               ),
-            ),
+      ),
     );
   }
 
@@ -310,16 +350,16 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         ),
         const SizedBox(height: Sp.sm),
       ],
-      _watchLine(st),
-      ..._phoneLines(st),
-      const SizedBox(height: Sp.md),
-      _tabsBar(),
-      const SizedBox(height: Sp.md),
-      ...switch (_tab) {
-        0 => _nowTab(st),
-        1 => _logTab(),
-        _ => _settingsTab(st),
-      },
+      if (_tab == 0) ...[
+        _watchLine(st),
+        ..._phoneLines(st),
+        const SizedBox(height: Sp.md),
+        ..._nowTab(st),
+        ..._recentEvents(),
+      ] else if (_tab == 1)
+        ..._logTab()
+      else
+        ..._settingsTab(st),
     ];
   }
 
@@ -492,45 +532,6 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     ];
   }
 
-  Widget _tabsBar() {
-    final tabs = [tl('الآن'), tl('السجلّ'), tl('الإعدادات')];
-    return Container(
-      key: const ValueKey('aa-tabs'),
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: AppColors.surfaceInput, borderRadius: BorderRadius.circular(R.pill)),
-      child: Row(children: [
-        for (var i = 0; i < tabs.length; i++)
-          Expanded(
-            child: Semantics(
-              button: true,
-              selected: _tab == i,
-              child: GestureDetector(
-                key: ValueKey('aa-tab-$i'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _selectTab(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(vertical: Sp.sm),
-                  decoration: BoxDecoration(
-                    color: _tab == i ? AppColors.brand : Colors.transparent,
-                    borderRadius: BorderRadius.circular(R.pill),
-                  ),
-                  child: Text(
-                    tabs[i],
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body(color: _tab == i ? AppColors.onBrand : AppColors.textMid)
-                        .copyWith(fontWeight: _tab == i ? FontWeight.w700 : FontWeight.w600),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ]),
-    );
-  }
-
   /// «الآن»: ما يحتاج انتباهك — المنقطع الآن، وما لم يُفحص منذ مدّة (رماديّاً، لا يُعدّ منقطعاً)، والمتقطّع، والقراءات الحسّاسة.
   List<Widget> _nowTab(AgentAlertsStatus st) => [
         _stateCard(st),
@@ -591,60 +592,152 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         ],
       ];
 
-  /// «الإعدادات»: التنبيه، وأهمّيّة كلّ جهاز، ودرجة حدود القراءات الحسّاسة، والإنذار الفوريّ من راوترك، وكيف تُراقَب.
-  List<Widget> _settingsTab(AgentAlertsStatus st) => [
-        _settings(st),
-        const SizedBox(height: Sp.lg),
-        _levelsCard(),
-        if (_vit != null && _vit!.available && _vit!.canUse) ...[
+  /// «آخر الأحداث» على الرئيسيّة (٢٠ ديسمبر): أحدث ثلاثةٍ من السجلّ و«السجلّ كلّه» — ما جرى قريباً بلا فتح عرضٍ آخر.
+  List<Widget> _recentEvents() => [
+        if (_log.items.isNotEmpty) ...[
           const SizedBox(height: Sp.lg),
-          _presetCard(_vit!),
+          _section(tl('آخر الأحداث')),
+          for (final e in _log.items.take(3)) _eventRow(e),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(key: const ValueKey('aa-log-all'), onPressed: () => _selectTab(1), child: Text(tl('السجلّ كلّه'))),
+          ),
         ],
-        // «الإنذار الفوريّ من راوترك» (١٢ ديسمبر) — تختفي وحدها حين لا تكون مفتوحةً للحساب (المسافة داخلها)
-        KeyedSubtree(key: _mtKey, child: MtWatchCard(gapBefore: Sp.lg, onChanged: () => _load(keepLog: true))),
-        const SizedBox(height: Sp.lg),
-        KeyedSubtree(key: _howKey, child: _howCard(st)),
       ];
 
-  static String _levelName(String l) => switch (l) {
-        'important' => tl('مهمّ'),
-        'mute' => tl('بلا تنبيه'),
-        _ => tl('عاديّ'),
-      };
+  /// «الإعدادات» (٢٠ ديسمبر — أبسط): متى ننبّهك (أربعة مفاتيح)، أجهزةٌ بلا تنبيه، حدود القراءات مطويّةً، ثمّ المراقبة الدائمة
+  /// (الخادم، وراوترك، وكيف تُراقَب) وكيف يعمل التنبيه.
+  List<Widget> _settingsTab(AgentAlertsStatus st) {
+    final server = _serverWatch(st);
+    return [
+      _section(tl('متى ننبّهك')),
+      _settings(st),
+      const SizedBox(height: Sp.lg),
+      _levelsCard(),
+      if (_vit != null && _vit!.available && _vit!.canUse) ...[
+        const SizedBox(height: Sp.lg),
+        _advancedFold(_vit!),
+      ],
+      const SizedBox(height: Sp.lg),
+      _section(tl('المراقبة الدائمة')),
+      if (server != null) server,
+      // «الإنذار الفوريّ من راوترك» (١٢ ديسمبر) — تختفي وحدها حين لا تكون مفتوحةً للحساب (المسافة داخلها)
+      KeyedSubtree(key: _mtKey, child: MtWatchCard(gapBefore: server != null ? Sp.sm : 0, onChanged: () => _load(keepLog: true))),
+      const SizedBox(height: Sp.sm),
+      KeyedSubtree(key: _howKey, child: _howCard(st)),
+      const SizedBox(height: Sp.lg),
+      _rulesCard(),
+    ];
+  }
 
+  /// «الخادم يفحص أجهزتي» — تُشغَّل وتُطفأ هنا لمن للخادم طريقٌ إلى شبكته (نفق شركته، أو ملفّه/قالب شركته).
+  Widget? _serverWatch(AgentAlertsStatus st) {
+    final r = st.remote;
+    if (r == null || !(r.on || r.canEnable)) return null;
+    final String sub;
+    if (r.on) {
+      sub = r.backup
+          ? tl('اتّصال شركتك متوقّف الآن — يفحصها بملفّك الخاصّ احتياطاً')
+          : r.auto
+              ? tl('شُغّلت تلقائيّاً: اتّصال شركتك يصل شبكتك — تُطفئها من هنا')
+              : tl('كلّ دقيقة ولو كان التطبيق مغلقاً');
+    } else {
+      sub = r.viaOwnUser
+          ? tl('يتّصل بيوزر الـVPN الخاصّ بك — اجعل لنظامنا يوزراً مستقلّاً حتى لا ينقطع اتّصالك أنت')
+          : tl('مطفأة — شغّلها ليفحص الخادم أجهزتك وأنت بعيد عن شبكتك');
+    }
+    return _box(
+      key: const ValueKey('aa-server-watch'),
+      child: Row(children: [
+        Icon(LucideIcons.shieldCheck300, size: 18, color: r.on ? AppColors.success : AppColors.textMid),
+        const SizedBox(width: Sp.sm),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tl('الخادم يفحص أجهزتي'), style: AppType.body(color: AppColors.textHi)),
+            const SizedBox(height: 2),
+            Text(sub, style: AppType.micro(color: AppColors.textMid)),
+          ]),
+        ),
+        const SizedBox(width: Sp.sm),
+        _busy == 'watch'
+            ? const SizedBox(width: 40, height: 24, child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))))
+            : Switch(
+                key: const ValueKey('aa-switch-watch'),
+                value: r.on,
+                onChanged: st.canEdit && _busy == null ? (v) => _setWatch(v) : null,
+              ),
+      ]),
+    );
+  }
+
+  Future<void> _setWatch(bool on) async {
+    setState(() => _busy = 'watch');
+    final res = await AgentAlertsApi.setWatch(on);
+    if (!mounted) return;
+    setState(() => _busy = null);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(res.message ?? tl('تعذّر الآن — حاول بعد قليل'))));
+    if (res.ok) await _load(keepLog: true);
+  }
+
+  /// حدود القراءات مطويّةٌ (٢٠ ديسمبر): درجاتها وأرقامها لمن يريدها — لا تزاحم المفاتيح الأربعة.
+  Widget _advancedFold(AgentVitalsStatus v) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _box(
+          child: _foldHead(
+            key: 'aa-adv-head',
+            icon: LucideIcons.gauge300,
+            title: tl('حدود القراءات'),
+            sub: tl('متى تُعدّ الحرارة والمعالج والإشارة سيّئة — الآن: {0}', [_presetName(v.preset ?? 'custom')]),
+            open: _advOpen,
+            onTap: () => setState(() => _advOpen = !_advOpen),
+          ),
+        ),
+        if (_advOpen) ...[
+          const SizedBox(height: Sp.sm),
+          _presetCard(v),
+        ],
+      ]);
+
+  /// «كيف يعمل التنبيه» بكلامٍ بسيط — ثلاث قواعد (لا «٣ فشلٍ متتالية»).
+  Widget _rulesCard() => _box(
+        key: const ValueKey('aa-rules'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(tl('كيف يعمل التنبيه'), style: AppType.body(color: AppColors.textHi)),
+          const SizedBox(height: Sp.xs),
+          _line(LucideIcons.wifiOff300, tl('«انقطع»: لم يستجب الجهاز دقيقةً كاملة')),
+          _line(LucideIcons.activity300, tl('«ينقطع ويعود»: 3 مرّاتٍ في ساعتين — إشعارٌ واحد ثمّ لا تنبيه عنه حتى يستقرّ ساعة')),
+          _line(LucideIcons.radioTower300, tl('البرج كلّه انقطع: إشعارٌ واحد للبرج لا لكلّ جهاز')),
+          _line(LucideIcons.circleCheck300, tl('«عاد»: استجاب مرّتين متتاليتين')),
+        ]),
+      );
+
+  /// «أجهزة بلا تنبيه» (٢٠ ديسمبر — مكان «أهمّيّة الأجهزة»: «مهمّ/عاديّ» حيّرا الوكلاء): لكلّ جهازٍ حالتان — يصلك تنبيهه أو لا؛ والخادم
+  /// يقرّر وحده أنّ الراوتر والسويج يُقال انقطاعهما أسرع.
   Widget _levelsCard() {
     final list = _levels;
-    final counts = <String, int>{};
-    for (final d in list ?? const <AgentAlertDeviceLevel>[]) {
-      counts[d.level] = (counts[d.level] ?? 0) + 1;
-    }
+    final muted = (list ?? const <AgentAlertDeviceLevel>[]).where((d) => d.level == 'mute').length;
     final sub = list == null
         ? (_levelsFailed ? tl('تعذّر جلب الأجهزة الآن') : tl('يحمّل…'))
         : list.isEmpty
             ? tl('لا أجهزة بعد — أضفها في قسم الأجهزة')
-            : [for (final l in AgentAlertDeviceLevel.levels) if ((counts[l] ?? 0) > 0) '${_levelName(l)} ${counts[l]}'].join(' · ');
+            : muted == 0
+                ? tl('كلّ أجهزتك يصلك تنبيهها ({0})', [list.length])
+                : tl('{0} من {1} بلا تنبيه — تُفحص وتُسجَّل ولا يصلك عنها إشعار', [muted, list.length]);
     return _box(
       key: const ValueKey('aa-levels-card'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Icon(LucideIcons.listChecks300, size: 18, color: AppColors.brand),
-          const SizedBox(width: Sp.sm),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tl('أهمّيّة الأجهزة'), style: AppType.body(color: AppColors.textHi)),
-              Text(sub, key: const ValueKey('aa-levels-sub'), style: AppType.micro(color: AppColors.textMid)),
-            ]),
-          ),
-          TextButton(
-            key: const ValueKey('aa-levels-edit'),
-            onPressed: list != null && list.isNotEmpty ? _editLevels : (_levelsFailed ? _loadLevels : null),
-            child: Text(_levelsFailed && list == null ? tl('أعد المحاولة') : (_levelsCanEdit ? tl('تعديل') : tl('عرض'))),
-          ),
-        ]),
-        const SizedBox(height: Sp.xs),
-        _line(LucideIcons.siren300, tl('مهمّ: ننبّهك بانقطاعه خلال ثوانٍ، وبرجوعه وحده — الراوتر والسويج افتراضاً')),
-        _line(LucideIcons.bell300, tl('عاديّ: ننبّهك بانقطاعه، وبرجوعه مرّةً حين يرجع كلّ ما انقطع — السكتر واللنك افتراضاً')),
-        _line(LucideIcons.bellOff300, tl('بلا تنبيه: يُفحص ويُسجَّل ولا يصلك عنه إشعار')),
+      child: Row(children: [
+        Icon(LucideIcons.bellOff300, size: 18, color: AppColors.textMid),
+        const SizedBox(width: Sp.sm),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tl('أجهزة بلا تنبيه'), style: AppType.body(color: AppColors.textHi)),
+            Text(sub, key: const ValueKey('aa-levels-sub'), style: AppType.micro(color: AppColors.textMid)),
+          ]),
+        ),
+        TextButton(
+          key: const ValueKey('aa-levels-edit'),
+          onPressed: list != null && list.isNotEmpty ? _editLevels : (_levelsFailed ? _loadLevels : null),
+          child: Text(_levelsFailed && list == null ? tl('أعد المحاولة') : (_levelsCanEdit ? tl('تعديل') : tl('عرض'))),
+        ),
       ]),
     );
   }
@@ -890,7 +983,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         row(
           title: tl('نبّهني حين ينقطع جهاز'),
-          sub: tl('يصلك حتى بساعات الهدوء — إشعارٌ واحد للبرج أو للشبكة كلّها لا لكلّ جهاز'),
+          sub: tl('بعد دقيقةٍ كاملة بلا استجابة — يصلك حتى بساعات الهدوء، وللبرج كلّه إشعارٌ واحد'),
           value: st.enabled,
           key: 'enabled',
           onChanged: (v) => _set(enabled: v),
@@ -899,7 +992,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
           Divider(height: Sp.xl, color: AppColors.divider),
           row(
             title: tl('أخبرني حين يرجع'),
-            sub: tl('مع مدّة الانقطاع'),
+            sub: tl('إشعارٌ واحد حين يعود كلّ ما انقطع، ومعه مدّة الانقطاع'),
             value: st.notifyUp,
             key: 'notify_up',
             onChanged: (v) => _set(notifyUp: v),
@@ -909,8 +1002,8 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         if (vit != null) ...[
           Divider(height: Sp.xl, color: AppColors.divider),
           row(
-            title: tl('نبّهني بالقراءات الحسّاسة'),
-            sub: tl('المعالج والحرارة والإشارة وجودة الوصلة — حين تتجاوز حدودك'),
+            title: tl('نبّهني حين تسوء قراءة جهاز'),
+            sub: tl('حرارة عالية، معالج مضغوط، إشارة ضعيفة أو وصلة رديئة'),
             value: vit.settings.enabled,
             key: 'v_enabled',
             canEdit: vit.canEdit,
@@ -920,7 +1013,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
             Divider(height: Sp.xl, color: AppColors.divider),
             row(
               title: tl('نبّهني حين تنزل الكهرباء'),
-              sub: tl('نزولها عن طبيعيّ الجهاز ورجوعها — يصلك حتى بساعات الهدوء'),
+              sub: tl('فولتيّة الجهاز أقلّ من طبيعيّها، ورجوعها — يصلك حتى بساعات الهدوء'),
               value: vit.settings.voltOn,
               key: 'v_volt',
               canEdit: vit.canEdit,
@@ -973,7 +1066,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
           ),
         if (_howOpen) ...[
           const SizedBox(height: Sp.xs),
-          Text(tl('«انقطع» حين يفشل فحصه 3 مرّاتٍ متتالية خلال دقيقة (ومن راوترك خلال نحو 20 ثانية)، و«عاد» حين يستجيب مرّتين — والجهاز الذي لم يُرَ يعمل قطّ لا يُنبَّه عنه'),
+          Text(tl('الجهاز الذي لم يُرَ يعمل قطّ لا يُنبَّه عنه — يبدأ تنبيهه بعد أوّل مرّةٍ يستجيب فيها'),
               style: AppType.micro(color: AppColors.textMid)),
         ],
       ]),

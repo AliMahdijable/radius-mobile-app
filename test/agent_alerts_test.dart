@@ -159,13 +159,19 @@ void main() {
       expect(find.text('تُراقَب الآن من تطبيقك فقط'), findsOneWidget, reason: 'تطبيقه فحص قبل دقيقتين');
       expect(find.text('تتوقّف المراقبة حين تغلق قسم الأجهزة أو تغادر شبكتك'), findsOneWidget);
       expect(find.byKey(const ValueKey('aa-watch-always')), findsOneWidget);
-      expect(find.text('طفى برج «النصر»'), findsNothing, reason: 'السجلّ في تبويبه');
+      // ٢٠ ديسمبر: شاشةٌ واحدة — «آخر الأحداث» (أحدث ثلاثة) على الرئيسيّة و«السجلّ كلّه» يفتح السجلّ
+      expect(find.text('طفى برج «النصر»'), findsOneWidget, reason: 'آخر الأحداث على الرئيسيّة');
+      await t.scrollUntilVisible(find.byKey(const ValueKey('aa-log-all')), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.byKey(const ValueKey('aa-log-all')), findsOneWidget);
+      expect(find.byKey(const ValueKey('aa-tabs')), findsNothing, reason: 'لا تبويبات');
       await _tab(t, 1);
+      expect(find.text('سجلّ التنبيهات'), findsOneWidget);
       expect(find.text('طفى برج «النصر»'), findsOneWidget, reason: 'العنوان بلا رمزه الملوّن');
       expect(find.text('تجربة'), findsOneWidget);
       expect(find.text('بلا إشعار'), findsOneWidget);
       expect(find.text('سكتر 2'), findsNothing, reason: 'الطافية في «الآن»');
-      // «شغّل المراقبة الدائمة» بلا طريق ⇒ «الإعدادات» حيث «ربط VPN»
+      // «شغّل المراقبة الدائمة» (على الرئيسيّة) بلا طريق ⇒ «الإعدادات» حيث «ربط VPN»
+      await _tab(t, 0);
       await t.tap(find.byKey(const ValueKey('aa-watch-always')));
       await t.pumpAndSettle();
       await t.scrollUntilVisible(find.text('ربط VPN'), 300, scrollable: find.byType(Scrollable).first);
@@ -307,7 +313,7 @@ void main() {
         expect(t.takeException(), isNull);
         await t.tap(find.byKey(const ValueKey('aa-levels-edit')));
         await t.pumpAndSettle();
-        expect(find.byKey(const ValueKey('lv-seg-3')), findsOneWidget);
+        expect(find.byKey(const ValueKey('lv-sw-3')), findsOneWidget);
         expect(t.takeException(), isNull);
         await simDrain(t);
       });

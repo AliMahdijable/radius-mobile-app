@@ -75,7 +75,10 @@ void main() {
         await t.tap(find.byKey(const ValueKey('aa-tab-2')));
         await t.pumpAndSettle();
         expect(t.takeException(), isNull);
-        expect(find.textContaining('بلا تنبيه 1'), findsOneWidget);
+        expect(t.widget<Text>(find.byKey(const ValueKey('aa-levels-sub'))).data, startsWith('1 من '), reason: 'جهازٌ واحد مكتوم كما حفظه الخادم');
+        await t.scrollUntilVisible(find.byKey(const ValueKey('aa-adv-head')), 300, scrollable: find.byType(Scrollable).first);
+        await t.tap(find.byKey(const ValueKey('aa-adv-head')));
+        await t.pumpAndSettle();
         await t.scrollUntilVisible(find.byKey(const ValueKey('aa-preset-card')), 300, scrollable: find.byType(Scrollable).first);
         expect(find.byKey(const ValueKey('aa-preset-check-sensitive')), findsOneWidget);
         await simDrain(t);

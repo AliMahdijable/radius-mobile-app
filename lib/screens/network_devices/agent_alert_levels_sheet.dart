@@ -8,8 +8,9 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
-/// «أهمّيّة الأجهزة» (١٧ ديسمبر — المالك: «تترتب الحدود حتى تكون شي مفهوم وواضح»): لكلّ جهازٍ «مهمّ · عاديّ · بلا تنبيه»، مجمّعةً
-/// بنوعها (الراوترات والسويجات أوّلاً — افتراضها «مهمّ»). يُحفظ ما تغيّر وحده؛ وما عاد لافتراض نوعه يُرسل «default».
+/// «أجهزة بلا تنبيه» (٢٠ ديسمبر — المالك: «الاوضاع حساس عادي لاتنبهني شنو؟… كله مبهم»): لكلّ جهازٍ مفتاحٌ واحد — يصلك تنبيهه أو لا —
+/// مجمّعةً بنوعها. كانت ثلاث درجات («مهمّ · عاديّ · بلا تنبيه»، ١٧ ديسمبر)؛ «مهمّ/عاديّ» يقرّرهما الخادم بنوع الجهاز وما حُفظ منهما يبقى.
+/// يُحفظ ما تغيّر وحده؛ وما عاد لافتراض نوعه يُرسل «default».
 class AgentAlertLevelsSheet extends StatefulWidget {
   const AgentAlertLevelsSheet({super.key, required this.devices, required this.canEdit});
 
@@ -38,11 +39,9 @@ class _AgentAlertLevelsSheetState extends State<AgentAlertLevelsSheet> {
         _ => tl('أجهزةٌ أخرى'),
       };
 
-  static String _levelName(String l) => switch (l) {
-        'important' => tl('مهمّ'),
-        'mute' => tl('بلا تنبيه'),
-        _ => tl('عاديّ'),
-      };
+  /// المستوى حين يُشغَّل تنبيهه: ما كان عليه إن لم يكن مكتوماً، وإلّا افتراض نوعه
+  static String _onLevel(AgentAlertDeviceLevel d) =>
+      d.level != 'mute' ? d.level : (d.levelDefault != 'mute' ? d.levelDefault : 'normal');
 
   /// ما تغيّر عمّا جاء من الخادم ⇒ {id ⇒ level|default}
   Map<int, String> get _changes {
@@ -72,35 +71,19 @@ class _AgentAlertLevelsSheetState extends State<AgentAlertLevelsSheet> {
     }
   }
 
-  /// كلّ أجهزة نوعٍ بمستوىً واحد
-  void _setAll(List<AgentAlertDeviceLevel> group, String level) => setState(() {
+  /// كلّ أجهزة نوعٍ: يصلك تنبيهها أو لا
+  void _setAll(List<AgentAlertDeviceLevel> group, bool on) => setState(() {
         for (final d in group) {
-          _level[d.id] = level;
+          _level[d.id] = on ? _onLevel(d) : 'mute';
         }
       });
 
-  Widget _segment(AgentAlertDeviceLevel d) {
-    final cur = _level[d.id] ?? d.level;
-    return SegmentedButton<String>(
-      key: ValueKey('lv-seg-${d.id}'),
-      showSelectedIcon: false,
-      // هادئ لا مشبع: المختار بخلفيّة العلامة الخفيفة ونصّها، والحدود خفيفة (لا لون Material الافتراضيّ)
-      style: SegmentedButton.styleFrom(
-        visualDensity: VisualDensity.compact,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        textStyle: AppType.micro(),
-        padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textMid,
-        selectedBackgroundColor: AppColors.brandSoftBg,
-        selectedForegroundColor: AppColors.brand,
-        side: BorderSide(color: AppColors.border),
-      ),
-      segments: [
-        for (final l in AgentAlertDeviceLevel.levels) ButtonSegment<String>(value: l, label: Text(_levelName(l), maxLines: 1)),
-      ],
-      selected: {cur},
-      onSelectionChanged: widget.canEdit && !_busy ? (v) => setState(() => _level[d.id] = v.first) : null,
+  Widget _switch(AgentAlertDeviceLevel d) {
+    final on = (_level[d.id] ?? d.level) != 'mute';
+    return Switch(
+      key: ValueKey('lv-sw-${d.id}'),
+      value: on,
+      onChanged: widget.canEdit && !_busy ? (v) => setState(() => _level[d.id] = v ? _onLevel(d) : 'mute') : null,
     );
   }
 
@@ -116,8 +99,8 @@ class _AgentAlertLevelsSheetState extends State<AgentAlertLevelsSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.listChecks300,
-        title: tl('أهمّيّة الأجهزة'),
-        subtitle: tl('ما ينبّهك عنه كلّ جهاز'),
+        title: tl('أجهزة بلا تنبيه'),
+        subtitle: tl('أطفئ ما لا تريد إشعاراً عنه'),
         onClose: () => Navigator.of(context).pop(false),
       ),
       footer: widget.canEdit
@@ -129,8 +112,7 @@ class _AgentAlertLevelsSheetState extends State<AgentAlertLevelsSheet> {
             )
           : null,
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(tl('مهمّ: انقطاعه خلال ثوانٍ ورجوعه وحده · عاديّ: رجوعه مرّةً حين يرجع كلّ ما انقطع · بلا تنبيه: يُسجَّل فقط'),
-            style: AppType.micro(color: AppColors.textMid)),
+        Text(tl('المُطفأ هنا يبقى يُفحص ويُسجَّل، ولا يصلك عنه إشعار'), style: AppType.micro(color: AppColors.textMid)),
         for (final t in _typeOrder)
           if (groups[t] != null) ...[
             const SizedBox(height: Sp.md),
@@ -140,14 +122,14 @@ class _AgentAlertLevelsSheetState extends State<AgentAlertLevelsSheet> {
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyStrong(color: AppColors.textHi)),
               ),
               if (widget.canEdit && groups[t]!.length > 1)
-                PopupMenuButton<String>(
+                PopupMenuButton<bool>(
                   key: ValueKey('lv-all-$t'),
                   tooltip: tl('الكلّ'),
                   enabled: !_busy,
-                  onSelected: (l) => _setAll(groups[t]!, l),
+                  onSelected: (on) => _setAll(groups[t]!, on),
                   itemBuilder: (_) => [
-                    for (final l in AgentAlertDeviceLevel.levels)
-                      PopupMenuItem(value: l, child: Text(tl('الكلّ: {0}', [_levelName(l)]))),
+                    PopupMenuItem(value: true, child: Text(tl('الكلّ: نبّهني'))),
+                    PopupMenuItem(value: false, child: Text(tl('الكلّ: لا تنبّهني'))),
                   ],
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xs),
@@ -158,23 +140,17 @@ class _AgentAlertLevelsSheetState extends State<AgentAlertLevelsSheet> {
             for (final d in groups[t]!)
               Padding(
                 padding: const EdgeInsets.only(top: Sp.sm),
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: Sp.sm,
-                  runSpacing: Sp.xs,
-                  children: [
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 120, maxWidth: 220),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                        Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textHi)),
-                        if (d.place != null)
-                          Text(d.place!, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
-                      ]),
-                    ),
-                    _segment(d),
-                  ],
-                ),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      Text(d.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textHi)),
+                      if (d.place != null)
+                        Text(d.place!, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+                    ]),
+                  ),
+                  const SizedBox(width: Sp.sm),
+                  _switch(d),
+                ]),
               ),
           ],
       ]),

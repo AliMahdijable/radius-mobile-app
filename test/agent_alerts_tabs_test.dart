@@ -118,7 +118,7 @@ void main() {
       await simDrain(t);
     });
 
-    testWidgets('«شغّل المراقبة الدائمة» وأنت على «الإعدادات» ينزلك إلى «الإنذار الفوريّ من راوترك» (٢٠ ديسمبر — «انقره كلشي مجاي يسوي»)', (t) async {
+    testWidgets('«شغّل المراقبة الدائمة» بلا طريقٍ للخادم: ينقلك إلى «الإعدادات» وينزل إلى «الإنذار الفوريّ من راوترك»؛ والرجوع يعيدك للرئيسيّة', (t) async {
       MtWatchCard.loadStatus = () async => MtStatus.fromJson({
             'available': true, 'can_use': true, 'can_edit': true,
             'candidates': [{'id': 4, 'name': 'راوتر البرج', 'ip': '192.168.88.1', 'type': 'router', 'protocol': 'api', 'has_creds': true}],
@@ -126,15 +126,25 @@ void main() {
       server.reply('GET', '/api/v2/agent-alerts/status', 200, _status(watch: {'mode': 'app', 'ok': true}));
       await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey()));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('aa-tab-2')));
-      await t.pumpAndSettle();
-      expect(find.byKey(const ValueKey('mt-card')).hitTestable(), findsNothing, reason: 'أسفل الشاشة قبل النقر');
-      final list = find.byType(Scrollable).first;
-      final before = t.state<ScrollableState>(list).position.pixels;
+      expect(find.byKey(const ValueKey('mt-card')), findsNothing, reason: 'الرئيسيّة: الحال وما يحتاج انتباهك');
+      expect(find.byKey(const ValueKey('aa-tab-0')), findsNothing, reason: 'لا رجوع داخليّ وأنت على الرئيسيّة');
       await t.tap(find.byKey(const ValueKey('aa-watch-always')));
       await t.pumpAndSettle();
-      expect(t.state<ScrollableState>(list).position.pixels, greaterThan(before), reason: 'كان لا يتحرّك شيء');
+      expect(find.text('إعدادات التنبيه'), findsOneWidget);
       expect(find.byKey(const ValueKey('mt-card')).hitTestable(), findsOneWidget, reason: 'البطاقة التي تشغّلها ظاهرة');
+      // رجوع النظام من عرضٍ فرعيّ يعيد للرئيسيّة (لا يغلق الشاشة)
+      final dynamic app = t.state(find.byType(WidgetsApp));
+      await app.didPopRoute();
+      await t.pumpAndSettle();
+      expect(find.byType(AgentAlertsScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('aa-watch-line')), findsOneWidget);
+      expect(find.text('تنبيهات أجهزتي'), findsWidgets);
+      // وزرّ الرأس كذلك
+      await t.tap(find.byKey(const ValueKey('aa-tab-2')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('aa-tab-0')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('aa-watch-line')), findsOneWidget);
       await simDrain(t);
     });
 
@@ -306,22 +316,29 @@ void main() {
       await simDrain(t);
     });
 
-    testWidgets('أهمّيّة الأجهزة: العدّ بالبطاقة؛ النافذة بنوعها؛ ما تغيّر وحده يُحفظ، والعائد لافتراضه «default»؛ ومن لا يعدّل يرى بلا حفظ',
+    testWidgets('أجهزة بلا تنبيه: العدّ بالبطاقة؛ النافذة بنوعها ومفتاحٌ واحد لكلّ جهاز؛ ما تغيّر وحده يُحفظ، والعائد لافتراضه «default»؛ ومن لا يعدّل يرى بلا حفظ',
         (t) async {
       server.reply('GET', '/api/v2/agent-alerts/status', 200, _status(watch: {'mode': 'server', 'ok': true}));
       server.reply('PUT', '/api/v2/agent-alerts/levels', 200, {'success': true, 'data': {'updated': 2}});
       await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey(), initialTab: 2));
       await t.pumpAndSettle();
       expect(server.calls('GET', '/api/v2/agent-alerts/devices'), hasLength(1), reason: 'تُقرأ مع «الإعدادات»');
-      expect(find.text('مهمّ 2 · عاديّ 2 · بلا تنبيه 1'), findsOneWidget);
+      expect(find.text('أجهزة بلا تنبيه'), findsOneWidget);
+      expect(find.text('1 من 5 بلا تنبيه — تُفحص وتُسجَّل ولا يصلك عنها إشعار'), findsOneWidget);
+      expect(find.textContaining('مهمّ:'), findsNothing, reason: 'لا شرح درجات');
       await t.tap(find.byKey(const ValueKey('aa-levels-edit')));
       await t.pumpAndSettle();
       expect(find.text('الراوترات (1)'), findsOneWidget);
       expect(find.text('السكترات (2)'), findsOneWidget);
-      // سكتر الشمال ⇒ بلا تنبيه، وسكتر الجنوب (مكتوم) ⇒ عاديّ = افتراض نوعه
-      await t.tap(find.descendant(of: find.byKey(const ValueKey('lv-seg-5')), matching: find.text('بلا تنبيه')));
+      expect(find.text('عاديّ'), findsNothing, reason: 'لا درجات — مفتاحٌ واحد');
+      expect(t.widget<Switch>(find.byKey(const ValueKey('lv-sw-5'))).value, true);
+      expect(t.widget<Switch>(find.byKey(const ValueKey('lv-sw-6'))).value, false, reason: 'المكتوم مطفأ');
+      // سكتر الشمال ⇒ بلا تنبيه، وسكتر الجنوب (مكتوم) ⇒ يُشغَّل = افتراض نوعه
+      await t.ensureVisible(find.byKey(const ValueKey('lv-sw-5')));
+      await t.tap(find.byKey(const ValueKey('lv-sw-5')));
       await t.pump();
-      await t.tap(find.descendant(of: find.byKey(const ValueKey('lv-seg-6')), matching: find.text('عاديّ')));
+      await t.ensureVisible(find.byKey(const ValueKey('lv-sw-6')));
+      await t.tap(find.byKey(const ValueKey('lv-sw-6')));
       await t.pump();
       expect(find.text('حفظ (2)'), findsOneWidget);
       await t.tap(find.text('حفظ (2)'));
@@ -334,11 +351,11 @@ void main() {
       await pumpSim(t, _v, home: (_) => Scaffold(body: AgentAlertLevelsSheet(devices: items, canEdit: false)));
       await t.pumpAndSettle();
       expect(find.textContaining('حفظ'), findsNothing);
-      expect(t.widget<SegmentedButton<String>>(find.byKey(const ValueKey('lv-seg-1'))).onSelectionChanged, isNull);
+      expect(t.widget<Switch>(find.byKey(const ValueKey('lv-sw-1'))).onChanged, isNull);
       await simDrain(t);
     });
 
-    testWidgets('«الكلّ» لنوعٍ يغيّر أجهزته معاً', (t) async {
+    testWidgets('«الكلّ» لنوعٍ يغيّر أجهزته معاً: «لا تنبّهني» تكتم ما لم يُكتم، و«نبّهني» تعيد المكتوم لافتراضه (والمهمّ يبقى مهمّاً)', (t) async {
       final items = ((_devices()['data'] as Map)['items'] as List).map(AgentAlertDeviceLevel.fromJson).whereType<AgentAlertDeviceLevel>().toList();
       Map<int, String>? sent;
       AgentAlertLevelsSheet.save = (m) async {
@@ -350,11 +367,56 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey('lv-all-sector')));
       await t.pumpAndSettle();
-      await t.tap(find.text('الكلّ: مهمّ').last);
+      await t.tap(find.text('الكلّ: لا تنبّهني').last);
       await t.pumpAndSettle();
-      await t.tap(find.text('حفظ (2)'));
+      await t.tap(find.text('حفظ (1)'));
       await t.pumpAndSettle();
-      expect(sent, {5: 'important', 6: 'important'});
+      expect(sent, {5: 'mute'}, reason: 'السادس مكتومٌ أصلاً');
+      await simDrain(t);
+    });
+
+    testWidgets('«الكلّ: نبّهني» تعيد المكتوم لافتراض نوعه، وغير المكتوم كما هو', (t) async {
+      final items = ((_devices()['data'] as Map)['items'] as List).map(AgentAlertDeviceLevel.fromJson).whereType<AgentAlertDeviceLevel>().toList();
+      Map<int, String>? sent;
+      AgentAlertLevelsSheet.save = (m) async {
+        sent = m;
+        return (ok: true, message: null);
+      };
+      addTearDown(() => AgentAlertLevelsSheet.save = AgentAlertsApi.setLevels);
+      await pumpSim(t, _v, home: (_) => Scaffold(body: AgentAlertLevelsSheet(devices: items, canEdit: true)));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('lv-all-sector')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('الكلّ: نبّهني').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('حفظ (1)'));
+      await t.pumpAndSettle();
+      expect(sent, {6: 'default'}, reason: 'المكتوم يعود لافتراض نوعه؛ والخامس كما هو');
+      await simDrain(t);
+    });
+
+    testWidgets('الإعدادات: «الخادم يفحص أجهزتي» يُطفأ ويُشغَّل من مفتاحه (PUT watch)، و«كيف يعمل التنبيه» بثلاث قواعد بلا «٣ فشل»', (t) async {
+      server.reply('GET', '/api/v2/agent-alerts/status', 200,
+          _status(watch: {'mode': 'server', 'ok': true}, remote: {'on': true, 'via': 'company', 'healthy': true, 'auto': true}));
+      server.reply('PUT', '/api/v2/agent-alerts/watch', 200, {'success': true, 'message': 'أُوقفت المراقبة الدائمة', 'data': {'on': false}});
+      await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey(), initialTab: 2));
+      await t.pumpAndSettle();
+      expect(find.text('متى ننبّهك'), findsOneWidget);
+      await t.scrollUntilVisible(find.byKey(const ValueKey('aa-switch-watch')), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.text('شُغّلت تلقائيّاً: اتّصال شركتك يصل شبكتك — تُطفئها من هنا'), findsOneWidget);
+      expect(t.widget<Switch>(find.byKey(const ValueKey('aa-switch-watch'))).value, true);
+      await t.tap(find.byKey(const ValueKey('aa-switch-watch')));
+      await t.pumpAndSettle();
+      expect(server.bodies('PUT', '/api/v2/agent-alerts/watch').single, {'on': false});
+      expect(find.text('أُوقفت المراقبة الدائمة'), findsOneWidget);
+      await t.scrollUntilVisible(find.byKey(const ValueKey('aa-rules')), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.text('«انقطع»: لم يستجب الجهاز دقيقةً كاملة'), findsOneWidget);
+      expect(find.textContaining('متتالية خلال دقيقة'), findsNothing);
+      // بلا طريقٍ للخادم ⇒ لا مفتاح
+      server.reply('GET', '/api/v2/agent-alerts/status', 200, _status(watch: {'mode': 'app', 'ok': false}, remote: {'on': false, 'why': 'not_linked'}));
+      await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey(), initialTab: 2));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('aa-server-watch')), findsNothing);
       await simDrain(t);
     });
 
@@ -362,6 +424,12 @@ void main() {
       server.reply('GET', '/api/v2/agent-alerts/status', 200, _status(watch: {'mode': 'app', 'ok': true}));
       server.reply('PUT', '/api/v2/agent-alerts/vitals/settings', 200, {'success': true, 'data': {'preset': 'sensitive'}});
       await pumpSim(t, _v, home: (_) => AgentAlertsScreen(key: UniqueKey(), initialTab: 2));
+      await t.pumpAndSettle();
+      // ٢٠ ديسمبر: حدود القراءات مطويّةٌ تحت المفاتيح الأربعة — تُفتح أوّلاً
+      expect(find.byKey(const ValueKey('aa-preset-card')), findsNothing);
+      await t.scrollUntilVisible(find.byKey(const ValueKey('aa-adv-head')), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.textContaining('الآن: متوسّط'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('aa-adv-head')));
       await t.pumpAndSettle();
       await t.scrollUntilVisible(find.byKey(const ValueKey('aa-preset-card')), 300, scrollable: find.byType(Scrollable).first);
       expect(find.byKey(const ValueKey('aa-preset-check-medium')), findsOneWidget, reason: '«متوسّط» مختارة');
