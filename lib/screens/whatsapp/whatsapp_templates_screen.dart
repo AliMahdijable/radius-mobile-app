@@ -14,6 +14,7 @@ import '../../core/widgets/app_sheet.dart';
 import '../desktop/desk_widgets.dart';
 import 'widgets/message_format_card.dart';
 import 'widgets/message_weight_card.dart';
+import 'widgets/template_preview_card.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/delivery_channels.dart';
 import 'widgets/wa_follow_notice.dart';
@@ -988,6 +989,9 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
                   const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             ),
           ),
+          // ٢٠ ديسمبر: «هكذا تصل» — فقاعة الرسالة كما ستُرسل، تتحدّث مع الكتابة
+          const SizedBox(height: Sp.md),
+          TemplatePreviewCard(type: widget.def.type, controller: _bodyCtrl),
         ],
       ),
     );
