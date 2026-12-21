@@ -46,8 +46,9 @@ class SchedulesSummaryApi {
     }
   }
 
-  /// «قرب الانتهاء»: العدّ لكلّ موعد ('YYYY-MM-DD HH:MM' ⇒ {count, noPhone}) — null حين يتعذّر (يُحسب عند التنفيذ).
-  static Future<Map<String, ({int count, int noPhone})>?> expiryCalendar() async {
+  /// «قرب الانتهاء»: العدّ لكلّ موعد ('YYYY-MM-DD HH:MM' ⇒ {count, noPhone, first}) — null حين يتعذّر (يُحسب عند التنفيذ).
+  /// first: «بدون وقت» (٢١ ديسمبر) أوّل لحظةٍ قادمة في ذلك اليوم 'HH:MM' — null لـ«بوقت» أو لخادمٍ أقدم.
+  static Future<Map<String, ({int count, int noPhone, String? first})>?> expiryCalendar() async {
     final adminId = await _admin();
     if (adminId == null || adminId.isEmpty) return null;
     try {
@@ -57,12 +58,17 @@ class SchedulesSummaryApi {
       );
       final d = r.data ?? const {};
       if (r.statusCode != 200 || d['success'] != true || d['runs'] is! List) return null;
-      final out = <String, ({int count, int noPhone})>{};
+      final out = <String, ({int count, int noPhone, String? first})>{};
       for (final raw in d['runs'] as List) {
         if (raw is! Map) continue;
         final at = raw['at']?.toString();
         if (at == null) continue;
-        out[at] = (count: _int(raw['count']), noPhone: _int(raw['no_phone']));
+        final f = raw['first']?.toString();
+        out[at] = (
+          count: _int(raw['count']),
+          noPhone: _int(raw['no_phone']),
+          first: f != null && RegExp(r'^\d{2}:\d{2}$').hasMatch(f) ? f : null,
+        );
       }
       return out;
     } catch (e) {
@@ -198,6 +204,8 @@ SchedSummary? schedFromJson(Map<String, dynamic> j) {
   return SchedSummary(
     kind: kind,
     state: state,
+    // «بدون وقت» (٢١ ديسمبر) — لـ«قرب الانتهاء» وحده؛ خادمٌ أقدم بلا الحقل ⇒ بوقت
+    exact: kind == SchedKind.expiry && j['send_mode']?.toString() == 'exact',
     hour: hm == null ? 10 : int.parse(hm[1]!),
     minute: hm == null ? 0 : int.parse(hm[2]!),
     daysBefore: j['days_before'] == null ? null : _int(j['days_before']),

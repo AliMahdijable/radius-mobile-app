@@ -10,6 +10,7 @@ import '../../widgets/delivery_channels.dart';
 import '../../api/broadcast_api.dart';
 import '../../api/whatsapp_api.dart';
 import '../../core/util/amount_input.dart';
+import '../../core/util/format.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../models/whatsapp_schedule.dart';
@@ -47,6 +48,9 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
   List<int> _expiryDays = const [0, 1, 2, 3, 4, 5, 6];
   int _daysBefore = 3;
   String _expiryChannel = 'auto';
+
+  /// «بوقت» ('fixed') أو «بدون وقت» ('exact' — ٢١ ديسمبر: كلّ مشترك قبل انتهائه بالضبط، والليل 12–8 ⇒ 8 الصبح).
+  String _expiryMode = 'fixed';
 
   /// قناة «التطبيق» مفعّلة للحساب (من الخادم مع الجدولات) — وإلّا لا بلاطة لها، والحفظ بالقناة القديمة وحدها.
   bool _appOn = false;
@@ -195,6 +199,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
         _daysBefore = s.daysBefore ?? 3;
         _daysBeforeCtrl.text = _daysBefore.toString();
         _expiryChannel = s.channelPreference;
+        _expiryMode = s.sendMode == 'exact' ? 'exact' : 'fixed';
       } else if (s.scheduleType == 'debt_reminder') {
         _debtScheduleId = s.id;
         _debtEnabled = s.isEnabled;
@@ -248,6 +253,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
       daysBefore: _daysBefore,
       channelPreference: _expiryChannel,
       sendChannels: _appOn,
+      sendMode: _expiryMode,
     );
     final r = await WhatsAppApi.saveSchedule(schedule);
     if (!mounted) return;
@@ -333,6 +339,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
         daysBefore: _daysBefore,
         channelPreference: _expiryChannel,
         sendChannels: _appOn,
+        sendMode: _expiryMode,
       );
       final r = await WhatsAppApi.saveSchedule(schedule);
       if (!mounted) return;
@@ -653,22 +660,30 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
             onToggle: _toggleExpiry,
           ),
           const SizedBox(height: Sp.md),
-          _timeRow(
-            time: _expiryTime,
-            onTap: () => _pickTime(
-              current: _expiryTime,
-              onPicked: (v) => setState(() => _expiryTime = v),
+          ..._expiryModeSection(color),
+          if (_expiryMode != 'exact') ...[
+            _timeRow(
+              time: _expiryTime,
+              onTap: () => _pickTime(
+                current: _expiryTime,
+                onPicked: (v) => setState(() => _expiryTime = v),
+              ),
             ),
-          ),
-          const SizedBox(height: Sp.md),
+            const SizedBox(height: Sp.md),
+          ],
           Text('wa_schedules.days_before_label'.tr(),
               style: AppType.label(color: AppColors.textMid)
                   .copyWith(fontSize: 12.5)),
           const SizedBox(height: 6),
           TextField(
+            key: const ValueKey('sched-days-before'),
             controller: _daysBeforeCtrl,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            // «بدون وقت»: شرح القاعدة بعدد الأيّام يتبع ما يُكتب
+            onChanged: (_) {
+              if (_expiryMode == 'exact') setState(() {});
+            },
             textDirection: ui.TextDirection.ltr,
             style: AppType.input(color: AppColors.textHi),
             decoration: InputDecoration(
@@ -692,16 +707,19 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
             ),
           ),
           const SizedBox(height: Sp.md),
-          Text('wa_schedules.weekly_days'.tr(),
-              style: AppType.label(color: AppColors.textMid)
-                  .copyWith(fontSize: 12.5)),
-          const SizedBox(height: 8),
-          _weekdayChips(
-            selected: _expiryDays,
-            onChanged: (v) => setState(() => _expiryDays = v),
-            color: color,
-          ),
-          const SizedBox(height: Sp.md),
+          // «بدون وقت» يعمل كلّ يوم (لحظة كلّ مشترك) ⇒ بلا أيّام
+          if (_expiryMode != 'exact') ...[
+            Text('wa_schedules.weekly_days'.tr(),
+                style: AppType.label(color: AppColors.textMid)
+                    .copyWith(fontSize: 12.5)),
+            const SizedBox(height: 8),
+            _weekdayChips(
+              selected: _expiryDays,
+              onChanged: (v) => setState(() => _expiryDays = v),
+              color: color,
+            ),
+            const SizedBox(height: Sp.md),
+          ],
           _channelPicker(
             current: _expiryChannel,
             onChanged: (v) => setState(() => _expiryChannel = v),
@@ -715,6 +733,53 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
         ],
       ),
     );
+  }
+
+  /// «وقت الإرسال»: بوقت / بدون وقت (٢١ ديسمبر — المالك: «انريده يكون بوقت كما هو او بدون وقت») — بشكل «أسبوعي / شهري» نفسه.
+  List<Widget> _expiryModeSection(Color color) {
+    final exact = _expiryMode == 'exact';
+    final n = int.tryParse(_daysBeforeCtrl.text.trim()) ?? _daysBefore;
+    return [
+      Text(tl('وقت الإرسال'), style: AppType.label(color: AppColors.textMid).copyWith(fontSize: 12.5)),
+      const SizedBox(height: 6),
+      Container(
+        key: const ValueKey('sched-send-mode'),
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceInput,
+          borderRadius: BorderRadius.circular(R.sm),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: _modeChip(
+                label: tl('بوقت'),
+                selected: !exact,
+                color: color,
+                onTap: () => setState(() => _expiryMode = 'fixed'),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: _modeChip(
+                label: tl('بدون وقت'),
+                selected: exact,
+                color: color,
+                onTap: () => setState(() => _expiryMode = 'exact'),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        exact ? schedExactHint(n) : tl('يصل كلّ المشتركين في الساعة التي تختارها، في الأيّام المختارة.'),
+        key: const ValueKey('sched-send-mode-hint'),
+        style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5),
+      ),
+      const SizedBox(height: Sp.md),
+    ];
   }
 
   // ─── Debt Reminder Card ────────────────────────────────
@@ -985,6 +1050,15 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
     );
   }
 }
+
+/// «بدون وقت» (٢١ ديسمبر — المالك: «انريده يكون بوقت كما هو او بدون وقت»): شرح القاعدة بعدد الأيّام — تحت الاختيار.
+/// [n] خارج 1–30 ⇒ ما يلزم اختياره (الخادم يرفض غيره).
+String schedExactHint(int n) => n >= 1 && n <= 30
+    ? tl('يصل كلّ مشترك قبل {0} من انتهاء اشتراكه، في ساعة انتهائه نفسها، كلّ يوم. {1}', [arDays(n), schedExactNight()])
+    : tl('اختر «قبل كم يوم» من 1 إلى 30 — «بدون وقت» يُحسب من ساعة انتهاء كلّ مشترك');
+
+/// سطر الليل لـ«بدون وقت» (الخادم whatsapp/expiryExact.js: الليل [0، 8) ⇒ 8:00).
+String schedExactNight() => tl('وما يقع بين منتصف الليل والثامنة صباحاً يُرسَل الثامنة صباحاً.');
 
 /// ما تفعله الجدولة لاختيار «واتساب + تلغرام» (٩ ديسمبر): تلغرام لمن ربطه وإلّا واتساب — رسالةٌ واحدة، لا الاثنان كالتبليغ
 /// (الخادم: queueChannelFor ⇒ null). وغيره ⇒ null (نصّ اللوحة نفسه صحيح).
