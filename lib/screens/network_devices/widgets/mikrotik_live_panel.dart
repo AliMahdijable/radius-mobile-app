@@ -120,6 +120,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     setState(() => _monitoring = true);
     // fetch أوّل — baseline (bytes counters بلا rates)
     await _fetch();
+    if (!mounted) return; // أُغلقت أثناء أوّل قراءة (بطيئةٌ عبر الـVPN): لا مؤقّت دوريّ يتيم بعدها — ٢١ ديسمبر
     // Fast bootstrap: fetch سريع بعد 2s ثمّ آخر بعد 5s — يعطي:
     //   t=0:  baseline
     //   t=2:  أوّل rate → history 1 sample
