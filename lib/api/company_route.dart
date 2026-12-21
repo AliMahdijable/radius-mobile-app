@@ -648,6 +648,15 @@ class CompanyRefs {
     _refs.remove(_k(key, r.idx, r.kind));
   }
 
+  /// ينسى مرجع نافذة المشترك [idx] في الشركة [key] — وكلّ خانةٍ حُفظت معه من الردّ نفسه (خانة يوزره `u:`) — حتى تُقرأ نافذته من
+  /// جديد ([MergedOps.renewSubjectAt]). للمرجع الذي انتهى بالخادم وحده (مهلته من آخر قراءةٍ للنافذة، وإعادة تشغيل الخادم تمحوه).
+  static void forgetSubject(String key, String idx) {
+    final v = _refs.remove(_k(key, idx, CompanyRefKind.subject));
+    if (v == null) return;
+    final suffix = '|${CompanyRefKind.subject.name}';
+    _refs.removeWhere((k, ref) => ref == v && k.startsWith('$key|') && k.endsWith(suffix));
+  }
+
   static void reset() => _refs.clear();
 }
 
@@ -656,6 +665,10 @@ class CompanyRouteCodes {
   CompanyRouteCodes._();
 
   static const sessionExpired = 'COMPANY_SESSION_EXPIRED';
+
+  /// مرجع النافذة غائبٌ أو انتهى بالخادم — رُفضت الكتابة قبل معالجها (لم يُنفَّذ شيء).
+  static const refRequired = 'COMPANY_REF_REQUIRED';
+  static const refExpired = 'COMPANY_REF_EXPIRED';
   static const needsLogin = 'COMPANY_NEEDS_LOGIN';
   static const disabled = 'COMPANY_ROUTE_DISABLED';
   static const writesPaused = 'COMPANY_ROUTE_WRITES_PAUSED';

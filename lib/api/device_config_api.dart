@@ -479,9 +479,10 @@ class DeviceConfigApi {
   ///
   /// «كل الشركات» (الدفعة ب، ٢١ نوفمبر — الخادم 342c96b): صفٌّ بمفتاح [company] ⇒ الحفظ موجَّهٌ لشركته بمرجع نافذة مشتركه
   /// (الخادم يطابق يوزر المسار بيوزر النافذة حرفاً؛ [idx] يفتح النافذة إن لم تُفتح — [MergedOps.writeAt]). بلا مفتاح كما كان حرفاً.
+  /// مرجعٌ انتهى بالخادم (صفحة المشترك مفتوحة أكثر من ٢٠ دقيقة) ⇒ تُقرأ النافذة من جديد ويُعاد الحفظ مرّة ([MergedOps.writeAtRenewing]).
   static Future<bool> saveConfig(String username, DeviceConfig cfg, {String? company, String? idx}) async {
     try {
-      final r = await MergedOps.writeAt(
+      final r = await MergedOps.writeAtRenewing(
         company,
         idx,
         () => ApiClient.dio.put<Map<String, dynamic>>(
@@ -504,7 +505,7 @@ class DeviceConfigApi {
   /// so the probe falls through to admin defaults + library defaults. [company]/[idx] كـ[saveConfig].
   static Future<bool> resetConfig(String username, {String? company, String? idx}) async {
     try {
-      final r = await MergedOps.writeAt(
+      final r = await MergedOps.writeAtRenewing(
         company,
         idx,
         () => ApiClient.dio.delete<Map<String, dynamic>>(

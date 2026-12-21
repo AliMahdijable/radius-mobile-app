@@ -827,6 +827,26 @@ class MergedOps {
     return CompanyRoute.run(key, body);
   }
 
+  /// [writeAt] لكتابةٍ **بلا مال** (إعداد جهاز المشترك — ٢١ ديسمبر، صفحة مشتركٍ من ايرث لنك مفتوحة ٣٧ دقيقة: «تعذّر الحفظ» ١٠ مرّات):
+  /// مرجع النافذة يعيش بالخادم ٢٠ دقيقة من آخر قراءةٍ للنافذة (وإعادة تشغيل الخادم تمحوه)، وكارت الجهاز يبقى مفتوحاً أطول من ذلك.
+  /// رفضه (COMPANY_REF_EXPIRED/REQUIRED) يأتي قبل المعالج — لم يُنفَّذ شيء — فتُقرأ النافذة من جديد ويُعاد الطلب **مرّةً واحدة**.
+  /// ⛔ لا لكتابات المال: هناك يفتح المدير النافذة من جديد فيرى بياناتها الحاضرة قبل أن يدفع (رسالة الخادم تقول له ذلك).
+  static Future<Response<T>> writeAtRenewing<T>(String? key, String? idx, Future<Response<T>> Function() body) async {
+    final r = await writeAt(key, idx, body);
+    if (key == null || idx == null || idx.isEmpty || r.statusCode != 409) return r;
+    final data = r.data;
+    final code = data is Map ? data['code'] : null;
+    if (code != CompanyRouteCodes.refExpired && code != CompanyRouteCodes.refRequired) return r;
+    await renewSubjectAt(key, idx);
+    return CompanyRoute.run(key, body);
+  }
+
+  /// يقرأ نافذة المشترك [idx] في الشركة [key] من جديد ولو كان مرجعها محفوظاً (انتهى بالخادم) — فيُحفظ المرجع الجديد بخاناته.
+  static Future<void> renewSubjectAt(String key, String idx) async {
+    CompanyRefs.forgetSubject(key, idx);
+    await ensureSubjectAt(key, idx);
+  }
+
   /// شركة صفٍّ لنداءٍ يخصّه (٩ نوفمبر — مراجعة 179): مفتاحٌ ⇒ له؛ وبلا مفتاح في «كل الشركات» ⇒ **المفتوحة صراحةً**
   /// ([CompanyRoute.runOpen]) — مشتركٌ فُتح من إشعارٍ أو الجرس أو طلبٍ أو تذكرة (صفٌّ من قائمة المفتوحة بلا مفتاح) كان يرث قسماً
   /// ظاهراً لشركةٍ أخرى («تابع إلى» مدراؤها في نافذة تعديله). خارج الوضع النداء كما هو حرفاً.
