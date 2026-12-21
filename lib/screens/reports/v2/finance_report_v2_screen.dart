@@ -674,7 +674,8 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
         costUnavailable = costUnavailable || cost.unavailable;
         parts.add(FinanceLogs.kpisFromLogs(mine, packageCost: cost.cost));
       }
-      kpis = MergedFinanceApi.sumKpis(parts);
+      // أرقامٌ من السطور ⇒ بلا تقسيم الحوالات (كالشركة الواحدة تحت فلتر النوع) — لا كاش شركةٍ بحوالات غيرها
+      kpis = MergedFinanceApi.sumKpis(parts, transfers: false);
     }
     final inc = [
       for (final co in _cos.values)
@@ -902,7 +903,8 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
   List<String> _exportDetails({required int count, String? drill, bool withSearch = true, List<String> gaps = const [], bool sorted = false}) {
     final m = _merged ? _combined : null;
     final q = _q.trim();
-    final kv = m == null ? _view()?.kpis : null;
+    // «كل الشركات» (٢١ ديسمبر): التقسيم و«المال المستلم» من مجموع الشركات الداخلة — كالبطاقة
+    final kv = _view()?.kpis;
     final byVia = kv?.cashByVia;
     return [
       if (m != null) tl('الشركات: {0}', [m.included.map((p) => p.company.name).join(tl('، '))]),
@@ -1405,10 +1407,10 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     }
     // «عمولات الموظفين» (٢٦ نوفمبر): عمليّاتهم الكاملة بالفترة × ربحهم، و«صافي الربح بعد العمولات» — بلا سطور شرح («بس يظهر سعر الكلي والحركه»)
     if (!_merged && (_comm?.any ?? false)) parts.add(EmployeeCommissionsCard(c: _comm!, net: hero.value));
-    // «الحوالات» (٢٣ نوفمبر): «النقد المُستلم» حسب الطريقة — الخادم يرسله حين توجد حوالةٌ بالفترة؛ «كل الشركات» بلا تقسيم
+    // «الحوالات» (٢٣ نوفمبر): «النقد المُستلم» حسب الطريقة — الخادم يرسله حين توجد حوالةٌ بالفترة
     final potsOn = !_merged && _pots != null && !_pots!.hidden && _pots!.total != 0;
     // «لمن السحب» (٢٩ نوفمبر): فترةٌ فيها سحبٌ بلا حوالةٍ جديدة ⇒ البطاقة بسطر السحب وحده
-    if (!_merged && (v.kpis.cashByVia != null || (v.kpis.tw?.withdrawn ?? 0) != 0)) {
+    if (v.kpis.cashByVia != null || (v.kpis.tw?.withdrawn ?? 0) != 0) {
       // «حوالات الطريقة» (٦ ديسمبر): قائمة الطريقة تطابق رقمها حين يصف الرقمُ الصفحةَ كلّها — بلا فلتر نوعٍ ولا باقةٍ ولا طريقةٍ ولا
       // موظّفٍ ولا مدير (القائمة لا تعرف تلك الفلاتر)
       final viaDrill = f.types.isEmpty &&
@@ -1416,14 +1418,16 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
           _pays == null &&
           (f.employees[_open]?.isEmpty ?? true) &&
           (f.managers[_open]?.isEmpty ?? true);
+      // «كل الشركات» (٢١ ديسمبر — المالك: «كملهن»): البطاقة من مجموع الشركات (sumKpis) — بلا ما يقرؤه الهاتف من الصفحة المفتوحة وحدها:
+      // لا «لمن؟» ولا حوالات الطريقة (فترةٌ null)، ورصيد الطرق من ردود التقارير نفسها (tw) لا من «تسوية الحساب» للمفتوحة.
       parts.add(CashByViaCard(
           byVia: v.kpis.cashByVia,
           total: v.kpis.totalCashRevenue,
           tw: v.kpis.tw,
-          showPending: !potsOn,
-          from: f.range.from,
-          to: f.range.to,
-          drill: viaDrill,
+          showPending: _merged ? v.kpis.tw != null : !potsOn,
+          from: _merged ? null : f.range.from,
+          to: _merged ? null : f.range.to,
+          drill: _merged ? null : viaDrill,
           hideArchived: !_withArchive));
     }
     // «رصيد الحوالات» بأزرار «سحب للصندوق» (٢٦ نوفمبر) — بطاقة «تسوية الحساب» نفسها
