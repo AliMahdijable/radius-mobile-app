@@ -23,6 +23,9 @@ class _Srv implements HttpClientAdapter {
 
   /// send_mode لقرب الانتهاء كما يعيده الخادم (null = خادمٌ أقدم بلا الحقل).
   String? expiryMode = 'exact';
+
+  /// إعلان الخادم (null = خادمٌ أقدم بلا الإعلان؛ ['fixed'] = الرافعة WA_EXPIRY_EXACT=off).
+  List<String>? sendModes = const ['fixed', 'exact'];
   final saves = <Map<String, dynamic>>[];
 
   static ResponseBody _json(int status, Object body) => ResponseBody.fromString(jsonEncode(body), status, headers: {
@@ -48,6 +51,7 @@ class _Srv implements HttpClientAdapter {
             'channel_preference': 'auto',
           },
         ],
+        if (sendModes != null) 'sendModes': sendModes,
       });
     }
     if (m == 'POST' && p == '/api/whatsapp/save-schedule') {
@@ -77,12 +81,14 @@ void main() {
       expect(WhatsAppSchedule.fromJson({'schedule_type': 'debt_reminder', 'send_mode': 'exact'}).exact, isFalse);
     });
 
-    test('الحفظ: sendMode لـ«قرب الانتهاء» (exact أو fixed)، ولا شيء لتذكير الدين', () {
-      final base = WhatsAppSchedule(adminId: '2', scheduleType: 'expiry_warning', scheduledTime: '16:00:00', activeDays: const [1], daysBefore: 3);
-      expect((base.copyWith(sendMode: 'exact').toSaveJson()['scheduleData'] as Map)['sendMode'], 'exact');
-      expect((base.toSaveJson()['scheduleData'] as Map)['sendMode'], 'fixed');
-      final debt = WhatsAppSchedule(adminId: '2', scheduleType: 'debt_reminder', scheduledTime: '09:00:00', activeDays: const [1]);
-      expect((debt.copyWith(sendMode: 'exact').toSaveJson()['scheduleData'] as Map).containsKey('sendMode'), isFalse);
+    test('الحفظ: sendMode لـ«قرب الانتهاء» حين يعلنه الخادم وحده (exact أو fixed)، وغائبٌ وإلّا (يبقى المحفوظ)، ولا شيء لتذكير الدين', () {
+      const base = WhatsAppSchedule(adminId: '2', scheduleType: 'expiry_warning', scheduledTime: '16:00:00', activeDays: [1], daysBefore: 3);
+      final on = base.copyWith(sendSendMode: true);
+      expect((on.copyWith(sendMode: 'exact').toSaveJson()['scheduleData'] as Map)['sendMode'], 'exact');
+      expect((on.toSaveJson()['scheduleData'] as Map)['sendMode'], 'fixed');
+      expect((base.copyWith(sendMode: 'exact').toSaveJson()['scheduleData'] as Map).containsKey('sendMode'), isFalse, reason: 'بلا إعلان');
+      const debt = WhatsAppSchedule(adminId: '2', scheduleType: 'debt_reminder', scheduledTime: '09:00:00', activeDays: [1]);
+      expect((debt.copyWith(sendMode: 'exact', sendSendMode: true).toSaveJson()['scheduleData'] as Map).containsKey('sendMode'), isFalse);
     });
   });
 
@@ -206,12 +212,35 @@ void main() {
       expect(hint(t), contains('من 1 إلى 30'));
     });
 
-    testWidgets('خادمٌ أقدم بلا send_mode: «بوقت» كما كان (الساعة والأيّام)، والحفظ fixed لا يغيّر شيئاً', (t) async {
+    testWidgets('صفٌّ بلا send_mode والخادم يعلن: «بوقت» كما كان (الساعة والأيّام)، والحفظ fixed لا يغيّر شيئاً', (t) async {
       final s = await open(t, prep: (s) => s.expiryMode = null);
+      expect(find.byKey(const ValueKey('sched-send-mode')), findsOneWidget);
       expect(find.text('13:00'), findsOneWidget);
       expect(find.text('أيام الأسبوع الفعّالة'), findsNWidgets(2));
       await save(t, first: true);
       expect(_dataOf(s.saves.last)['sendMode'], 'fixed');
+    });
+
+    testWidgets('خادمٌ أقدم بلا إعلان (أو فشل نشره/رجوعه): لا اختيار، «بوقت» كما كان، والحفظ بلا الوضع', (t) async {
+      final s = await open(t, prep: (s) {
+        s.sendModes = null;
+        s.expiryMode = null;
+      });
+      expect(find.byKey(const ValueKey('sched-send-mode')), findsNothing);
+      expect(find.byKey(const ValueKey('sched-send-mode-hint')), findsNothing);
+      expect(find.text('13:00'), findsOneWidget);
+      expect(find.text('أيام الأسبوع الفعّالة'), findsNWidgets(2));
+      await save(t, first: true);
+      expect(_dataOf(s.saves.last).containsKey('sendMode'), isFalse);
+    });
+
+    testWidgets('الرافعة (الخادم يعلن «بوقت» وحده) وصفٌّ محفوظ «بدون وقت»: لا اختيار، الساعة والأيّام ظاهرة، والحفظ لا يمسّ الوضع', (t) async {
+      final s = await open(t, prep: (s) => s.sendModes = const ['fixed']);
+      expect(find.byKey(const ValueKey('sched-send-mode')), findsNothing);
+      expect(find.text('13:00'), findsOneWidget, reason: 'يعمل «بوقت» على ساعته المخزّنة');
+      expect(find.text('أيام الأسبوع الفعّالة'), findsNWidgets(2));
+      await save(t, first: true);
+      expect(_dataOf(s.saves.last).containsKey('sendMode'), isFalse);
     });
   });
 

@@ -52,6 +52,11 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
   /// «بوقت» ('fixed') أو «بدون وقت» ('exact' — ٢١ ديسمبر: كلّ مشترك قبل انتهائه بالضبط، والليل 12–8 ⇒ 8 الصبح).
   String _expiryMode = 'fixed';
 
+  /// الخادم يعلن «بدون وقت» (sendModes) — وإلّا لا اختيار، والبطاقة «بوقت» كما كانت، والحفظ بلا الوضع.
+  bool _exactOk = false;
+
+  bool get _exactShown => _exactOk && _expiryMode == 'exact';
+
   /// قناة «التطبيق» مفعّلة للحساب (من الخادم مع الجدولات) — وإلّا لا بلاطة لها، والحفظ بالقناة القديمة وحدها.
   bool _appOn = false;
   final _daysBeforeCtrl = TextEditingController(text: '3');
@@ -107,9 +112,10 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
     ]);
     if (!mounted) return;
     _adminId = results[0] as String?;
-    final bundle = results[1] as ({List<WhatsAppSchedule> schedules, DebtFilterCapability? debtCap, bool appOn})?;
+    final bundle = results[1] as ({List<WhatsAppSchedule> schedules, DebtFilterCapability? debtCap, bool appOn, bool exactOk})?;
     _debtCap = bundle?.debtCap;
     _appOn = bundle?.appOn ?? false;
+    _exactOk = bundle?.exactOk ?? false;
     _hydrateFromSchedules(bundle?.schedules ?? const []);
     setState(() => _loading = false);
     _queueDebtPreview(now: true);
@@ -123,6 +129,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
     if (bundle != null) {
       _debtCap = bundle.debtCap;
       _appOn = bundle.appOn;
+      _exactOk = bundle.exactOk;
     }
     _hydrateFromSchedules(bundle?.schedules ?? const []);
     setState(() {}); // لتحديث IDs في الـstate
@@ -254,6 +261,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
       channelPreference: _expiryChannel,
       sendChannels: _appOn,
       sendMode: _expiryMode,
+      sendSendMode: _exactOk,
     );
     final r = await WhatsAppApi.saveSchedule(schedule);
     if (!mounted) return;
@@ -340,6 +348,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
         channelPreference: _expiryChannel,
         sendChannels: _appOn,
         sendMode: _expiryMode,
+        sendSendMode: _exactOk,
       );
       final r = await WhatsAppApi.saveSchedule(schedule);
       if (!mounted) return;
@@ -660,8 +669,8 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
             onToggle: _toggleExpiry,
           ),
           const SizedBox(height: Sp.md),
-          ..._expiryModeSection(color),
-          if (_expiryMode != 'exact') ...[
+          if (_exactOk) ..._expiryModeSection(color),
+          if (!_exactShown) ...[
             _timeRow(
               time: _expiryTime,
               onTap: () => _pickTime(
@@ -682,7 +691,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             // «بدون وقت»: شرح القاعدة بعدد الأيّام يتبع ما يُكتب
             onChanged: (_) {
-              if (_expiryMode == 'exact') setState(() {});
+              if (_exactShown) setState(() {});
             },
             textDirection: ui.TextDirection.ltr,
             style: AppType.input(color: AppColors.textHi),
@@ -708,7 +717,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
           ),
           const SizedBox(height: Sp.md),
           // «بدون وقت» يعمل كلّ يوم (لحظة كلّ مشترك) ⇒ بلا أيّام
-          if (_expiryMode != 'exact') ...[
+          if (!_exactShown) ...[
             Text('wa_schedules.weekly_days'.tr(),
                 style: AppType.label(color: AppColors.textMid)
                     .copyWith(fontSize: 12.5)),
