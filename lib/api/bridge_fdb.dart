@@ -16,6 +16,8 @@ import 'snmp_client.dart';
 /// القواعد — وكلٌّ منها مصيدةٌ معروفة:
 ///   · **الربط عبر الجدول دائماً.** ‏`bridgePort = ifIndex` صادف تساويهما
 ///     على هذا الجهاز، ولا يصحّ افتراضه — وبلا جدول ربطٍ لا نُسند شيئاً.
+///     **إلّا** جهازاً لا يضمّ جدولُ ربطه أيّ ONU أصلاً (VSOL V1600D — ٢١ ديسمبر
+///     ٢٠٢٦): منفذ صفّه فهرس واجهة الـONU نفسه، فيُسند إليها مباشرةً ([build]).
 ///   · **مفتاح الصفّ من الـOID نفسه** لا من ترتيب الصفوف ولا آخر رقم:
 ///     عمودا المنفذ والحالة يُقرآن معاً في الردّ الواحد، فلا ينزاح صفٌّ
 ///     تعلّمه الجهاز أو نسيه بين مسحتين.
@@ -163,11 +165,18 @@ class BridgeFdb {
     required Set<int> targets,
     required bool complete,
   }) {
+    // VSOL V1600D (٢١ ديسمبر ٢٠٢٦ — قياسٌ حيّ قراءةً على أولتين بفيرمويرين، الوكيل 5 وسورس سبيد): جدول ربط المنافذ لا يضمّ واجهات
+    // الـONU أصلاً (منافذ GE/PON وحدها: ٢٤ و٨)، ومنفذ صفّ الماك هو **فهرس واجهة الـONU نفسه** — ١٩٦ ONU و٦٩ ONU، كلّ صفٍّ على فهرس
+    // ONU وصفر ملتبس، وخلف ١٩٢ و٦٩ منها ماكٌ واحد (راوتر التحويلة بوضع بريدج؛ عند الوكيل 5 طابق ربوطه الموجودة ١٢٣ من ١٢٣). فحين لا
+    // يضمّ جدول الربط أيّ ONU من [targets]، صفٌّ منفذه ليس في الجدول ويساوي فهرس ONU من [targets] يُسند إليها مباشرةً. وحيث يضمّ الجدول
+    // ONU (BDCOM — مثبتٌ ٢٠ أكتوبر) يبقى الإسناد عبر الجدول وحده كما كان حرفاً.
+    final direct = !bridgePortToIfIndex.values.any(targets.contains);
     final owners = <String, Set<int>>{};
     for (final r in rows) {
       if (r.status != learned) continue;
       if (!_isDeviceMac(r.mac)) continue;
-      final ifIndex = bridgePortToIfIndex[r.bridgePort];
+      var ifIndex = bridgePortToIfIndex[r.bridgePort];
+      if (ifIndex == null && direct && targets.contains(r.bridgePort)) ifIndex = r.bridgePort;
       if (ifIndex == null || !targets.contains(ifIndex)) continue;
       owners.putIfAbsent(r.mac, () => <int>{}).add(ifIndex);
     }

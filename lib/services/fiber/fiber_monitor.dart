@@ -648,14 +648,21 @@ class FiberMonitor extends ChangeNotifier {
         // يُقرأ لـEPON أيضاً، ويُعاد استعماله لـGPON تحت.
         final t = vsolTable = await VsolGponDetails.fetch(snmp);
         final byKey = {for (final o in epon) if (o.slot == 0) '${o.ponPort}/${o.onuId}': o.ifIndex};
-        f = FdbSnapshot(
-          macsByIfIndex: {
-            for (final e in t.learnedMacs.entries)
-              if (byKey[e.key] != null) byKey[e.key]!: e.value,
-          },
-          complete: t.macsComplete,
-          supported: t.macsComplete || t.learnedMacs.isNotEmpty,
-        );
+        final fromTable = {
+          for (final e in t.learnedMacs.entries)
+            if (byKey[e.key] != null) byKey[e.key]!: e.value,
+        };
+        // ٢١ ديسمبر ٢٠٢٦ (المالك: «التحويلة بوضع بريدج… شلون راح اعرف انه تابع لفلان مشترك؟» — سورس سبيد، V1600D بفيرمويرٍ آخر):
+        // جدول الماك الخاصّ يسمّي منفذ الـPON وحده («epon0/1»، والماك نصّاً) ⇒ لا جهاز بعينه، فكانت كلّ تحويلة «الأجهزة التي خلفها لم
+        // تُقرأ بعد». جدول الجسر القياسيّ على هذا الفيرموير يسمّي الـONU بفهرسها ([BridgeFdb] المباشر): ٦٢ من ٦٦ تحويلةً متّصلة بلا ربط
+        // خلفها راوترٌ واحد. فحين لا يسمّي الخاصّ أيّ جهاز يُقرأ القياسيّ؛ وحيث يسمّيها (فيرموير الوكيل 5) لا يُسأل القياسيّ كما كان.
+        f = fromTable.isEmpty
+            ? await BridgeFdb.fetch(snmp, targets: known)
+            : FdbSnapshot(
+                macsByIfIndex: fromTable,
+                complete: t.macsComplete,
+                supported: t.macsComplete || t.learnedMacs.isNotEmpty,
+              );
       } else {
         f = await BridgeFdb.fetch(snmp, targets: known);
       }
