@@ -959,6 +959,12 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       for (final p in r.parts)
         if (p.rows != null) p.company.key,
     ], force: fresh));
+    // علامات الجدولة والتلقائيّ بجانب الأسماء وشارة «يُوقَف» بشريط الدين (٢١ ديسمبر — المالك: «بالرموز مال مؤقت والمجدولات… لازم
+    // تعممها»): لكلّ شركةٍ ظهرت صفوفها بطلبها الموجَّه وبصلاحيّة الموظّف في صفحتها (السحب للتحديث يقرؤها الآن)
+    unawaited(SubscriberMarks.warmCompanies([
+      for (final p in r.parts)
+        if (p.rows != null) p.company,
+    ], force: fresh, may: (k, perms) => MergedMode.pagePermAny(k, perms) ?? true));
     // جلسات كلّ شركة بعد القائمة — كـ_fetchAndMerge في الوضع العاديّ: عنوان الجلسة ومدّتها والتحميل. عليها تقوم حالة
     // الاتصال بالكارت (الإشارة، الـONU، النانو): صفٌّ بلا عنوانٍ ولا عنوانٍ مثبَّت لا يُفحص.
     final withSessions = await MergedSubscribers.withSessions(r, fresh: fresh);

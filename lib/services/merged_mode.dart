@@ -21,6 +21,7 @@ import 'auth_storage.dart';
 import 'connection_alerts.dart';
 import 'employee_session.dart';
 import 'merged_rows.dart';
+import 'subscriber_marks.dart';
 import 'permissions_service.dart';
 import 'employee_visibility.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -404,6 +405,8 @@ class MergedMode {
     CompanyRefs.reset();
     MergedSubscribers.reset();
     ConnectionAlertSettings.resetCompanies();
+    // علامات كلّ شركة ومواعيد «يُوقَف» لها (٢١ ديسمبر)
+    SubscriberMarks.resetCompanies();
     MergedDateField.reset();
   }
 }
@@ -571,8 +574,13 @@ class MergedSubscribers {
     lastAt = DateTime.now();
   }
 
-  /// بعد كتابةٍ موجَّهة: قائمة شركتها تُجلب من جديد عند الطلب التالي.
-  static void install() => CompanyRoute.onWrite ??= invalidate;
+  /// بعد كتابةٍ موجَّهة: قائمة شركتها تُجلب من جديد عند الطلب التالي — وعلاماتها ومواعيد «يُوقَف» (٢١ ديسمبر).
+  static void install() => CompanyRoute.onWrite ??= _afterWrite;
+
+  static void _afterWrite(String key) {
+    invalidate(key);
+    SubscriberMarks.companyTouched(key);
+  }
 
   static void reset() {
     _generation++;
@@ -827,6 +835,26 @@ class MergedOps {
     return CompanyRoute.run(key, body);
   }
 
+  /// [writeAt] لكتابةٍ **بلا مال** (إعداد جهاز المشترك — ٢١ ديسمبر، صفحة مشتركٍ من ايرث لنك مفتوحة ٣٧ دقيقة: «تعذّر الحفظ» ١٠ مرّات):
+  /// مرجع النافذة يعيش بالخادم ٢٠ دقيقة من آخر قراءةٍ للنافذة (وإعادة تشغيل الخادم تمحوه)، وكارت الجهاز يبقى مفتوحاً أطول من ذلك.
+  /// رفضه (COMPANY_REF_EXPIRED/REQUIRED) يأتي قبل المعالج — لم يُنفَّذ شيء — فتُقرأ النافذة من جديد ويُعاد الطلب **مرّةً واحدة**.
+  /// ⛔ لا لكتابات المال: هناك يفتح المدير النافذة من جديد فيرى بياناتها الحاضرة قبل أن يدفع (رسالة الخادم تقول له ذلك).
+  static Future<Response<T>> writeAtRenewing<T>(String? key, String? idx, Future<Response<T>> Function() body) async {
+    final r = await writeAt(key, idx, body);
+    if (key == null || idx == null || idx.isEmpty || r.statusCode != 409) return r;
+    final data = r.data;
+    final code = data is Map ? data['code'] : null;
+    if (code != CompanyRouteCodes.refExpired && code != CompanyRouteCodes.refRequired) return r;
+    await renewSubjectAt(key, idx);
+    return CompanyRoute.run(key, body);
+  }
+
+  /// يقرأ نافذة المشترك [idx] في الشركة [key] من جديد ولو كان مرجعها محفوظاً (انتهى بالخادم) — فيُحفظ المرجع الجديد بخاناته.
+  static Future<void> renewSubjectAt(String key, String idx) async {
+    CompanyRefs.forgetSubject(key, idx);
+    await ensureSubjectAt(key, idx);
+  }
+
   /// شركة صفٍّ لنداءٍ يخصّه (٩ نوفمبر — مراجعة 179): مفتاحٌ ⇒ له؛ وبلا مفتاح في «كل الشركات» ⇒ **المفتوحة صراحةً**
   /// ([CompanyRoute.runOpen]) — مشتركٌ فُتح من إشعارٍ أو الجرس أو طلبٍ أو تذكرة (صفٌّ من قائمة المفتوحة بلا مفتاح) كان يرث قسماً
   /// ظاهراً لشركةٍ أخرى («تابع إلى» مدراؤها في نافذة تعديله). خارج الوضع النداء كما هو حرفاً.
@@ -837,6 +865,19 @@ class MergedOps {
 
   /// يسكّ مرجع النافذة لـ[s] إن لم يكن محفوظاً. فشله لا يرمي: الكتابة بعده يرفضها الخادم برسالته («لم يُنفَّذ شيء»).
   static Future<void> ensureSubject(Subscriber s) => ensureSubjectAt(s.companyKey, s.idx);
+
+  /// فتح صفحة المشترك وسحبها للتحديث في «كل الشركات» (٢١ ديسمبر): هويّته تُقرأ من جديد **ولو كان مرجعها محفوظاً** — المرجع يعيش بالخادم
+  /// ٢٠ دقيقة من آخر قراءةٍ للنافذة وتمحوه إعادة تشغيله، وكان الفتح يتخطّى القراءة ([ensureSubject]) فلا تنفع رسالة الخادم «أغلقها وافتحها
+  /// من جديد» (اليوم ٢٢ رفضاً: تسديد ٦، تشغيل/تعطيل ٤…). الخادم يُبقي المرجع الحيّ نفسه ويجدّد مهلته؛ والميّت يُستبدل. فشلها لا يرمي
+  /// ويُبقي المحفوظ. الكتابة نفسها لا تُعاد وحدها هنا (المال يُفتح من جديد بيد المدير).
+  static Future<void> refreshSubject(Subscriber s) async {
+    final key = s.companyKey;
+    final idx = s.idx;
+    if (key == null || idx == null || idx.isEmpty) return;
+    try {
+      await CompanyRoute.run(key, () => ApiClient.dio.get<dynamic>('/api/v2/subscribers/${Uri.encodeComponent(idx)}'));
+    } catch (_) {/* يبقى المحفوظ — والكتابة يرفضها الخادم برسالته إن مات */}
+  }
 
   static Future<void> ensureSubjectAt(String? key, String? idx) async {
     if (key == null || idx == null || idx.isEmpty) return;

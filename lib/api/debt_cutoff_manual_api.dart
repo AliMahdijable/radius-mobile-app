@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'api_client.dart';
 import 'company_route.dart';
 import 'debt_cutoff_api.dart' show DcResult, dcIqd;
+import '../services/auth_storage.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 import 'package:rad_mysvcs/core/util/format.dart' show arDays;
 
@@ -156,33 +157,65 @@ class DcManualMarks {
   static int _epoch = 0;
   static DateTime? _at;
 
+  /// «كل الشركات» (٢١ ديسمبر — المالك: «بالرموز مال مؤقت والمجدولات… لازم تعممها»): مواعيد كلّ شركةٍ بمفتاحها — تملؤها قراءتها الموجَّهة
+  /// (`SubscriberMarks.warmCompanies`). صفّ «كل الشركات» يأخذ مواعيد شركته وحدها: idx يتكرّر بين الشركات.
+  static final ValueNotifier<Map<String, Map<String, DcManual>>> companies = ValueNotifier(const {});
+
+  /// ما تُعيد الكروت رسمها معه: مواعيد المفتوحة وكلّ شركة.
+  static final Listenable changes = Listenable.merge([current, companies]);
+
   static void reset() {
     _epoch++;
     _at = null;
     current.value = const {};
+    companies.value = const {};
   }
 
   /// موعد [idx] أو [username] المعلّق، إن وُجد.
-  static DcManual? of({String? idx, String? username}) {
-    final m = current.value;
-    return (idx != null ? m['i:$idx'] : null) ?? (username != null ? m['u:${username.toLowerCase()}'] : null);
+  static DcManual? of({String? idx, String? username}) => _pick(current.value, idx: idx, username: username);
+
+  /// موعد صفٍّ بشركته: بمفتاحٍ ⇒ مواعيد تلك الشركة وحدها (لم تُقرأ بعد ⇒ لا شيء)؛ بلا مفتاح ⇒ المفتوحة ([of]).
+  static DcManual? ofFor(String? key, {String? idx, String? username}) {
+    if (key == null) return of(idx: idx, username: username);
+    final m = companies.value[key];
+    return m == null ? null : _pick(m, idx: idx, username: username);
   }
 
+  static DcManual? _pick(Map<String, DcManual> m, {String? idx, String? username}) =>
+      (idx != null ? m['i:$idx'] : null) ?? (username != null ? m['u:${username.toLowerCase()}'] : null);
+
+  static Map<String, DcManual> _indexOf(List<DcManual> pending) => {
+        for (final x in pending)
+          if (x.pending) ...{
+            if (x.idx != null) 'i:${x.idx}': x,
+            'u:${x.username.toLowerCase()}': x,
+          },
+      };
+
   static void put(List<DcManual> pending) {
-    current.value = {
-      for (final x in pending)
-        if (x.pending) ...{
-          if (x.idx != null) 'i:${x.idx}': x,
-          'u:${x.username.toLowerCase()}': x,
-        },
-    };
+    current.value = _indexOf(pending);
     _at = DateTime.now();
   }
+
+  /// مواعيد الشركة [key] من قراءتها الموجَّهة.
+  static void putFor(String key, List<DcManual> pending) => companies.value = {...companies.value, key: _indexOf(pending)};
+
+  /// تبديل شركةٍ أو خروج: لا يرث أحدٌ مواعيد شركات سابقه.
+  static void resetCompanies() => companies.value = const {};
 
   /// يقرأ المعلّقة (مرّةً بالدقيقة ما لم [force]).
   static Future<void> load({bool force = false}) async {
     if (!force && _at != null && DateTime.now().difference(_at!) < const Duration(minutes: 1)) return;
     final epoch = _epoch;
+    // بلا جلسةٍ لا طلب (كبوّابات الأقسام) — القائمة تطلبها الآن بفتحها ([SubscriberMarks.warm]، ٢١ ديسمبر)
+    String? token;
+    try {
+      token = await AuthStorage.readToken();
+    } catch (_) {
+      token = null;
+    }
+    if (epoch != _epoch) return;
+    if ((token == null || token.isEmpty) && CompanyRoute.currentKey == null) return;
     // علامات قائمة المفتوحة — لها صراحةً (قسمٌ موجَّه مفتوحٌ تحت لا يبدّلها بمواعيد شركةٍ أخرى)
     final r = await CompanyRoute.runOpen(() => DebtCutoffManualApi.list());
     if (epoch != _epoch || !r.ok) return;

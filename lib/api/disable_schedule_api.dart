@@ -600,6 +600,9 @@ class DisableScheduleState {
 
   static bool get _mayAsk => !Perms.isEmployee || Perms.has(kDsPerm) || Perms.has('subscribers.view');
 
+  /// من يُسأل له القسم (الموظّف بمفتاحه) — لقائمة العلامات ([DsMarksList]) كالبوّابة.
+  static bool get mayAsk => _mayAsk;
+
   static Future<void> ensureFresh({bool force = false}) {
     if (!_mayAsk) return Future<void>.value();
     final running = _inflight;
@@ -647,6 +650,84 @@ class DisableScheduleState {
     gate.value = DsList(available: l.available, supported: l.supported, reason: l.reason);
   }
 
+  /// حُفظ جدولٌ أو تغيّر ⇒ القراءة التالية طازجة (والقائمة الكاملة للعلامات معها).
+  static void touched() {
+    _fetchedAt = null;
+    DsMarksList.touched();
+  }
+
+  static void reset() {
+    _epoch++;
+    _fetchedAt = null;
+    _failedAt = null;
+    _inflight = null;
+    gate.value = null;
+    DsMarksList.reset();
+  }
+}
+
+/// قائمة «التعطيل المجدول» **كاملةً** لعلامات المشتركين بجانب الأسماء (٢١ ديسمبر — المالك: «بالرموز مال مؤقت والمجدولات… لازم تعممها»).
+/// بوّابة القسم [DisableScheduleState] تسأل بلا صفوف (`?idx=-`) و[DisableScheduleState.seen] يُسقطها، فعلامة التعطيل المجدول لم تظهر
+/// بالتطبيق قطّ (فحصها كان يضع الصفوف بيده). هنا القائمة نفسها للصفحة المفتوحة صراحةً — كـ`DcUpcomingMarks`: بمدّة البوّابة، وتعذّرٌ
+/// يُعاد بعد ٣٠ ثانية. لا تُملأ من شاشة القسم ([DisableScheduleState.seen]): القسم قد يكون موجَّهاً لشركةٍ أخرى بـ«كل الشركات».
+class DsMarksList {
+  DsMarksList._();
+
+  static final ValueNotifier<DsList?> current = ValueNotifier(null);
+  static int _epoch = 0;
+  static DateTime? _fetchedAt;
+  static DateTime? _failedAt;
+  static Future<void>? _inflight;
+  static const ttl = Duration(minutes: 5);
+  static const _cooldown = Duration(seconds: 30);
+
+  /// للاختبارات: المصدر بدل الخادم.
+  @visibleForTesting
+  static Future<DsResult<DsList>> Function()? debugFetch;
+
+  static Future<void> ensureFresh({bool force = false}) {
+    if (!DisableScheduleState.mayAsk) return Future<void>.value();
+    final running = _inflight;
+    if (running != null) return running;
+    final now = DateTime.now();
+    if (!force) {
+      final at = _fetchedAt;
+      if (at != null && now.difference(at) < ttl) return Future<void>.value();
+    }
+    final failed = _failedAt;
+    if (failed != null && now.difference(failed) < _cooldown) return Future<void>.value();
+    final epoch = _epoch;
+    late final Future<void> run;
+    run = CompanyRoute.runOpen(() => _fetch(epoch)).whenComplete(() {
+      if (identical(_inflight, run)) _inflight = null;
+    });
+    _inflight = run;
+    return run;
+  }
+
+  static Future<void> _fetch(int epoch) async {
+    final fake = debugFetch;
+    if (fake == null) {
+      String? token;
+      try {
+        token = await AuthStorage.readToken();
+      } catch (_) {
+        token = null;
+      }
+      if (epoch != _epoch) return;
+      if ((token == null || token.isEmpty) && CompanyRoute.currentKey == null) return;
+    }
+    final r = await (fake != null ? fake() : DisableScheduleApi.list());
+    if (epoch != _epoch) return;
+    if (!r.ok || r.data == null) {
+      _failedAt = DateTime.now();
+      return;
+    }
+    _fetchedAt = DateTime.now();
+    _failedAt = null;
+    current.value = r.data;
+  }
+
   /// حُفظ جدولٌ أو تغيّر ⇒ القراءة التالية طازجة.
   static void touched() => _fetchedAt = null;
 
@@ -655,7 +736,7 @@ class DisableScheduleState {
     _fetchedAt = null;
     _failedAt = null;
     _inflight = null;
-    gate.value = null;
+    current.value = null;
   }
 }
 

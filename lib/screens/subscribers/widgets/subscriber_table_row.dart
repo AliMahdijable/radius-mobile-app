@@ -20,6 +20,8 @@ import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../widgets/app_status.dart';
+import '../../../services/subscriber_marks.dart';
+import 'subscriber_sched_marks.dart';
 import '../../desktop/desk_table_scroll.dart';
 import '../sheets/activate_sheet.dart';
 import '../sheets/add_debt_sheet.dart';
@@ -512,13 +514,29 @@ class _SubscriberTableRowState extends State<SubscriberTableRow> {
     ));
   }
 
-  /// شارات بجنب الاسم: مربوط بتلغرام + «متّصل بلا باقة» — كبطاقة الهاتف.
-  Widget? _nameTrailing(Subscriber s) {
+  /// شارات بجنب الاسم: مربوط بتلغرام + «متّصل بلا باقة» — كبطاقة الهاتف. ومعها علامات الجدولة والتلقائيّ (٢١ ديسمبر — المالك: «بالرموز
+  /// مال مؤقت والمجدولات… لازم تعممها»؛ كانت للكارت وحده، والجدول بلا علامات حتى للشركة الوحدها؛ وصفّ «كل الشركات» بعلامات شركته):
+  /// تُعاد مع [SubscriberMarks.changes] وحدها، والفاصل قبل الشارات جزءٌ منها (لا فراغ حين لا شيء).
+  Widget _nameTrailing(Subscriber s) {
     final onlineExpired = s.isOnline && s.isExpired;
     // «حالة تطبيق المشترك» (١١ ديسمبر — بدل الشريط فوق القائمة): رمز الهاتف بلون الحال لمن عنده التطبيق وحده (الشاشة تعيد البناء مع اللقطة)
     final snap = AppStatusStore.current.value;
     final app = s.companyKey == null && snap.enabled && snap.stateOf(s.idx) != AppState.none;
-    if (!widget.hasTelegram && !onlineExpired && !widget.messagesMuted && !app && !widget.free) return null;
+    final fixed = widget.hasTelegram || onlineExpired || widget.messagesMuted || app || widget.free;
+    return ListenableBuilder(
+      listenable: SubscriberMarks.changes,
+      builder: (context, _) {
+        final sched = SubscriberMarks.of(s);
+        if (!fixed && sched.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsetsDirectional.only(start: 5),
+          child: _nameBadges(s, onlineExpired: onlineExpired, app: app, fixed: fixed, sched: sched),
+        );
+      },
+    );
+  }
+
+  Widget _nameBadges(Subscriber s, {required bool onlineExpired, required bool app, required bool fixed, required List<SubMark> sched}) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -545,6 +563,10 @@ class _SubscriberTableRowState extends State<SubscriberTableRow> {
             child: Icon(LucideIcons.triangleAlert300, size: 14, color: AppColors.anomaly),
           ),
         if (app) AppStatusMark(idx: s.idx),
+        if (sched.isNotEmpty) ...[
+          if (fixed) const SizedBox(width: 5),
+          SubMarksRow(sub: s, marks: sched, onOpen: widget.onTap, gap: 5),
+        ],
       ],
     );
   }
@@ -1493,7 +1515,8 @@ class _TwoLines extends StatelessWidget {
                       })
                     : _topText(),
               ),
-              if (trailing != null) ...[const SizedBox(width: 5), trailing!],
+              // الفاصل جزءٌ من الشارات نفسها ([_nameTrailing]) — لا فراغ حين لا شارة
+              if (trailing != null) trailing!,
             ],
           ),
           if (bottom != null && bottom!.isNotEmpty) ...[
