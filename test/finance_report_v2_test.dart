@@ -136,11 +136,17 @@ class _Server implements HttpClientAdapter {
   /// خادمٌ بعد نشر d9 (fintyped1122): يطبّق فلتر النوع بالوضع الصارم ويعلّم ردّه بـtype_filter.
   bool strict = false;
 
+  /// شركاتٌ خادمها أقدم من الصارم وإن كان [strict] (خليط «كل الشركات»، ٢١ ديسمبر).
+  final notStrict = <String>{};
+
   /// خادمٌ بعد dff8f91: يطبّق employee_ids ويعلّم ردّه بـdata.employee_filter — false = خادمٌ قديم يتجاهلها.
   bool echoEmployees = true;
 
   /// مفاتيحٌ تُضاف لـkpis الفترة (لا المقارنة) — «الحوالات»: cash_by_via وtw (٢٦ نوفمبر).
   Map<String, Object?>? kpisExtra;
+
+  /// مثل [kpisExtra] لشركةٍ بمفتاحها («كل الشركات»، ٢١ ديسمبر) — يسبقه لها.
+  final kpisExtraFor = <String, Map<String, Object?>>{};
 
   /// كلّ مسارٍ طُلب بترتيبه.
   final paths = <String>[];
@@ -177,10 +183,11 @@ class _Server implements HttpClientAdapter {
       final prev = o.queryParameters['limit_logs']?.toString() == '1';
       final rows = month == null ? null : _slice(Map<String, dynamic>.from(o.queryParameters));
       final b = _financeBody((key == _kEarth ? 0.73 : 1) * (prev ? 0.9 : 1), logs: rows, debt: debtFor.contains(key));
-      if (kpisExtra != null && !prev) (b['data'] as Map)['kpis'] = {...((b['data'] as Map)['kpis'] as Map).cast<String, Object?>(), ...kpisExtra!};
+      final extra = (key != null ? kpisExtraFor[key] : null) ?? kpisExtra;
+      if (extra != null && !prev) (b['data'] as Map)['kpis'] = {...((b['data'] as Map)['kpis'] as Map).cast<String, Object?>(), ...extra};
       final emps = o.queryParameters['employee_ids']?.toString();
       if (echoEmployees && emps != null) (b['data'] as Map)['employee_filter'] = [for (final s in emps.split(',')) int.parse(s)];
-      if (strict && o.queryParameters['strict_types']?.toString() == '1') {
+      if (strict && !notStrict.contains(key) && o.queryParameters['strict_types']?.toString() == '1') {
         (b['data'] as Map)['type_filter'] = {
           'strict': true,
           'types': '${o.queryParameters['action_types']}'.split(','),
@@ -1427,6 +1434,147 @@ void main() {
         expect(server.paths, isNot(contains('/api/v2/transfer-pots')));
         expect(find.byKey(const ValueKey('transfer-pots-card')), findsNothing);
         expect(find.byKey(const ValueKey('finance-transfer-pots-now')), findsNothing);
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
+    // المالك (٢١ ديسمبر): «كملهن» — كلّ ميزةٍ بـ«كل الشركات» كصفحة الشركة. كان المجموع يُسقط cash_by_via وtw ⇒ «الإيراد النقدي»
+    // والحوالة التي لم تُسحب داخله، وبطاقة الطرق مخفيّة.
+    testWidgets('كل الشركات: «المال المستلم» = ما بيد كلّ شركة، وبطاقة الطرق مجموعة بلا طلب «رصيد الحوالات» للمفتوحة، والملفّ يسمّيهما', (t) async {
+      await up();
+      // سوبرنت 11,450,000 نقداً (منها حوالات 250,000؛ سُحب 100,000؛ ينتظر 210,000) · ايرث لنك 8,359,000 (منها زين كاش 40,000 ينتظر)
+      server.kpisExtraFor[_kSup] = {
+        'cash_by_via': {
+          'cash': 11200000,
+          'transfers_sum': 250000,
+          'transfers': [
+            {'key': 'zaincash', 'via': 'zaincash', 'label': 'زين كاش', 'sum': 175000, 'count': 5},
+            {'key': 'master', 'via': 'master', 'label': 'ماستر', 'sum': 75000, 'count': 2},
+          ],
+        },
+        'tw': {
+          'withdrawn': 100000,
+          'withdrawn_by_via': [
+            {'via': 'master', 'label': 'ماستر', 'sum': 100000},
+          ],
+          'pending_now': 210000,
+          'pending_by_via': [
+            {'via': 'zaincash', 'label': 'زين كاش', 'sum': 175000},
+            {'via': 'master', 'label': 'ماستر', 'sum': 35000},
+          ],
+        },
+      };
+      server.kpisExtraFor[_kEarth] = {
+        'cash_by_via': {
+          'cash': 8319000,
+          'transfers_sum': 40000,
+          'transfers': [
+            {'key': 'zaincash', 'via': 'zaincash', 'label': 'زين كاش', 'sum': 40000, 'count': 1},
+          ],
+        },
+        'tw': {
+          'withdrawn': 0,
+          'withdrawn_by_via': [],
+          'pending_now': 40000,
+          'pending_by_via': [
+            {'via': 'zaincash', 'label': 'زين كاش', 'sum': 40000},
+          ],
+        },
+      };
+      // لو سُئل «رصيد الحوالات» لكان للمفتوحة وحدها — رقمٌ مختلف يفضحه
+      server.pots = {'available': true, 'pots': [], 'total': 999000, 'withdrawals': [], 'can_withdraw': true};
+      final got = <ReportExportRequest>[];
+      ReportExportActions.debugSink = (r) async => got.add(r);
+      try {
+        await merged(t);
+        await open(t);
+        final cash = t.widget<RpKpiGrid>(find.byType(RpKpiGrid).first).kpis.firstWhere((k) => k.id == FinanceKpiIds.cash);
+        // النقد 19,809,000 − حوالات 290,000 = كاش 19,519,000؛ + سُحب 100,000 = بيدك 19,619,000؛ ينتظر 210,000 + 40,000
+        expect([cash.label, cash.value, cash.hint], ['المال المستلم', 19619000, 'كاش 19,519,000 • سُحب من الحوالات 100,000 • بالحوالات لم تُسحب 250,000']);
+        expect(hero(t).kpi.value, 17819000, reason: 'الصافي لا يتغيّر (10,300,000 + 7,519,000)');
+        if (find.byKey(const ValueKey('finance-tw-withdrawn')).evaluate().isEmpty) await unfold(t, CashByViaCard);
+        await t.ensureVisible(find.byKey(const ValueKey('finance-cash-by-via')));
+        await t.pump();
+        final card = find.byKey(const ValueKey('finance-cash-by-via'));
+        expect(find.descendant(of: card, matching: find.text('المستلم حسب الطريقة')), findsOneWidget);
+        expect(find.descendant(of: card, matching: find.text('IQD 215,000')), findsOneWidget, reason: 'زين كاش الشركتين معاً');
+        expect(find.descendant(of: card, matching: find.text('IQD 19,809,000')), findsOneWidget, reason: 'المجموع نفسه');
+        // رصيد الطرق من ردّي التقريرين — لا «تسوية الحساب» للمفتوحة، ولا قائمة طريقةٍ ولا «لمن؟» (للمفتوحة وحدها)
+        expect(find.descendant(of: find.byKey(const ValueKey('finance-transfer-pots-now')), matching: find.text('IQD 250,000')), findsOneWidget);
+        expect(server.paths, isNot(contains('/api/v2/transfer-pots')));
+        expect(find.byKey(const ValueKey('transfer-pots-card')), findsNothing);
+        expect(find.byKey(const ValueKey('finance-via-open-zaincash')), findsNothing);
+        expect(find.byKey(const ValueKey('finance-via-hint')), findsNothing);
+        expect(find.byKey(const ValueKey('finance-tw-withdrawn-toggle')), findsNothing);
+        await tapExport(t, 'PDF');
+        final r = got.single;
+        expect(r.details, contains('منه: كاش IQD 19,519,000 · زين كاش IQD 215,000 · ماستر IQD 75,000'));
+        expect(r.details, contains('المال المستلم: IQD 19,619,000 (كاش IQD 19,519,000 + سُحب من الحوالات IQD 100,000) · بالحوالات لم تُسحب: IQD 250,000'));
+        expect(t.takeException(), isNull);
+      } finally {
+        ReportExportActions.debugSink = null;
+        await down(t);
+      }
+    });
+
+    testWidgets('كل الشركات: تقسيمٌ بلا tw بأيّ شركة ⇒ البطاقة بلا سطر رصيدٍ ولا طلب «رصيد الحوالات» (كان سيأتي للمفتوحة وحدها)', (t) async {
+      await up();
+      server.kpisExtraFor[_kEarth] = {
+        'cash_by_via': {
+          'cash': 8319000,
+          'transfers_sum': 40000,
+          'transfers': [
+            {'key': 'zaincash', 'via': 'zaincash', 'label': 'زين كاش', 'sum': 40000, 'count': 1},
+          ],
+        },
+      };
+      server.pots = {'available': true, 'pots': [], 'total': 999000, 'withdrawals': [], 'can_withdraw': true};
+      try {
+        await merged(t);
+        await open(t);
+        final cash = t.widget<RpKpiGrid>(find.byType(RpKpiGrid).first).kpis.firstWhere((k) => k.id == FinanceKpiIds.cash);
+        expect([cash.label, cash.value, cash.hint], ['المال المستلم', 19769000, 'كاش 19,769,000']);
+        await t.ensureVisible(find.byKey(const ValueKey('finance-cash-by-via')));
+        await t.pump();
+        for (var i = 0; i < 4; i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+          await t.pump(const Duration(milliseconds: 100));
+        }
+        expect(server.paths, isNot(contains('/api/v2/transfer-pots')));
+        expect(find.byKey(const ValueKey('finance-transfer-pots-now')), findsNothing);
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
+    testWidgets('كل الشركات وفلتر النوع بلا الخادم الصارم: الأرقام من السطور ⇒ بلا تقسيم الحوالات (كالشركة الواحدة)', (t) async {
+      await up(prefs: {
+        'report.v2.finance': jsonEncode({
+          'p': 'thisMonth',
+          't': ['SUBSCRIBER_ACTIVATE_CASH'],
+        }),
+      });
+      // سوبرنت بالخادم الصارم (أرقامه وتقسيمه منه)، وايرث لنك أقدم ⇒ أرقامها من سطورها — خليطٌ لا يُقسَّم
+      server.strict = true;
+      server.notStrict.add(_kEarth);
+      server.kpisExtraFor[_kSup] = {
+        'cash_by_via': {
+          'cash': 11200000,
+          'transfers_sum': 250000,
+          'transfers': [
+            {'key': 'zaincash', 'via': 'zaincash', 'label': 'زين كاش', 'sum': 250000, 'count': 5},
+          ],
+        },
+      };
+      try {
+        await merged(t);
+        await open(t);
+        final cash = t.widget<RpKpiGrid>(find.byType(RpKpiGrid).first).kpis.firstWhere((k) => k.id == FinanceKpiIds.cash);
+        expect(cash.label, 'الإيراد النقدي');
+        expect(find.byKey(const ValueKey('finance-cash-by-via')), findsNothing);
         expect(t.takeException(), isNull);
       } finally {
         await down(t);

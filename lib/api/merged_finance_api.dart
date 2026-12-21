@@ -6,6 +6,7 @@ import 'archive_info.dart';
 import 'company_route.dart';
 import 'merged_dashboard_api.dart';
 import 'reports_api.dart';
+import 'transfer_pay_api.dart' show CashByViaData, FinanceTwData, TwViaSum;
 
 /// تقرير شركةٍ واحدة في «كل الشركات» — أو سبب خروجها من المجموع.
 class MergedFinancePart {
@@ -198,7 +199,11 @@ class MergedFinanceApi {
 
   /// مجموع أرقام عدّة شركات: كلّ رقمٍ يُجمع كما هو؛ الكلفة كلفة من تُطرح عنده وحده؛ والصافي بعد الكلفة مجموع صافي كلّ
   /// شركةٍ بقاعدتها — من بلا كلفة صافيه النقديّ (الشاشة نفسها لشركته وحدها). قائمةٌ فارغة ⇒ أصفار.
-  static FinanceKPIs sumKpis(List<FinanceKPIs> ks) {
+  ///
+  /// «الحوالات» ([transfers]، ٢١ ديسمبر — المالك: «كملهن»): «المستلم حسب الطريقة» وما سُحب ورصيد الطرق يُجمعان بقاعدة كلّ شركة
+  /// ([mergeCashByVia]، [mergeTw]) — فـ«المال المستلم» = مجموع ما بيد كلّ شركة، والحوالة التي لم تُسحب خارجه كصفحة الشركة. كانا
+  /// يسقطان ⇒ «الإيراد النقدي» والحوالات داخله. false: أرقامٌ حُسبت من السطور (فلتر النوع بلا الخادم الصارم) — لا تقسيم فيها، كالشركة الواحدة.
+  static FinanceKPIs sumKpis(List<FinanceKPIs> ks, {bool transfers = true}) {
     num n(num Function(FinanceKPIs k) f) => ks.fold<num>(0, (a, k) => a + f(k));
     int i(int Function(FinanceKPIs k) f) => ks.fold<int>(0, (a, k) => a + f(k));
     final costs = [
@@ -262,6 +267,55 @@ class MergedFinanceApi {
       balanceAddSalesSum: ks.any((k) => k.balanceAddSalesSum != null)
           ? n((k) => k.balanceAddSalesSum ?? k.goodsDebtSum)
           : null,
+      cashByVia: transfers ? mergeCashByVia(ks) : null,
+      tw: transfers ? mergeTw(ks) : null,
+    );
+  }
+
+  /// «المستلم حسب الطريقة» لعدّة شركات: حوالات كلّ طريقةٍ بمفتاحها مجموعةً (العدد كذلك)، ومجموعها مجموع حوالات كلّ شركة؛ والكاش
+  /// = مجموع كاش كلّ شركة — شركةٌ بلا حوالةٍ بالفترة (الخادم لا يرسل التقسيم) نقدُها كلّه كاش. لا حوالة بأيّ شركة ⇒ null (البطاقة
+  /// «الإيراد النقدي» كما كانت).
+  static CashByViaData? mergeCashByVia(List<FinanceKPIs> ks) {
+    if (!ks.any((k) => k.cashByVia != null)) return null;
+    final byKey = <String, ({String key, String via, String label, num sum, int count})>{};
+    for (final k in ks) {
+      for (final t in k.cashByVia?.transfers ?? const <({String key, String via, String label, num sum, int count})>[]) {
+        final o = byKey[t.key];
+        byKey[t.key] = o == null ? t : (key: o.key, via: o.via, label: o.label, sum: o.sum + t.sum, count: o.count + t.count);
+      }
+    }
+    num tsum(FinanceKPIs k) => k.cashByVia?.transfersSum ?? 0;
+    return CashByViaData(
+      cash: ks.fold<num>(0, (a, k) => a + k.totalCashRevenue - tsum(k)),
+      transfersSum: ks.fold<num>(0, (a, k) => a + tsum(k)),
+      transfers: byKey.values.toList(),
+    );
+  }
+
+  /// ما سُحب للصندوق بالفترة ورصيد كلّ طريقةٍ الآن لعدّة شركات — مجموع كلّ شركةٍ أرسله خادمها (الطريقة بنوعها واسمها). لا شيء ⇒ null.
+  static FinanceTwData? mergeTw(List<FinanceKPIs> ks) {
+    final tws = [
+      for (final k in ks)
+        if (k.tw != null) k.tw!,
+    ];
+    if (tws.isEmpty) return null;
+    List<TwViaSum> byVia(List<TwViaSum> Function(FinanceTwData t) of) {
+      final m = <String, TwViaSum>{};
+      for (final t in tws) {
+        for (final x in of(t)) {
+          final id = '${x.via}|${x.name ?? ''}';
+          final o = m[id];
+          m[id] = o == null ? x : (via: o.via, name: o.name, label: o.label, sum: o.sum + x.sum);
+        }
+      }
+      return m.values.toList();
+    }
+
+    return FinanceTwData(
+      withdrawn: tws.fold<num>(0, (a, t) => a + t.withdrawn),
+      withdrawnByVia: byVia((t) => t.withdrawnByVia),
+      pendingNow: tws.fold<num>(0, (a, t) => a + t.pendingNow),
+      pendingByVia: byVia((t) => t.pendingByVia),
     );
   }
 
