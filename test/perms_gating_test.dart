@@ -183,6 +183,40 @@ void main() {
       PermissionsService.debugSet(isEmployee: false);
       expect(PermissionsService.has('subscribers.delete'), isTrue);
     });
+
+    // ٢١ ديسمبر — المالك: «خلي التطبيق ما يقفل التمديد على المدراء الفرعيّين». قائمة الساس قد تمنع prm_users_extend والساس يسمح.
+    test('«التمديد» لا يُقفل على المدير الفرعيّ ولو منعه الساس، وبقيّة الصلاحيّات تبقى كما يقول الساس', () {
+      PermissionsService.debugSet(
+        isEmployee: false,
+        managerRestricted: true,
+        managerCaps: const {
+          'subscribers.extend': false, // الساس يمنعه — ومع ذلك لا يُقفل عندنا
+          'subscribers.activate': false, // التفعيل يبقى مقيَّداً (لم يُطلب فتحه)
+          'subscribers.delete': false,
+        },
+      );
+      expect(PermissionsService.has('subscribers.extend'), isTrue);
+      expect(PermissionsService.has(PermissionsService.kExtend), isTrue);
+      expect(PermissionsService.has('subscribers.activate'), isFalse);
+      expect(PermissionsService.has('subscribers.delete'), isFalse);
+      // «الكارتات» لا تُفتح بفتح التمديد — تبقى على القيمة الخام للساس (activate=false و extend=false ⇒ لا)
+      expect(PermissionsService.canViewCards, isFalse);
+    });
+
+    test('مديرٌ فرعيّ مسموحٌ له التفعيل يرى الكارتات (القيمة الخام)، والتمديد مفتوحٌ دائماً', () {
+      PermissionsService.debugSet(
+        isEmployee: false,
+        managerRestricted: true,
+        managerCaps: const {'subscribers.activate': true, 'subscribers.extend': false},
+      );
+      expect(PermissionsService.canViewCards, isTrue);
+      expect(PermissionsService.has('subscribers.extend'), isTrue);
+    });
+
+    test('استثناء التمديد للمدير الفرعيّ وحده — الموظّف ما زال محكوماً بصلاحيّاته', () {
+      PermissionsService.debugSet(isEmployee: true, permissions: const {'subscribers.activate': true});
+      expect(PermissionsService.has('subscribers.extend'), isFalse);
+    });
   });
 
   // ── بلاغ 2026-10-14: القوائم لا تختفي بالصلاحيّة — تبقى مقفلة بمكانها ──
