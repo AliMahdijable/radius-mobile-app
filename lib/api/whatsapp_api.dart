@@ -1179,7 +1179,9 @@ class WhatsAppApi {
 
   /// الجدولات ومعها ما يدعمه الخادم من «تحديد المدينين» لتذكير الديون (debtFilter في الردّ نفسه) — null للقدرة حين لا يعرف
   /// الخادم التحديد بعد: الشاشة كما كانت (لا لوحة، والحفظ بلا المفتاح).
-  static Future<({List<WhatsAppSchedule> schedules, DebtFilterCapability? debtCap, bool appOn})?> loadSchedulesBundle() async {
+  /// exactOk: الخادم يعلن «بدون وقت» لـ«قرب الانتهاء» (sendModes فيها 'exact' — ٢١ ديسمبر) — خادمٌ أقدم أو رجوعٌ أو الرافعة ⇒ false
+  /// فلا يظهر الاختيار ولا يُرسل الوضع مع الحفظ.
+  static Future<({List<WhatsAppSchedule> schedules, DebtFilterCapability? debtCap, bool appOn, bool exactOk})?> loadSchedulesBundle() async {
     // «الرسائل المجدولة» بـ«كل الشركات» (١٣ ديسمبر): داخل نطاق شركة ⇒ مديرها (الخادم: wa-schedules بـadminParam)؛ وإلّا كما كان
     final adminId = await _scopedAdminId('/api/whatsapp/schedules');
     if (adminId == null) return null;
@@ -1192,6 +1194,7 @@ class WhatsAppApi {
       DebtFilterCapability? cap;
       // قناة «التطبيق» (١٨ نوفمبر): الخادم يقول إن كانت مفعّلة للحساب — وإلّا لا بلاطة لها والحفظ بالقناة القديمة وحدها
       var appOn = false;
+      var exactOk = false;
       if (data is List) {
         rows = data;
       } else if (data is Map && data['schedules'] is List) {
@@ -1200,6 +1203,8 @@ class WhatsAppApi {
         if (c is Map) cap = DebtFilterCapability.fromJson(Map<String, dynamic>.from(c));
         final ac = data['appChannel'];
         appOn = ac is Map && ac['enabled'] == true;
+        final sm = data['sendModes'];
+        exactOk = sm is List && sm.contains('exact');
       } else {
         rows = const [];
       }
@@ -1214,7 +1219,7 @@ class WhatsAppApi {
           // صف تالف — نتخطّاه بدل إسقاط كل القائمة
         }
       }
-      return (schedules: list, debtCap: cap, appOn: appOn);
+      return (schedules: list, debtCap: cap, appOn: appOn, exactOk: exactOk);
     } catch (e) {
       _log('whatsapp/schedules GET', e);
       return null;

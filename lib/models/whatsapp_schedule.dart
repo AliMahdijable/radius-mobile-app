@@ -53,6 +53,9 @@ class WhatsAppSchedule {
   /// 'exact' = كلّ مشترك قبل انتهائه بالضبط (الخادم whatsapp/expiryExact.js؛ الليل 12–8 ⇒ 8 الصبح). خادمٌ أقدم بلا الحقل ⇒ fixed.
   final String sendMode;
 
+  /// يُرسَل الوضع مع الحفظ؟ — حين يعلن الخادم «بدون وقت» وحده (sendModes)؛ وإلّا لا يُرسل فيبقى المحفوظ كما هو.
+  final bool sendSendMode;
+
   bool get exact => scheduleType == 'expiry_warning' && sendMode == 'exact';
 
   const WhatsAppSchedule({
@@ -73,6 +76,7 @@ class WhatsAppSchedule {
     this.sendDebtFilter = false,
     this.sendChannels = false,
     this.sendMode = 'fixed',
+    this.sendSendMode = false,
   });
 
   factory WhatsAppSchedule.fromJson(Map<String, dynamic> json) {
@@ -164,8 +168,8 @@ class WhatsAppSchedule {
         if (sendChannels) 'channels': channelPreference == 'auto' ? 'auto' : channelPreference.split(','),
         // كائنٌ بحدوده أو null للمسح — ولا يُرسَل كائنٌ فارغ (الخادم يرفضه: لا يُفهم «امسح» من جسمٍ أسقط قيمه)
         if (sendDebtFilter) 'debtFilter': debtFilter.isEmpty ? null : debtFilter,
-        // «بوقت / بدون وقت» لـ«قرب الانتهاء» وحده (خادمٌ أقدم يتجاهله؛ والغائب يُبقي المحفوظ)
-        if (scheduleType == 'expiry_warning') 'sendMode': sendMode == 'exact' ? 'exact' : 'fixed',
+        // «بوقت / بدون وقت» لـ«قرب الانتهاء» وحده وحين يعلنه الخادم (الغائب يُبقي المحفوظ)
+        if (sendSendMode && scheduleType == 'expiry_warning') 'sendMode': sendMode == 'exact' ? 'exact' : 'fixed',
       },
     };
   }
@@ -188,6 +192,7 @@ class WhatsAppSchedule {
     bool? sendDebtFilter,
     bool? sendChannels,
     String? sendMode,
+    bool? sendSendMode,
   }) {
     return WhatsAppSchedule(
       id: id ?? this.id,
@@ -207,6 +212,7 @@ class WhatsAppSchedule {
       sendDebtFilter: sendDebtFilter ?? this.sendDebtFilter,
       sendChannels: sendChannels ?? this.sendChannels,
       sendMode: sendMode ?? this.sendMode,
+      sendSendMode: sendSendMode ?? this.sendSendMode,
     );
   }
 
