@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,6 +96,22 @@ void main() {
     test('شركةٌ بلا حقول الوطني ⇒ لا قوائم', () {
       expect(FiberOptions.available(rows), isTrue);
       expect(FiberOptions.available([sub(1, null, null, null), sub(2, null, null, null)]), isFalse);
+    });
+  });
+
+  group('«كل الشركات» (٢١ ديسمبر — المالك: «كملهن»)', () {
+    Subscriber row(String u, String zone, String co) =>
+        Subscriber.fromJson({'username': u, 'firstname': '', 'lastname': '', 'ftth_zone': zone, 'ftth_fdt': 'D1', 'ftth_fat': 'T1'}).withCompany(co);
+    test('خيارات الليف من صفوف شركتين: الاسم الواحد يُعدّ معاً، والتصفية بحقول الصفّ وحدها', () {
+      final rows = [row('a', 'BSR-1', 'c0000000000a1'), row('b', 'BSR-1', 'c0000000000b1'), row('c', 'BSR-2', 'c0000000000b1')];
+      expect(FiberOptions.available(rows), isTrue);
+      final o = FiberOptions.of(rows, FiberFilter.none);
+      expect(o.zones, [('BSR-1', 2), ('BSR-2', 1)]);
+      expect(rows.where((s) => s.ftthZone == 'BSR-1').map((s) => s.companyKey), ['c0000000000a1', 'c0000000000b1']);
+    });
+    test('قائمة المشتركين تُظهر الفلاتر بـ«كل الشركات» (لا شرط الوضع) — كالكبير وحده لا', () {
+      final src = File('lib/screens/subscribers/subscribers_screen.dart').readAsStringSync();
+      expect(src, contains('bool get _fiberShown => !_big && FiberOptions.available(_all);'));
     });
   });
 
