@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../models/device_health.dart';
@@ -16,6 +17,9 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 ///   `POST /login/Auth` — التعرّف بطلب `/login.html` وحده (بلا اعتماد).
 /// * **كلمة سرٍّ وحدها** (لا يوزر): `password=base64(utf8(pwd))` ⇒ 302 إلى `/index.html` + كوكي الجلسة (`ecos_pw`)؛ الرفض ⇒
 ///   `/login.html?1`، و«حتى ٤ مدراء» ⇒ `?2` (دخولنا لا يطرد أحداً)، و`?3` تجاوزٌ آخر. الخروج `POST goform/loginOut` (`action=loginout`).
+/// * **عائلة `getstok`** (نفس الصفحة بـ`md5.js`، فيرموير يُقاس حيّاً): `GET goform/getstok` عامٌّ ⇒ `{"random":"<هكس>"}`، ثمّ
+///   `password=md5hex(base64(pwd)+random)`. تُكتشف مرّةً لكلّ مضيف وتُحفظ (الأساسيّة بلا getstok) فلا طلبَ زائد على الأساسيّة. بقيّة
+///   المسارات (الحالة، الوايفاي، إعادة التشغيل) واحدةٌ بين العائلتين لأنّها كلّها خلف `_login`.
 /// * القراءة GET بالكوكي: `goform/getStatus?…&modules=internetStatus,deviceStatistics,systemInfo,wanAdvCfg` ⇒ `deviceStastics` (بخطئه
 ///   الإملائيّ) {statusOnlineNumber، statusUpSpeed/statusDownSpeed بالـKB/s} · `systemInfo` {wanConnectTime ثوانٍ، wanType،
 ///   softVersion} · `wanAdvCfg.wanSpeedCurrent` = **سرعة منفذ الإنترنت** بالميغابت؛ و`goform/getQos?…&modules=localhost,onlineList`
@@ -228,6 +232,8 @@ class TendaService {
 
   static final _issues = <String, ({TendaIssue issue, String trace, DateTime at})>{};
   static final _rejected = <String, Set<String>>{};
+  // صيغة الدخول لكلّ مضيف: true = عائلة `getstok` (md5(b64+nonce))، false = الأساسيّة (b64 مباشرةً). تُكتشف مرّةً وتُحفظ.
+  static final _md5Scheme = <String, bool>{};
   static final _rnd = Random();
 
   static ({TendaIssue issue, String trace})? lastIssue(String host) {
@@ -244,6 +250,7 @@ class TendaService {
   static void reset() {
     _issues.clear();
     _rejected.clear();
+    _md5Scheme.clear();
   }
 
   static void _note(String host, TendaIssue issue, String trace) => _issues[host] = (issue: issue, trace: trace, at: DateTime.now());
@@ -300,12 +307,43 @@ class TendaService {
     return out.join('; ');
   }
 
+  /// nonce عائلة md5: `GET goform/getstok` عامٌّ (بلا كوكي) ⇒ `{"random":"<هكس>"}`. العائلة الأساسيّة لا تردّه ⇒ null.
+  static Future<String?> _getstok(String h) async {
+    final r = await _send(h, 'GET', '/goform/getstok?${_r()}', referer: '/login.html', timeout: const Duration(seconds: 4));
+    if (r == null || r.status != 200) return null;
+    try {
+      final j = jsonDecode(r.body);
+      if (j is Map && j['random'] is String && (j['random'] as String).isNotEmpty) return j['random'] as String;
+    } catch (_) {}
+    return null;
+  }
+
   /// دخولٌ واحد ⇒ كوكي الجلسة، وإلّا null والسبب في [lastIssue]. كلمة سرٍّ مرفوضة لا تُرسل ثانيةً.
+  ///
+  /// الصيغة تُكتشف مرّةً لكلّ مضيف: الأساسيّة `password=base64(pwd)` مباشرةً؛ وعائلة `getstok` (صفحة دخولها تحمل `md5.js`)
+  /// `password=md5hex(base64(pwd)+nonce)` بـnonce طازجٍ لكلّ محاولة. مفتاح الرفض هو b64 الثابت لا الـhash المتغيّر.
   static Future<String?> _login(String h, String pass) async {
-    final enc = base64.encode(utf8.encode(pass));
-    if (_rejected[h]?.contains(enc) ?? false) {
+    final b64 = base64.encode(utf8.encode(pass));
+    if (_rejected[h]?.contains(b64) ?? false) {
       _note(h, TendaIssue.rejected, 'remembered');
       return null;
+    }
+    String enc;
+    final known = _md5Scheme[h];
+    if (known == false) {
+      enc = b64; // أساسيّةٌ معروفة — بلا طلب getstok زائد
+    } else {
+      final nonce = await _getstok(h);
+      if (nonce != null) {
+        _md5Scheme[h] = true;
+        enc = md5.convert(utf8.encode('$b64$nonce')).toString();
+      } else if (known == true) {
+        _note(h, TendaIssue.readFailed, 'getstok failed'); // md5 معروفة بلا nonce ⇒ لا تُرسل b64 خامّاً
+        return null;
+      } else {
+        _md5Scheme[h] = false; // مجهولةٌ وبلا nonce ⇒ أساسيّة
+        enc = b64;
+      }
     }
     final r = await _send(h, 'POST', '/login/Auth', form: 'password=${Uri.encodeQueryComponent(enc)}', referer: '/login.html');
     if (r == null) {
@@ -322,7 +360,7 @@ class TendaService {
       return cookie;
     }
     if (loc.contains('login.html?1')) {
-      (_rejected[h] ??= <String>{}).add(enc);
+      (_rejected[h] ??= <String>{}).add(b64);
       _note(h, TendaIssue.rejected, 'login rejected');
       return null;
     }

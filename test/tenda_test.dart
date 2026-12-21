@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
@@ -39,6 +40,10 @@ class _FakeTenda {
   int logins = 0;
   int wrong = 0;
   int logouts = 0;
+  // عائلة md5+getstok: صفحة الدخول بـmd5.js ⇒ `GET goform/getstok` يعيد nonce والدخول `md5hex(b64+nonce)`.
+  bool md5Family = false;
+  String? lastNonce;
+  int getstokCount = 0;
   String down = '294';
   final paths = <String>[];
   final modules = <String>[];
@@ -67,7 +72,9 @@ class _FakeTenda {
         final pw = Uri.splitQueryString(body)['password'] ?? '';
         passwordsSeen.add(pw);
         res.statusCode = 302;
-        if (pw != base64.encode(utf8.encode(pass))) {
+        final b64 = base64.encode(utf8.encode(pass));
+        final expected = md5Family ? md5.convert(utf8.encode('$b64${lastNonce ?? ''}')).toString() : b64;
+        if (pw != expected) {
           wrong++;
           res.headers.set(HttpHeaders.locationHeader, 'http://$host/login.html?1');
         } else if (sessions.length >= maxSessions) {
@@ -77,6 +84,15 @@ class _FakeTenda {
           sessions.add(s);
           res.headers.set(HttpHeaders.locationHeader, 'http://$host/index.html');
           res.headers.add(HttpHeaders.setCookieHeader, 'ecos_pw=$s; path=/');
+        }
+      } else if (path == '/goform/getstok') {
+        getstokCount++;
+        if (md5Family) {
+          lastNonce = 'NONCE${_n++}ABCDEF0123456789ABCDEF012345';
+          res.headers.contentType = ContentType.json;
+          res.write(jsonEncode({'random': lastNonce}));
+        } else {
+          res.statusCode = 404; // العائلة الأساسيّة لا getstok عندها
         }
       } else if (path.startsWith('/goform/')) {
         if (!authed) {
@@ -209,6 +225,36 @@ void main() {
       expect([a?.downBps, a?.upBps, a?.online, a?.wanOnlineSeconds], [294 * 8192, 8 * 8192, 9, 282886]);
       expect(d.paths.where((p) => p == '/goform/getQos'), isEmpty);
       expect([d.logins, d.logouts, d.sessions.length], [1, 1, 0]);
+    });
+
+    test('الأساسيّة: الصيغة تُكتشف مرّةً (getstok 404 ⇒ b64) فلا تتكرّر — السرعة محفوظة', () async {
+      await TendaService.readOnce(d.host, '521993');
+      expect([d.getstokCount, d.logins], [1, 1], reason: 'getstok مرّةً للكشف');
+      await TendaService.readOnce(d.host, '521993');
+      expect([d.getstokCount, d.logins], [1, 2], reason: 'الصيغة محفوظة ⇒ لا getstok ثانٍ');
+      expect(d.passwordsSeen.toSet(), {base64.encode(utf8.encode('521993'))});
+    });
+
+    test('عائلة md5+getstok: دخولٌ بـmd5(b64+nonce)، قراءةٌ كاملة، وnonce طازجٌ لكلّ محاولة', () async {
+      d.md5Family = true;
+      final u = await TendaService.readOnce(d.host, '521993');
+      expect([u?.vendor, u?.peerCount, u?.wanLinkMbps], ['tenda', 9, 100]);
+      expect([d.getstokCount, d.wrong, d.logins], [1, 0, 1]);
+      expect(d.passwordsSeen.single.length, 32, reason: 'hash md5 لا b64');
+      expect(d.modules.toSet(), {TendaService.statusModules, TendaService.qosModules});
+      final u2 = await TendaService.readOnce(d.host, '521993');
+      expect([u2?.peerCount, d.getstokCount, d.wrong, d.logins], [9, 2, 0, 2], reason: 'nonce طازجٌ آخر، بلا تجربة b64');
+    });
+
+    test('md5: كلمة سرٍّ غلط ⇒ رفضٌ يُحفظ بالـb64 الثابت (المرفوض لا يطلب nonce)، و«نسيان» يعيده', () async {
+      d.md5Family = true;
+      expect(await TendaService.readOnce(d.host, 'wrong'), isNull);
+      expect(TendaService.lastIssue(d.host)?.issue, TendaIssue.rejected);
+      expect(await TendaService.readOnce(d.host, 'wrong'), isNull, reason: 'لا يُرسل ثانيةً');
+      expect([d.wrong, d.getstokCount], [1, 1], reason: 'المرفوض لا يطلب nonce جديداً');
+      TendaService.forget(d.host);
+      expect(await TendaService.readOnce(d.host, 'wrong'), isNull);
+      expect(d.wrong, 2);
     });
   });
 
