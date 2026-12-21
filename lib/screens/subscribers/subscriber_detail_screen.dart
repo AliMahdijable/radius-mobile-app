@@ -374,8 +374,9 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     // رقم مشترك الوطني طازجاً (١٨ نوفمبر): القائمة من مخبّأ الخادم (يتجدّد كلّ ٣ أيّام) — بدّله الزبون عند البوّابة ⇒ يُعرض
     // الجديد هنا فوراً، والخادم يحدّث مخبّأه للقائمة والواتساب. «كل الشركات» خارجه (لا مدخل للمسار بجدول التوجيه).
     if (ProviderService.phoneOnOpen && sub.companyKey == null) unawaited(_loadFreshPhone());
-    // «كل الشركات»: هويّته من ساس شركته أوّل الفتح — يسكّ عليها الخادم مرجع النافذة الذي تطلبه كلّ كتابة
-    if (sub.companyKey != null) MergedOps.ensureSubject(sub);
+    // «كل الشركات»: هويّته من ساس شركته **كلّ فتحة** — يسكّ عليها الخادم مرجع النافذة الذي تطلبه كلّ كتابة، أو يجدّد مهلة الحيّ
+    // (٢١ ديسمبر: كان يتخطّاها إن وُجد مرجعٌ محفوظ ولو مات بالخادم، فلا تنفع «أغلقها وافتحها من جديد»)
+    if (sub.companyKey != null) unawaited(MergedOps.refreshSubject(sub));
     // جلب حالة الاتّصال مرّةً عند الفتح حين يكون المشترك متّصلاً بلا
     // عنوان في الصفّ — كالسحب للتحديث تماماً.
     //
@@ -466,6 +467,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     // غياب طويلة، الـbackend ممكن يتأخّر (SubscribersApi.loadAll
     // يحمّل قائمة ثقيلة). بدون timeout، الـFuture يعلق ويبقى الصف
     // stale بلا مؤشّر بصري.
+    // السحب للتحديث في «كل الشركات»: مرجع النافذة يتجدّد معه (صفحةٌ مفتوحة أكثر من ٢٠ دقيقة — ٢١ ديسمبر)
+    if (force && sub.companyKey != null) unawaited(MergedOps.refreshSubject(sub));
     List<Subscriber>? list;
     // صفّه وحده (لا قائمةٌ كاملة): ما لم يُوجد ⇒ الأرقام المعروضة قد تكون قديمة
     var targeted = false;

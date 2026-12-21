@@ -21,6 +21,7 @@ import 'auth_storage.dart';
 import 'connection_alerts.dart';
 import 'employee_session.dart';
 import 'merged_rows.dart';
+import 'subscriber_marks.dart';
 import 'permissions_service.dart';
 import 'employee_visibility.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -404,6 +405,8 @@ class MergedMode {
     CompanyRefs.reset();
     MergedSubscribers.reset();
     ConnectionAlertSettings.resetCompanies();
+    // علامات كلّ شركة ومواعيد «يُوقَف» لها (٢١ ديسمبر)
+    SubscriberMarks.resetCompanies();
     MergedDateField.reset();
   }
 }
@@ -571,8 +574,13 @@ class MergedSubscribers {
     lastAt = DateTime.now();
   }
 
-  /// بعد كتابةٍ موجَّهة: قائمة شركتها تُجلب من جديد عند الطلب التالي.
-  static void install() => CompanyRoute.onWrite ??= invalidate;
+  /// بعد كتابةٍ موجَّهة: قائمة شركتها تُجلب من جديد عند الطلب التالي — وعلاماتها ومواعيد «يُوقَف» (٢١ ديسمبر).
+  static void install() => CompanyRoute.onWrite ??= _afterWrite;
+
+  static void _afterWrite(String key) {
+    invalidate(key);
+    SubscriberMarks.companyTouched(key);
+  }
 
   static void reset() {
     _generation++;
@@ -857,6 +865,19 @@ class MergedOps {
 
   /// يسكّ مرجع النافذة لـ[s] إن لم يكن محفوظاً. فشله لا يرمي: الكتابة بعده يرفضها الخادم برسالته («لم يُنفَّذ شيء»).
   static Future<void> ensureSubject(Subscriber s) => ensureSubjectAt(s.companyKey, s.idx);
+
+  /// فتح صفحة المشترك وسحبها للتحديث في «كل الشركات» (٢١ ديسمبر): هويّته تُقرأ من جديد **ولو كان مرجعها محفوظاً** — المرجع يعيش بالخادم
+  /// ٢٠ دقيقة من آخر قراءةٍ للنافذة وتمحوه إعادة تشغيله، وكان الفتح يتخطّى القراءة ([ensureSubject]) فلا تنفع رسالة الخادم «أغلقها وافتحها
+  /// من جديد» (اليوم ٢٢ رفضاً: تسديد ٦، تشغيل/تعطيل ٤…). الخادم يُبقي المرجع الحيّ نفسه ويجدّد مهلته؛ والميّت يُستبدل. فشلها لا يرمي
+  /// ويُبقي المحفوظ. الكتابة نفسها لا تُعاد وحدها هنا (المال يُفتح من جديد بيد المدير).
+  static Future<void> refreshSubject(Subscriber s) async {
+    final key = s.companyKey;
+    final idx = s.idx;
+    if (key == null || idx == null || idx.isEmpty) return;
+    try {
+      await CompanyRoute.run(key, () => ApiClient.dio.get<dynamic>('/api/v2/subscribers/${Uri.encodeComponent(idx)}'));
+    } catch (_) {/* يبقى المحفوظ — والكتابة يرفضها الخادم برسالته إن مات */}
+  }
 
   static Future<void> ensureSubjectAt(String? key, String? idx) async {
     if (key == null || idx == null || idx.isEmpty) return;

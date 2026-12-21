@@ -177,9 +177,18 @@ class AutoActivateApi {
     return AaResult<T>(ok: false, message: fallback);
   }
 
-  static Future<AaResult<AaList>> list({String? idx}) async {
+  /// [strict] (علامات «كل الشركات»، ٢١ ديسمبر): ردٌّ بلا success (رفض التوجيه، تعذّر الشركة) تعذّرٌ لا قائمةٌ فارغة — فلا تختفي علامات
+  /// شركةٍ بعثرة. بدونه كما كان حرفاً (شاشة القسم وصفحة المشترك تقرأ الرفض «مطفأ»).
+  static Future<AaResult<AaList>> list({String? idx, bool strict = false}) async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(_base, queryParameters: idx == null ? null : {'idx': idx});
+      if (strict && (r.data?['success'] != true || (r.statusCode ?? 200) >= 300)) {
+        final msg = r.data?['message'];
+        return AaResult(
+            ok: false,
+            code: r.data?['code'] is String ? r.data!['code'] as String : null,
+            message: msg is String && msg.trim().isNotEmpty ? msg : tl('تعذّرت قراءة التفعيل التلقائي — أعد المحاولة'));
+      }
       return AaResult(ok: true, data: AaList.fromJson(r.data));
     } catch (e) {
       return _fail(e, tl('تعذّرت قراءة التفعيل التلقائي — أعد المحاولة'));

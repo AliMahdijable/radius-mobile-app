@@ -37,7 +37,9 @@ Subscriber _sub(String idx, String user, {String first = 'علي', String last =
 }
 
 void _seed({bool dcView = true, bool dcOn = true, bool aaOn = true, bool axOn = true, bool dsOn = true}) {
-  DisableScheduleState.gate.value = DsList.fromJson({
+  // ٢١ ديسمبر: العلامات من القائمة الكاملة ([DsMarksList]) — البوّابة تسأل بلا صفوف (`?idx=-`)
+  DisableScheduleState.gate.value = DsList(available: dsOn, supported: true);
+  DsMarksList.current.value = DsList.fromJson({
     'data': {
       'available': dsOn,
       'supported': true,
@@ -83,6 +85,7 @@ void _reset() {
   DcUpcomingMarks.reset();
   DcUpcomingMarks.debugFetch = null;
   SubscriberMarks.debugOverride = null;
+  SubscriberMarks.resetCompanies();
   SubscriberMarks.debugInvalidate();
 }
 

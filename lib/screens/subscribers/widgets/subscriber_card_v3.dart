@@ -203,9 +203,9 @@ class SubscriberCardV3 extends StatelessWidget {
                 if (debt > 0) ...[
                   const SizedBox(height: 11),
                   // يُعاد رسمه حين يتغيّر موعد إيقافٍ (ضبطٌ أو إلغاء من صفحة المشترك)
-                  ValueListenableBuilder<Map<String, DcManual>>(
-                    valueListenable: DcManualMarks.current,
-                    builder: (context, marks, child) => _debtBar(debt),
+                  ListenableBuilder(
+                    listenable: DcManualMarks.changes,
+                    builder: (context, child) => _debtBar(debt),
                   ),
                 ] else if (credit > 0) ...[
                   const SizedBox(height: 11),
@@ -706,8 +706,8 @@ class SubscriberCardV3 extends StatelessWidget {
     // وعلى الشاشات الضيّقة يسقط نصّ الزرّين وتبقى الأيقونة وحدها بدل
     // أن يُقصّ المبلغ — المبلغ معلومة والزرّ إجراء معروف بأيقونته.
     final age = DebtAge.of(sub);
-    // «إيقاف بتاريخ» (١٠ ديسمبر): موعده المعلّق ⇒ «⏱ ينطفي 12/15» بجانب المبلغ كشارة أيّام الدين — لصفحة الجلسة وحدها
-    final timer = sub.companyKey == null ? DcManualMarks.of(idx: sub.idx?.toString(), username: sub.username) : null;
+    // «إيقاف بتاريخ» (١٠ ديسمبر): موعده المعلّق ⇒ «⏱ ينطفي 12/15» بجانب المبلغ كشارة أيّام الدين — وصفّ «كل الشركات» بمواعيد شركته (٢١ ديسمبر)
+    final timer = DcManualMarks.ofFor(sub.companyKey, idx: sub.idx?.toString(), username: sub.username);
     return LayoutBuilder(
       builder: (context, c) {
         final labelStyle = AppType.body(color: AppColors.dangerOnSoft);
@@ -1136,9 +1136,9 @@ class SubscriberCardV3 extends StatelessWidget {
                   Padding(
                     // تحت عمود الاسم: مربّع الحالة (٤٠) وفاصله (١١)
                     padding: const EdgeInsetsDirectional.only(start: 51),
-                    child: ValueListenableBuilder<Map<String, DcManual>>(
-                      valueListenable: DcManualMarks.current,
-                      builder: (context, marks, child) => _mediumDebtLine(context, debt),
+                    child: ListenableBuilder(
+                      listenable: DcManualMarks.changes,
+                      builder: (context, child) => _mediumDebtLine(context, debt),
                     ),
                   ),
                 ] else if (credit > 0) ...[
@@ -1185,7 +1185,7 @@ class SubscriberCardV3 extends StatelessWidget {
       }
 
       final age = DebtAge.of(sub);
-      final timer = sub.companyKey == null ? DcManualMarks.of(idx: sub.idx?.toString(), username: sub.username) : null;
+      final timer = DcManualMarks.ofFor(sub.companyKey, idx: sub.idx?.toString(), username: sub.username);
       double pillsW(bool dense) =>
           _DebtPill.widthOf(context, debt, dense: dense) +
           (age != null ? 6 + DebtAgePill.widthOf(context, age, dense: true) : 0) +
@@ -1235,7 +1235,7 @@ class SubscriberCardV3 extends StatelessWidget {
   /// شارة الدين وأخواتها بالمتوسط والمختصر: المبلغ (أحمر، لا يُقصّ أبداً) ثمّ عمر الدين وموعد الإيقاف كشريط الكارت.
   List<Widget> _debtPills(double debt, {required bool dense}) {
     final age = DebtAge.of(sub);
-    final timer = sub.companyKey == null ? DcManualMarks.of(idx: sub.idx?.toString(), username: sub.username) : null;
+    final timer = DcManualMarks.ofFor(sub.companyKey, idx: sub.idx?.toString(), username: sub.username);
     return [
       _DebtPill(amount: debt, dense: dense),
       if (age != null) DebtAgePill(age: age, dense: true),

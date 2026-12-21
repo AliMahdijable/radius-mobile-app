@@ -7,9 +7,10 @@ import '../api/auto_activate_api.dart';
 import '../api/auto_extend_api.dart';
 import '../api/company_route.dart';
 import '../api/debt_cutoff_api.dart';
-import '../api/debt_cutoff_manual_api.dart' show dcmDate, dcmLeft, dcmWhen;
+import '../api/debt_cutoff_manual_api.dart' show DcManual, DcManualList, DcManualMarks, DebtCutoffManualApi, dcmDate, dcmLeft, dcmWhen;
 import '../api/debt_cutoff_schedule_api.dart';
 import '../api/disable_schedule_api.dart';
+import '../models/merged_company.dart';
 import '../models/subscriber.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -19,7 +20,11 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// المصادر كلّها موجودة: بوّابات الأقسام نفسها (قوائمها كاملةً، تُقرأ مرّةً كلّ ٥ دقائق وتُصفَّر مع الجلسة) — «التعطيل المجدول»
 /// ([DisableScheduleState])، «التفعيل التلقائي» ([AutoActivateState])، «التمديد التلقائي» ([AutoExtendState]) — و«مواعيد الإيقاف»
 /// (`/v2/debt-cutoff/upcoming?with=remind`: مهلة الدين و«إيقاف بتاريخ» و«موعد التسديد» بقائمةٍ واحدة) بكاشٍ هنا ([DcUpcomingMarks]).
-/// لا نداءَ لمن لا يملك القسم (الموظّف بلا مفتاحه) ولا لقسمٍ مطفأ لصفحته. صفوف «كل الشركات» (companyKey) بلا علامات — كشارة «يُوقَف».
+/// لا نداءَ لمن لا يملك القسم (الموظّف بلا مفتاحه) ولا لقسمٍ مطفأ لصفحته.
+///
+/// «كل الشركات» (٢١ ديسمبر — المالك: «بالرموز مال مؤقت والمجدولات وهالامور هاي ما معممه بكل الشركات، هاي هم لازم تعممها»): صفٌّ بمفتاح
+/// شركةٍ يأخذ علامات شركته وحدها — مصادرها تُقرأ لكلّ شركةٍ بطلبها الموجَّه ([SubscriberMarks.warmCompanies])، ومعها مواعيد شارة «يُوقَف»
+/// بشريط الدين ([DcManualMarks.putFor]). كانت صفوف الوضع كلّها بلا علامات.
 enum SubMarkKind {
   /// «التعطيل المجدول» — يُعطَّل بموعده ويرجع وحده.
   disableSchedule,
@@ -139,26 +144,42 @@ abstract final class SubscriberMarks {
   static Future<void> warm({bool force = false}) {
     void bump([Object? _]) => version.value++;
     return Future.wait<void>([
-      DisableScheduleState.ensureFresh(force: force).then(bump),
+      // البوّابة تسأل بلا صفوف ⇒ القائمة الكاملة للعلامات بعدها، لصفحةٍ قسمها مفتوحٌ لها (٢١ ديسمبر)
+      () async {
+        await DisableScheduleState.ensureFresh(force: force);
+        if (DisableScheduleState.on) await DsMarksList.ensureFresh(force: force);
+      }()
+          .then(bump),
       AutoActivateState.ensureFresh(force: force).then(bump),
       AutoExtendState.ensureFresh(force: force).then(bump),
-      // «مواعيد الإيقاف» بعد جواب /me (مفتوحٌ لصفحتي وأراه)
-      DebtCutoffState.ensureFresh().then((_) => DcUpcomingMarks.ensureFresh(force: force)).then(bump),
+      // «مواعيد الإيقاف» بعد جواب /me (مفتوحٌ لصفحتي وأراه) — ومعها مواعيد شارة «يُوقَف» بشريط الدين (كانت تُقرأ من صفحة المشترك وحدها)
+      () async {
+        await DebtCutoffState.ensureFresh();
+        if (!DcUpcomingMarks.allowed) return;
+        await Future.wait<void>([DcUpcomingMarks.ensureFresh(force: force), DcManualMarks.load(force: force)]);
+      }()
+          .then(bump),
     ]).catchError((Object _) => const <void>[]);
   }
 
   static Object? _srcDs, _srcAa, _srcAx, _srcDc;
   static Map<String, List<SubMark>> _index = const {};
 
-  /// علامات [sub] بترتيبٍ ثابت (الإيقاف أوّلاً ثمّ التلقائيّ). صفوف «كل الشركات» بلا علامات.
+  /// علامات [sub] بترتيبٍ ثابت (الإيقاف أوّلاً ثمّ التلقائيّ). صفٌّ بمفتاح شركة ⇒ علامات شركته وحدها ([warmCompanies]).
   static List<SubMark> of(Subscriber sub, {DateTime? now}) {
-    if (sub.companyKey != null) return const [];
+    final key = sub.companyKey;
+    if (key != null) return _lookup(_companyIndex(key, now: now), sub);
     final o = debugOverride;
     if (o != null) return o[sub.username] ?? const [];
     _rebuildIfNeeded(now: now);
-    final byIdx = sub.idx == null ? null : _index['i:${sub.idx}'];
+    return _lookup(_index, sub);
+  }
+
+  static List<SubMark> _lookup(Map<String, List<SubMark>>? index, Subscriber sub) {
+    if (index == null) return const [];
+    final byIdx = sub.idx == null ? null : index['i:${sub.idx}'];
     if (byIdx != null) return byIdx;
-    return _index['u:${sub.username.toLowerCase()}'] ?? const [];
+    return index['u:${sub.username.toLowerCase()}'] ?? const [];
   }
 
   /// للّقطات وحدها: علاماتٌ جاهزة باليوزر بدل المصادر.
@@ -169,10 +190,151 @@ abstract final class SubscriberMarks {
   static void debugInvalidate() {
     _srcDs = _srcAa = _srcAx = _srcDc = null;
     _index = const {};
+    for (final c in _co.values) {
+      c.index = null;
+    }
+  }
+
+  // ── «كل الشركات» (٢١ ديسمبر): مصادر كلّ شركةٍ بمفتاحها ──
+
+  static final Map<String, _CoMarks> _co = {};
+  static final Map<String, Future<void>> _coInflight = {};
+  static int _coEpoch = 0;
+  static const _coTtl = Duration(minutes: 3);
+  static const _coCooldown = Duration(minutes: 1);
+
+  /// مصادر العلامات ومواعيد «يُوقَف» لكلّ شركةٍ ظهرت صفوفها، بطلبها الموجَّه ([CompanyRoute.run]) — كلٌّ بمدّته، وتعذّرٌ يُعاد بعد دقيقة،
+  /// وكتابةٌ موجَّهة على شركةٍ ([companyTouched]) تجعل قراءتها التالية طازجة. الأقسام كما يخدمها الخادم (companyRoutingAllow):
+  /// التعطيل المجدول ومواعيد الإيقاف للساس وايرث لنك والمُضافة، والتفعيل/التمديد التلقائي للساس وايرث لنك؛ فايبر اكس والوطنيّ القديم بلا
+  /// طلب. [may]: صلاحيّة الموظّف في تلك الصفحة (`MergedMode.pagePermAny`؛ غيابه ⇒ يُسأل الخادم وهو يحكم).
+  static Future<void> warmCompanies(Iterable<MergedCompany> companies,
+      {bool force = false, bool Function(String key, List<String> perms)? may}) {
+    void bump([Object? _]) => version.value++;
+    final byKey = {for (final c in companies) c.key: c};
+    return Future.wait<void>([
+      for (final c in byKey.values) _ensureCompany(c, force: force, may: may).then(bump),
+    ]).catchError((Object _) => const <void>[]);
+  }
+
+  static Future<void> _ensureCompany(MergedCompany c, {required bool force, bool Function(String key, List<String> perms)? may}) {
+    final key = c.key;
+    if (!CompanyRoute.keyRe.hasMatch(key)) return Future<void>.value();
+    final p = c.provider;
+    final listsOn = p == MergedProvider.sas4 || p == MergedProvider.earthlink || p == MergedProvider.kit;
+    final autoOn = p == MergedProvider.sas4 || p == MergedProvider.earthlink;
+    if (!listsOn) return Future<void>.value();
+    final running = _coInflight[key];
+    if (running != null) return running;
+    final now = DateTime.now();
+    final cur = _co[key];
+    if (!force && cur != null) {
+      final at = cur.at;
+      if (at != null && now.difference(at) < _coTtl) return Future<void>.value();
+      final failed = cur.failedAt;
+      if (failed != null && now.difference(failed) < _coCooldown) return Future<void>.value();
+    }
+    bool ok(List<String> perms) => may?.call(key, perms) ?? true;
+    final epoch = _coEpoch;
+    late final Future<void> run;
+    run = CompanyRoute.run(
+      key,
+      () => _fetchCompany(key, epoch,
+          ds: ok(const [kDsPerm, 'subscribers.view']), aa: autoOn && ok(const [kAaPerm]), ax: autoOn && ok(const [kAxPerm])),
+    ).whenComplete(() {
+      if (identical(_coInflight[key], run)) {
+        // إزالةٌ بجسمٍ لا بسهم: remove تُرجع المستقبل نفسه، وإرجاعه من whenComplete يجعله ينتظر نفسه
+        _coInflight.remove(key);
+      }
+    });
+    _coInflight[key] = run;
+    return run;
+  }
+
+  /// قراءات الشركة الأربع معاً داخل منطقتها الموجَّهة. جزءٌ تعذّر يُبقي آخر ما عُرف منه (لا تختفي علامةٌ بعثرة شبكة) ويُعاد بعد دقيقة.
+  static Future<void> _fetchCompany(String key, int epoch, {required bool ds, required bool aa, required bool ax}) async {
+    final dsF = ds ? DisableScheduleApi.list() : null;
+    final aaF = aa ? AutoActivateApi.list(strict: true) : null;
+    final axF = ax ? AutoExtendApi.list() : null;
+    final dcF = _dcPart();
+    final dsR = await dsF;
+    final aaR = await aaF;
+    final axR = await axF;
+    final dcR = await dcF;
+    if (epoch != _coEpoch) return;
+    final c = _co[key] ??= _CoMarks();
+    var failed = false;
+    if (dsR == null) {
+      c.ds = null;
+    } else if (dsR.ok && dsR.data != null) {
+      c.ds = dsR.data;
+    } else {
+      failed = true;
+    }
+    if (aaR == null) {
+      c.aa = null;
+    } else if (aaR.ok && aaR.data != null) {
+      c.aa = aaR.data;
+    } else {
+      failed = true;
+    }
+    if (axR == null) {
+      c.ax = null;
+    } else if (axR.ok && axR.data != null) {
+      c.ax = axR.data;
+    } else {
+      failed = true;
+    }
+    // «مواعيد الإيقاف»: قسمٌ مطفأ أو لا يراه ⇒ بلا علامات (ok بلا جدول)؛ تعذّر /me ⇒ يبقى المعروف
+    if (dcR.ok || dcR.sched != null) c.dc = dcR.sched;
+    final manual = dcR.manual;
+    if (manual != null) DcManualMarks.putFor(key, manual);
+    if (!dcR.ok) failed = true;
+    c.index = null;
+    final now = DateTime.now();
+    c.at = failed ? null : now;
+    c.failedAt = failed ? now : null;
+  }
+
+  /// «مواعيد الإيقاف» لشركة المنطقة: /me أوّلاً (القسم مفتوحٌ لصفحتها وأراه)، ثمّ الجدول القادم ومواعيد «إيقاف بتاريخ» معاً.
+  static Future<({bool ok, DcSchedule? sched, List<DcManual>? manual})> _dcPart() async {
+    final me = await DebtCutoffApi.me();
+    if (me == null) return (ok: false, sched: null, manual: null);
+    if (!me.featureEnabled || !me.canView) return (ok: true, sched: null, manual: const <DcManual>[]);
+    final upF = DebtCutoffScheduleApi.upcoming(withRemind: true);
+    final manF = DebtCutoffManualApi.list();
+    final DcResult<DcSchedule> up = await upF;
+    final DcResult<DcManualList> man = await manF;
+    final upOk = up.ok && up.data != null;
+    final manOk = man.ok && man.data != null;
+    return (ok: upOk && manOk, sched: upOk ? up.data : null, manual: manOk ? man.data!.items : null);
+  }
+
+  static Map<String, List<SubMark>>? _companyIndex(String key, {DateTime? now}) {
+    final c = _co[key];
+    if (c == null) return null;
+    if (now != null) return _buildIndex(c.ds, c.aa, c.ax, c.dc, now: now);
+    return c.index ??= _buildIndex(c.ds, c.aa, c.ax, c.dc);
+  }
+
+  /// كتابةٌ موجَّهة على الشركة [key] (`CompanyRoute.onWrite`) — جدولٌ ضُبط أو دينٌ سُدّد ⇒ قراءتها التالية طازجة.
+  static void companyTouched(String key) {
+    final c = _co[key];
+    if (c == null) return;
+    c.at = null;
+    c.failedAt = null;
+  }
+
+  /// تبديل شركةٍ أو خروج (`MergedMode.reset`): لا يرث أحدٌ علامات شركات سابقه ولا مواعيدها.
+  static void resetCompanies() {
+    _coEpoch++;
+    _co.clear();
+    _coInflight.clear();
+    DcManualMarks.resetCompanies();
+    version.value++;
   }
 
   static void _rebuildIfNeeded({DateTime? now}) {
-    final ds = DisableScheduleState.gate.value;
+    final ds = DsMarksList.current.value;
     final aa = AutoActivateState.gate.value;
     final ax = AutoExtendState.gate.value;
     final dc = DcUpcomingMarks.allowed ? DcUpcomingMarks.current.value : null;
@@ -181,6 +343,11 @@ abstract final class SubscriberMarks {
     _srcAa = aa;
     _srcAx = ax;
     _srcDc = dc;
+    _index = _buildIndex(ds, aa, ax, dc, now: now);
+  }
+
+  /// الفهرس من المصادر الأربعة (`i:<idx>` و`u:<اليوزر>`) — للمفتوحة ولكلّ شركة بالمنطق نفسه.
+  static Map<String, List<SubMark>> _buildIndex(DsList? ds, AaList? aa, AxList? ax, DcSchedule? dc, {DateTime? now}) {
     final out = <String, Map<SubMarkKind, SubMark>>{};
     void add(String? idx, String? username, SubMark m) {
       final keys = [if ((idx ?? '').isNotEmpty) 'i:$idx', if ((username ?? '').trim().isNotEmpty) 'u:${username!.trim().toLowerCase()}'];
@@ -214,11 +381,22 @@ abstract final class SubscriberMarks {
         add(r.idx, r.username, SubMark(SubMarkKind.autoExtend, axHeadline(r).text));
       }
     }
-    _index = {
+    return {
       for (final e in out.entries)
         e.key: [for (final k in SubMarkKind.values) if (e.value[k] != null) e.value[k]!],
     };
   }
+}
+
+/// مصادر علامات شركةٍ واحدة في «كل الشركات» وفهرسها (يُبنى عند أوّل طلبٍ بعد كلّ قراءة).
+class _CoMarks {
+  DsList? ds;
+  AaList? aa;
+  AxList? ax;
+  DcSchedule? dc;
+  DateTime? at;
+  DateTime? failedAt;
+  Map<String, List<SubMark>>? index;
 }
 
 /// سطر «التعطيل المجدول»: ملخّص الجدول من الخادم ثمّ حاله الآن («يوميّاً 10:00 م ⇠ 6:00 ص · معطّلٌ الآن حتى …»).

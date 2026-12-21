@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -10,6 +11,7 @@ import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/company_route.dart';
 import 'package:rad_mysvcs/api/device_config_api.dart';
 import 'package:rad_mysvcs/models/device_health.dart';
+import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/services/merged_mode.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,6 +35,9 @@ class _Srv implements HttpClientAdapter {
 
   /// يمحو الخادم ذاكرته قبل كلّ كتابة (إعادة تشغيلٍ بعد كلّ قراءة).
   bool forgetBeforeWrite = false;
+
+  /// قراءة النافذة تتعذّر (الشركة لا تجيب).
+  bool failReads = false;
 
   String _mint() => 'r_${'${++_seq}'.padLeft(22, 'x')}';
 
@@ -66,6 +71,7 @@ class _Srv implements HttpClientAdapter {
 
     final id = RegExp(r'^/api/v2/subscribers/(\d+)$').firstMatch(path);
     if (m == 'GET' && id != null) {
+      if (failReads) return refuse('COMPANY_UPSTREAM_UNAVAILABLE');
       final idx = id.group(1)!;
       final u = idx == _idx ? 'ipcca2' : 'sub$idx';
       final r = _mint();
@@ -199,5 +205,44 @@ void main() {
     expect(CompanyRefs.lookupUser('c0000000000a1', 'ali@net'), 'r_${'d' * 22}');
     CompanyRefs.forgetSubject(_k, '404');
     expect(CompanyRefs.lookupUser(_k, 'baqir'), 'r_${'b' * 22}', reason: 'نافذةٌ لم تُحفظ ⇒ لا شيء يُنسى');
+  });
+
+  Subscriber row({String? key = _k}) =>
+      Subscriber(idx: _idx, username: 'ipcca2', firstname: 'محمد', lastname: 'رزاق', phone: '07700000000', companyKey: key);
+  Future<Response<Map<String, dynamic>>> pay() => MergedOps.writeAt(_k, _idx,
+      () => ApiClient.dio.post<Map<String, dynamic>>('/api/v2/subscribers/$_idx/pay-debt', data: {'amount': 1000}));
+
+  test('فتح صفحة المشترك (refreshSubject) يقرأ النافذة ولو كان مرجعها محفوظاً — فتنفع «أغلقها وافتحها» للتسديد أيضاً', () async {
+    final old = await openThenExpire();
+    final r1 = await pay();
+    expect(r1.data?['code'], CompanyRouteCodes.refExpired, reason: 'الكتابة نفسها لا تُعاد وحدها');
+    expect(srv.asked.length, 1);
+    await MergedOps.refreshSubject(row());
+    final fresh = CompanyRefs.lookup(_k, _idx, CompanyRefKind.subject);
+    expect(fresh, isNotNull);
+    expect(fresh, isNot(old));
+    expect(CompanyRefs.lookupUser(_k, 'ipcca2'), fresh, reason: 'وخانة اليوزر لإعداد الجهاز');
+    srv.asked.clear();
+    final r2 = await pay();
+    expect(r2.statusCode, 200);
+    expect(srv.asked, ['POST /api/v2/subscribers/$_idx/pay-debt $_k ref=$fresh']);
+  });
+
+  test('refreshSubject: صفٌّ بلا مفتاح لا طلب، وتعذّر القراءة يُبقي المحفوظ', () async {
+    await MergedOps.refreshSubject(row(key: null));
+    expect(srv.asked, isEmpty);
+    await CompanyRoute.run(_k, () => ApiClient.dio.get<dynamic>('/api/v2/subscribers/$_idx'));
+    final kept = CompanyRefs.lookup(_k, _idx, CompanyRefKind.subject);
+    expect(kept, isNotNull);
+    srv.failReads = true;
+    await MergedOps.refreshSubject(row());
+    expect(CompanyRefs.lookup(_k, _idx, CompanyRefKind.subject), kept);
+  });
+
+  test('صفحة المشترك تجدّد المرجع بكلّ فتحةٍ وبالسحب للتحديث (ربطٌ ثابت)', () {
+    final src = File('lib/screens/subscribers/subscriber_detail_screen.dart').readAsStringSync();
+    expect(src, contains('if (sub.companyKey != null) unawaited(MergedOps.refreshSubject(sub));'));
+    expect(src, contains('if (force && sub.companyKey != null) unawaited(MergedOps.refreshSubject(sub));'));
+    expect(src, isNot(contains('MergedOps.ensureSubject(sub)')), reason: 'الفتح لا يتخطّى القراءة بعد');
   });
 }
