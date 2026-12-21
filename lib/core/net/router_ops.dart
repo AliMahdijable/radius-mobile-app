@@ -6,6 +6,7 @@
 // CGI ACT_FACTORY_RESET) — اختباراتها تتأكّد أنّها لا تُطلب.
 
 import 'mikrotik_cpe_service.dart';
+import 'reyee_service.dart';
 import 'router_types.dart';
 import 'tenda_service.dart';
 import 'tplink_agile_service.dart';
@@ -21,7 +22,8 @@ class RouterOps {
   // ميكروتك عند المشترك (نانو وراوتر، ٢٩ نوفمبر — المالك: ريبوت للأجهزة التي تدعمه): `/system/reboot` بقناته نفسها.
   static const _reboot = {'tenda', 'tpmer', 'tpclassic', 'tpagile', MikrotikCpeService.vendorRadio, MikrotikCpeService.vendorRouter};
   // ميكروتك (نانو وراوتر، ١٦ نوفمبر): جلسة API واحدة و`monitor-traffic` بمعدّلٍ جاهز — ولا مسار SSH يوبيكويتي على الجهاز أبداً.
-  static const _live = {'tpmer', MikrotikCpeService.vendorRadio, MikrotikCpeService.vendorRouter};
+  // وRuijie Reyee (٢١ ديسمبر): جلسةٌ واحدة (تتبنّى جلسة الفحص) وoverview أو معدّلات الأجهزة — قراءةٌ وحدها، لا واي فاي ولا إقلاع.
+  static const _live = {'tpmer', MikrotikCpeService.vendorRadio, MikrotikCpeService.vendorRouter, ReyeeService.vendor};
 
   /// عرض كلمة سرّ الواي فاي وتغييرها مبنيٌّ ومجرَّبٌ لهذه العائلة.
   static bool canWifi(String vendor) => _wifi.contains(vendor);
@@ -65,6 +67,7 @@ class RouterOps {
   static Future<RouterLive?> openLive(String vendor, String host, String user, String pass) => switch (vendor) {
         'tpmer' => TplinkMerService.openLive(host, pass),
         MikrotikCpeService.vendorRadio || MikrotikCpeService.vendorRouter => MikrotikCpeService.openLive(host, user, pass),
+        ReyeeService.vendor => ReyeeService.openLive(host, pass),
         _ => Future.value(null),
       };
 }

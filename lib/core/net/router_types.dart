@@ -74,6 +74,8 @@ class RouterSample {
     this.wanOnlineSeconds,
     this.signalDbm,
     this.ccq,
+    this.online,
+    this.rateless = false,
     this.at,
   });
   final int? rxBytes;
@@ -82,6 +84,13 @@ class RouterSample {
   final int? upBps;
   final List<RouterClient>? clients;
   final int? wanOnlineSeconds;
+
+  /// عدد المتّصلين الآن حين يعطيه الجهاز في نبضةٍ بلا قائمتهم (Reyee: `overview.online_users`، ٢١ ديسمبر) — null: لم يُقرأ.
+  final int? online;
+
+  /// الطراز لا يعطي معدّل ترافيكٍ حيّاً أصلاً (Reyee القديم بلا overview ولا معدّل لكلّ جهاز) — الكرت يكتب السبب سطراً واحداً بدل
+  /// «تعذّرت قراءة حركة البيانات»، ولا رقمٌ يُختلق.
+  final bool rateless;
 
   /// إشارة الوصلة وجودتها (نانو ميكروتك بنبضته الحيّة — ١٦ نوفمبر) — null لغير النانو أو حين لم تُقرأ في هذه النبضة.
   final int? signalDbm;

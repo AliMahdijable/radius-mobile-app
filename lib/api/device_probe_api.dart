@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/net/device_net.dart';
 import '../core/net/huawei_ont_service.dart';
+import '../core/net/reyee_service.dart';
 import '../core/net/tenda_service.dart';
 import '../core/net/zte_ont_service.dart';
 import '../core/net/tplink_agile_service.dart';
@@ -287,6 +288,8 @@ class DeviceProbeApi {
     _mtHello.clear();
     _mtSeen.clear();
     MikrotikCpeService.clear();
+    _reyeeSeen.clear();
+    ReyeeService.reset();
     _adminFetch = null;
     _adminFetchBy.clear();
     _persistDebounce?.cancel();
@@ -461,6 +464,7 @@ class DeviceProbeApi {
       TplinkCgiPlainService.forget(effectiveIp, manual: true);
       TplinkMerService.forget(effectiveIp);
       MikrotikCpeService.forget(effectiveIp);
+      ReyeeService.forget(effectiveIp, manual: true);
     }
 
     // Dead-IP short-circuit — إلا لو force. الـUI zاليدوي يتخطّى هذا.
@@ -540,11 +544,15 @@ class DeviceProbeApi {
     final freshT = t != null && !t.at.isBefore(started) ? t : null;
     final fresh = freshT ?? (z != null && !z.at.isBefore(started) ? z : null);
     // فرع Tenda يكتب في سجلّ TP-Link نفسه (بأثرٍ يبدأ بـ«tplink tenda») — جملة الكرت باسمه لا باسم TP-Link. وميكروتك كذلك
-    // (أثرٌ يبدأ بـ«mikrotik»).
+    // (أثرٌ يبدأ بـ«mikrotik»)، وRuijie Reyee (أثرٌ يبدأ بـ«reyee»).
     final vendor = fresh == null
         ? null
         : (freshT != null
-            ? (freshT.trace.startsWith('tplink tenda') ? 'tenda' : (freshT.trace.startsWith('mikrotik') ? 'mikrotik' : 'tplink'))
+            ? (freshT.trace.startsWith('tplink tenda')
+                ? 'tenda'
+                : (freshT.trace.startsWith('mikrotik')
+                    ? 'mikrotik'
+                    : (freshT.trace.startsWith('reyee') ? ReyeeService.vendor : 'tplink')))
             : 'zte');
     if (snap == null) {
       final issue = (issue: fresh?.issue ?? ProbeIssue.unreachable, lockLeft: fresh?.lockLeft, at: now, vendor: vendor);
@@ -636,6 +644,7 @@ class DeviceProbeApi {
       _tpClassicSeen.remove(h);
       _tpAgileSeen.remove(h);
       _mtSeen.remove(h);
+      _reyeeSeen.remove(h);
     }
     // اعتماداتٌ جديدة تُجرَّب: الرفض السابق على هذا العنوان يُنسى (لا يُعاد إلّا المرفوض نفسه بلا تغيير).
     ZteOntService.forget(ip.trim());
@@ -648,6 +657,7 @@ class DeviceProbeApi {
     TplinkMerService.forget(ip.trim());
     _mikrotikWinner.remove(k);
     MikrotikCpeService.forget(ip.trim());
+    ReyeeService.forget(ip.trim());
     _schedulePersist();
   }
 
@@ -1037,6 +1047,8 @@ class DeviceProbeApi {
     if (_radioVendorByKey[kindKey] == 'tp845') return _probeTp845Any(ip, c.tplink, kindKey);
     // ميكروتك (نانو أو راوتر، ١٦ نوفمبر) — فرعه وحده بقائمة ميكروتك.
     if (MikrotikCpeService.isVendor(_radioVendorByKey[kindKey])) return _probeMikrotikAny(ip, c.mikrotik, kindKey);
+    // Ruijie Reyee (٢١ ديسمبر) — فرعه وحده بقائمة «باسورد فقط».
+    if (_radioVendorByKey[kindKey] == ReyeeService.vendor) return _probeReyeeAny(ip, c.tprouter, kindKey);
 
     // Kind cache — لو نعرف من probe سابق إن IP هذا ONT (أو UBNT)،
     // نفجّر النوع الصحيح فقط. توفير ~5s متوسط. مطلب المستخدم 2026-07-12.
@@ -1066,6 +1078,8 @@ class DeviceProbeApi {
     final tp845 = _helloTp845(ip);
     // ميكروتك (١٦ نوفمبر): منفذ الـAPI أو Winbox يقبل الاتّصال — بلا إرسال شيء.
     final mikrotik = _helloMikrotik(ip);
+    // Ruijie Reyee (٢١ ديسمبر): صفحة الدخول وحدها — وفيها عدّاد المحاولات الخاطئة، فتُمرَّر للفرع (لا قراءةٌ ثانية).
+    final reyee = _helloReyee(ip);
     // ١٤ نوفمبر (المالك: «النانوات تفحص https لان بورت فورود اغلبه يستخدمون المشتركين ٨٠»): مشتركٌ خلف بورت فورورد — النانو
     // على 443 وراوتره على 80 بالعنوان نفسه. ردّ الراوتر على 80 كان يحسم وحده فلا يُجرَّب النانو أبداً. الآن: airOS يردّ على
     // https العنوان ⇒ النانو هو الجهاز الأوّل (دخوله على https وحده — لا دخول airOS على راوتر الـ80)، وما لم يُقرأ ⇒ الراوتر كما كان.
@@ -1086,6 +1100,7 @@ class DeviceProbeApi {
     var merDone = false;
     var tp845Done = false;
     var mikrotikDone = false;
+    var reyeeDone = false;
     void noneYet() {
       if (!done.isCompleted &&
           othersDone &&
@@ -1096,7 +1111,8 @@ class DeviceProbeApi {
           cgiDone &&
           merDone &&
           tp845Done &&
-          mikrotikDone) {
+          mikrotikDone &&
+          reyeeDone) {
         done.complete(null);
       }
     }
@@ -1177,6 +1193,15 @@ class DeviceProbeApi {
       if (done.isCompleted) return;
       if (yes) {
         done.complete(viaRouter(() => _probeMikrotikAny(ip, c.mikrotik, kindKey)));
+      } else {
+        noneYet();
+      }
+    });
+    reyee.then((h) {
+      reyeeDone = true;
+      if (done.isCompleted) return;
+      if (h != null) {
+        done.complete(viaRouter(() => _probeReyeeAny(ip, c.tprouter, kindKey, hello: h)));
       } else {
         noneYet();
       }
@@ -1476,6 +1501,81 @@ class DeviceProbeApi {
     return null;
   }
 
+  /// تعرّف Ruijie Reyee الجاري لكلّ عنوان (صفحة الدخول وحدها، ٢١ ديسمبر) — نصف دقيقة كغيره، و**بعد** أن يقول تعرّف Pharos «ليس أنا».
+  /// الإيجاب يحمل ما قالته الصفحة (عدّاد المحاولات، مفتاح التعمية، اليوزر إن طلبته) فيدخل الفرع بلا قراءةٍ ثانية ما دامت حديثة.
+  static final _reyeeHello = <String, Future<ReyeeHello?>>{};
+  static final _reyeeSeen = <String, ({ReyeeHello? hello, DateTime at})>{};
+
+  static Future<ReyeeHello?> _helloReyee(String ip) {
+    final k = _rk(ip);
+    final running = _reyeeHello[k];
+    if (running != null) return running;
+    final seen = _reyeeSeen[k];
+    if (seen != null && DateTime.now().difference(seen.at) < _tplinkSeenFor) return Future.value(seen.hello);
+    final f = (() async {
+      if (await _isTplink(ip)) return null;
+      return ReyeeService.hello(ip);
+    })()
+        .catchError((Object _) => null);
+    _reyeeHello[k] = f;
+    f.then((h) => _reyeeSeen[k] = (hello: h, at: DateTime.now()));
+    f.whenComplete(() => _reyeeHello.remove(k));
+    return f;
+  }
+
+  static Future<bool> _isReyee(String ip) async => (await _helloReyee(ip)) != null;
+
+  static void _reyeeNote(String ip, ProbeIssue issue, String trace, {int? lockLeft}) =>
+      _tplinkIssue[ip] = (issue: issue, lockLeft: lockLeft, at: DateTime.now(), trace: 'reyee $trace');
+
+  /// راوتر Ruijie Reyee: كلمات السرّ وحدها (قائمة «باسورد فقط»: كلمة سرّ المشترك ثمّ المدير ثمّ TP-Link احتياطاً) — صفحة الدخول ⇒ دخول ⇒
+  /// قراءةٌ واحدة ([ReyeeService.readOnce]). المرفوضة لا تُعاد، والتالية بعد رفضٍ صريحٍ وحده وبعدّاد الصفحة كما صار بعد محاولتنا
+  /// (لا قراءة صفحةٍ ثانية)؛ ٥ محاولاتٍ خاطئة على الجهاز (٨ بعد «حفظ وفحص») ⇒ لا دخول — قفله ١٠ دقائق عند العاشرة.
+  static Future<DeviceHealthSnapshot?> _probeReyeeAny(String ip, List<DeviceCred> cands, String kindKey,
+      {ReyeeHello? hello}) async {
+    _radioVendorByKey[kindKey] = ReyeeService.vendor;
+    if (cands.isEmpty) {
+      _reyeeNote(ip, ProbeIssue.needsCredentials, 'no-creds ${hello?.model ?? ''}'.trim());
+      return null;
+    }
+    final list = _winnerFirst(cands, _tplinkWinner[kindKey]);
+    var h = hello;
+    for (var i = 0; i < list.length; i++) {
+      UbiquitiStatus? status;
+      try {
+        status = await ReyeeService.readOnce(ip, list[i].password, hello: h);
+      } catch (_) {
+        _reyeeNote(ip, ProbeIssue.unreachable, 'error');
+        break;
+      }
+      if (status != null) {
+        _tplinkWinner[kindKey] = list[i];
+        return DeviceHealthSnapshot(kind: DeviceKind.ubiquiti, ip: ip, ubnt: status);
+      }
+      final why = ReyeeService.lastIssue(ip);
+      _reyeeNote(
+        ip,
+        switch (why?.issue) {
+          ReyeeIssue.rejected => ProbeIssue.loginRejected,
+          ReyeeIssue.locked => ProbeIssue.locked,
+          ReyeeIssue.tooManyFails => ProbeIssue.tooManyFails,
+          ReyeeIssue.unknownLogin => ProbeIssue.unknownLogin,
+          ReyeeIssue.readFailed => ProbeIssue.readFailed,
+          _ => ProbeIssue.unreachable,
+        },
+        why?.trace ?? '?',
+        lockLeft: why?.lockLeft,
+      );
+      if (why?.issue == ReyeeIssue.unreachable) {
+        _radioVendorByKey.remove(kindKey);
+        break;
+      }
+      if (why?.issue != ReyeeIssue.rejected) break;
+      h = ReyeeService.lastHello(ip);
+    }
+    return null;
+  }
+
   /// تعرّف الراوتر الكلاسيكيّ الجاري لكلّ عنوان — فرعه وفرع Ubiquiti يتشاركانه (طلبٌ واحد).
   static final _tpClassicHello = <String, Future<TpClassicHello?>>{};
 
@@ -1659,6 +1759,7 @@ class DeviceProbeApi {
     if (known == 'tpcgi') return _probeTpCgiAny(ip, tplink, kindKey);
     if (known == 'tpmer') return _probeTpMerAny(ip, tprouter, kindKey);
     if (known == 'tp845') return _probeTp845Any(ip, tplink, kindKey);
+    if (known == ReyeeService.vendor) return _probeReyeeAny(ip, tprouter, kindKey);
     final hello = await _helloTplink(ip);
     if (hello != null) return _probeTplinkAny(ip, tplink, kindKey, hello: hello);
     final classic = await _helloTpClassic(ip);
@@ -1669,6 +1770,8 @@ class DeviceProbeApi {
     if (await _helloTpMer(ip)) return _probeTpMerAny(ip, tprouter, kindKey);
     if (await _helloTp845(ip)) return _probeTp845Any(ip, tplink, kindKey);
     if (await _helloMikrotik(ip)) return _probeMikrotikAny(ip, mikrotik, kindKey);
+    final reyee = await _helloReyee(ip);
+    if (reyee != null) return _probeReyeeAny(ip, tprouter, kindKey, hello: reyee);
     return _probeUbntAny(ip, ubnt, kindKey);
   }
 
@@ -2001,6 +2104,7 @@ class DeviceProbeApi {
       _isTpMer(ip),
       _isTp845(ip),
       _isMikrotik(ip),
+      _isReyee(ip),
     ]);
     return r.contains(true);
   }
@@ -2185,7 +2289,7 @@ class DeviceProbeApi {
     // وراوترات كلمة السرّ وحدها (Tenda · C64/C80 · AX53) قائمتها «راوتر»، فالنبضة والواي فاي يقولان «لا كلمة سرّ» حتى فحصٍ جديد.
     final c = candidatesFor(cfg, await _loadAdminDefaults(company));
     final cands = switch (_radioVendorByKey[key] ?? _snapCache[key]?.snap?.ubnt?.vendor) {
-      'tenda' || 'tpmer' || 'tpagile' => c.tprouter,
+      'tenda' || 'tpmer' || 'tpagile' || ReyeeService.vendor => c.tprouter,
       _ => c.tplink,
     };
     if (cands.isEmpty) return null;
@@ -2240,7 +2344,7 @@ class DeviceProbeApi {
     if (v != null) {
       if (MikrotikCpeService.isVendor(v)) return 'mikrotik';
       if (v == 'ubnt') return 'ubnt';
-      if (v == 'tenda' || v == 'tpagile' || v == 'tpmer') return 'tprouter';
+      if (v == 'tenda' || v == 'tpagile' || v == 'tpmer' || v == ReyeeService.vendor) return 'tprouter';
       if (v.startsWith('tp')) return 'tplink';
     }
     return switch (_kindByIp[key]) {
@@ -2430,6 +2534,7 @@ class DeviceProbeApi {
         _isTpMer(ip),
         _isTp845(ip),
         _isMikrotik(ip),
+        _isReyee(ip),
       ]);
       if (other.contains(true)) return null;
     }

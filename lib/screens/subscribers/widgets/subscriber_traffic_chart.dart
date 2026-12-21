@@ -73,7 +73,8 @@ class SubscriberTrafficChart extends StatelessWidget {
       required this.downBps,
       required this.upBps,
       this.unavailable = false,
-      this.uncounted = false});
+      this.uncounted = false,
+      this.uncountedText});
   final List<SubscriberTrafficSample> samples;
   final int? downBps;
   final int? upBps;
@@ -82,6 +83,9 @@ class SubscriberTrafficChart extends StatelessWidget {
   /// عدّادات الجهاز نفسه لا ترى تحميل المشترك (ONU بتسريعٍ عتاديّ للواي فاي — HS8546V2) ⇒ لا رقم ولا «إعادة محاولة»:
   /// **سطرٌ واحد** بالسبب بدل المربّع كلّه — اختيار المالك ١٤ نوفمبر بعد أن رأى المربّع فارغاً بالكرت («سطر صغير بدل المربّع»).
   final bool uncounted;
+
+  /// سبب [uncounted] حين ليس عدّادات الـONU — راوترٌ لا يعطي معدّلاً حيّاً أصلاً (Ruijie Reyee القديم، ٢١ ديسمبر). null ⇒ جملة الـONU.
+  final String? uncountedText;
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +101,7 @@ class SubscriberTrafficChart extends StatelessWidget {
           Icon(Icons.info_outline_rounded, size: 15, color: AppColors.textHint),
           const SizedBox(width: Sp.x6),
           Expanded(
-              child: Text(tl('حركة البيانات: الجهاز لا يعدّ التحميل'),
+              child: Text(uncountedText ?? tl('حركة البيانات: الجهاز لا يعدّ التحميل'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.microBold(color: AppColors.textMid))),
