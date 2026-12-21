@@ -513,11 +513,14 @@ void main() {
     await close(t);
   });
 
-  testWidgets('مشترك ايرث لنك: «إيقاف بتاريخ» بشركته و«لا يُوقَف» لا يُسأل؛ فايبر اكس: لا هذا ولا ذاك', (t) async {
+  testWidgets('مشترك ايرث لنك: «إيقاف بتاريخ» و«لا يُوقَف» بشركته (٢١ ديسمبر — الخادم 1222dcex يمرّر حاله)؛ فايبر اكس: لا هذا ولا ذاك', (t) async {
     await enterMerged(t);
     srv.routedWrites = true;
     await openDetail(t, _kE);
-    expect(srv.of('GET', '/api/v2/debt-cutoff/exempt/sub'), isEmpty, reason: 'ممرّ ايرث لنك لا يمرّر حاله');
+    expect(keysOf(srv.of('GET', '/api/v2/debt-cutoff/exempt/sub')), [_kE], reason: 'حال «لا يُوقَف» من شركة الصفّ');
+    expect(server.calls('GET', '/api/v2/debt-cutoff/exempt/sub'), isEmpty, reason: 'لا قراءة للمفتوحة');
+    await openMore(t, const ValueKey('sub-dc-exempt'));
+    expect(find.byKey(const ValueKey('sub-dc-exempt')), findsOneWidget, reason: 'زرّ «لا يُوقَف» لصفّ ايرث لنك');
     expect(keysOf(srv.of('GET', '/api/v2/debt-cutoff/manual/sub')), [_kE]);
     expect(find.byType(DcmTimerPill), findsOneWidget);
     await close(t);
