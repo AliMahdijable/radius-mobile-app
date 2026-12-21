@@ -6,6 +6,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/api/device_config_api.dart';
+import 'package:rad_mysvcs/api/device_probe_api.dart';
+import 'package:rad_mysvcs/screens/network_devices/device_web_logins.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_web_screen.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_ip_link.dart';
 import 'package:flutter_inappwebview_platform_interface/flutter_inappwebview_platform_interface.dart' show SslErrorType, WebResourceErrorType;
@@ -78,6 +81,9 @@ void main() {
   _Engine? engine;
 
   setUp(() {
+    // صفحةٌ تُفتح من عنوانها وحده تسأل قسم الأجهزة و«بيانات الدخول» — هنا بلا خادم: لا جهاز مسجَّل ولا بيانات
+    DeviceWebSavedLogins.debugDevices = (_) async => const [];
+    DeviceProbeApi.debugAdminDefaults(AdminDeviceDefaults.empty);
     opened.clear();
     engine = null;
     DeviceIpLink.launcher = (u) async {
@@ -89,6 +95,8 @@ void main() {
   });
 
   tearDown(() {
+    DeviceWebSavedLogins.debugDevices = null;
+    DeviceProbeApi.debugAdminDefaults(null);
     DeviceWebScreen.debugSupported = null;
     DeviceWebScreen.debugEngineFactory = null;
   });

@@ -7,8 +7,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/device_config_api.dart';
 import 'package:rad_mysvcs/api/device_probe_api.dart';
+import 'package:rad_mysvcs/api/network_devices_api.dart';
 import 'package:rad_mysvcs/core/platform/desk_ui_scale.dart';
 import 'package:rad_mysvcs/models/device_health.dart';
+import 'package:rad_mysvcs/models/network_device.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_web_logins.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_web_screen.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_ip_link.dart';
@@ -29,6 +31,9 @@ class _Engine implements DeviceWebEngine {
   /// نوع الجهاز الذي «تقوله» الصفحة ([DeviceWebScreen.familyScript]).
   final String Function() family;
   final scripts = <String>[];
+
+  /// سكربتات المراقبة ([DeviceWebScreen.watchScript]) — تُسجَّل وحدها: ليست تعبئة.
+  final watches = <String>[];
   var familyAsks = 0;
 
   @override
@@ -51,6 +56,10 @@ class _Engine implements DeviceWebEngine {
     if (js == DeviceWebScreen.familyScript) {
       familyAsks++;
       return family();
+    }
+    if (js.startsWith('(function(H){try{')) {
+      watches.add(js);
+      return 'ok';
     }
     scripts.add(js);
     return answer(scripts.length);
@@ -108,6 +117,9 @@ void main() {
     DeviceWebScreen.debugEngineFactory = null;
     DeviceWebScreen.debugUnscaleNative = null;
     DeskUiScale.current = 1;
+    DeviceWebSavedLogins.debugDevices = null;
+    NetworkDevicesApi.invalidateCredentialsCache();
+    DeviceProbeApi.debugAdminDefaults(null);
     await DeviceProbeApi.clearAllCaches();
   });
 
@@ -177,10 +189,28 @@ void main() {
       expect(js, contains("=== 'new-password') return 'fresh';"));
       expect(js, contains("if (n > 3) return 'shape';"));
       expect(js, contains("return 'notlogin';"));
-      expect(js, contains("return 'kept';"));
+      expect(js, contains("if (pw.value) return 'kept';"), reason: 'كلمة مرورٍ موجودة لا تُمسّ');
+      expect(js, contains("if (!T || T.has(us)) return 'kept';"), reason: 'يوزرٌ كتبه المدير بيده لا يُمسّ');
+      expect(js, isNot(contains('(us && us.value) || pw.value')),
+          reason: 'يوزرٌ وضعته الصفحة نفسها (admin في ميكروتك) لم يعد يمنع التعبئة');
+      expect(js, contains('ev.isTrusted'), reason: 'المكتوب بيده = حدث input موثوق، لا ما يرسله سكربت');
       for (final banned in ['.click(', '.submit(', 'requestSubmit', 'KeyboardEvent', 'localStorage', 'XMLHttpRequest', 'fetch(']) {
         expect(js, isNot(contains(banned)), reason: 'السكربت لا يضغط ولا يرسل: $banned');
       }
+    });
+
+    test('سكربت المراقبة: يسجّل ما يُكتب باليد على المضيف نفسه وحده، ولا يكتب ولا يضغط', () {
+      final js = DeviceWebScreen.watchScript(host: '[FE80::1]');
+      expect(js, startsWith('(function(H){try{'));
+      expect(js, endsWith('("fe80::1")'));
+      expect(js, contains("if (h !== H) return 'host';"));
+      expect(js, contains('__msvcsTyped'));
+      expect(js, contains("addEventListener('input'"));
+      for (final banned in ['put(', '.value =', '.click(', '.submit(', 'dispatchEvent', 'localStorage', 'fetch(']) {
+        expect(js, isNot(contains(banned)), reason: 'سكربت المراقبة لا يغيّر الصفحة: $banned');
+      }
+      // السكربتان بسجلٍّ واحد: ما سجّلته المراقبة تقرؤه التعبئة
+      expect(DeviceWebScreen.fillScript(host: 'h', user: 'u', password: 'p', auto: true), contains('__msvcsTyped'));
     });
 
     test('خانات النموذج بالانتساب لا بالاحتواء (airOS: النموذج داخل جدول فارغٌ في الشجرة)', () {
@@ -507,7 +537,9 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('عنوانٌ بلا مصدر (متّصلٌ بسكتر): ما دخل به التطبيق عليه وحده', (t) async {
+    testWidgets('عنوانٌ بلا مصدر وليس جهازاً مسجَّلاً (متّصلٌ بسكتر): ما دخل به التطبيق عليه يُعبّأ', (t) async {
+      DeviceWebSavedLogins.debugDevices = (_) async => const [];
+      DeviceProbeApi.debugAdminDefaults(AdminDeviceDefaults.empty);
       DeviceProbeApi.debugSeedWinner(address: '192.168.88.7', family: 'ubnt', cred: const DeviceCred('nano-u', 'nano-p'));
       final e = await openWith(t, ip: '192.168.88.7');
       expect(find.byKey(const ValueKey('device-web-fill')), findsOneWidget);
@@ -515,6 +547,190 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 50));
       expect(_args(e.scripts.single), ['192.168.88.7', 'nano-u', 'nano-p', true]);
+    });
+  });
+
+  group('عنوانٌ وحده (سطر «السكتر» بكارت المشترك، متّصلٌ بسكتر): الجهاز المسجَّل بقسم الأجهزة أوّلاً', () {
+    NetworkDevice dev(int id, String ip, {String name = 'diyaa@5', bool creds = true}) => NetworkDevice(
+          id: id,
+          adminId: '2',
+          name: name,
+          type: 'sector',
+          brand: 'ubnt',
+          ip: ip,
+          port: 22,
+          hasCredentials: creds,
+          lastStatus: 'online',
+          createdAt: DateTime(2026, 12, 1),
+        );
+    void seed(int id, String user, String pass) =>
+        NetworkDevicesApi.debugSeedCredentials(id, {'user': user, 'pass': pass}, DateTime.now());
+
+    testWidgets('السكتر مسجَّلٌ ببياناته ⇒ تُعبّأ وحدها (صورة المالك ٢١ ديسمبر: كانت الخانتان فارغتين)', (t) async {
+      String? asked = 'x';
+      DeviceWebSavedLogins.debugDevices = (c) async {
+        asked = c;
+        return [dev(5121, '10.179.171.15'), dev(7, '10.179.171.16', name: 'غيره')];
+      };
+      seed(5121, 'ubnt-admin', 'sec-p');
+      seed(7, 'other', 'other-p');
+      final e = await openWith(t, ip: '10.179.171.15');
+      expect(asked, isNull, reason: 'بلا شركة ⇒ الشركة المفتوحة');
+      expect(find.byKey(const ValueKey('device-web-fill')), findsOneWidget);
+      // السكتر يحوّل إلى https وصفحة login.cgi — المضيف نفسه
+      loaded(e, 'https://10.179.171.15/login.cgi?uri=/');
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      expect(_args(e.scripts.single), ['10.179.171.15', 'ubnt-admin', 'sec-p', true]);
+      expect(e.familyAsks, 0, reason: 'بيانات الجهاز له وحده — لا يُسأل عن نوع الصفحة');
+    });
+
+    test('المطابقة: العنوان نفسه (80 و443 = بلا منفذ) مؤكَّد؛ والمضيف بمنفذٍ آخر للاختيار باسمه لا تلقائيّاً', () async {
+      DeviceWebSavedLogins.debugDevices = (_) async => [
+            dev(1, '10.0.0.1'),
+            dev(2, '10.0.0.2:8080', name: 'نانو المنفذ'),
+            dev(3, 'http://10.0.0.3/', name: 'برابط'),
+          ];
+      seed(1, 'a', 'pa');
+      seed(2, 'b', 'pb');
+      seed(3, 'c', 'pc');
+      for (final addr in ['10.0.0.1', ' 10.0.0.1 ', '10.0.0.1:80', 'https://10.0.0.1/', '10.0.0.1:443']) {
+        final l = await DeviceWebSavedLogins.registered(addr);
+        expect(l.single.user, 'a', reason: addr);
+        expect(l.single.sure, isTrue, reason: addr);
+        expect(l.single.family, isNull);
+      }
+      expect((await DeviceWebSavedLogins.registered('10.0.0.3')).single.sure, isTrue);
+      final exact = await DeviceWebSavedLogins.registered('10.0.0.2:8080');
+      expect((exact.single.user, exact.single.sure), ('b', true));
+      // المسجَّل بمنفذ 8080 والرابط بلا منفذ ⇒ خدمةٌ أخرى على المضيف: لا تُعبّأ وحدها
+      final other = await DeviceWebSavedLogins.registered('10.0.0.2');
+      expect((other.single.user, other.single.sure), ('b', false));
+      expect(other.single.label, contains('نانو المنفذ'));
+      expect(await DeviceWebSavedLogins.registered('10.0.0.9'), isEmpty);
+      expect(await DeviceWebSavedLogins.registered('—'), isEmpty);
+      expect(await DeviceWebSavedLogins.registered(''), isEmpty);
+    });
+
+    test('جهازان على العنوان ببياناتٍ مختلفة ⇒ للاختيار بأسمائهما (لا مؤكَّد)؛ ببياناتٍ واحدة ⇒ مؤكَّدة مرّةً', () async {
+      DeviceWebSavedLogins.debugDevices = (_) async => [dev(1, '10.0.0.1', name: 'سكتر أ'), dev(2, '10.0.0.1', name: 'لنك ب')];
+      seed(1, 'a', 'pa');
+      seed(2, 'b', 'pb');
+      final two = await DeviceWebSavedLogins.registered('10.0.0.1');
+      expect(two.map((e) => (e.user, e.sure)).toList(), [('a', false), ('b', false)]);
+      expect(two.first.label, contains('سكتر أ'));
+      expect(two.last.label, contains('لنك ب'));
+      seed(2, 'a', 'pa');
+      final one = await DeviceWebSavedLogins.registered('10.0.0.1');
+      expect((one.single.user, one.single.sure), ('a', true));
+    });
+
+    test('بلا بيانات (SNMP وحده)، أو تعذّر القسم، أو تعذّرت بياناته ⇒ فارغة (الصفحة تكمل بما بعدها)', () async {
+      DeviceWebSavedLogins.debugDevices = (_) async => [dev(1, '10.0.0.1', creds: false), dev(2, '10.0.0.2')];
+      NetworkDevicesApi.debugSeedCredentials(2, {'community': 'public'}, DateTime.now());
+      expect(await DeviceWebSavedLogins.registered('10.0.0.1'), isEmpty, reason: 'has_credentials = لا');
+      expect(await DeviceWebSavedLogins.registered('10.0.0.2'), isEmpty, reason: 'الـcommunity ليست دخولاً');
+      DeviceWebSavedLogins.debugDevices = (_) async => throw Exception('403');
+      expect(await DeviceWebSavedLogins.registered('10.0.0.1'), isEmpty);
+    });
+
+    testWidgets('جهازان ببياناتٍ مختلفة ⇒ لا تعبئة وحدها، والمفتاح يعرضهما باسمَيهما', (t) async {
+      DeviceWebSavedLogins.debugDevices = (_) async => [dev(1, '10.0.0.1', name: 'سكتر أ'), dev(2, '10.0.0.1', name: 'لنك ب')];
+      seed(1, 'a', 'pa');
+      seed(2, 'b', 'pb');
+      final e = await openWith(t, ip: '10.0.0.1');
+      loaded(e, 'http://10.0.0.1/');
+      await t.pump(const Duration(seconds: 8));
+      expect(e.scripts, isEmpty, reason: 'لا يُعرف أيّهما الجهاز ⇒ لا تُكتب بيانات أحدهما وحدها');
+      await t.tap(find.byKey(const ValueKey('device-web-fill')));
+      await settleSheet(t);
+      expect(find.textContaining('سكتر أ'), findsOneWidget);
+      expect(find.textContaining('لنك ب'), findsOneWidget);
+    });
+
+    testWidgets('ليس مسجَّلاً وصفحته airOS ⇒ بيانات Ubiquiti من «بيانات الدخول» تُعبّأ (كجهاز المشترك)', (t) async {
+      DeviceWebSavedLogins.debugDevices = (_) async => const [];
+      DeviceProbeApi.debugAdminDefaults(const AdminDeviceDefaults(
+        ontUsername: 'ont-u',
+        ontPassword: 'ont-p',
+        ubntUsername: 'ub-u',
+        ubntPassword: 'ub-p',
+      ));
+      pageFamily = 'ubnt';
+      final e = await openWith(t, ip: '10.50.0.9');
+      loaded(e, 'http://10.50.0.9/login.cgi');
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      expect(_args(e.scripts.single), ['10.50.0.9', 'ub-u', 'ub-p', true]);
+    });
+
+    testWidgets('ليس مسجَّلاً وصفحته لا تعرّف نفسها ⇒ لا يظهر شيء (لا تعبئة ولا مفتاح)', (t) async {
+      DeviceWebSavedLogins.debugDevices = (_) async => const [];
+      DeviceProbeApi.debugAdminDefaults(const AdminDeviceDefaults(ubntUsername: 'ub-u', ubntPassword: 'ub-p'));
+      final e = await openWith(t, ip: '10.50.0.9');
+      loaded(e, 'http://10.50.0.9/');
+      await t.pump(const Duration(seconds: 8));
+      expect(e.scripts, isEmpty);
+      expect(find.byKey(const ValueKey('device-web-fill')), findsNothing);
+    });
+
+    testWidgets('المسجَّل يتقدّم على «بيانات الدخول» العامّة ولو قالت الصفحة نوعها', (t) async {
+      DeviceWebSavedLogins.debugDevices = (_) async => [dev(9, '10.50.0.9')];
+      seed(9, 'sector-u', 'sector-p');
+      DeviceProbeApi.debugAdminDefaults(const AdminDeviceDefaults(ubntUsername: 'ub-u', ubntPassword: 'ub-p'));
+      pageFamily = 'ubnt';
+      final e = await openWith(t, ip: '10.50.0.9');
+      loaded(e, 'http://10.50.0.9/login.cgi');
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      expect(_args(e.scripts.single), ['10.50.0.9', 'sector-u', 'sector-p', true]);
+    });
+  });
+
+  group('والصفحة تُحمَّل: ما يكتبه المدير بيده يُسجَّل فلا تمسّه التعبئة', () {
+    testWidgets('سكربت المراقبة يعمل أثناء التحميل (بضع مرّات)، وليس تعبئة', (t) async {
+      final e = await openWith(t, saved: const [_sure]);
+      e.cb.onStarted('http://192.168.88.1/');
+      for (final p in [10, 20, 30, 45, 60, 75, 90, 100]) {
+        e.cb.onProgress(p);
+      }
+      await t.pump();
+      expect(e.watches, hasLength(4), reason: 'من ٣٠٪ فصاعداً، أربعٌ على الأكثر لكلّ تحميل');
+      expect(e.watches.first, endsWith('("192.168.88.1")'));
+      expect(e.scripts, isEmpty, reason: 'لا تعبئة قبل اكتمال الصفحة');
+      e.cb.onFinished('http://192.168.88.1/');
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      expect(_args(e.scripts.single), ['192.168.88.1', 'admin', 'Pa"ss\\1', true]);
+      // تحميلٌ جديد ⇒ يُعاد العدّ — لكن بعد التعبئة لا تلقائيّة فلا مراقبة
+      e.cb.onStarted('http://192.168.88.1/status');
+      e.cb.onProgress(50);
+      await t.pump();
+      expect(e.watches, hasLength(4));
+    });
+
+    testWidgets('بلا بيانات محفوظة ⇒ لا مراقبة أصلاً', (t) async {
+      DeviceWebSavedLogins.debugDevices = (_) async => const [];
+      await pumpVisual(t, phone,
+          home: (_) => Scaffold(
+                body: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => DeviceWebScreen(url: Uri.parse('http://192.168.88.1/'), ip: '192.168.88.1'),
+                    )),
+                    child: const Text('open'),
+                  ),
+                ),
+              ));
+      await settle(t, seconds: 1);
+      await t.tap(find.text('open'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      final e = engine!;
+      e.cb.onStarted('http://192.168.88.1/');
+      e.cb.onProgress(60);
+      await t.pump();
+      expect(e.watches, isEmpty);
     });
   });
 

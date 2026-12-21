@@ -7,9 +7,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/device_probe_api.dart';
+import 'package:rad_mysvcs/api/network_devices_api.dart';
 import 'package:rad_mysvcs/core/net/mikrotik_cpe_service.dart';
 import 'package:rad_mysvcs/core/net/ubiquiti_service.dart';
 import 'package:rad_mysvcs/models/device_health.dart';
+import 'package:rad_mysvcs/models/network_device.dart';
+import 'package:rad_mysvcs/screens/network_devices/device_web_logins.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_ip_link.dart';
 import 'package:rad_mysvcs/screens/subscribers/widgets/device_probe_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -159,7 +162,7 @@ void main() {
   group('الكرت', () {
     setUpAll(visualSetUpAll);
 
-    Future<void> pumpCard(WidgetTester t, UbiquitiStatus u, VisualDevice d, {double scale = 1.0}) async {
+    Future<void> pumpCard(WidgetTester t, UbiquitiStatus u, VisualDevice d, {double scale = 1.0, String? company}) async {
       await visualSetUp(s1bSasOwner);
       final snap = DeviceHealthSnapshot(kind: DeviceKind.ubiquiti, ip: '10.66.12.40', ubnt: u);
       SharedPreferences.setMockInitialValues({
@@ -176,10 +179,10 @@ void main() {
         addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
       }
       await pumpVisual(t, d,
-          home: (_) => const Scaffold(
+          home: (_) => Scaffold(
                 body: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(12, 60, 12, 40),
-                  child: DeviceProbeCard(username: 'ali.k', ip: '10.66.12.40'),
+                  padding: const EdgeInsets.fromLTRB(12, 60, 12, 40),
+                  child: DeviceProbeCard(username: 'ali.k', ip: '10.66.12.40', company: company),
                 ),
               ));
       await settle(t, seconds: 3);
@@ -201,6 +204,52 @@ void main() {
       expect(link, findsOneWidget);
       expect(find.textContaining('Rocket-North'), findsOneWidget);
       expect(t.takeException(), isNull);
+      await done(t);
+    });
+
+    // ٢١ ديسمبر — المالك بصورة صفحة سكترٍ فارغة الخانات فُتحت من كارت مشترك («مشكلة ملئ الباسورد بعض الاجهزه مجاي تنمنلي
+    // تلقائي»): الرابط كان لا يسأل قسم الأجهزة عن السكتر، وهو محفوظٌ فيه ببياناته.
+    testWidgets('رابط «السكتر» يحمل بيانات السكتر المسجَّل بقسم الأجهزة — من شركة صفّه', (t) async {
+      final asked = <String?>[];
+      DeviceWebSavedLogins.debugDevices = (c) async {
+        asked.add(c);
+        return [
+          NetworkDevice(
+            id: 5121,
+            adminId: '2',
+            name: 'diyaa@5',
+            type: 'sector',
+            brand: 'ubnt',
+            ip: '10.179.171.15',
+            port: 22,
+            hasCredentials: true,
+            lastStatus: 'online',
+            createdAt: DateTime(2026, 12, 21),
+          ),
+        ];
+      };
+      NetworkDevicesApi.debugSeedCredentials(5121, {'user': 'sec-admin', 'pass': 'sec-p'}, DateTime.now());
+      addTearDown(() {
+        DeviceWebSavedLogins.debugDevices = null;
+        NetworkDevicesApi.invalidateCredentialsCache();
+      });
+      await pumpCard(t, _nano(apIp: '10.179.171.15', apName: 'diyaa@5'), const VisualDevice('_390', Size(390, 880), 3));
+      final link = t.widget<DeviceIpLink>(find.byWidgetPredicate((w) => w is DeviceIpLink && w.ip == '10.179.171.15'));
+      expect(link.logins, isNotNull, reason: 'الرابط يعطي مصدر بياناته — لا يُترك لـ«ما دخل به التطبيق وحده»');
+      final saved = (await t.runAsync(() => link.logins!()))!;
+      expect(saved.single.user, 'sec-admin');
+      expect(saved.single.password, 'sec-p');
+      expect(saved.single.sure, isTrue, reason: 'بيانات الجهاز نفسه ⇒ تُعبّأ وحدها');
+      expect(asked, [null], reason: 'الوضع العاديّ ⇒ أجهزة الشركة المفتوحة');
+      await done(t);
+
+      // «كل الشركات»: سكتر مشتركٍ من شركةٍ أخرى يُبحث عنه في أجهزة شركته هو
+      asked.clear();
+      await pumpCard(t, _nano(apIp: '10.179.171.15', apName: 'diyaa@5'), const VisualDevice('_390', Size(390, 880), 3),
+          company: 'c0123456789ab');
+      final routed = t.widget<DeviceIpLink>(find.byWidgetPredicate((w) => w is DeviceIpLink && w.ip == '10.179.171.15'));
+      await t.runAsync(() => routed.logins!());
+      expect(asked, ['c0123456789ab']);
       await done(t);
     });
 

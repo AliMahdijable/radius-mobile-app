@@ -23,6 +23,7 @@ import '../../../widgets/vpn_now_bar.dart' show VpnTag;
 import '../../../core/widgets/metric_tile.dart';
 import '../../../core/util/clipboard_helper.dart';
 import '../../../core/widgets/copyable.dart';
+import '../../network_devices/device_web_logins.dart';
 import '../../network_devices/widgets/device_ip_link.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../services/merged_mode.dart';
@@ -2082,7 +2083,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
           _DetailRow(field: _ubntPeerMac(u), small: true),
         // السكتر الذي يتّصل به النانو (١٦ ديسمبر — المالك: «بالمعلومات بالاخير اي بي السكتر المتصل عليه، والسيستم ايدنتيتي او الديفايس
         // نيم مالته بين قوسين»): «IP (الاسم)» كما يعرفهما النانو نفسه.
-        if (_hasSector(u)) _SectorRow(u: u),
+        if (_hasSector(u)) _SectorRow(u: u, company: widget.company),
         // مطلب 2026-06-11: عرض كل المنافذ (لا فقط primary) — كل
         // eth interface بحبّة منفصلة مع plugged/speed.
         if (u.lanPorts.isNotEmpty) _lanPortsRow(u.lanPorts),
@@ -2777,8 +2778,11 @@ CopyField _ubntPeerMac(UbiquitiStatus u) =>
 /// «السكتر» (١٦ ديسمبر): آيبيه رابطٌ يفتح صفحة السكتر داخل التطبيق كعناوين الأجهزة كلّها (المالك: «خلي امكانية النقر ع ايبي وفتحه
 /// داخل متصفح مثل ماعدنا»)، واسمه بين قوسين بعده. بتخطيط [_DetailRow] نفسه: التسمية ثابتة والقيمة تأخذ الباقي وتُقصّ من آخر الاسم.
 class _SectorRow extends StatelessWidget {
-  const _SectorRow({required this.u});
+  const _SectorRow({required this.u, this.company});
   final UbiquitiStatus u;
+
+  /// شركة الصفّ في «كل الشركات» (null = المفتوحة) — السكتر يُبحث عنه في أجهزة شركته.
+  final String? company;
 
   @override
   Widget build(BuildContext context) {
@@ -2800,7 +2804,14 @@ class _SectorRow extends StatelessWidget {
                 textDirection: TextDirection.ltr,
                 child: Row(
                   children: [
-                    if (ip.isNotEmpty) DeviceIpLink(ip, title: name.isEmpty ? null : name, style: style),
+                    // بيانات دخوله من قسم الأجهزة إن كان مسجَّلاً فيه (٢١ ديسمبر — كانت صفحته تُفتح بخانتين فارغتين)
+                    if (ip.isNotEmpty)
+                      DeviceIpLink(
+                        ip,
+                        title: name.isEmpty ? null : name,
+                        style: style,
+                        logins: DeviceWebSavedLogins.ofAddress(ip, company: company),
+                      ),
                     if (name.isNotEmpty)
                       Flexible(
                         child: Text(ip.isEmpty ? iso : ' ($iso)', maxLines: 1, overflow: TextOverflow.ellipsis, style: style),

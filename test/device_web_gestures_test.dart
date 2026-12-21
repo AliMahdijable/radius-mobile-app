@@ -5,7 +5,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview_platform_interface/flutter_inappwebview_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rad_mysvcs/api/device_config_api.dart';
+import 'package:rad_mysvcs/api/device_probe_api.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_web_inapp.dart';
+import 'package:rad_mysvcs/screens/network_devices/device_web_logins.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_web_screen.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_ip_link.dart';
 
@@ -73,12 +76,17 @@ void main() {
     DeviceWebScreen.debugSupported = true;
     DeviceWebScreen.debugEngineFactory = InAppDeviceWebEngine.new;
     DeviceWebScreen.debugNeedsPipe = (_) async => false;
+    // الصفحة تُفتح من عنوانها وحده ⇒ تسأل قسم الأجهزة و«بيانات الدخول»؛ هنا بلا خادم
+    DeviceWebSavedLogins.debugDevices = (_) async => const [];
+    DeviceProbeApi.debugAdminDefaults(AdminDeviceDefaults.empty);
   });
 
   tearDown(() {
     DeviceWebScreen.debugSupported = null;
     DeviceWebScreen.debugEngineFactory = null;
     DeviceWebScreen.debugNeedsPipe = null;
+    DeviceWebSavedLogins.debugDevices = null;
+    DeviceProbeApi.debugAdminDefaults(null);
   });
 
   /// صفحة الجهاز بالنقر على عنوانه، داخل تطبيقٍ بأغلفة main.dart: اللمس في الفراغ يُلغي التركيز، والسحب للرجوع (ثيم الاختبار).

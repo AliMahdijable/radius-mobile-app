@@ -128,7 +128,8 @@ class DeviceWebScreen extends StatefulWidget {
   }
 
   /// سكربت تعبئة الدخول: يكتب [user] و[password] في خانتَي الدخول إن كانت الصفحة على [host] نفسه، ويُرجع نتيجته
-  /// ([fillResultOf]). لا يضغط شيئاً. القيم نصوص JSON (لا تُحقن). [auto] (التلقائيّة): تُشترط علامة «دخول» في الصفحة وخاناتٌ فارغة.
+  /// ([fillResultOf]). لا يضغط شيئاً. القيم نصوص JSON (لا تُحقن). [auto] (التلقائيّة): تُشترط علامة «دخول» في الصفحة، ولا تُمسّ
+  /// خانةٌ كتب فيها المدير بيده ولا كلمة مرورٍ موجودة.
   @visibleForTesting
   static String fillScript({
     required String host,
@@ -141,14 +142,18 @@ class DeviceWebScreen extends StatefulWidget {
     return '(function(H,U,P,A){$_fillJs})(${q(h)},${q(user)},${q(password)},$auto)';
   }
 
-  /// جسم [fillScript]. خانة كلمة مرورٍ **واحدة** ظاهرة (اثنتان فأكثر = تغيير كلمة المرور؛ `new-password` كذلك)، في نموذجٍ لا
-  /// يزيد على ثلاث خانات كتابة (الإعدادات خاناتها كثيرة — كلمة الواي فاي لا تُملأ بكلمة الجهاز)، واليوزر آخر خانة نصٍّ قبلها.
-  /// خانات النموذج **بالانتساب** (`form.elements`) لا بالاحتواء: airOS ‏4–6 يضع `<form>` داخل `<table>` فيبنيه المتصفّح عنصراً فارغاً
-  /// تنتسب له الخانات وليست تحته — فكان اليوزر لا يُوجد وتُكتب كلمة المرور وحدها (٨ ديسمبر، صفحة جهاز المالك). ونموذجٌ يلفّ كلمة
-  /// المرور وحدها ⇒ خانة النصّ السابقة في الصفحة ما دامت صغيرة.
-  /// القيمة بمُعيِّن المتصفّح نفسه + `input`/`change` كي تراها الواجهات المبنيّة بـReact وأخواتها. الإطارات من الأصل نفسه أيضاً.
-  static const _fillJs = r'''
-try {
+  /// سكربت المراقبة: يبدأ تسجيل الخانات التي يكتب فيها المدير بيده ([_pageJs]) — يُشغَّل والصفحة ما زالت تُحمَّل، فما يكتبه قبل
+  /// اكتمالها معروفٌ للتعبئة التلقائيّة فلا تمسّه. لا يغيّر شيئاً في الصفحة ولا يعمل على عنوانٍ غير [host].
+  @visibleForTesting
+  static String watchScript({required String host}) {
+    final h = host.toLowerCase().replaceAll(RegExp(r'^\[|\]$'), '');
+    return "(function(H){try{$_pageJs return 'ok';}catch(e){return 'error';}})(${jsonEncode(h)})";
+  }
+
+  /// أوّل السكربتين: الصفحة على المضيف نفسه، ووثائقها (الإطارات من الأصل نفسه أيضاً)، وسجلّ «كتبها المدير بيده» لكلّ وثيقة:
+  /// خانةٌ وصلها حدث `input` **موثوق** (من لوحة المفاتيح — ما يرسله سكربتنا أو سكربت الصفحة غير موثوق) تُحفظ في `WeakSet` على
+  /// نافذتها، من أوّل تشغيل.
+  static const _pageJs = r'''
   var h = String(location.hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
   if (h !== H) return 'host';
   var docs = [document];
@@ -162,6 +167,32 @@ try {
       } catch (e) {}
     }
   })(document, 0);
+  function typedOf(d) {
+    var w = d.defaultView || window;
+    if (!w.__msvcsTyped && typeof w.WeakSet === 'function') {
+      var set = new w.WeakSet();
+      w.__msvcsTyped = set;
+      d.addEventListener('input', function (ev) { if (ev && ev.isTrusted && ev.target) set.add(ev.target); }, true);
+    }
+    return w.__msvcsTyped || null;
+  }
+  for (var q = 0; q < docs.length; q++) { try { typedOf(docs[q]); } catch (e) {} }
+''';
+
+  /// جسم [fillScript]. خانة كلمة مرورٍ **واحدة** ظاهرة (اثنتان فأكثر = تغيير كلمة المرور؛ `new-password` كذلك)، في نموذجٍ لا
+  /// يزيد على ثلاث خانات كتابة (الإعدادات خاناتها كثيرة — كلمة الواي فاي لا تُملأ بكلمة الجهاز)، واليوزر آخر خانة نصٍّ قبلها.
+  /// خانات النموذج **بالانتساب** (`form.elements`) لا بالاحتواء: airOS ‏4–6 يضع `<form>` داخل `<table>` فيبنيه المتصفّح عنصراً فارغاً
+  /// تنتسب له الخانات وليست تحته — فكان اليوزر لا يُوجد وتُكتب كلمة المرور وحدها (٨ ديسمبر، صفحة جهاز المالك). ونموذجٌ يلفّ كلمة
+  /// المرور وحدها ⇒ خانة النصّ السابقة في الصفحة ما دامت صغيرة.
+  /// القيمة بمُعيِّن المتصفّح نفسه + `input`/`change` كي تراها الواجهات المبنيّة بـReact وأخواتها. الإطارات من الأصل نفسه أيضاً.
+  ///
+  /// **«كُتب فيها قبلنا» (التلقائيّة، ٢١ ديسمبر):** كلمة مرورٍ موجودة، أو يوزرٌ **كتبه المدير بيده** ([_pageJs])، ⇒ لا تُمسّ.
+  /// أمّا يوزرٌ وضعته الصفحة نفسها فيُعبّأ فوقه: صفحة دخول ميكروتك تكتب «admin» (أو آخر يوزر) في خانتها عند التحميل — كانت كلّ
+  /// خانةٍ غير فارغة تُعدّ «مكتوبة» فلا يُعبّأ أيّ ميكروتك وحده (المالك: «بعض الاجهزه مجاي تنمنلي تلقائي»؛ جُرّب على صفحة
+  /// RouterOS 7 الحقيقيّة بمتصفّحٍ حقيقيّ). متصفّحٌ بلا `WeakSet` (لا يُعرف من كتب) ⇒ كما كان: اليوزر الموجود يبقى.
+  static const _fillJs = 'try {$_pageJs$_fillRestJs} catch (e) {\n  return \'error\';\n}\n';
+
+  static const _fillRestJs = r'''
   function shown(e) {
     if (!e || e.disabled || e.readOnly) return false;
     var w = e.ownerDocument.defaultView || window;
@@ -209,7 +240,12 @@ try {
         x.getAttribute('title') || '', x.getAttribute('alt') || '', x.getAttribute('onclick') || '');
     }
     if (!/log\s*-?\s*in|log\s*-?\s*on|sign\s*-?\s*in|دخول|登录|登入|connexion|anmelden|entrar|giriş/i.test(bag.join(' '))) return 'notlogin';
-    if ((us && us.value) || pw.value) return 'kept';
+    if (pw.value) return 'kept';
+    if (us && us.value) {
+      var T = null;
+      try { T = typedOf(us.ownerDocument); } catch (e) {}
+      if (!T || T.has(us)) return 'kept';
+    }
   }
   function put(e, v) {
     var w = e.ownerDocument.defaultView || window;
@@ -221,9 +257,6 @@ try {
   if (us && U) put(us, U);
   put(pw, P);
   return 'filled';
-} catch (e) {
-  return 'error';
-}
 ''';
 
   /// ما أرجعه [fillScript] — أندرويد يُرجع النصّ مقتبساً (JSON) والآيفون والماك بلا اقتباس.
@@ -463,6 +496,11 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
   /// الصفحة الحاليّة عُبّئت ⇒ المفتاح بلون التمييز.
   bool _filledHere = false;
 
+  /// مرّات تشغيل سكربت المراقبة ([DeviceWebScreen.watchScript]) في التحميل الحاليّ — بضع مرّاتٍ والصفحة تُحمَّل (أوّلها قد يسبق
+  /// استلام الوثيقة الجديدة).
+  int _watchRuns = 0;
+  static const _watchMax = 4;
+
   /// نوع الجهاز كما قالته صفحته (`ont` · `ubnt` · …) — يبقى للشاشة كلّها: الجهاز نفسه وإن تنقّلت داخل واجهته.
   String? _pageFam;
 
@@ -585,6 +623,7 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
   void _onStarted(String url) {
     if (!mounted) return;
     _fillGen++; // صفحةٌ جديدة ⇒ محاولات السابقة تتوقّف
+    _watchRuns = 0;
     setState(() {
       _loading = true;
       _progress = 0;
@@ -605,6 +644,19 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
   void _onProgress(int p) {
     if (!mounted) return;
     setState(() => _progress = p.clamp(0, 100));
+    // والصفحة تُحمَّل: يبدأ تسجيل ما يكتبه المدير بيده، فالتعبئة التلقائيّة عند اكتمالها لا تمسّه (٢١ ديسمبر)
+    if (p >= 30 && _watchRuns < _watchMax && widget.logins != null && !_autoDone) {
+      _watchRuns++;
+      unawaited(_watch());
+    }
+  }
+
+  Future<void> _watch() async {
+    try {
+      await _engine?.runScript(DeviceWebScreen.watchScript(host: widget.url.host));
+    } catch (_) {
+      // صفحةٌ لم تُستلم بعد أو متصفّحٌ أُغلق ⇒ سكربت التعبئة نفسه يبدأ التسجيل حين يعمل
+    }
   }
 
   void _onFinished(String url) {

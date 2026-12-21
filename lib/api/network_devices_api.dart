@@ -13,6 +13,7 @@ import '../models/device_region.dart';
 import '../models/network_device.dart';
 import '../services/device_events.dart';
 import 'api_client.dart';
+import 'company_route.dart';
 import 'device_reach.dart';
 import 'mikrotik_api.dart' show MikrotikApi;
 import '../core/net/android_ping.dart';
@@ -83,6 +84,26 @@ class NetworkDevicesApi {
       rethrow;
     }
   }
+
+  /// قائمة الأجهزة لمن يبحث فيها عن جهازٍ بعنوانه — تعبئة دخول صفحة جهازٍ فُتحت من عنوانه وحده (سطر «السكتر» بكارت المشترك،
+  /// متّصلٌ بسكتر: `DeviceWebSavedLogins.registered`، ٢١ ديسمبر). تُحفظ دقيقةً لكلّ شركة (نقراتٌ متتالية = طلبٌ واحد)، وتُنسى
+  /// بأيّ إضافةٍ أو تعديلٍ أو حذفٍ من هذا التطبيق ([DeviceEvents]) — جهازٌ أُضيف للتوّ يُوجد فوراً — وبتغيّر الجلسة
+  /// ([invalidateCredentialsCache])؛ والفشل لا يُحفظ. [company]: شركة الصفّ في «كل الشركات» (null = المفتوحة).
+  static Future<List<NetworkDevice>> recentList({String? company}) {
+    final k = company ?? '';
+    final ver = DeviceEvents.changes.value;
+    final m = _recentLists[k];
+    if (m != null && m.ver == ver && DateTime.now().difference(m.at) < _recentListTtl) return m.list;
+    final f = CompanyRoute.pin(company, () => list());
+    _recentLists[k] = (list: f, at: DateTime.now(), ver: ver);
+    f.then<void>((_) {}, onError: (Object _) {
+      if (identical(_recentLists[k]?.list, f)) _recentLists.remove(k);
+    });
+    return f;
+  }
+
+  static final Map<String, ({Future<List<NetworkDevice>> list, DateTime at, int ver})> _recentLists = {};
+  static const _recentListTtl = Duration(seconds: 60);
 
   /// POST /api/v2/admin/devices
   static Future<NetworkDevice> create(Map<String, dynamic> body) async {
@@ -352,6 +373,7 @@ class NetworkDevicesApi {
 
   /// يمسح cache creds لجهاز معيّن (بعد edit save) أو الكل (بعد logout).
   static void invalidateCredentialsCache([int? id]) {
+    _recentLists.clear(); // قائمة البحث بالعنوان لا تعبر لجلسةٍ أخرى ولا تبقى بعد تعديل جهاز
     if (id == null) {
       _credsCache.clear();
       _servedStale.clear();
