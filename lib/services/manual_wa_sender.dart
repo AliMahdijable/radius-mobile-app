@@ -5,6 +5,7 @@ import '../api/company_route.dart';
 import '../api/subscribers_api.dart';
 import '../api/whatsapp_api.dart';
 import '../core/util/bidi.dart';
+import '../core/util/format.dart';
 import '../core/util/phone.dart';
 import '../core/widgets/sheet_scaffold.dart';
 import '../models/subscriber.dart';
@@ -42,7 +43,8 @@ Future<bool> openManualWa({
     _snack(context, tl('رقم هاتف غير صالح'));
     return false;
   }
-  final encoded = Uri.encodeComponent(await MsgFormatStore.format(message, companyKey));
+  // الرقم وعملته بمسافةٍ لاصقة آخر شيء (بعد صيغة الوكيل) — لا تنزل «IQD» وحدها بسطرٍ جديد (٢١ ديسمبر، كالخادم).
+  final encoded = Uri.encodeComponent(glueCurrency(await MsgFormatStore.format(message, companyKey)));
   // نجرّب whatsapp://send أوّلاً — يفتح التطبيق مباشرة إذا مثبَّت،
   // وإلا يفشل ونجرّب wa.me التي تفتح المتصفّح كـfallback.
   final appUri = Uri.parse('whatsapp://send?phone=$digits&text=$encoded');
