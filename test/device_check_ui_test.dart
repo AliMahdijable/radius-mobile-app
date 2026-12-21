@@ -16,6 +16,7 @@ import 'package:rad_mysvcs/models/network_device.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_check_text.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_vitals.dart';
 import 'package:rad_mysvcs/screens/network_devices/network_device_details_screen.dart';
+import 'package:rad_mysvcs/screens/network_devices/widgets/mikrotik_live_panel.dart';
 import 'package:rad_mysvcs/screens/network_devices/network_device_form_sheet.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/brand_badge.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_big_card.dart';
@@ -51,6 +52,25 @@ Map<String, Object?> _json({
       'last_status': status,
       'created_at': '2026-10-01T00:00:00Z',
     };
+
+/// قراءة مايكروتك ناجحة (اللوحة) — ٢١ ديسمبر: الجهاز يُقرأ بطريقٍ غير منفذه المسجّل.
+const _readOk = MikrotikStats(
+  cpuLoad: 5,
+  memUsedPercent: 37,
+  memTotalBytes: 64 << 20,
+  memFreeBytes: 40 << 20,
+  uptime: '9w4d3h12m5s',
+  version: '6.48.6',
+  boardName: 'BaseBox 5',
+  architectureName: 'mipsbe',
+  cpuCount: 1,
+  cpuFrequencyMhz: 600,
+  temperature: 38,
+  voltage: 22.6,
+  interfaces: [MikrotikInterface(name: 'ether1', type: 'ether', running: true, disabled: false, rxBytes: 1, txBytes: 1)],
+  pppActiveCount: 0,
+  cpuKnown: true,
+);
 
 class _Api implements HttpClientAdapter {
   final requests = <String>[];
@@ -166,6 +186,42 @@ void main() {
     expect(DeviceReadHealth.instance.errorOf(7), 'اسم المستخدم أو كلمة المرور خاطئة', reason: 'اللوحة سجّلت فشل الدخول');
     expect(noteText(t), 'الجهاز يردّ على الاتصال (ping) — تأكّد من إعدادات الجهاز: اسم المستخدم وكلمة المرور والمنفذ');
     await finish(t);
+  });
+
+  testWidgets('🚨 ٢١ ديسمبر: منفذ الـAPI مقفلٌ من خارج الشبكة واللوحة تقرؤه بطريقٍ آخر (SSH) ⇒ «متّصل» بلا سطر «تأكّد من الإعدادات»',
+      (t) async {
+    // القياس: ٣٥ مايكروتك من ٢٨٣ جهازاً لثلاثة وكلاء عبر نفق الشركة — 8728 مهلة و22 مفتوح، وقراءة SSH نجحت؛ السطر كان فوق بياناتها.
+    await setUpNet(t, icmp: true, ping: (status: 'online', responseMs: 9, packetLoss: 0.0), authFails: false);
+    // القراءة تنجح بعد ثانيتين — بعد أن انتهى الفحص: السطر يُقال ما دام لم يُقرأ (المنفذ المسجّل لا يردّ حقّاً)، ثمّ يسقط بأوّل نجاح
+    // **بلا فحصٍ جديد** (أوّل نجاحٍ يُشعر الشاشة).
+    MikrotikApi.debugFetch = () async {
+      await Future<void>.delayed(const Duration(seconds: 2));
+      return _readOk;
+    };
+    await pumpScreen(t, NetworkDeviceDetailsScreen(device: NetworkDevice.fromJson(_json(apiPort: 8728))));
+    await settle(t, const Duration(milliseconds: 900));
+    expect(note(), findsOneWidget, reason: 'لم يُقرأ بعد: «يردّ — تأكّد من الإعدادات» كما كان');
+    expect(DeviceReadHealth.instance.okRecently(7), isFalse);
+    final panel = t.state(find.byType(MikrotikLivePanel));
+    await settle(t);
+    expect(find.text('متّصل'), findsOneWidget);
+    expect(identical(t.state(find.byType(MikrotikLivePanel)), panel), isTrue,
+        reason: 'اختفاء السطر لا يهدم اللوحة ولا يعيد قراءتها (كان يُزيح ما تحته في قائمة الهاتف)');
+    expect(DeviceReadHealth.instance.okRecently(7), isTrue, reason: 'اللوحة قرأته');
+    expect(note(), findsNothing, reason: 'قراءةٌ حيّة ناجحة أقوى من منفذٍ مسجّلٍ لا يردّ');
+    await finish(t);
+  });
+
+  testWidgets('🚨 أُغلقت الشاشة أثناء أوّل قراءة (بطيئة عبر الـVPN) ⇒ لا مؤقّت دوريّ يتيم بعدها', (t) async {
+    await setUpNet(t, icmp: true, ping: (status: 'online', responseMs: 9, packetLoss: 0.0), authFails: false);
+    MikrotikApi.debugFetch = () async {
+      await Future<void>.delayed(const Duration(seconds: 4));
+      return _readOk;
+    };
+    await pumpScreen(t, NetworkDeviceDetailsScreen(device: NetworkDevice.fromJson(_json(apiPort: 8728))));
+    await settle(t, const Duration(milliseconds: 900));
+    expect(find.byType(MikrotikLivePanel), findsOneWidget);
+    await finish(t); // يُغلق والقراءة جارية، ثمّ ٣٠ث — مؤقّتٌ باقٍ يُسقط الاختبار
   });
 
   group('المراجعة: «يردّ» لا يُقال بفحصٍ أقدم من خطأ القراءة', () {

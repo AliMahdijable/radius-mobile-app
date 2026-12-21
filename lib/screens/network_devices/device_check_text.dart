@@ -65,8 +65,8 @@ class DeviceCheckText {
   }
 
   /// السطر تحت الفحص، أو `null` حين لا شيء يُقال (لم يُفحص بعد، أو يردّ وخدمته وقراءته سليمتان).
-  /// [readError] آخر قراءةٍ حيّة فاشلة (اللوحة/البطاقة — `DeviceReadHealth`).
-  static DeviceCheckNote? note(NetworkDevice d, DeviceCheck? c, {String? readError}) {
+  /// [readError] آخر قراءةٍ حيّة فاشلة (اللوحة/البطاقة — `DeviceReadHealth`)، و[readOk] قراءةٌ حيّة نجحت للتوّ (`okRecently`).
+  static DeviceCheckNote? note(NetworkDevice d, DeviceCheck? c, {String? readError, bool readOk = false}) {
     if (c == null) return null;
     if (!c.reachable) {
       return DeviceCheckNote(
@@ -78,6 +78,10 @@ class DeviceCheckText {
     }
     final svcDown = _serviceDown(d, c);
     if (!svcDown && readError == null) return null;
+    // قراءةٌ حيّة نجحت للتوّ أقوى من منفذٍ مسجّلٍ لا يردّ: قارئه وصل بطريقٍ آخر، فلا إعداد يُراجَع. ٢١ ديسمبر (المالك: «هي دائما تصير
+    // كل الأجهزة»): قياسٌ على ٢٨٣ جهازاً لثلاثة وكلاء من خارج شبكاتهم (كـ«وضع VPN») — ٣٥ مايكروتك مسجّلة «API:8728» ومنفذا الـAPI
+    // مقفلان من خارج الشبكة وSSH مفتوح: اللوحة تقرؤها حيّةً عبر SSH (طريقها الرابع) والسطر يقول «تأكّد من الإعدادات» فوق بياناتها.
+    if (readOk && readError == null) return null;
     if (!svcDown && isDataError(readError!)) {
       return DeviceCheckNote(
         title: reachableTitle(via: c.via, port: c.port),

@@ -33,9 +33,17 @@ class DeviceReadHealth {
 
   /// قراءةٌ ناجحة.
   void ok(int deviceId) {
-    final had = _last[deviceId]?.error != null;
+    // الحال تتغيّر ⇒ إشعار: نجاحٌ بعد فشل (كما كان)، وأوّل نجاحٍ أو نجاحٌ بعد أن قدُم آخره — شاشة الجهاز تُسقط به سطر «تأكّد من
+    // الإعدادات» عن جهازٍ يُقرأ بطريقٍ غير منفذه المسجّل ([okRecently]). النبضات الناجحة المتتالية بلا إشعار.
+    final wasOk = okRecently(deviceId);
     _last[deviceId] = (error: null, at: clock(), since: null);
-    if (had) _notify();
+    if (!wasOk) _notify();
+  }
+
+  /// قراءةٌ حيّة نجحت حديثاً ([freshFor]) ولم تفشل بعدها — الجهاز يُقرأ الآن، بأيّ طريق.
+  bool okRecently(int deviceId) {
+    final e = _last[deviceId];
+    return e != null && e.error == null && clock().difference(e.at) <= freshFor;
   }
 
   /// قراءةٌ فاشلة ورسالتها كما عرضتها اللوحة.

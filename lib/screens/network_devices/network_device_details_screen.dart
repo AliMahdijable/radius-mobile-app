@@ -106,6 +106,9 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
 
   /// آخر خطأ قراءةٍ رُسم لهذا الجهاز (الرسالة وبدء الفشل) — النبضة الفاشلة بلا جديد لا تعيد رسم الشاشة.
   (String, DateTime)? _seenFailure;
+
+  /// آخر «الجهاز يُقرأ الآن» رُسم ([DeviceReadHealth.okRecently]) — أوّل قراءةٍ ناجحة تُسقط سطر الخدمة بلا انتظار فحصٍ جديد.
+  bool _seenOk = false;
   DeviceRegion? _region; // يُحمَّل asynchronously — لعرض اسم/لون المنطقة
 
   /// runtime override — لو `EdgeSwitchApi.probe` أكّد أنّ الجهاز سويتش
@@ -240,8 +243,10 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
     final f = DeviceReadHealth.instance.failureOf(_d.id);
     final seen = f == null ? null : (f.error, f.since);
     final recovered = f == null && _seenFailure != null;
-    final changed = seen != _seenFailure;
+    final okNow = DeviceReadHealth.instance.okRecently(_d.id);
+    final changed = seen != _seenFailure || okNow != _seenOk;
     _seenFailure = seen;
+    _seenOk = okNow;
     final c = _check;
     if (!_probing && c != null) {
       final stale = f != null
@@ -633,7 +638,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
             _heroCard(),
             const SizedBox(height: Sp.md),
             _statsRow(),
-            if (_checkNote() case final note?) ...[const SizedBox(height: Sp.sm), note],
+            _checkNoteSlot(),
           ],
           // ICMP sparkline log أُزيل (2026-08-11) — لا فائدة عمليّة له
           // Live Panels حسب البراند — تحتاج devices.monitor (2026-08-18).
@@ -1352,6 +1357,14 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
   ///
   /// «يردّ» لا يُقال إلّا بفحصٍ انتهى بعد بدء فشل القراءة ([ReachVerdict.covers]): خطأٌ أحدث من الفحص = ربّما انطفأ الجهاز بعده،
   /// فلا سطر إعدادات (ولا من الخدمة) حتى يُعاد الفحص ([_onReadHealth] يعيده الآن) — ويبقى خطأ اللوحة وحده (المراجعة ١ نوفمبر).
+  /// سطر الفحص في قائمة الهاتف **عنصرٌ واحد دائماً** (فارغٌ أو السطر). ٢١ ديسمبر: كان يُضاف عنصرين ويُحذف في `ListView` بلا مفاتيح،
+  /// فيُزيح ما تحته — فتُهدم لوحة الجهاز وتُبنى من جديد مع كلّ ظهورٍ واختفاء: بياناتها ترمش وقراءتها تبدأ من أوّلها (دخولٌ جديد —
+  /// عبر الـVPN أوّل قراءة مايكروتك مقفلٍ منفذ الـAPI فيه ~١٠ث)، وإن أُغلقت الشاشة أثناءها بقي مؤقّتها الدوريّ يتيماً.
+  Widget _checkNoteSlot() {
+    final note = _checkNote();
+    return note == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: Sp.sm), child: note);
+  }
+
   Widget? _checkNote() {
     final failure = DeviceReadHealth.instance.failureOf(_d.id);
     final c = _check;
@@ -1361,7 +1374,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
         !ReachVerdict.covers(checkedAt: _checkAt, since: failure.since, now: DeviceReadHealth.clock())) {
       return null;
     }
-    final note = DeviceCheckText.note(_d, c, readError: failure?.error);
+    final note = DeviceCheckText.note(_d, c, readError: failure?.error, readOk: DeviceReadHealth.instance.okRecently(_d.id));
     if (note == null) return null;
     final tone = note.tone;
     return Container(

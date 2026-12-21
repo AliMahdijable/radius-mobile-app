@@ -131,6 +131,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
   Future<void> _startMonitoring() async {
     setState(() => _monitoring = true);
     await _fetch();
+    if (!mounted) return; // أُغلقت أثناء أوّل قراءة (بطيئةٌ عبر الـVPN): لا مؤقّت دوريّ يتيم بعدها — ٢١ ديسمبر
     _timer?.cancel();
     _timer = Timer.periodic(_refreshInterval, (_) => _fetch());
   }

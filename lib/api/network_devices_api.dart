@@ -526,6 +526,11 @@ class NetworkDevicesApi {
   static bool _refused(Object e) => DeviceReach.isRefused(e);
 
   /// المنافذ معاً: أوّل اتّصالٍ ينجح ⇒ زمنه؛ وإلّا null، مع «رُفض أحدها؟» وزمن أوّل رفض. لا ينتظر أبطأها.
+  /// اتّصال TCP لفحوص الخدمة ([_connectAny]) — الاختبار يحقن مهلةً لمنفذٍ بعينه (لا منفذ «صامتاً» على 127.0.0.1).
+  @visibleForTesting
+  static Future<Socket> Function(String ip, int port, Duration timeout)? debugTcpConnect;
+  static Future<Socket> _tcpConnect(String ip, int port, Duration timeout) => DeviceNet.connect(ip, port, timeout: timeout);
+
   static Future<({int? ms, bool refused, int? refusedMs})> _connectAny(String ip, List<int> ports, Duration timeout) {
     final done = Completer<({int? ms, bool refused, int? refusedMs})>();
     if (ports.isEmpty) return Future.value((ms: null, refused: false, refusedMs: null));
@@ -533,7 +538,7 @@ class NetworkDevicesApi {
     var left = ports.length;
     int? refusedMs;
     for (final p in ports) {
-      DeviceNet.connect(ip, p, timeout: timeout).then((s) {
+      (debugTcpConnect ?? _tcpConnect)(ip, p, timeout).then((s) {
         final ms = DeviceNet.connectMs(s) ?? sw.elapsedMilliseconds;
         s.destroy();
         if (!done.isCompleted) done.complete((ms: ms, refused: refusedMs != null, refusedMs: refusedMs));
@@ -567,12 +572,18 @@ class NetworkDevicesApi {
     int port,
     List<int> alternates, {
     Duration timeout = const Duration(seconds: 2),
+    bool? piped,
   }) async {
     const ({String status, int? responseMs, double? packetLoss}) down = (status: 'offline', responseMs: null, packetLoss: 100.0);
     final r = await _connectAny(ip, [port], timeout);
     if (r.ms != null) return (status: 'online', responseMs: r.ms, packetLoss: 0.0);
     final alt = alternates.where((p) => p != port).toList();
-    if (!r.refused || alt.isEmpty) return down;
+    // «وضع VPN» (٢١ ديسمبر): مهلة المنفذ المسجّل من داخل نفق الوكيل = جدارٌ يحجبه عن غير شبكته لا جهازٌ مطفأ، ولا وسيط موبايلٍ بالطريق
+    // يختلق اتّصالاً ⇒ تُسأل طرق القراءة الأخرى كالرفض حرفاً (مرّةً كلّ [_altEvery]). القياس: ٣٥ مايكروتك من ٢٨٣ جهازاً لثلاثة وكلاء —
+    // 8728 و8729 مهلة، و22 و80 مفتوحان، وقراءة SSH بالاعتماد المحفوظ نجحت (RouterOS 6.45 و6.48 و7.2). خارج الممرّ: المهلة = مفصول كما
+    // كانت ([piped] يحقنه الاختبار).
+    final viaPipe = piped ?? DeviceNet.viaPipe(ip);
+    if ((!r.refused && !viaPipe) || alt.isEmpty) return down;
     final key = '$ip|$port';
     final seen = _altReach[key];
     if (seen != null && DateTime.now().difference(seen.at) < _altEvery) {
