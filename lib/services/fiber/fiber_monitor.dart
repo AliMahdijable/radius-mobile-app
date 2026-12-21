@@ -6,6 +6,8 @@ import '../../api/bdcom_epon.dart';
 import '../../api/company_route.dart';
 import '../../api/bridge_fdb.dart';
 import '../../api/hsgq_web.dart';
+import '../../api/huawei_cli.dart';
+import '../../api/huawei_cli_reads.dart';
 import '../../api/broadcast_api.dart';
 import '../../api/fiber_api.dart';
 import '../../api/olt_get_tables.dart';
@@ -39,6 +41,16 @@ class FiberBackend {
   }
 
   SnmpV2c snmp(NetworkDevice d, String community) => SnmpV2c(host: d.ip, port: d.apiPort ?? 161, community: community);
+
+  /// دخول سطر الأوامر (هواوي) من سجلّ الجهاز — `null` بلا يوزر «دخول الأوامر» أو إن تعذّرت القراءة.
+  Future<HuaweiCliTarget?> huaweiCli(NetworkDevice d) async {
+    try {
+      final c = await NetworkDevicesApi.getCredentials(d.id);
+      return HuaweiCliTarget.fromCredentials(d.ip, c, protocol: d.protocol, sshPort: d.apiPort);
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// البنية: الأسماء والحالة — أو الحالة وحدها إن أُعطيت أسماءٌ محفوظة ([knownNames]) ولم تظهر واجهةٌ جديدة.
   Future<VsolOltStats> structure(NetworkDevice d, String community, OltProfile p, {Map<int, String>? knownNames}) =>
@@ -616,6 +628,23 @@ class FiberMonitor extends ChangeNotifier {
     if (r.gpon != null) {
       _gpon = r.gpon;
       _gponAt = clock();
+    }
+    // هواوي (٢١ ديسمبر): لا جدول SNMP يسمّي الـONT — سطر الأوامر يسمّيها (`display mac-address port`، عمود VPI). تُقرأ لمنافذ
+    // المتّصلين بجلسةٍ واحدة تتشاركها لوحة الأولت ([HuaweiMacCache]) ⇒ «الأجهزة خلف الـONU» و«اقتراحات الربط» بماك الجلسة.
+    if (profile.readsHuaweiTables) {
+      final t = await backend.huaweiCli(device);
+      if (t == null) return;
+      final ports = <int, Set<int>>{};
+      for (final o in s.onus) {
+        if (o.online) ports.putIfAbsent(o.slot, () => <int>{}).add(o.ponPort);
+      }
+      if (ports.isEmpty) return;
+      try {
+        final scan = await HuaweiMacCache.get(device.id, t, ports: ports, maxAge: _devicesEvery);
+        _epon = _epon.copyWith(fdb: scan.fdb, fdbAt: scan.readAt);
+      } catch (_) {
+        // اختياريّ — «الأجهزة التي خلفها لم تُقرأ بعد» كما كانت، ويُعاد بالدورة التالية.
+      }
     }
   }
 

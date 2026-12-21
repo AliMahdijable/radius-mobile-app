@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -25,6 +26,10 @@ class SnmpV2c {
   final String community;
   final Duration timeout;
 
+  /// قارئٌ في الخلفيّة (ضوء الـONU وصانعها وأجهزة خلفها…): على عنوانٍ «بالدور» ([markSerial]) ينتظر ما دام قارئٌ أماميّ
+  /// (نبضة اللوحة: الحالة والترفك) ينتظر دوره — فلا تتناوب نبضةٌ من ٢٣ دفعةً مع طلبات ضوءٍ كلٌّ منها ثانية. لغير «بالدور» لا أثر له.
+  final bool background;
+
   static int _requestIdCounter = 1;
 
   SnmpV2c({
@@ -32,6 +37,7 @@ class SnmpV2c {
     this.port = 161,
     this.community = 'public',
     this.timeout = const Duration(seconds: 4),
+    this.background = false,
   });
 
   /// خطّافٌ بعد كلّ GET (لا GETBULK ولا walk): يكمّل ما لا يكشفه جهازٌ بعينه من مصدرٍ آخر — اليوم `HsgqWeb.fill`: جدول الـONU
@@ -50,7 +56,7 @@ class SnmpV2c {
   // — وإعادة الإرسال عند ٤٥٪ من المهلة تزيد الطابور بدل أن تنقذه. فلعنوان هذا الوكيل ([markSerial]) طلبٌ واحد في الطريق من
   // التطبيق كلّه: كلّ قارئٍ (اللوحة، الضوء، الألياف، البطاقة) ينتظر دوره، والدور لا يُحسب من المهلة.
   static final Set<String> _serial = {};
-  static final Map<String, Future<void>> _tail = {};
+  static final Map<String, _Turns> _turns = {};
 
   /// وكيل [host]:[port] يعالج طلباً واحداً في المرّة (أولت هواوي) — الطلبات إليه بالدور من الآن.
   static void markSerial(String host, int port) => _serial.add('$host:$port');
@@ -60,7 +66,10 @@ class SnmpV2c {
   @visibleForTesting
   static void debugResetSerial() {
     _serial.clear();
-    _tail.clear();
+    for (final t in _turns.values) {
+      t.grace?.cancel();
+    }
+    _turns.clear();
   }
 
   /// GET request — يجلب قيمة واحدة أو أكثر من scalar OIDs.
@@ -201,19 +210,65 @@ class SnmpV2c {
   // Internal — UDP send/receive
   // ═══════════════════════════════════════════════════════════
 
-  /// الإرسال — بالدور لعنوانٍ وكيلُه يعالج طلباً واحداً ([markSerial])، وإلّا فوراً كما كان.
+  /// الإرسال — بالدور لعنوانٍ وكيلُه يعالج طلباً واحداً ([markSerial])، وإلّا فوراً كما كان. الدور بطابورين: الأماميّ أوّلاً
+  /// ثمّ الخلفيّ ([background])، وكلٌّ بترتيب طلبه؛ طلبٌ واحد في الطريق دائماً.
   Future<Uint8List> _send(Uint8List packet) async {
     final key = '$host:$port';
     if (!_serial.contains(key)) return _sendNow(packet);
-    final before = _tail[key];
-    final mine = Completer<void>();
-    _tail[key] = mine.future;
+    final turns = _turns.putIfAbsent(key, _Turns.new);
+    final held = turns.grace;
+    if (!turns.busy) {
+      turns.busy = true;
+    } else if (!background && held != null) {
+      // الدور ممسوكٌ لطلبٍ أماميّ يلي سابقه (دفعة المسح التالية) — وهو هذا.
+      held.cancel();
+      turns.grace = null;
+    } else {
+      final mine = Completer<void>();
+      (background ? turns.back : turns.front).add(mine);
+      await mine.future;
+    }
     try {
-      if (before != null) await before;
       return await _sendNow(packet);
     } finally {
-      mine.complete();
-      if (identical(_tail[key], mine.future)) _tail.remove(key);
+      _next(key, turns, front: !background);
+    }
+  }
+
+  /// مسح اللوحة يسأل دفعته التالية فور جواب السابقة، فبعد طلبٍ أماميّ والخلفيّ ينتظر يُمسك الدور هذه اللحظة — وإلّا تناوب
+  /// المسح مع الضوء طلباً بطلب كما كان.
+  static const frontGrace = Duration(milliseconds: 40);
+
+  /// لا يجوع الخلفيّ: بعد هذا العدد من الأدوار الأماميّة المتتالية وهو ينتظر يأخذ دوراً واحداً.
+  static const frontRunMax = 40;
+
+  /// الدور لمن بعده: أماميٌّ ينتظر ثمّ خلفيّ — وإلّا فالطريق فارغ.
+  static void _next(String key, _Turns turns, {required bool front}) {
+    turns.frontRun = turns.back.isEmpty ? 0 : (front ? turns.frontRun + 1 : 0);
+    final starving = turns.back.isNotEmpty && turns.frontRun >= frontRunMax;
+    if (turns.front.isNotEmpty && !starving) {
+      turns.front.removeFirst().complete();
+    } else if (turns.back.isNotEmpty && front && !starving) {
+      turns.grace = Timer(frontGrace, () {
+        turns.grace = null;
+        _handOff(key, turns);
+      });
+    } else {
+      _handOff(key, turns);
+    }
+  }
+
+  static void _handOff(String key, _Turns turns) {
+    if (turns.front.isNotEmpty && turns.frontRun < frontRunMax) {
+      turns.front.removeFirst().complete();
+    } else if (turns.back.isNotEmpty) {
+      turns.frontRun = 0;
+      turns.back.removeFirst().complete();
+    } else if (turns.front.isNotEmpty) {
+      turns.front.removeFirst().complete();
+    } else {
+      turns.busy = false;
+      if (identical(_turns[key], turns)) _turns.remove(key);
     }
   }
 
@@ -683,4 +738,17 @@ class SnmpException implements Exception {
 
 class SnmpTimeoutException extends SnmpException {
   SnmpTimeoutException(super.msg);
+}
+
+/// دور عنوانٍ «بالدور»: هل في الطريق طلب، ومن ينتظر — الأماميّ ثمّ الخلفيّ.
+class _Turns {
+  bool busy = false;
+
+  /// الدور ممسوكٌ لحظةً لطلبٍ أماميّ تالٍ ([SnmpV2c.frontGrace]).
+  Timer? grace;
+
+  /// أدوارٌ أماميّة متتالية والخلفيّ ينتظر ([SnmpV2c.frontRunMax]).
+  int frontRun = 0;
+  final Queue<Completer<void>> front = Queue<Completer<void>>();
+  final Queue<Completer<void>> back = Queue<Completer<void>>();
 }

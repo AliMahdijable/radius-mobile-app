@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import 'bridge_fdb.dart';
 import 'huawei_cli.dart';
+import 'huawei_olt.dart';
 
 // قراءات سطر أوامر أولت هواوي — أوامر `display` وحدها (١٨ ديسمبر، مثبتة حيّاً على MA5608T R017):
 // تفاصيل مشترك (اتّصاله، منافذ راوتره، الأجهزة خلفه، جهازه، سجلّ اتّصاله) وحال البدالة (الإنذارات، المراوح، الأجهزة الجديدة).
@@ -171,6 +173,36 @@ class HuaweiFiberScan {
   final DateTime readAt;
 
   HuaweiLineQuality? of(int slot, int port, int ontId) => byOnt['$slot/$port/$ontId'];
+}
+
+/// الأجهزة خلف كلّ ONT من جدول البدالة — مسحٌ لكلّ المنافذ بجلسةٍ واحدة ([HuaweiOltReads.macScan]). المفتاح «S/P/ID».
+@immutable
+class HuaweiMacScan {
+  const HuaweiMacScan({required this.byOnt, this.failures = const {}, required this.readAt, required this.ports});
+
+  /// «S/P/ID» ⇒ ماكات الأجهزة خلفها بصيغة `AA:BB:CC:DD:EE:FF` (مرتّبة، بلا تكرار).
+  final Map<String, List<String>> byOnt;
+
+  /// «S/P» ⇒ رسالة الجهاز لمنفذٍ تعذّرت قراءته.
+  final Map<String, String> failures;
+  final DateTime readAt;
+
+  /// اللوحة ⇒ منافذها التي سُئلت.
+  final Map<int, Set<int>> ports;
+
+  bool get complete => failures.isEmpty;
+
+  /// بصيغة جدول الجسر (فهرس الـONT في جداول هواوي ⇒ ماكاتها) — يُدمج فوق اللقطة كأجهزة EPON ([VsolOnu.withEponDetails]).
+  FdbSnapshot get fdb => FdbSnapshot(
+        macsByIfIndex: {
+          for (final e in byOnt.entries)
+            if (RegExp(r'^(\d+)/(\d+)/(\d+)$').firstMatch(e.key) case final m?)
+              HuaweiOlt.ontKey(HuaweiOlt.gponIfIndex(int.parse(m.group(1)!), int.parse(m.group(2)!)), int.parse(m.group(3)!)):
+                  e.value,
+        },
+        complete: complete,
+        supported: true,
+      );
 }
 
 /// تفاصيل مشتركٍ من البدالة. ما لم يُقرأ قسمه `null` وسببه في [failures].
@@ -453,22 +485,24 @@ class HuaweiCliParse {
             ),
       ];
 
+  // صفٌّ: SRV-P · BUNDLE · TYPE · MAC · MAC TYPE · F /S /P · VPI (رقم الـONT) · VCI (الـGEM) · VLAN.
+  // ٢١ ديسمبر (تحليلٌ جاء به المالك على MA5608T R013): صفوفٌ تأتي **ملتصقةً في سطرٍ واحد** — فلا تقسيم على الأسطر: كلّ صفٍّ يُلتقط
+  // من النصّ كلّه (كانت المطابقة سطراً سطراً تُسقط الصفّ الثاني الملتصق).
   static final _portMacRow = RegExp(
-      r'^\s*(\d+)\s+\S+\s+\w+\s+([0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4})\s+(\w+)\s+\d+\s*/\s*\d+\s*/\s*\d+\s+(\d+)\s+(\d+|-)\s+(\d+)\s*$');
+      r'(\d+)\s+\S+\s+([A-Za-z]+)\s+([0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4})\s+([A-Za-z]+)\s+(\d+)\s*/\s*(\d+)\s*/\s*(\d+)\s+(\d+)\s+(\d+|-)\s+(\d+)');
 
   /// `display mac-address port 0/S/P` — ماكات البدالة على المنفذ، ولـONT واحدة حين يُعطى [ontId] (عمود VPI).
   static List<HuaweiOltMac> portMacs(String text, {int? ontId}) => [
-        for (final l in text.split('\n'))
-          if (_portMacRow.firstMatch(l) case final m?)
-            if (ontId == null || int.parse(m.group(4)!) == ontId)
-              HuaweiOltMac(
-                mac: m.group(2)!.toLowerCase(),
-                type: m.group(3)!.toLowerCase(),
-                ontId: int.parse(m.group(4)!),
-                gem: int.tryParse(m.group(5)!),
-                vlan: int.parse(m.group(6)!),
-                servicePort: int.tryParse(m.group(1)!),
-              ),
+        for (final m in _portMacRow.allMatches(text))
+          if (ontId == null || int.parse(m.group(8)!) == ontId)
+            HuaweiOltMac(
+              mac: m.group(3)!.toLowerCase(),
+              type: m.group(4)!.toLowerCase(),
+              ontId: int.parse(m.group(8)!),
+              gem: int.tryParse(m.group(9)!),
+              vlan: int.parse(m.group(10)!),
+              servicePort: int.tryParse(m.group(1)!),
+            ),
       ];
 
   static final _attrRow = RegExp(r'^\s*\d+\s+(\d+)\s+ETH\s+\S+\s+\S+\s+\S+\s+(on|off)\b', caseSensitive: false);
@@ -820,6 +854,49 @@ class HuaweiOltReads {
     }
   }
 
+  /// الاختبارات: نتيجةٌ جاهزة بدل الجهاز.
+  @visibleForTesting
+  static Future<HuaweiMacScan> Function(Map<int, Set<int>> ports)? debugMacScan;
+
+  /// الأجهزة خلف كلّ ONT (٢١ ديسمبر — المالك: «الأجهزة خلف التحويلة… ممكن»، بتحليلٍ على MA5608T): `display mac-address port 0/S/P`
+  /// لكلّ منفذٍ في جلسةٍ واحدة، وعمود VPI = رقم الـONT. قراءةٌ وحدها. المنفذ بلا ماكات ليس فشلاً.
+  /// اختبارات حال البدالة الوهميّة ([debugOltState]) بلا مسحٍ وهميّ ⇒ لا جلسة حقيقيّة (نتيجةٌ فارغة).
+  static Future<HuaweiMacScan> macScan(HuaweiCliTarget t, {required Map<int, Set<int>> ports}) async {
+    for (final e in ports.entries) {
+      if (e.key < 0 || e.key > 99 || e.value.any((p) => p < 0 || p > 99)) {
+        throw const HuaweiCliException('رقم المنفذ غير صالح');
+      }
+    }
+    final hook = debugMacScan;
+    if (hook != null) return hook(ports);
+    if (debugOltState != null) return HuaweiMacScan(byOnt: const {}, readAt: DateTime.now(), ports: ports);
+    final cli = await HuaweiCli.open(host: t.host, port: t.port, user: t.user, pass: t.pass);
+    final out = <String, Set<String>>{};
+    final fails = <String, String>{};
+    try {
+      for (final slot in ports.keys.toList()..sort()) {
+        for (final p in ports[slot]!.toList()..sort()) {
+          try {
+            final text = await cli.run('display mac-address port 0/$slot/$p', timeout: const Duration(seconds: 40));
+            for (final m in HuaweiCliParse.portMacs(text)) {
+              out.putIfAbsent('$slot/$p/${m.ontId}', () => <String>{}).add(m.colon);
+            }
+          } on HuaweiCliException catch (e) {
+            if (!_empty(e.message)) fails['$slot/$p'] = e.message;
+          }
+        }
+      }
+      return HuaweiMacScan(
+        byOnt: {for (final e in out.entries) e.key: List.unmodifiable(e.value.toList()..sort())},
+        failures: fails,
+        readAt: DateTime.now(),
+        ports: ports,
+      );
+    } finally {
+      await cli.close();
+    }
+  }
+
   /// حال البدالة: الإنذارات النشطة، المراوح، والأجهزة المكتشفة غير المضافة.
   static Future<HuaweiOltCliState> oltState(HuaweiCliTarget t) async {
     final hook = debugOltState;
@@ -850,5 +927,42 @@ class HuaweiOltReads {
     } finally {
       await cli.close();
     }
+  }
+}
+
+/// آخر مسحٍ لماكات كلّ بدالة هواوي — تتشاركه اللوحة و«شبكة الألياف»: جلسةٌ واحدة في المرّة لكلّ جهاز، وما قُرئ قبل أقلّ من [get]
+/// `maxAge` لمنافذ تشمل المطلوبة يُعاد بلا جلسة (البدالات القديمة تحدّ جلسات اليوزر — «Reenter times have reached the upper limit»).
+class HuaweiMacCache {
+  HuaweiMacCache._();
+
+  static final Map<int, HuaweiMacScan> _last = {};
+  static final Map<int, Future<HuaweiMacScan>> _running = {};
+
+  static HuaweiMacScan? last(int deviceId) => _last[deviceId];
+
+  static Future<HuaweiMacScan> get(int deviceId, HuaweiCliTarget t,
+      {required Map<int, Set<int>> ports, Duration maxAge = const Duration(minutes: 5)}) {
+    final c = _last[deviceId];
+    if (c != null && DateTime.now().difference(c.readAt) < maxAge && _covers(c.ports, ports)) return Future.value(c);
+    final r = _running[deviceId];
+    if (r != null) return r;
+    final run = HuaweiOltReads.macScan(t, ports: ports).then((s) {
+      _last[deviceId] = s;
+      return s;
+    }).whenComplete(() {
+      // ⚠️ بجسم كتلة: `=> _running.remove(…)` يُرجع المسح نفسه فينتظر whenComplete نفسه إلى الأبد.
+      _running.remove(deviceId);
+    });
+    _running[deviceId] = run;
+    return run;
+  }
+
+  static bool _covers(Map<int, Set<int>> have, Map<int, Set<int>> want) =>
+      want.entries.every((e) => have[e.key]?.containsAll(e.value) ?? false);
+
+  @visibleForTesting
+  static void debugReset() {
+    _last.clear();
+    _running.clear();
   }
 }

@@ -42,11 +42,49 @@ class HuaweiServicePort {
 
   /// `null` = يختاره الجهاز (إضافةٌ جديدة)؛ والإرجاع بالرقم نفسه.
   final int? index;
-  final int vlan, slot, port, ontId, gem, userVlan, inTable, outTable;
+  final int vlan, slot, port, ontId, gem, userVlan;
+
+  /// جدولا السرعة — `null` = لا جدول (R013 يعرضه «-»: «the system does not limit the traffic rate»)، فلا يُكتب في الأمر.
+  final int? inTable, outTable;
 
   String command({bool withIndex = true}) => 'service-port${withIndex && index != null ? ' $index' : ''} vlan $vlan '
-      'gpon 0/$slot/$port ont $ontId gemport $gem multi-service user-vlan $userVlan tag-transform translate '
-      'inbound traffic-table index $inTable outbound traffic-table index $outTable';
+      'gpon 0/$slot/$port ont $ontId gemport $gem multi-service user-vlan $userVlan tag-transform translate'
+      '${inTable != null && outTable != null ? ' inbound traffic-table index $inTable outbound traffic-table index $outTable' : ''}';
+
+  /// صفوف `display service-port port 0/S/P ont ID` ⇒ أرقام خدمات هذه الـONT (عمود VPI = رقمها). ‏R013 يطبع «0/0 /0».
+  static List<int> tableIndexes(String text, {required int slot, required int port, required int ontId}) => [
+        for (final m in RegExp(r'^\s*(\d+)\s+\d+\s+\S+\s+gpon\s+(\d+)\s*/\s*(\d+)\s*/\s*(\d+)\s+(\d+)\s', multiLine: true)
+            .allMatches(text))
+          if (int.parse(m.group(3)!) == slot && int.parse(m.group(4)!) == port && int.parse(m.group(5)!) == ontId)
+            int.parse(m.group(1)!),
+      ];
+
+  /// تفاصيل `display service-port N` ⇒ خدمةٌ نعرف إعادتها حرفاً، أو `null`: منفذٌ غير gpon، أو تدفّقٌ غير vlan، أو تحويلٌ غير
+  /// translate، أو جدولا سرعةٍ مختلفان (لا نعرف يقيناً أيّهما الداخل) — فتمنع الحذف الآليّ بدل إرجاعٍ مختلف.
+  static HuaweiServicePort? fromDetail(String text, {required int index}) {
+    String? f(String k) =>
+        RegExp('^\\s*${RegExp.escape(k)}\\s*:\\s*(.*?)\\s*\$', multiLine: true).firstMatch(text)?.group(1);
+    int? n(String? v) => v == null ? null : int.tryParse(v);
+    final fsp = RegExp(r'^(\d+)\s*/\s*(\d+)\s*/\s*(\d+)$').firstMatch(f('F/S/P') ?? '');
+    final vlan = n(f('VLAN ID')), ont = n(f('ONT ID')), gem = n(f('GEM port index')), para = n(f('Flow para'));
+    if (n(f('Index')) != index || fsp == null || vlan == null || ont == null || gem == null || para == null) return null;
+    if ((f('Port type') ?? '').toLowerCase() != 'gpon' || (f('Flow type') ?? '').toLowerCase() != 'vlan') return null;
+    if ((f('Tag transform') ?? '').toLowerCase() != 'translate') return null;
+    final tx = f('TX'), rx = f('RX');
+    final none = tx == '-' && rx == '-';
+    final txN = n(tx), rxN = n(rx);
+    if (!none && (txN == null || rxN == null || txN != rxN)) return null;
+    return HuaweiServicePort(
+        index: index,
+        vlan: vlan,
+        slot: int.parse(fsp.group(2)!),
+        port: int.parse(fsp.group(3)!),
+        ontId: ont,
+        gem: gem,
+        userVlan: para,
+        inTable: none ? null : txN,
+        outTable: none ? null : rxN);
+  }
 
   HuaweiServicePort retarget({required int slot, required int port, required int ontId, int? index}) => HuaweiServicePort(
       index: index,
@@ -79,8 +117,8 @@ class HuaweiServicePort {
       ontId: j['ontId'] as int,
       gem: j['gem'] as int,
       userVlan: j['userVlan'] as int,
-      inTable: j['in'] as int,
-      outTable: j['out'] as int);
+      inTable: j['in'] as int?,
+      outTable: j['out'] as int?);
 }
 
 /// إعداد ONT كما يطبعه الجهاز — يكفي لإعادتها.
@@ -126,7 +164,7 @@ class HuaweiOntConfig {
       r'ont-srvprofile-id (\d+)(?: desc "(.*)")?$');
   static final _native = RegExp(r'^ont port native-vlan (\d+) (\d+) eth (\d+) vlan (\d+) priority (\d+)$');
   static final _service = RegExp(r'^service-port (\d+) vlan (\d+) gpon 0/(\d+)/(\d+) ont (\d+) gemport (\d+) multi-service '
-      r'user-vlan (\d+) tag-transform translate inbound traffic-table index (\d+) outbound traffic-table index (\d+)$');
+      r'user-vlan (\d+) tag-transform translate(?: inbound traffic-table index (\d+) outbound traffic-table index (\d+))?$');
 
   /// يجمع الأسطر الملتفّة (الجهاز يلفّ عند ٨٠ حرفاً: سطر الأمر يبدأ بمسافة، والملتفّ بلا مسافة) ثمّ يقرأ الأوامر.
   /// `null` = لا سطر إضافةٍ لهذه الـONT (غير موجودة).
@@ -171,8 +209,8 @@ class HuaweiOntConfig {
           ontId: int.parse(s.group(5)!),
           gem: int.parse(s.group(6)!),
           userVlan: int.parse(s.group(7)!),
-          inTable: int.parse(s.group(8)!),
-          outTable: int.parse(s.group(9)!),
+          inTable: s.group(8) == null ? null : int.parse(s.group(8)!),
+          outTable: s.group(9) == null ? null : int.parse(s.group(9)!),
         ));
         continue;
       }
@@ -298,22 +336,68 @@ class HuaweiOntAdmin {
     }
   }
 
+  /// الاختبارات: ردّ أوامر العرض بعد النسخة (جدول الخدمات وتفاصيلها) — `null` = لا يُسأل غير النسخة.
+  @visibleForTesting
+  static Future<String> Function(String command)? debugShow;
+
   /// الإعداد كما يطبعه الجهاز. `null` = لا ONT بهذا الرقم.
   static Future<HuaweiOntConfig?> readConfig(HuaweiCliTarget t, {required int slot, required int port, required int ontId}) async {
     _check(slot, port, ontId);
     final hook = debugDump;
-    final String dump;
     if (hook != null) {
-      dump = await hook(slot, port, ontId);
-    } else {
-      final cli = await HuaweiCli.open(host: t.host, port: t.port, user: t.user, pass: t.pass);
-      try {
-        dump = await cli.run('display current-configuration ont 0/$slot/$port $ontId', timeout: const Duration(seconds: 30));
-      } finally {
-        await cli.close();
+      final c = HuaweiOntConfig.parse(await hook(slot, port, ontId), slot: slot, port: port, ontId: ontId);
+      final show = debugShow;
+      if (c == null || c.servicePorts.isNotEmpty || show == null) return c;
+      return _withTablePorts(c, show);
+    }
+    final cli = await HuaweiCli.open(host: t.host, port: t.port, user: t.user, pass: t.pass);
+    try {
+      final dump = await cli.run('display current-configuration ont 0/$slot/$port $ontId', timeout: const Duration(seconds: 30));
+      final c = HuaweiOntConfig.parse(dump, slot: slot, port: port, ontId: ontId);
+      if (c == null || c.servicePorts.isNotEmpty) return c;
+      return await _withTablePorts(c, (cmd) => cli.run(cmd, timeout: const Duration(seconds: 30)));
+    } finally {
+      await cli.close();
+    }
+  }
+
+  /// 🐛 ٢١ ديسمبر (المالك بصورة: «أوامر … الحذف مجاي تشتغل بالبدالة» — «Failure: This configured object has some service virtual
+  /// ports»): على MA5608T **R013** (‏10.11.104.2) إعداد الـONT لا يحمل خدماتها كما في R017 — فكانت النسخة بلا خدمة، والحذف يُرسل
+  /// `ont delete` مباشرةً فيرفضه الجهاز، والإضافة على قالب جارٍ «غير مألوف». الخدمات هنا من جدولها ثمّ تفاصيل كلٍّ (التحويل وجدولا
+  /// السرعة)؛ وما لا نعرف إعادته حرفاً يُسجَّل «غير مألوف» فيمنع الحذف الآليّ (لا إرجاعٌ مختلف).
+  static Future<HuaweiOntConfig> _withTablePorts(HuaweiOntConfig c, Future<String> Function(String command) show) async {
+    final String table;
+    try {
+      table = await show('display service-port port 0/${c.slot}/${c.port} ont ${c.ontId}');
+    } on HuaweiCliException catch (e) {
+      // لا خدمة لها: «Failure: No service virtual port can be operated» (أو ما يشبهها).
+      if (RegExp(r'no service|not exist|no record|there is no', caseSensitive: false).hasMatch(e.message)) return c;
+      rethrow;
+    }
+    final indexes = HuaweiServicePort.tableIndexes(table, slot: c.slot, port: c.port, ontId: c.ontId);
+    if (indexes.isEmpty) return c;
+    final ports = <HuaweiServicePort>[];
+    final unknown = [...c.unknown];
+    for (final i in indexes) {
+      final p = HuaweiServicePort.fromDetail(await show('display service-port $i'), index: i);
+      if (p != null && p.slot == c.slot && p.port == c.port && p.ontId == c.ontId) {
+        ports.add(p);
+      } else {
+        unknown.add('service-port $i');
       }
     }
-    return HuaweiOntConfig.parse(dump, slot: slot, port: port, ontId: ontId);
+    return HuaweiOntConfig(
+      slot: c.slot,
+      port: c.port,
+      ontId: c.ontId,
+      sn: c.sn,
+      lineProfileId: c.lineProfileId,
+      srvProfileId: c.srvProfileId,
+      desc: c.desc,
+      nativeVlans: c.nativeVlans,
+      servicePorts: ports,
+      unknown: unknown,
+    );
   }
 
   static final _yes = RegExp(r'delete|service|port|release|sure', caseSensitive: false);

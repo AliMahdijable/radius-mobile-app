@@ -41,6 +41,9 @@ import 'huawei_ont_details_sheet.dart';
 import 'olt_power_sheet.dart';
 import '../../../core/platform/desktop_layout.dart';
 import '../../../core/widgets/copyable.dart';
+import '../../../core/util/list_orders.dart' show pickTri;
+import '../../../core/util/order_rules.dart';
+import '../../reports/v2/report_kit.dart' show RpSortChips;
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 import 'package:rad_mysvcs/core/util/format.dart' show arDays, arMinutes;
 
@@ -88,6 +91,43 @@ class VsolLivePanel extends StatefulWidget {
   static Duration readingsGap({required bool huawei, Duration? lastCost, required Duration every}) =>
       huawei && lastCost != null && lastCost * 2 > every ? lastCost * 2 : every;
 
+  /// الاختبارات: ضوء شريحةٍ من وحدات هواوي بدل SNMP — يُستدعى لكلّ شريحةٍ بترتيب قراءتها.
+  @visibleForTesting
+  static Future<Map<int, BdcomOnuReading>> Function(List<int> slice)? debugReadings;
+
+  /// الاختبارات: صانع وحدات هواوي وطرازها بدل SNMP.
+  @visibleForTesting
+  static Future<Map<int, BdcomOnuReading>> Function(List<int> idx)? debugIdentities;
+
+  /// الاختبارات: المعالج والحرارة والبطاقات بدل SNMP.
+  @visibleForTesting
+  static Future<BdcomChassis> Function()? debugChassis;
+
+  /// الاختبارات: كم تقدّمت ساعة مواعيد القرّاء الخلفيّة (الضوء والصانع والمعالج) — تعمل بساعة الجهاز لا بوقت الاختبار.
+  @visibleForTesting
+  static Duration debugTimeShift = Duration.zero;
+
+  /// ضوء هواوي شرائح (٢١ ديسمبر — المالك: «حقل الضوء بالمتصل انحذف»): كان يُعرض بعد أن يُقرأ ضوء كلّ المتّصلين (٥٣٨ وحدة ≈
+  /// ثلاث دقائق عبر VPN، وبعد صانع الوحدات كلّها) فتُفتح البدالة بلا ضوء. الآن الشريحة الأولى صغيرة فتظهر أوّل الصفوف بثوانٍ،
+  /// وكلّ شريحةٍ تُعرض فور قراءتها.
+  static const lightFirstSlice = 6;
+  static const lightSlice = 15;
+
+  /// «رتّب حسب» لقائمة المشتركين (المالك ٢١ ديسمبر: «زر ترتيب تصاعدي تنازلي»): الرقم ترتيبها الأصليّ، والضوء أوّل نقرةٍ
+  /// الأضعف أوّلاً، والتحميل والرفع الأكبر أوّلاً. ما لا يقرؤه الجهاز لا يُعرض.
+  static List<OrderField> onuSortFields({required bool light, required bool traffic}) => [
+        OrderField('num', tl('الرقم'), OrderKind.number, natural: OrderDir.asc),
+        OrderField('name', tl('الاسم'), OrderKind.text),
+        if (light) OrderField('rx', tl('الضوء'), OrderKind.number, first: OrderDir.asc),
+        if (traffic) ...[
+          OrderField('down', tl('التحميل'), OrderKind.number),
+          OrderField('up', tl('الرفع'), OrderKind.number),
+        ],
+      ];
+
+  /// مفتاح حفظ «رتّب حسب» — واحدٌ لكلّ الأولتات.
+  static const onuSortList = 'olt-onus';
+
   const VsolLivePanel({super.key, required this.device});
   final NetworkDevice device;
 
@@ -120,6 +160,9 @@ class _VsolLivePanelState extends State<VsolLivePanel>
 
   bool _onlineOnly = false;
   String _query = '';
+
+  /// «رتّب حسب» — null = ترتيبها الأصليّ (المنفذ ثمّ الرقم).
+  OrderValue? _onuSort;
   final _onuScroll = ScrollController();
 
   /// اللقطة السابقة ولحظتُها — منهما يُحسب المعدّل.
@@ -238,6 +281,11 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     _fetch();
     _arm();
     unawaited(_loadBackups());
+    unawaited(OrderPrefs.loadTri(OrderPrefs.listKey(VsolLivePanel.onuSortList),
+            VsolLivePanel.onuSortFields(light: true, traffic: true))
+        .then((v) {
+      if (mounted && v != null && _onuSort == null) setState(() => _onuSort = v);
+    }));
   }
 
   @override
@@ -586,13 +634,122 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   static const _fdbUnsupportedRetry = Duration(minutes: 30);
 
   bool _due(DateTime? at, Duration every) =>
-      at == null || DateTime.now().difference(at) >= every;
+      at == null || DateTime.now().add(VsolLivePanel.debugTimeShift).difference(at) >= every;
 
   /// كم استغرقت آخر قراءةٍ للضوء.
   Duration? _readingsCost;
 
+  /// هواوي: الأجهزة خلف كلّ ONT من سطر الأوامر تُقرأ الآن.
+  bool _macsLoading = false;
+  static const _macsCliEvery = Duration(minutes: 5);
+
+  /// الأجهزة خلف كلّ ONT من سطر الأوامر (هواوي، ٢١ ديسمبر — المالك: «الأجهزة خلف التحويلة… ممكن»): كلّ ٥ دقائق واللوحة مفتوحة، ما دام
+  /// سطر الأوامر يعمل، بجلسةٍ واحدة لمنافذ المتّصلين — يتشاركها «شبكة الألياف» ([HuaweiMacCache]).
+  Future<void> _refreshHuaweiMacs() async {
+    if (!_profile.readsHuaweiTables || _macsLoading || !_foreground) return;
+    final st = _stats;
+    if (st == null || !_due(_epon.fdbAt, _macsCliEvery)) return;
+    final id = widget.device.id;
+    final hold = _cliHold[id];
+    if (hold != null && DateTime.now().isBefore(hold.until)) return;
+    final ports = <int, Set<int>>{};
+    for (final o in st.onus) {
+      if (o.online) ports.putIfAbsent(o.slot, () => <int>{}).add(o.ponPort);
+    }
+    if (ports.isEmpty) return;
+    _macsLoading = true;
+    try {
+      final creds = await NetworkDevicesApi.getCredentials(id);
+      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds,
+          protocol: widget.device.protocol, sshPort: widget.device.apiPort);
+      if (target == null || !mounted) return;
+      if (mounted) setState(() {});
+      final scan = await HuaweiMacCache.get(id, target, ports: ports, maxAge: _macsCliEvery);
+      if (!mounted) return;
+      setState(() {
+        _epon = _epon.copyWith(fdb: scan.fdb, fdbAt: scan.readAt);
+        if (_stats != null) _stats = _withDetails(_stats!);
+      });
+    } catch (_) {
+      // اختياريّ — يُعاد بالدورة التالية.
+    } finally {
+      _macsLoading = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  /// وحدات هواوي سُئل صانعها في آخر جولة: ما لم يُجب منها لا يُعاد سؤاله كلّ ٤٥ث (كان سؤال صانع ٨٩٤ وحدة — ١١٢ طلباً — يسبق
+  /// الضوء في دورته كلّما بقيت وحدةٌ بلا صانع). الجديدة حقّاً تُسأل، والكلّ يُعاد كلّ [_macsEvery].
+  Set<int> _identityAsked = const {};
+
   Duration get _readingsGap =>
       VsolLivePanel.readingsGap(huawei: _profile.readsHuaweiTables, lastCost: _readingsCost, every: _readingsEvery);
+
+  /// المتّصلة بترتيب العرض: ما يطابق البحث بترتيب «رتّب حسب» أوّلاً ثمّ البقيّة — فأعلى القائمة يُقرأ ضوؤه أوّلاً.
+  List<int> _lightOrder(List<VsolOnu> onus) {
+    final first = [
+      for (final (_, o) in _sorted([for (final (i, o) in onus.indexed) if (_match(o)) (i, o)]))
+        if (o.online) o.ifIndex,
+    ];
+    final seen = first.toSet();
+    return [...first, for (final o in onus) if (o.online && !seen.contains(o.ifIndex)) o.ifIndex];
+  }
+
+  /// ضوء [online] شرائح ([VsolLivePanel.lightFirstSlice] ثمّ [VsolLivePanel.lightSlice]) و[onSlice] بما قُرئ حتى الآن بعد كلّ
+  /// شريحة. يقف بين الشرائح حين [cancelled].
+  Future<Map<int, BdcomOnuReading>> _readingsInSlices(OltGetTables getTables, SnmpV2c snmp, List<int> online,
+      bool Function() cancelled, void Function(Map<int, BdcomOnuReading> soFar) onSlice) async {
+    final out = <int, BdcomOnuReading>{};
+    final fake = VsolLivePanel.debugReadings;
+    var start = 0;
+    while (start < online.length && !cancelled()) {
+      final size = start == 0 ? VsolLivePanel.lightFirstSlice : VsolLivePanel.lightSlice;
+      final slice = online.sublist(start, math.min(start + size, online.length));
+      start += slice.length;
+      out.addAll(fake != null ? await fake(slice) : await getTables.readings(snmp.get, slice, isCancelled: cancelled));
+      onSlice(out);
+    }
+    return out;
+  }
+
+  /// هل يقرأ الجهاز ضوء هذه الوحدة: جداول GET (هواوي · HSGQ · C-Data · NSCRTV) لكلّها، وBDCOM لـEPON وحدها.
+  bool _lightFor(VsolOnu o) =>
+      OltGetTables.of(_profile) != null || (_profile.readsBdcomEponTables && o.technology == VsolPonTechnology.epon);
+
+  List<OrderField> get _onuSortFields => VsolLivePanel.onuSortFields(
+      light: _stats?.onus.any((o) => o.reading?.rxDbm != null || _lightFor(o)) ?? false,
+      traffic: _profile.hasOnuCounters);
+
+  /// القائمة بـ«رتّب حسب» — أو كما هي. الرقم بجانب الصفّ موضعه الأصليّ دائماً.
+  List<(int, VsolOnu)> _sorted(List<(int, VsolOnu)> shown) {
+    final v = _onuSort;
+    if (v == null) return shown;
+    return sortList<(int, VsolOnu)>(shown, v, _onuSortFields, (e, key) => _onuSortValue(e.$1, e.$2, key));
+  }
+
+  /// قيمة الصفّ للترتيب — المفصول بلا ضوءٍ ولا ترفك (آخراً بالاتّجاهين)، والاسم الفارغ آخراً.
+  Object? _onuSortValue(int position, VsolOnu o, String key) => switch (key) {
+        'num' => position,
+        'name' => (o.name?.trim().isEmpty ?? true) ? null : o.name,
+        'rx' => o.online ? o.reading?.rxDbm : null,
+        'down' => o.online ? _rates[o.label]?.txBps : null,
+        'up' => o.online ? _rates[o.label]?.rxBps : null,
+        _ => null,
+      };
+
+  void _pickOnuSort(String key) {
+    if (_onuScroll.hasClients) _onuScroll.jumpTo(0);
+    setState(() => _onuSort = pickTri(VsolLivePanel.onuSortList, _onuSort, _onuSortFields, key));
+  }
+
+  /// متّصلةٌ لم يصل ضوؤها: أثناء أوّل جولة «يُقرأ…» وبعدها «لم تُجب» — الحقل لا يختفي.
+  Widget _lightWaitLine() => Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Text(
+          _epon.readingsAt == null ? tl('الضوء: يُقرأ…') : tl('الضوء: لم تُجب الوحدة — يُعاد بالقراءة التالية'),
+          style: AppType.micro(color: AppColors.textLow),
+        ),
+      );
 
   Future<void> _refreshEponDetails(String community) async {
     final st = _stats;
@@ -614,7 +771,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     // ONU ظهرت للتوّ ⇒ ماكها (BDCOM) أو صانعها (HSGQ — المتّصلة وحدها: ما لم يُسجَّل قطّ بلا صانعٍ فلا يُعاد سؤاله).
     final newOnus = tables &&
         (getTables != null
-            ? onlineNow.any((i) => !_epon.identities.containsKey(i))
+            ? onlineNow.any((i) =>
+                !_epon.identities.containsKey(i) && (!_profile.readsHuaweiTables || !_identityAsked.contains(i)))
             : known.any((i) => !_epon.onuMacs.containsKey(i))) &&
         _due(_epon.macsAt, const Duration(seconds: 45));
     final wantMacs = tables && (newOnus || _due(_epon.macsAt, _macsEvery));
@@ -630,7 +788,13 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     // التي يراها المشغّل. والدورة تتكرّر بعد كلّ نبضة (~٣ث)، فيلحق الباقي.
     // الترتيب: ماك الـONU، ثمّ الضوء، ثمّ أجهزة المشترك.
     var wantReadingsNow = wantReadings;
-    if (wantMacs) {
+    var wantMacsNow = wantMacs;
+    // هواوي: أوّل ضوءٍ قبل الصانع — الضوء ما ينظر إليه الوكيل، والصانع من الرقم التسلسليّ أصلاً (الطراز وحده يزيد).
+    final huawei = getTables != null && _profile.readsHuaweiTables;
+    if (huawei && wantReadings && _epon.readingsAt == null) {
+      wantMacsNow = false;
+      wantFdb = false;
+    } else if (wantMacsNow) {
       wantReadingsNow = false;
       wantFdb = false;
     } else if (wantReadingsNow) {
@@ -639,17 +803,29 @@ class _VsolLivePanelState extends State<VsolLivePanel>
 
     setState(() => _eponLoading = true);
     final d = widget.device;
-    final snmp = SnmpV2c(host: d.ip, port: d.apiPort ?? 161, community: community);
+    // قارئٌ في الخلفيّة: على هواوي («بالدور») ينتظر نبضة اللوحة (الحالة والترفك) ولا يتناوب معها طلباً بطلب.
+    final snmp = SnmpV2c(host: d.ip, port: d.apiPort ?? 161, community: community, background: true);
     bool cancelled() => !mounted || !_foreground;
     try {
       var next = _epon;
       if (wantChassis) {
-        final c = getTables != null ? await getTables.chassis(snmp.get) : await BdcomEpon.chassis(snmp);
-        next = next.copyWith(chassis: c, chassisAt: DateTime.now());
+        try {
+          final fakeChassis = VsolLivePanel.debugChassis;
+          final c = fakeChassis != null
+              ? await fakeChassis()
+              : (getTables != null ? await getTables.chassis(snmp.get) : await BdcomEpon.chassis(snmp));
+          next = next.copyWith(chassis: c, chassisAt: DateTime.now());
+        } catch (_) {
+          // المعالج والحرارة اختياريّان: تعذّرُهما لا يُسقط الضوء والصانع بعدهما في الدورة نفسها (يُعادان بالدورة التالية).
+        }
       }
-      if (wantMacs && !cancelled()) {
+      if (wantMacsNow && !cancelled()) {
         if (getTables != null) {
-          final ids = await getTables.identities(snmp.get, known, isCancelled: cancelled);
+          final fakeIds = VsolLivePanel.debugIdentities;
+          final ids = huawei && fakeIds != null
+              ? await fakeIds(known.toList()..sort())
+              : await getTables.identities(snmp.get, known, isCancelled: cancelled);
+          if (huawei) _identityAsked = known;
           next = next.copyWith(identities: {...next.identities, ...ids}, macsAt: DateTime.now());
         } else {
           final macs = await BdcomEpon.onuMacs(snmp, known, isCancelled: cancelled);
@@ -664,13 +840,29 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         }
       }
       if (wantReadingsNow && !cancelled()) {
-        final online = [for (final o in epon) if (o.online) o.ifIndex];
         final took = Stopwatch()..start();
-        final r = getTables != null
-            ? await getTables.readings(snmp.get, online, isCancelled: cancelled)
-            : await BdcomEpon.readings(snmp, online, isCancelled: cancelled);
+        final Map<int, BdcomOnuReading> r;
+        if (huawei) {
+          // بترتيب العرض: أعلى القائمة (بالبحث و«رتّب حسب») أوّلاً، وكلّ شريحةٍ تُعرض فور قراءتها فوق آخر ضوءٍ معروف.
+          final base = next;
+          r = await _readingsInSlices(getTables, snmp, _lightOrder(epon), cancelled, (soFar) {
+            if (!mounted) return;
+            setState(() {
+              _epon = base.copyWith(readings: {..._epon.readings, ...soFar});
+              if (_stats != null) _stats = _withDetails(_stats!);
+            });
+          });
+        } else {
+          final online = [for (final o in epon) if (o.online) o.ifIndex];
+          r = getTables != null
+              ? await getTables.readings(snmp.get, online, isCancelled: cancelled)
+              : await BdcomEpon.readings(snmp, online, isCancelled: cancelled);
+        }
         _readingsCost = took.elapsed;
-        next = next.copyWith(readings: r, readingsAt: DateTime.now());
+        // جولة هواوي قُطعت (أُغلقت اللوحة أو غابت) لا تُعلن «قُرئ الضوء»: ما قُرئ منها يبقى، والجولة تُعاد كاملةً.
+        next = huawei && cancelled()
+            ? next.copyWith(readings: {...next.readings, ...r})
+            : next.copyWith(readings: r, readingsAt: DateTime.now());
       }
       if (wantFdb && !cancelled()) {
         final f = await BridgeFdb.fetch(snmp, targets: known, isCancelled: cancelled);
@@ -989,7 +1181,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
               Align(alignment: AlignmentDirectional.centerStart, child: chips),
               if (c.boards.isNotEmpty) _boardsBlock(c.boards),
               ..._powerRows(),
-              if (_cli case final st?) _cliBlock(st) else if (_profile.readsHuaweiTables) _fiberRow(),
+              if (_cli case final st?) _cliBlock(st) else if (_profile.readsHuaweiTables) ...[_fiberRow(), _addRow(const [])],
               ..._adminRows(),
             ]),
     );
@@ -1492,7 +1684,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       }
       return;
     }
-    final name = await HuaweiAdminUi.askAdd(context, found: f, ontId: id, template: tpl, templateLabel: tplOnu.label);
+    final name = await HuaweiAdminUi.askAdd(context,
+        found: f, ontId: id, template: tpl, templateLabel: tplOnu.label, templateName: tplOnu.name);
     if (name == null || !mounted) return;
     final ascii = name.isNotEmpty && HuaweiOntRename.isAscii(name);
     final cfg = tpl.retarget(slot: f.slot, port: f.port, ontId: id, sn: f.sn, desc: ascii ? name : null);
@@ -1577,6 +1770,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           _cliWhy = null;
         });
       }
+      // سطر الأوامر يعمل (قراءةٌ ناجحة حديثة) ⇒ الأجهزة خلف كلّ ONT إن حان وقتها — جلسةٌ بعد جلسة الحال لا معها.
+      unawaited(_refreshHuaweiMacs());
       return;
     }
     _cliLoading = true;
@@ -1776,16 +1971,44 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           onTap: () => _showAlarms(alarms),
         ),
       _fiberRow(),
-      if (auto.isNotEmpty)
-        row(
-          key: const ValueKey('olt-autofind'),
-          icon: LucideIcons.scanSearch300,
-          tone: AppColors.brand,
-          text: tl('أجهزة جديدة تنتظر الإضافة ({0})', [auto.length]),
-          sub: isoJoin(auto.take(3).map((a) => 'GPON${a.slot}/${a.port} ${a.equipment ?? a.sn}'), ' · '),
-          onTap: () => _showAutofind(auto),
-        ),
+      _addRow(auto),
     ]);
+  }
+
+  /// «إضافة جهاز جديد» (٢١ ديسمبر — المالك: «طريقة الاضافة كيف … يعني ont جديد»): كانت الإضافة صفّاً لا يظهر إلّا حين يجد فحص
+  /// البدالة (كلّ ٥ دقائق، وبـ«دخول الأوامر» وحده) جهازاً جديداً — فلا زرّ ولا طريق لمن وصل جهازه للتوّ. الآن صفٌّ دائم لمن يملك
+  /// أوامر الـONT، والنقر يبحث في البدالة الآن.
+  Widget _addRow(List<HuaweiAutofind> auto) {
+    if (!_canControlOnts && auto.isEmpty) return const SizedBox.shrink();
+    return _cliRow(
+      key: const ValueKey('olt-autofind'),
+      icon: auto.isEmpty ? LucideIcons.plus300 : LucideIcons.scanSearch300,
+      tone: AppColors.brand,
+      text: auto.isEmpty ? tl('إضافة جهاز جديد') : tl('أجهزة جديدة تنتظر الإضافة ({0})', [auto.length]),
+      sub: auto.isEmpty
+          ? tl('يبحث في البدالة عن جهازٍ وُصل للتوّ ويضيفه بإعداد جاره')
+          : isoJoin(auto.take(3).map((a) => 'GPON${a.slot}/${a.port} ${a.equipment ?? a.sn}'), ' · '),
+      onTap: () => _showAutofind(auto),
+    );
+  }
+
+  /// يبحث في البدالة الآن (لا ينتظر دورة الخمس دقائق) ويحدّث حالها المعروض. يرمي برسالةٍ مفهومة.
+  Future<List<HuaweiAutofind>> _searchNew() async {
+    final id = widget.device.id;
+    final creds = await NetworkDevicesApi.getCredentials(id);
+    final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds,
+        protocol: widget.device.protocol, sshPort: widget.device.apiPort);
+    if (target == null) throw HuaweiCliException(tl('يحتاج يوزر وباسورد «دخول الأوامر» — أضفهما من تعديل الجهاز'));
+    final st = await HuaweiOltReads.oltState(target);
+    _cliHold.remove(id);
+    _cliCache[id] = st;
+    if (mounted) {
+      setState(() {
+        _cli = st;
+        _cliWhy = null;
+      });
+    }
+    return st.autofind ?? const <HuaweiAutofind>[];
   }
 
   /// «انقطاع كهرباء منطقة» من لقطة اللوحة (هواوي يُبلغ سبب السقوط ولحظته — لا أوامر): الجاري الآن بارزاً بالأحمر، وإلّا آخر
@@ -1963,41 +2186,19 @@ class _VsolLivePanelState extends State<VsolLivePanel>
 
   Future<void> _showAutofind(List<HuaweiAutofind> auto) => showModalBottomSheet<void>(
         context: context,
+        isScrollControlled: true,
         showDragHandle: true,
         barrierColor: AppColors.scrim,
         builder: (ctx) => SafeArea(
-          child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.lg), children: [
-            Text(tl('أجهزة جديدة تنتظر الإضافة ({0})', [auto.length]), style: AppType.sheetTitle()),
-            const SizedBox(height: 4),
-            Text(tl('اكتشفها المنفذ ولم تُضف للبدالة بعد'), style: AppType.muted()),
-            for (final a in auto)
-              ListTile(
-                key: ValueKey('autofind-${a.sn}'),
-                contentPadding: EdgeInsets.zero,
-                trailing: _canControlOnts
-                    ? FilledButton(
-                        key: ValueKey('autofind-add-${a.sn}'),
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          _addFound(a);
-                        },
-                        child: Text(tl('إضافة')),
-                      )
-                    : null,
-                leading: Icon(LucideIcons.router300, color: AppColors.brand),
-                title: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text('GPON${a.slot}/${a.port} · ${a.equipment ?? ''}', textAlign: TextAlign.right),
-                ),
-                subtitle: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    ['SN ${a.sn}', if (a.foundAt != null) HuaweiOntDetailsSheet.when(a.foundAt!)].join(' · '),
-                    textAlign: TextAlign.right,
-                  ),
-                ),
-              ),
-          ]),
+          child: _AutofindSheet(
+            initial: auto,
+            canAdd: _canControlOnts,
+            search: _searchNew,
+            onAdd: (a) {
+              Navigator.pop(ctx);
+              _addFound(a);
+            },
+          ),
         ),
       );
 
@@ -2016,7 +2217,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
 
   List<Widget> _sections(VsolOltStats s) {
     // Keep each subscriber's position in PON/ONU order when filtering.
-    final shown = s.onus.indexed.where((entry) => _match(entry.$2)).toList();
+    final shown = _sorted(s.onus.indexed.where((entry) => _match(entry.$2)).toList());
     return [
       if (s.ponPorts.isNotEmpty) ...[
         const SizedBox(height: Sp.md),
@@ -2308,8 +2509,9 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   }
 
   Widget _deskOnuContent(VsolOltStats s) {
-    final shown = s.onus.indexed.where((e) => _match(e.$2)).toList();
-    final optics = s.onus.any((o) => o.reading?.rxDbm != null);
+    final shown = _sorted(s.onus.indexed.where((e) => _match(e.$2)).toList());
+    // عمود الضوء لكلّ جهازٍ يقرؤه — قبل وصول أوّل قراءة أيضاً («…»)، لا يغيب حتى تنتهي جولةٌ كاملة.
+    final optics = s.onus.any((o) => o.reading?.rxDbm != null || _lightFor(o));
     final learned = s.onus.any((o) => o.online && _showsLearned(o));
     int maxDown = 0, maxUp = 0;
     for (final (_, o) in shown) {
@@ -2344,6 +2546,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           setState(() => _onlineOnly = v);
         },
       ),
+      const SizedBox(height: Sp.sm),
+      RpSortChips(fields: _onuSortFields, value: _onuSort, onPick: _pickOnuSort),
       const SizedBox(height: Sp.md),
       if (shown.isEmpty)
         Padding(
@@ -2388,7 +2592,9 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                         unit: 'dBm',
                         // سلّم الضوء نفسه في «شبكة الألياف» (FiberBands): جيّد فوق ‎-25، حدّي حتى ‎-27، ضعيف تحته.
                         color: FiberBands.tone(rx).fill)
-                    : deskDash(),
+                    : (o.online && _lightFor(o) && _epon.readingsAt == null)
+                        ? Text('…', style: AppType.body(color: AppColors.textLow))
+                        : deskDash(),
               if (_profile.hasOnuCounters) ...[
                 DeskRateCell(bps: o.online ? t?.txBps?.round() : null, down: true, max: maxDown, live: o.online),
                 DeskRateCell(bps: o.online ? t?.rxBps?.round() : null, down: false, max: maxUp, live: o.online),
@@ -2405,7 +2611,9 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   Widget _deskLearnedCell(VsolOnu o) {
     if (!o.online || !_showsLearned(o)) return deskDash();
     if (o.learnedMacs.isEmpty) {
-      final loading = o.technology == VsolPonTechnology.epon ? _eponLoading : _gponDetailsLoading;
+      final loading = o.technology == VsolPonTechnology.epon
+          ? _eponLoading
+          : (_profile.readsHuaweiTables ? _macsLoading : _gponDetailsLoading);
       return Text(o.learnedMacsReadAt == null && loading ? '…' : '—', style: AppType.body(color: AppColors.textLow));
     }
     return Align(
@@ -2528,6 +2736,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
               visualDensity: VisualDensity.compact,
             ),
           ]),
+          const SizedBox(height: 8),
+          RpSortChips(fields: _onuSortFields, value: _onuSort, onPick: _pickOnuSort),
           const SizedBox(height: 8),
           if (shown.isEmpty)
             Padding(
@@ -2691,7 +2901,10 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                           ),
                         ),
                       ),
-                    if (o.online && o.reading != null) _opticsLine(o),
+                    if (o.online && o.reading != null)
+                      _opticsLine(o)
+                    else if (o.online && _lightFor(o))
+                      _lightWaitLine(),
                     if (!o.online && VsolLivePanel.downText(o) != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
@@ -2712,7 +2925,9 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       // GPON من جدول VSOL — لا جدول أجهزةٍ خلف الـONT لهواوي بعد.
       (o.technology == VsolPonTechnology.gpon && !_profile.readsGetTables) ||
       (_profile.readsBridgeFdb &&
-          (o.learnedMacsReadAt != null || _eponLoading));
+          (o.learnedMacsReadAt != null || _eponLoading)) ||
+      // هواوي: من سطر الأوامر ([_refreshHuaweiMacs]) — يظهر حين قُرئ أو يُقرأ.
+      (_profile.readsHuaweiTables && (o.learnedMacsReadAt != null || _macsLoading));
 
   /// «الضوء ‎-13.5 dBm · 46°C · 3.32V · HWTC» — قراءة الـONU عند لحظتها.
   Widget _opticsLine(VsolOnu o) {
@@ -2746,7 +2961,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
 
   Widget _learnedMacs(VsolOnu o) {
     final epon = o.technology == VsolPonTechnology.epon;
-    final loading = epon ? _eponLoading : _gponDetailsLoading;
+    final loading = epon ? _eponLoading : (_profile.readsHuaweiTables ? _macsLoading : _gponDetailsLoading);
     // EPON: جهازٌ لا يكشف جدول الجسر — «غير متوفّر» لا «لا أجهزة».
     final unsupported = epon && _epon.fdbAt != null && !_epon.fdb.supported;
     // قائمةٌ قرأناها لهذه الـONU تُعرض ولو جاء المسح التالي ناقصاً.
@@ -2996,3 +3211,106 @@ class _VsolLivePanelState extends State<VsolLivePanel>
 
 /// لماذا لم يُقرأ قسم سطر الأوامر (هواوي) — يقوله صفّ «جودة الليف» بدل أن يختفي القسم بصمت.
 enum _CliWhy { noCreds, denied, failed }
+
+/// «إضافة جهاز جديد» (هواوي): ما اكتشفته البدالة ولم يُضف — يبحث الآن حين يُفتح فارغاً، و«ابحث من جديد» متى شاء الوكيل.
+class _AutofindSheet extends StatefulWidget {
+  const _AutofindSheet({required this.initial, required this.canAdd, required this.search, required this.onAdd});
+  final List<HuaweiAutofind> initial;
+  final bool canAdd;
+  final Future<List<HuaweiAutofind>> Function() search;
+  final ValueChanged<HuaweiAutofind> onAdd;
+
+  @override
+  State<_AutofindSheet> createState() => _AutofindSheetState();
+}
+
+class _AutofindSheetState extends State<_AutofindSheet> {
+  late List<HuaweiAutofind> _found = widget.initial;
+  bool _busy = false;
+  bool _searched = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_found.isEmpty) _run();
+  }
+
+  Future<void> _run() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final f = await widget.search();
+      if (!mounted) return;
+      setState(() {
+        _found = f;
+        _searched = true;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e is HuaweiCliException ? e.message : tl('تعذّر البحث: {0}', [e]));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.lg), children: [
+      Text(_found.isEmpty ? tl('إضافة جهاز جديد') : tl('أجهزة جديدة تنتظر الإضافة ({0})', [_found.length]),
+          style: AppType.sheetTitle()),
+      const SizedBox(height: 4),
+      Text(tl('صِل الجهاز الجديد بالليف وشغّله، فتكتشفه البدالة خلال دقيقةٍ تقريباً — ثمّ أضفه من هنا بإعداد جاره على المنفذ نفسه.'),
+          style: AppType.muted()),
+      const SizedBox(height: Sp.sm),
+      if (_busy)
+        Row(key: const ValueKey('autofind-busy'), children: [
+          const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(width: Sp.sm),
+          Expanded(child: Text(tl('يبحث في البدالة عن أجهزة جديدة…'), style: AppType.micro(color: AppColors.textMid))),
+        ])
+      else if (_error != null)
+        Text(_error!, key: const ValueKey('autofind-error'), style: AppType.micro(color: AppColors.error))
+      else if (_found.isEmpty && _searched)
+        Text(tl('لم يظهر جهازٌ جديد بعد — تأكّد أنّ ضوء الليف في الجهاز ثابت ثمّ ابحث من جديد.'),
+            key: const ValueKey('autofind-none'), style: AppType.micro(color: AppColors.textMid)),
+      for (final a in _found)
+        ListTile(
+          key: ValueKey('autofind-${a.sn}'),
+          contentPadding: EdgeInsets.zero,
+          trailing: widget.canAdd
+              ? FilledButton(
+                  key: ValueKey('autofind-add-${a.sn}'),
+                  onPressed: () => widget.onAdd(a),
+                  child: Text(tl('إضافة')),
+                )
+              : null,
+          leading: Icon(LucideIcons.router300, color: AppColors.brand),
+          title: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text('GPON${a.slot}/${a.port} · ${a.equipment ?? ''}', textAlign: TextAlign.right),
+          ),
+          subtitle: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              ['SN ${a.sn}', if (a.foundAt != null) HuaweiOntDetailsSheet.when(a.foundAt!)].join(' · '),
+              textAlign: TextAlign.right,
+            ),
+          ),
+        ),
+      const SizedBox(height: Sp.xs),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          key: const ValueKey('autofind-search'),
+          onPressed: _busy ? null : _run,
+          icon: const Icon(LucideIcons.refreshCw300, size: 16),
+          label: Text(tl('ابحث من جديد')),
+        ),
+      ),
+    ]);
+  }
+}

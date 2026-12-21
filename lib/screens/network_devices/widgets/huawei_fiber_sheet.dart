@@ -25,6 +25,26 @@ class HuaweiFiberText {
         HuaweiFiberGrade.bad => tl('أخطاءٌ كثيرة في الليف'),
       };
 
+  /// نسبة الخطأ بكلام (المالك ٢١ ديسمبر: «أخطاء الضوء للمشترك ما مفهومة»): «‎1E-8» ⇐ «خطأ واحد في كلّ مئة مليون». `null` حين لا
+  /// تُقدَّر.
+  static String? berWords(HuaweiLineQuality q) {
+    if (q.berZero) return tl('لا أخطاء');
+    final e = q.berExp;
+    if (e == null) return null;
+    if (e > -3) return tl('أخطاءٌ كثيرة جدّاً');
+    return switch (e) {
+      -3 => tl('خطأ واحد في كلّ ألف'),
+      -4 => tl('خطأ واحد في كلّ عشرة آلاف'),
+      -5 => tl('خطأ واحد في كلّ مئة ألف'),
+      -6 => tl('خطأ واحد في كلّ مليون'),
+      -7 => tl('خطأ واحد في كلّ عشرة ملايين'),
+      -8 => tl('خطأ واحد في كلّ مئة مليون'),
+      -9 => tl('خطأ واحد في كلّ مليار'),
+      -10 => tl('خطأ واحد في كلّ عشرة مليارات'),
+      _ => tl('أقلّ من خطأ في كلّ عشرة مليارات'),
+    };
+  }
+
   static String? advice(HuaweiFiberGrade g) => switch (g) {
         HuaweiFiberGrade.good => null,
         HuaweiFiberGrade.weak => tl('راقبه — إن زادت فنظّف الموصلات.'),
@@ -58,19 +78,21 @@ class HuaweiFiberView extends StatelessWidget {
     final g = q.grade;
     final (fg, _, _, icon) = HuaweiFiberText.tone(g);
     final advice = HuaweiFiberText.advice(g);
+    // بكلام الوكيل لا بمصطلحات الجهاز (BIP · FEC · BER · LOFi · DOWi).
+    final ber = HuaweiFiberText.berWords(q);
     final rows = <(String, String)>[
-      if (q.berText != null) (tl('نسبة الخطأ'), iso(q.berText!)),
+      if (ber != null) (tl('نسبة الأخطاء'), ber),
       if (q.bipUp != null || q.bipDown != null)
         (
-          tl('أخطاء BIP'),
+          tl('بياناتٌ وصلت تالفة'),
           isoJoin([
-            if (q.bipUp != null) tl('الصاعد {0}', [iso(formatIQD(q.bipUp!))]),
-            if (q.bipDown != null) tl('النازل {0}', [iso(formatIQD(q.bipDown!))]),
+            if (q.bipUp != null) tl('من جهازه إلى البدالة {0}', [iso(formatIQD(q.bipUp!))]),
+            if (q.bipDown != null) tl('من البدالة إلى جهازه {0}', [iso(formatIQD(q.bipDown!))]),
           ], ' · '),
         ),
-      if ((q.lofi ?? 0) > 0) (tl('انقطاع الإطار'), arTimes(q.lofi!)),
-      if ((q.dowi ?? 0) > 0) (tl('انحراف التوقيت'), arTimes(q.dowi!)),
-      if ((q.fecUncorrected ?? 0) > 0) (tl('FEC غير مصحَّح'), iso(formatIQD(q.fecUncorrected!))),
+      if ((q.lofi ?? 0) > 0) (tl('انقطاعاتٌ خاطفة'), arTimes(q.lofi!)),
+      if ((q.dowi ?? 0) > 0) (tl('اضطرابٌ في التوقيت'), arTimes(q.dowi!)),
+      if ((q.fecUncorrected ?? 0) > 0) (tl('أخطاءٌ تعذّر تصحيحها'), iso(formatIQD(q.fecUncorrected!))),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -234,7 +256,7 @@ class _HuaweiFiberSheetState extends State<HuaweiFiberSheet> {
       children: [
         Text(tl('جودة الليف'), style: AppType.sheetTitle()),
         const SizedBox(height: 4),
-        Text(tl('نسبة الخطأ في ليف كلّ مشتركٍ كما يقيسها المنفذ — الأخطاء الكثيرة تسبق الانقطاع غالباً (موصلةٌ وسخة أو ليفٌ مثنيّ).'),
+        Text(tl('كم من البيانات يصل تالفاً في ليف كلّ مشترك — الأخطاء الكثيرة تسبق الانقطاع غالباً (موصلةٌ وسخة أو ليفٌ مثنيّ).'),
             style: AppType.muted()),
         const SizedBox(height: 10),
         if (_busy) ...[
@@ -345,9 +367,9 @@ class _HuaweiFiberSheetState extends State<HuaweiFiberSheet> {
                 Text(
                   isoJoin([
                     o.label,
-                    if (q.berText != null) 'BER ${q.berText}',
-                    if (rx != null) tl('الإشارة {0}', [iso('${rx.toStringAsFixed(1)} dBm')]),
-                    if ((q.lofi ?? 0) > 0) tl('انقطاع الإطار {0}', [arTimes(q.lofi!)]),
+                    if (HuaweiFiberText.berWords(q) case final ber?) ber,
+                    if (rx != null) tl('الضوء {0}', [iso('${rx.toStringAsFixed(1)} dBm')]),
+                    if ((q.lofi ?? 0) > 0) tl('انقطاعاتٌ خاطفة {0}', [arTimes(q.lofi!)]),
                   ], ' · '),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
