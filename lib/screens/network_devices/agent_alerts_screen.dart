@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/agent_alerts_api.dart';
+import '../../models/merged_company.dart';
+import '../../services/merged_mode.dart';
+import '../../widgets/company_tag.dart';
 import '../../core/util/bidi.dart';
 import '../../core/util/server_time.dart';
 import '../../core/widgets/app_sheet.dart';
@@ -30,6 +33,26 @@ Future<bool> openAgentAlertPush(NavigatorState nav, Map<String, String> data) as
   return true;
 }
 
+/// «كل الشركات» (٢١ ديسمبر — المالك: «اي ميزه لها قابليه تنضاف بوضع الشركات الكل… ضيفوها وعمموها»): إشعار تنبيهات شركةٍ غير
+/// المفتوحة والوضع مفعّل ⇒ «تنبيهات أجهزتي» لتلك الشركة بمكانها ([AgentAlertsScreen.companyKey]) — بلا ورقة «تبديل الشركة». غير ذلك
+/// (الوضع مطفأ، أو شركة الإشعار المفتوحة، أو ليست بين الصالحة) ⇒ false، فيكمل المسار المعتاد كما كان.
+Future<bool> openAgentAlertPushMerged(NavigatorState nav, Map<String, String> data) async {
+  if (data['type'] != 'agent_alert' || !MergedMode.active.value) return false;
+  final admin = data['company_admin_id']?.trim() ?? '';
+  if (admin.isEmpty) return false;
+  MergedCompany? c;
+  for (final x in MergedMode.usable) {
+    if (x.adminId == admin) {
+      c = x;
+      break;
+    }
+  }
+  if (c == null || await MergedMode.isOpenKey(c.key)) return false;
+  final key = c.key;
+  await nav.push(MaterialPageRoute(builder: (_) => AgentAlertsScreen(companyKey: key)));
+  return true;
+}
+
 /// «تنبيهات أجهزتي» (٤ نوفمبر — الخادم server/agentAlerts.js): ما طفى الآن من أجهزة الشبكة، والسجلّ (ما قيل لك: طفى/رجع، البرج،
 /// الشبكة كلّها، المتذبذب)، والإعداد (التنبيه + «أخبرني حين يرجع»)، وكيف تُراقَب (موبايلك على شبكتك، والخادم عبر VPN لمن ربطه).
 /// الإشعار يصل حتى بساعات الهدوء (المالك: «اي نعم لان هذا شي حساس»). الموظّف بلا «تنبيهات أجهزة الشبكة» يراها مقفلةً لا مخفيّة.
@@ -38,10 +61,14 @@ Future<bool> openAgentAlertPush(NavigatorState nav, Map<String, String> data) as
 /// (٢٤ ساعة من راوترك أو من الخادم، أو فقط والتطبيق مفتوح)، و«لا هاتف يستلم تنبيهاتك» إن صحّ؛ ثمّ ثلاثة تبويبات: «الآن» (ما يحتاج
 /// انتباهك) · «السجلّ» · «الإعدادات» (التنبيه، أهمّيّة كلّ جهاز، درجة الحدود، الإنذار الفوريّ). ما لم يُفحص منذ مدّة رماديٌّ لا يُعدّ منقطعاً.
 class AgentAlertsScreen extends StatefulWidget {
-  const AgentAlertsScreen({super.key, this.initialTab = 0});
+  const AgentAlertsScreen({super.key, this.initialTab = 0, this.companyKey});
 
   /// 0 الآن · 1 السجلّ · 2 الإعدادات
   final int initialTab;
+
+  /// «كل الشركات» (٢١ ديسمبر): شركةٌ غير المفتوحة ⇒ كلّ ما تقرؤه الشاشة وتحفظه لها (CompanyRoute.explicit — الخادم
+  /// companyRoutingAllow agent-alerts-*)، واسمها أعلاها. null ⇒ المفتوحة كما كانت حرفاً.
+  final String? companyKey;
 
   /// حال إشعارات هذا الهاتف (الإذن) — بذرةٌ للاختبار
   @visibleForTesting
@@ -72,8 +99,9 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
 
   /// كلّ قائمةٍ هنا عشرةٌ أوّلاً و«تحميل المزيد» (٩ نوفمبر — المالك: «تنبيهات المشتركين والأجهزة — خلّي بيها ١٠ قراءات وتحميل
   /// المزيد»): السجلّ صفحاتٌ من الخادم (كان ٥٠ دفعةً واحدة و«الأقدم»)، والطافية/المتذبذبة/القراءات الحسّاسة/الكهرباء من الحال نفسه.
-  final AlertsPager<AgentAlertEvent> _log = AlertsPager<AgentAlertEvent>(
-    fetch: ({String? before, required int have, required int size}) => AgentAlertsApi.logPage(before: before, size: size),
+  late final AlertsPager<AgentAlertEvent> _log = AlertsPager<AgentAlertEvent>(
+    fetch: ({String? before, required int have, required int size}) =>
+        AgentAlertsApi.logPage(before: before, size: size, companyKey: widget.companyKey),
     keyOf: (e) => e.id,
   );
   final _downMore = AlertsReveal();
@@ -112,7 +140,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
 
   /// الحال وحدها (بلا السجلّ ولا القراءات الحسّاسة — خفيفة)؛ فشلها لا يمسح المعروض.
   Future<void> _reloadStatus() async {
-    final st = await AgentAlertsApi.status();
+    final st = await AgentAlertsApi.status(companyKey: widget.companyKey);
     if (!mounted || st == null || _busy != null) return;
     final before = _st;
     setState(() => _st = st);
@@ -128,10 +156,10 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
 
   /// الحال، والسجلّ (العشرة الأحدث — أو بعمق ما عُرض بعد حفظٍ: [keepLog]) والقراءات الحسّاسة معاً.
   Future<void> _load({bool keepLog = false}) async {
-    final st = await AgentAlertsApi.status();
+    final st = await AgentAlertsApi.status(companyKey: widget.companyKey);
     AgentVitalsStatus? vit;
     if (st != null && st.available && st.canUse) {
-      final r = await Future.wait<Object?>([_log.reload(keepDepth: keepLog), AgentAlertsApi.vitalsStatus()]);
+      final r = await Future.wait<Object?>([_log.reload(keepDepth: keepLog), AgentAlertsApi.vitalsStatus(companyKey: widget.companyKey)]);
       vit = r[1] as AgentVitalsStatus?;
     }
     bool? phoneOn;
@@ -152,7 +180,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
   }
 
   Future<void> _loadLevels() async {
-    final r = await AgentAlertsApi.devices();
+    final r = await AgentAlertsApi.devices(companyKey: widget.companyKey);
     if (!mounted) return;
     setState(() {
       _levels = r?.items;
@@ -170,13 +198,13 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
   /// «المراقبة الدائمة» (٢٠ ديسمبر — المالك: «انقره كلشي مجاي يسوي» ثمّ «اي كمل الحاسبة وخطوات الربط»): شاشةٌ بطرقها الثلاثة
   /// (الخادم، راوترك، برنامج الحاسبة) وخطوات كلٍّ منها — كان الزرّ ينزل إلى آخر «الإعدادات» حيث بطاقاتها مبعثرة.
   Future<void> _openAlways() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AlwaysWatchScreen(initial: _st)));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AlwaysWatchScreen(initial: _st, companyKey: widget.companyKey)));
     if (mounted) await _load(keepLog: true);
   }
 
   Future<void> _setPreset(String preset) async {
     setState(() => _busy = 'preset');
-    final r = await AgentAlertsApi.saveVitalsPreset(preset);
+    final r = await AgentAlertsApi.saveVitalsPreset(preset, companyKey: widget.companyKey);
     if (!mounted) return;
     if (!r.ok) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? tl('تعذّر الحفظ'))));
     await _load(keepLog: true);
@@ -191,7 +219,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.scrim,
-      builder: (_) => AgentAlertLevelsSheet(devices: list, canEdit: _levelsCanEdit),
+      builder: (_) => AgentAlertLevelsSheet(devices: list, canEdit: _levelsCanEdit, companyKey: widget.companyKey),
     );
     if (saved == true && mounted) await _loadLevels();
   }
@@ -199,7 +227,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
   /// مفتاحا «القراءات الحسّاسة» والكهرباء على الشاشة نفسها (كانا داخل «الحدود» وحدها).
   Future<void> _setVitals(AgentVitalSettings next, String key) async {
     setState(() => _busy = key);
-    final r = await AgentAlertsApi.saveVitals(next);
+    final r = await AgentAlertsApi.saveVitals(next, companyKey: widget.companyKey);
     if (!mounted) return;
     if (!r.ok) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? tl('تعذّر الحفظ'))));
     await _load(keepLog: true);
@@ -208,7 +236,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
 
   Future<void> _set({bool? enabled, bool? notifyUp}) async {
     setState(() => _busy = enabled != null ? 'enabled' : 'notify_up');
-    final r = await AgentAlertsApi.save(enabled: enabled, notifyUp: notifyUp);
+    final r = await AgentAlertsApi.save(enabled: enabled, notifyUp: notifyUp, companyKey: widget.companyKey);
     if (!mounted) return;
     if (!r.ok) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? tl('تعذّر الحفظ'))));
     await _load(keepLog: true);
@@ -280,7 +308,16 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
                 child: ListView(
                   controller: _scroll,
                   padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
-                  children: _body(),
+                  children: [
+                    // «كل الشركات»: الشركة التي تعرضها الشاشة وتحفظ لها — باسمها ولونها كصفوف القائمة
+                    if (widget.companyKey != null)
+                      Padding(
+                        key: const ValueKey('aa-company'),
+                        padding: const EdgeInsets.only(bottom: Sp.sm),
+                        child: Align(alignment: AlignmentDirectional.centerStart, child: CompanyTag(companyKey: widget.companyKey!, fontSize: 13)),
+                      ),
+                    ..._body(),
+                  ],
                 ),
               ),
       ),
@@ -458,7 +495,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
   /// «شغّل المراقبة الدائمة» بنقرة: الخادم يملك طريقاً إلى شبكتك ⇒ يشغّلها الآن؛ خادمٌ أقدم لا يعرف المسار ⇒ شاشة «المراقبة الدائمة».
   Future<void> _enableAlways() async {
     setState(() => _busy = 'watch');
-    final res = await AgentAlertsApi.setWatch(true);
+    final res = await AgentAlertsApi.setWatch(true, companyKey: widget.companyKey);
     if (!mounted) return;
     setState(() => _busy = null);
     if (res.unsupported) return _openAlways();
@@ -469,7 +506,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
 
   Future<void> _testAlert() async {
     setState(() => _busy = 'test');
-    final res = await AgentAlertsApi.testAlert();
+    final res = await AgentAlertsApi.testAlert(companyKey: widget.companyKey);
     if (!mounted) return;
     setState(() => _busy = null);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(res.message ?? tl('تعذّر الآن — حاول بعد قليل'))));
@@ -477,7 +514,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
   }
 
   Future<void> _unquiet(AgentAlertDevice d) async {
-    final res = await AgentAlertsApi.unquiet(d.id);
+    final res = await AgentAlertsApi.unquiet(d.id, companyKey: widget.companyKey);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(res.message ?? tl('تعذّر الآن — حاول بعد قليل'))));
     if (res.ok) await _load(keepLog: true);
@@ -1254,7 +1291,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.scrim,
-      builder: (_) => VitalsLimitsSheet(initial: cur, power: _vit?.power ?? const []),
+      builder: (_) => VitalsLimitsSheet(initial: cur, power: _vit?.power ?? const [], companyKey: widget.companyKey),
     );
     if (saved == true && mounted) _load(keepLog: true);
   }
@@ -1363,8 +1400,11 @@ String _shortName(String name) {
 
 /// حدود «القراءات الحسّاسة» — أزرار ± بخطوات الخادم وحدوده (server/agentVitals.js LIMITS).
 class VitalsLimitsSheet extends StatefulWidget {
-  const VitalsLimitsSheet({super.key, required this.initial, this.power = const []});
+  const VitalsLimitsSheet({super.key, required this.initial, this.power = const [], this.companyKey});
   final AgentVitalSettings initial;
+
+  /// «كل الشركات»: الحدود تُحفظ لشركة الشاشة ([AgentAlertsScreen.companyKey]) — null ⇒ المفتوحة كما كانت.
+  final String? companyKey;
 
   /// أجهزة الوكيل بفولتيّتها الطبيعيّة — مثالٌ حيّ بالفولت تحت «الكهرباء»
   final List<AgentVitalPower> power;
@@ -1379,7 +1419,7 @@ class _VitalsLimitsSheetState extends State<VitalsLimitsSheet> {
 
   Future<void> _save() async {
     setState(() => _busy = true);
-    final r = await AgentAlertsApi.saveVitals(_s);
+    final r = await AgentAlertsApi.saveVitals(_s, companyKey: widget.companyKey);
     if (!mounted) return;
     setState(() => _busy = false);
     if (r.ok) {

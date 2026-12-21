@@ -114,6 +114,19 @@ class CompanyRoute {
     '/api/v2/debt-cutoff/postpone',
     '/api/v2/debt-cutoff/manual',
     '/api/v2/debt-cutoff/due',
+    // «تنبيهات أجهزتي» وقراءات الأجهزة من «كل الشركات» (٢١ ديسمبر — companyRoutingAllow network-probe-results/network-vitals-report
+    // وagent-alerts-*): جولة الأجهزة (كلّ ٢٠ث لكلّ شركة) وقراءاتها الحسّاسة وإعدادات التنبيهات في جداولنا — لا تغيّر قائمة الشركة
+    '/api/v2/admin/devices/probe-results',
+    '/api/v2/agent-alerts/vitals',
+    '/api/v2/agent-alerts/vitals/settings',
+    '/api/v2/agent-alerts/settings',
+    '/api/v2/agent-alerts/watch',
+    '/api/v2/agent-alerts/test',
+    '/api/v2/agent-alerts/unquiet',
+    '/api/v2/agent-alerts/levels',
+    '/api/v2/agent-alerts/mt/setup',
+    '/api/v2/agent-alerts/mt/installed',
+    '/api/v2/agent-alerts/mt',
   };
 
   /// إجراءات مهمّة الصيانة برقمها (إسناد · ملاحظة · إلغاء · إعادة فتح — companyRoutingAllow field-task-*)، وردّ الوكيل على تذكرةٍ

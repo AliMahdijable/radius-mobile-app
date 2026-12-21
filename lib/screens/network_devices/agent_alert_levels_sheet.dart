@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/agent_alerts_api.dart';
+import '../../api/company_route.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
@@ -12,7 +13,10 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// مجمّعةً بنوعها. كانت ثلاث درجات («مهمّ · عاديّ · بلا تنبيه»، ١٧ ديسمبر)؛ «مهمّ/عاديّ» يقرّرهما الخادم بنوع الجهاز وما حُفظ منهما يبقى.
 /// يُحفظ ما تغيّر وحده؛ وما عاد لافتراض نوعه يُرسل «default».
 class AgentAlertLevelsSheet extends StatefulWidget {
-  const AgentAlertLevelsSheet({super.key, required this.devices, required this.canEdit});
+  const AgentAlertLevelsSheet({super.key, required this.devices, required this.canEdit, this.companyKey});
+
+  /// «كل الشركات» (٢١ ديسمبر): الأهمّيّة تُحفظ لشركة الشاشة ([CompanyRoute.run]) — null ⇒ المفتوحة كما كانت.
+  final String? companyKey;
 
   final List<AgentAlertDeviceLevel> devices;
   final bool canEdit;
@@ -61,7 +65,8 @@ class _AgentAlertLevelsSheetState extends State<AgentAlertLevelsSheet> {
       return;
     }
     setState(() => _busy = true);
-    final r = await AgentAlertLevelsSheet.save(ch);
+    final k = widget.companyKey;
+    final r = k == null ? await AgentAlertLevelsSheet.save(ch) : await CompanyRoute.run(k, () => AgentAlertLevelsSheet.save(ch));
     if (!mounted) return;
     setState(() => _busy = false);
     if (r.ok) {

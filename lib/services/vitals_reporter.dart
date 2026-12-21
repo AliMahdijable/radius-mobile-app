@@ -12,6 +12,9 @@ import '../screens/network_devices/device_vitals.dart';
 ///   • لا يُرفع شيء ما لم تكن الميزة مفتوحةً لهذه الشركة ومفعّلةً عند الوكيل ([AgentAlertsApi.vitalsCached]).
 ///   • ردّ «active:false» (أُطفئت بالخادم) يوقفه ١٠ د؛ تعذّر الشبكة يُبقي الدفعة للمرّة القادمة.
 ///   • آخر قراءةٍ لكلّ جهاز وحدها (القراءة الأحدث تغلب) — لا تكدّس.
+///   • «كل الشركات» (٢١ ديسمبر — المالك: «اي ميزه لها قابليه تنضاف بوضع الشركات الكل… ضيفوها وعمموها»): قراءة جهاز شركةٍ أخرى
+///     ([companyOf]) تُرفع لخادمها موجَّهةً (companyRoutingAllow network-vitals-report) بحال ميزتها هناك ([companyVitals]) —
+///     دفعةٌ لكلّ شركة، و«active:false» منها يوقفها وحدها. والمفتوحة كما كانت حرفاً.
 class VitalsReporter {
   VitalsReporter._();
   static final VitalsReporter instance = VitalsReporter._();
@@ -25,8 +28,33 @@ class VitalsReporter {
   DateTime? _pausedUntil;
   bool _sending = false;
 
+  /// «كل الشركات»: شركة الجهاز إن لم تكن المفتوحة (مفتاحها)، وإلّا null — يضعه قسم الأجهزة حين يجمع الشركات، وnull خارج الوضع.
+  String? Function(int id)? companyOf;
+
+  /// حال «القراءات الحسّاسة» لكلّ شركةٍ أخرى (يقرؤه قسم الأجهزة موجَّهاً)، وما ينتظر الرفع لها، وتوقّفها بعد «active:false».
+  final Map<String, AgentVitalsStatus> _vitalsBy = {};
+  final Map<String, Map<int, Map<String, dynamic>>> _pendingBy = {};
+  final Map<String, DateTime> _pausedBy = {};
+
+  @visibleForTesting
+  Map<String, Map<int, Map<String, dynamic>>> get pendingBy => _pendingBy;
+
+  /// حال الميزة لشركةٍ أخرى بـ«كل الشركات» ([AgentAlertsApi.vitalsStatus] بمفتاحها).
+  void companyVitals(String key, AgentVitalsStatus st) => _vitalsBy[key] = st;
+
+  bool _wantedFor(String key) {
+    final st = _vitalsBy[key];
+    if (st == null || !st.available || !st.settings.enabled) return false;
+    final p = _pausedBy[key];
+    return p == null || now().isAfter(p);
+  }
+
   @visibleForTesting
   static DateTime Function() now = DateTime.now;
+
+  /// منفذ الاختبار: الرفع ([AgentAlertsApi.uploadVitals]؛ companyKey لشركةٍ أخرى بـ«كل الشركات»).
+  @visibleForTesting
+  static Future<bool?> Function(List<Map<String, dynamic>> readings, {String? companyKey}) upload = AgentAlertsApi.uploadVitals;
 
   @visibleForTesting
   Map<int, Map<String, dynamic>> get pending => _pending;
@@ -81,6 +109,16 @@ class VitalsReporter {
 
   /// يُستدعى بعد كلّ قراءةٍ ناجحة ([DeviceVitals.fetch]).
   void record(NetworkDevice d, DeviceGlance g, {List<PeerLink> peers = const []}) {
+    final key = companyOf?.call(d.id);
+    if (key != null) {
+      // جهاز شركةٍ أخرى بـ«كل الشركات» ⇒ لخادمها، بحال ميزتها هناك
+      if (!_wantedFor(key)) return;
+      final r = readingOf(d.id, g, peers: peers);
+      if (r == null) return;
+      (_pendingBy[key] ??= {})[d.id] = r;
+      _timer ??= Timer(flushEvery, flush);
+      return;
+    }
     if (!_wanted) return;
     final r = readingOf(d.id, g, peers: peers);
     if (r == null) return;
@@ -91,7 +129,12 @@ class VitalsReporter {
   Future<void> flush() async {
     _timer?.cancel();
     _timer = null;
-    if (_sending || _pending.isEmpty) return;
+    if (_sending) return;
+    if (_pendingBy.isNotEmpty) await _flushOthers();
+    if (_pending.isEmpty) {
+      if (_pendingBy.isNotEmpty) _timer ??= Timer(flushEvery, flush);
+      return;
+    }
     if (!_wanted) {
       _pending.clear();
       return;
@@ -102,7 +145,7 @@ class VitalsReporter {
       _pending.remove(r['id']);
     }
     try {
-      final active = await AgentAlertsApi.uploadVitals(batch);
+      final active = await upload(batch);
       if (active == false) {
         _pausedUntil = now().add(pauseOnInactive);
         _pending.clear();
@@ -114,7 +157,43 @@ class VitalsReporter {
       }
     } finally {
       _sending = false;
-      if (_pending.isNotEmpty) _timer ??= Timer(flushEvery, flush);
+      if (_pending.isNotEmpty || _pendingBy.isNotEmpty) _timer ??= Timer(flushEvery, flush);
+    }
+  }
+
+  /// «كل الشركات»: دفعة كلّ شركةٍ أخرى لخادمها (موجَّهة) — القواعد نفسها: «active:false» يوقفها وحدها [pauseOnInactive]، وتعذّر
+  /// الإرسال يُعيد دفعتها للمرّة القادمة (والأحدث يغلب).
+  Future<void> _flushOthers() async {
+    _sending = true;
+    try {
+      for (final key in _pendingBy.keys.toList()) {
+        final m = _pendingBy[key];
+        if (m == null || m.isEmpty) {
+          _pendingBy.remove(key);
+          continue;
+        }
+        if (!_wantedFor(key)) {
+          _pendingBy.remove(key);
+          continue;
+        }
+        final batch = m.values.take(maxBatch).toList();
+        for (final r in batch) {
+          m.remove(r['id']);
+        }
+        final active = await upload(batch, companyKey: key);
+        if (active == false) {
+          _pausedBy[key] = now().add(pauseOnInactive);
+          _pendingBy.remove(key);
+        } else if (active == null) {
+          final back = _pendingBy[key] ??= {};
+          for (final r in batch) {
+            back.putIfAbsent(r['id'] as int, () => r);
+          }
+        }
+        if ((_pendingBy[key]?.isEmpty ?? false)) _pendingBy.remove(key);
+      }
+    } finally {
+      _sending = false;
     }
   }
 
@@ -124,5 +203,9 @@ class VitalsReporter {
     _timer = null;
     _pending.clear();
     _pausedUntil = null;
+    _pendingBy.clear();
+    _pausedBy.clear();
+    _vitalsBy.clear();
+    companyOf = null;
   }
 }
