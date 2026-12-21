@@ -65,11 +65,13 @@ typedef DeviceWebSavedSource = Future<List<DeviceWebSaved>> Function();
 abstract final class DeviceWebSavedLogins {
   /// جهازٌ من قسم الأجهزة: بيانات صفحته المحفوظة معه (أولت HSGQ: `web_user`/`web_pass`)، وإلّا يوزره وكلمة مروره (مايكروتك،
   /// يوبيكويتي، ميموزا، سيسكو…) — وهي نفسها دخول واجهته. جهازٌ بالـSNMP وحده (الـcommunity ليست دخولاً) ⇒ لا شيء.
-  static DeviceWebSavedSource ofDevice(NetworkDevice d) => () async {
-        if (!d.hasCredentials) return const [];
-        final c = await NetworkDevicesApi.getCredentials(d.id);
-        return fromDeviceCredentials(c);
-      };
+  static DeviceWebSavedSource ofDevice(NetworkDevice d) => () => _forDevice(d);
+
+  static Future<List<DeviceWebSaved>> _forDevice(NetworkDevice d) async {
+    if (!d.hasCredentials) return const [];
+    final c = await NetworkDevicesApi.getCredentials(d.id);
+    return fromDeviceCredentials(c);
+  }
 
   /// بيانات جهازٍ من الخادم ⇒ ما يُعبّأ.
   @visibleForTesting
@@ -102,11 +104,14 @@ abstract final class DeviceWebSavedLogins {
   /// ② وإلّا ⇒ ما دخل به التطبيق عليه، ثمّ «بيانات الدخول» العامّة — وتُعبّأ منها المثبّتة لنوع صفحته وحده
   ///   ([DeviceWebScreen.familyScript])، كجهاز المشترك تماماً: نوعٌ لا يُعرف ⇒ لا يظهر شيء.
   /// [company]: شركة الصفّ في «كل الشركات» (null = المفتوحة).
-  static DeviceWebSavedSource ofAddress(String address, {String? company}) => () async {
-        final own = await registered(address, company: company);
-        if (own.isNotEmpty) return own;
-        return _map(await DeviceProbeApi.webLoginsFor(address: address, company: company));
-      };
+  static DeviceWebSavedSource ofAddress(String address, {String? company}) =>
+      () => _forAddress(address, company);
+
+  static Future<List<DeviceWebSaved>> _forAddress(String address, String? company) async {
+    final own = await registered(address, company: company);
+    if (own.isNotEmpty) return own;
+    return _map(await DeviceProbeApi.webLoginsFor(address: address, company: company));
+  }
 
   /// بيانات الجهاز المسجَّل بقسم الأجهزة على [address]:
   /// - مسجَّلٌ **بالعنوان نفسه** (المنفذ نفسه — 80 و443 وبلا منفذ سواء) وبياناته واحدة ⇒ مؤكَّدة، تُعبّأ وحدها؛

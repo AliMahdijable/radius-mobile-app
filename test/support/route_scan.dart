@@ -237,6 +237,9 @@ List<FnSpan> _fnSpans(String code) {
       }
       j--;
     }
+    // إغلاقٌ بعد سهم (`=> () async {`): الـ`>` سهمٌ لا معاملات نوع — بلا `<` يقابله يخرج المؤشّر من أوّل الملفّ (٢١ ديسمبر: كان
+    // `substring` يرمي RangeError حين يُمسح ملفٌّ فيه هذه الصياغة). إغلاقٌ بلا اسم ⇒ لا يُعدّ.
+    if (j < 0) continue;
     final nameEnd = j + 1;
     while (j >= 0 && _identChar.hasMatch(code[j])) {
       j--;
