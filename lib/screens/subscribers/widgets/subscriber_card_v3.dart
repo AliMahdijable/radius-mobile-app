@@ -242,7 +242,8 @@ class SubscriberCardV3 extends StatelessWidget {
             child: Icon(st.icon, size: 21, color: st.color),
           );
           // «حالة تطبيق المشترك» (١١ ديسمبر — بدل الشريط فوق القائمة): شارةٌ بلون الحال على زاوية المربّع لمن عنده التطبيق وحده
-          return sub.companyKey == null ? AppStatusTileBadge(idx: sub.idx, child: tile) : tile;
+          // «كل الشركات» (٢١ ديسمبر): صفّ شركةٍ بلقطة شركته — كان للمفتوحة وحدها
+          return AppStatusTileBadge(idx: sub.idx, companyKey: sub.companyKey, child: tile);
         }),
         const SizedBox(width: 11),
         Expanded(
@@ -1256,7 +1257,7 @@ class SubscriberCardV3 extends StatelessWidget {
       child: Icon(st.icon, size: 17, color: st.color),
     );
     // «حالة تطبيق المشترك» على زاوية المربّع كالكارت
-    if (sub.companyKey == null) tile = AppStatusTileBadge(idx: sub.idx, child: tile);
+    tile = AppStatusTileBadge(idx: sub.idx, companyKey: sub.companyKey, child: tile);
     return LookPress(child: Material(
       color: selected ? AppColors.brandSoftBg : Colors.transparent,
       child: InkWell(

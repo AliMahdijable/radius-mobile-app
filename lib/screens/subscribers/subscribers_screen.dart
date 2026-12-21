@@ -469,6 +469,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     super.initState();
     // «حالة تطبيق المشترك» (١٠ ديسمبر): فلترٌ ثانٍ «تطبيق MyServices» — اللقطة المشتركة تعيد البناء حين تصل
     AppStatusStore.current.addListener(_onAppStatus);
+    AppStatusStore.companyTick.addListener(_onAppStatus);
     AppStatusStore.load();
     // ٥ نوفمبر: «خارج شبكتك» بعيّنةٍ واحدة بعد لحظة (لا ثلاث جولات) — والحال مشتركةٌ مع قسم الأجهزة
     _netTimer = Timer(const Duration(milliseconds: 1500), _checkNet);
@@ -869,6 +870,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   @override
   void dispose() {
     AppStatusStore.current.removeListener(_onAppStatus);
+    AppStatusStore.companyTick.removeListener(_onAppStatus);
     _netTimer?.cancel();
     // «السكتر / PON» التلقائيّ: لا مؤقّتٌ يتيم بعد إغلاق الشاشة.
     PonAutoMap.release(this);
@@ -956,6 +958,11 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     }
     // «المستثنون من الرسائل»: قائمة كلّ شركةٍ ظهرت صفوفها — للجرس المشطوب على صفّها (كلٌّ بمدّته؛ السحب للتحديث يقرؤها الآن)
     unawaited(MessageExclusionsState.ensureCompanies([
+      for (final p in r.parts)
+        if (p.rows != null) p.company.key,
+    ], force: fresh));
+    // «حالة تطبيق المشترك» لكلّ شركةٍ ظهرت صفوفها (٢١ ديسمبر) — رمز القائمة وفلترها بلقطة شركة الصفّ
+    unawaited(AppStatusStore.loadCompanies([
       for (final p in r.parts)
         if (p.rows != null) p.company.key,
     ], force: fresh));
@@ -1529,14 +1536,22 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   }
 
   // «حالة تطبيق المشترك» (١٠ ديسمبر): «تطبيق MyServices: تعمل · متوقّفة · نسخة قديمة · بلا تطبيق» — القائمة الكاملة وحدها
-  // (الكبير صفحةٌ من الساس بلا حال التطبيق)، ولا «كل الشركات» (صفوفٌ من شركاتٍ عدّة).
+  // (الكبير صفحةٌ من الساس بلا حال التطبيق). «كل الشركات» (٢١ ديسمبر — المالك: «اي ميزه لها قابليه تنضاف بوضع الشركات الكل…
+  // ضيفوها وعمموها»): كلّ صفٍّ بلقطة شركته، والفلتر يظهر إن كانت لإحدى شركات الصفوف لقطةٌ مفعّلة؛ صفّ شركةٍ بلا لقطة خارج العدّ والتصفية.
   AppState? _appFilter;
   void _onAppStatus() {
     if (mounted) setState(() {});
   }
 
-  bool get _appFilterShown =>
-      AppStatusStore.current.value.enabled && !_big && !(_all.isNotEmpty && _all.first.companyKey != null);
+  bool get _appFilterShown {
+    if (_big) return false;
+    if (!(_all.isNotEmpty && _all.first.companyKey != null)) return AppStatusStore.current.value.enabled;
+    final keys = <String?>{};
+    for (final s in _all) {
+      if (keys.add(s.companyKey) && AppStatusStore.knownFor(s)) return true;
+    }
+    return false;
+  }
 
   // «رقم الهاتف» (١٢ ديسمبر — المالك: «فلتره معرفة اي مشترك لديه رقم وايهم ما لديه ولاتنسنى الرقم الثاني»): لديه رقم · بلا رقم · لديه
   // رقم ثانٍ — رقم الشركة والرقم الثاني عندنا معاً (lib/services/phone_filter.dart). للقائمة الكاملة للصفحة المفتوحة ولمن يرى الهواتف:
@@ -1599,8 +1614,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     }
     final appF = _appFilterShown ? _appFilter : null;
     if (appF != null) {
-      final snap = AppStatusStore.current.value;
-      it = it.where((s) => snap.stateOf(s.idx) == appF);
+      // كلّ صفٍّ بلقطة شركته (المفتوحة لصفٍّ بلا مفتاح) — وصفٌّ بلا لقطةٍ مفعّلة لا يُعدّ «بلا تطبيق»
+      it = it.where((s) => AppStatusStore.knownFor(s) && AppStatusStore.stateFor(s) == appF);
     }
     final phoneF = _phoneOn;
     if (phoneF != null) it = it.where((s) => PhoneFilters.matches(phoneF, s));
@@ -2073,7 +2088,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
         single: _big,
         fiberRows: _fiberShown ? [for (final s in _all) if (!s.isAbandoned) s] : const [],
         currentFiber: _fiber,
-        appCounts: _appFilterShown ? appStateCounts(_managerScoped.where((s) => !s.isAbandoned), AppStatusStore.current.value) : null,
+        appCounts: _appFilterShown ? appStateCountsFor(_managerScoped.where((s) => !s.isAbandoned)) : null,
         currentApp: _appFilter,
         phoneCounts: _phoneFilterShown ? () => PhoneFilters.counts(_managerScoped.where((s) => !s.isAbandoned)) : null,
         currentPhone: _phoneOn,
@@ -3075,7 +3090,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
           : null,
       app: _appFilterShown
           ? DesktopAppFilter(
-              counts: appStateCounts(_managerScoped.where((s) => !s.isAbandoned), AppStatusStore.current.value),
+              counts: appStateCountsFor(_managerScoped.where((s) => !s.isAbandoned)),
               value: _appFilter,
               onChanged: (v) => setState(() {
                 _appFilter = v;

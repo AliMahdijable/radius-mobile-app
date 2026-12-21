@@ -517,15 +517,18 @@ class _SubscriberTableRowState extends State<SubscriberTableRow> {
   /// شارات بجنب الاسم: مربوط بتلغرام + «متّصل بلا باقة» — كبطاقة الهاتف. ومعها علامات الجدولة والتلقائيّ (٢١ ديسمبر — المالك: «بالرموز
   /// مال مؤقت والمجدولات… لازم تعممها»؛ كانت للكارت وحده، والجدول بلا علامات حتى للشركة الوحدها؛ وصفّ «كل الشركات» بعلامات شركته):
   /// تُعاد مع [SubscriberMarks.changes] وحدها، والفاصل قبل الشارات جزءٌ منها (لا فراغ حين لا شيء).
+  /// ما تُعاد معه شارات الاسم: علامات الجدولة ولقطات تطبيق الشركات («كل الشركات»).
+  static final Listenable _nameBadgeChanges = Listenable.merge([SubscriberMarks.changes, AppStatusStore.companyTick]);
+
   Widget _nameTrailing(Subscriber s) {
     final onlineExpired = s.isOnline && s.isExpired;
-    // «حالة تطبيق المشترك» (١١ ديسمبر — بدل الشريط فوق القائمة): رمز الهاتف بلون الحال لمن عنده التطبيق وحده (الشاشة تعيد البناء مع اللقطة)
-    final snap = AppStatusStore.current.value;
-    final app = s.companyKey == null && snap.enabled && snap.stateOf(s.idx) != AppState.none;
-    final fixed = widget.hasTelegram || onlineExpired || widget.messagesMuted || app || widget.free;
     return ListenableBuilder(
-      listenable: SubscriberMarks.changes,
+      listenable: _nameBadgeChanges,
       builder: (context, _) {
+        // «حالة تطبيق المشترك» (١١ ديسمبر — بدل الشريط فوق القائمة): رمز الهاتف بلون الحال لمن عنده التطبيق وحده (الشاشة تعيد البناء مع
+        // لقطة المفتوحة)؛ «كل الشركات» (٢١ ديسمبر): صفّ شركةٍ بلقطة شركته — كان للمفتوحة وحدها
+        final app = AppStatusStore.knownFor(s) && AppStatusStore.stateFor(s) != AppState.none;
+        final fixed = widget.hasTelegram || onlineExpired || widget.messagesMuted || app || widget.free;
         final sched = SubscriberMarks.of(s);
         if (!fixed && sched.isEmpty) return const SizedBox.shrink();
         return Padding(
@@ -562,7 +565,7 @@ class _SubscriberTableRowState extends State<SubscriberTableRow> {
             message: 'subscribers.filter_online_no_plan'.tr(),
             child: Icon(LucideIcons.triangleAlert300, size: 14, color: AppColors.anomaly),
           ),
-        if (app) AppStatusMark(idx: s.idx),
+        if (app) AppStatusMark(idx: s.idx, companyKey: s.companyKey),
         if (sched.isNotEmpty) ...[
           if (fixed) const SizedBox(width: 5),
           SubMarksRow(sub: s, marks: sched, onOpen: widget.onTap, gap: 5),
