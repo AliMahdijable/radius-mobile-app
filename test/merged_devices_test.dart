@@ -242,20 +242,27 @@ void main() {
       await close(t);
     });
 
-    testWidgets('حال الجولة يُحفظ لأجهزة الشركة المفتوحة وحدها', (t) async {
+    // ٢١ ديسمبر (المالك، قاعدةٌ دائمة: «اي ميزه لها قابليه تنضاف بوضع الشركات الكل… ضيفوها وعمموها»): كانت جولة شركةٍ أخرى لا
+    // تُحفظ أصلاً («حاله يحفظه تطبيق شركته») فبقي محرّك تنبيهاتها ونسبة تشغيل أجهزتها بلا قراءات التطبيق — صارت تُبلَّغ خادمها
+    // موجَّهةً حين يصل الموبايل عنوانها الخاصّ (companyRoutingAllow network-probe-results)، ولا يُحفظ شيءٌ منها باسم المفتوحة.
+    testWidgets('حال الجولة يُحفظ لكلّ شركةٍ باسمها: المفتوحة بطلبها، والجزيرة موجَّهةً لها، ولا شيء لغيرها', (t) async {
       await open(t);
       final saves = srv.log.where((r) => r.path == '/api/v2/admin/devices/probe-results').toList();
       expect(saves, isNotEmpty);
-      final ids = <int>{};
-      for (final s in saves) {
-        final data = s.data is String ? jsonDecode(s.data as String) : s.data;
-        final rows = (data as Map)['results'] as List;
-        for (final r in rows) {
-          ids.add(((r as Map)['id'] ?? r['device_id']) as int);
+      Set<int> idsOf(Iterable<({String method, String path, String? key, Object? data})> rows) {
+        final ids = <int>{};
+        for (final s in rows) {
+          final data = s.data is String ? jsonDecode(s.data as String) : s.data;
+          for (final r in (data as Map)['results'] as List) {
+            ids.add(((r as Map)['id'] ?? r['device_id']) as int);
+          }
         }
+        return ids;
       }
-      expect(ids, {101, 102});
-      expect(saves.every((s) => s.key == null), isTrue);
+
+      expect(idsOf(saves.where((s) => s.key == null)), {101, 102}, reason: 'المفتوحة كما كانت حرفاً');
+      expect(idsOf(saves.where((s) => s.key == _kB)), {201, 202}, reason: 'الجزيرة لخادمها بمفتاحها');
+      expect(saves.where((s) => s.key != null && s.key != _kB), isEmpty, reason: 'نور البداية تعذّرت قائمتها — لا أجهزة لها هنا');
       await close(t);
     });
 

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
+import 'company_route.dart';
 
 /// «الإنذار الفوريّ من المايكروتك» (١٢ ديسمبر — الخادم server/agentAlertsMt.js): راوتر الوكيل يفحص أجهزته بنفسه كلّ ١٠ ثوانٍ
 /// (Netwatch) ويبلغ الخادم فوراً، ونبضةٌ كلّ دقيقة — فيصل «انقطع» خلال نصف دقيقة والتطبيق مغلق. الخادم يعطي الخطّة (المداخل
@@ -209,10 +210,13 @@ class AgentAlertsMtApi {
 
   static String? _msg(Object? data) => data is Map && data['message'] != null ? '${data['message']}' : null;
 
+  /// شركة الراوتر بـ«كل الشركات» (٢١ ديسمبر — companyRoutingAllow agent-alerts-mt-*): مفتاحٌ ⇒ موجَّهٌ لها صراحةً؛ null ⇒ كما كان حرفاً.
+  static Options? _via(String? companyKey) => companyKey == null ? null : CompanyRoute.explicit(companyKey);
+
   /// null = تعذّر؛ [MtStatus.off] = غير مفتوحٍ لحسابك.
-  static Future<MtStatus?> status() async {
+  static Future<MtStatus?> status({String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/agent-alerts/mt/status');
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/agent-alerts/mt/status', options: _via(companyKey));
       final d = r.data?['data'];
       if (r.data?['success'] == true && d is Map) return MtStatus.fromJson(Map<String, dynamic>.from(d));
       if (r.statusCode == 403 || r.statusCode == 404) return MtStatus.off;
@@ -226,9 +230,10 @@ class AgentAlertsMtApi {
     return null;
   }
 
-  static Future<({MtSetup? setup, String? message})> setup({required int routerId, required String ros}) async {
+  static Future<({MtSetup? setup, String? message})> setup({required int routerId, required String ros, String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/v2/agent-alerts/mt/setup', data: {'router_id': routerId, 'ros': ros});
+      final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/v2/agent-alerts/mt/setup',
+          data: {'router_id': routerId, 'ros': ros}, options: _via(companyKey));
       final d = r.data?['data'];
       if (r.data?['success'] == true && d is Map) {
         final plan = MtPlan.fromJson(d['plan']);
@@ -247,9 +252,10 @@ class AgentAlertsMtApi {
     }
   }
 
-  static Future<bool> installed({required String token, required String ros}) async {
+  static Future<bool> installed({required String token, required String ros, String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/v2/agent-alerts/mt/installed', data: {'token': token, 'ros': ros});
+      final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/v2/agent-alerts/mt/installed',
+          data: {'token': token, 'ros': ros}, options: _via(companyKey));
       return r.data?['success'] == true;
     } catch (_) {
       return false;
@@ -257,9 +263,9 @@ class AgentAlertsMtApi {
   }
 
   /// الإطفاء عندنا (يُبطل الرمز) ⇒ ما يُحذف من الراوتر.
-  static Future<({MtPlan? remove, String? message})> off() async {
+  static Future<({MtPlan? remove, String? message})> off({String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.delete<Map<String, dynamic>>('/api/v2/agent-alerts/mt');
+      final r = await ApiClient.dio.delete<Map<String, dynamic>>('/api/v2/agent-alerts/mt', options: _via(companyKey));
       final d = r.data?['data'];
       if (r.data?['success'] == true && d is Map) return (remove: MtPlan.removeOnly(d['remove']), message: null);
       return (remove: null, message: _msg(r.data) ?? 'تعذّر الآن — حاول بعد قليل');

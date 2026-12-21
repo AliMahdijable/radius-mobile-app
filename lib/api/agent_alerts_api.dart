@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import 'alerts_page.dart';
 import 'api_client.dart';
+import 'company_route.dart';
 
 /// «تنبيهات أجهزتي» (٤ نوفمبر — الخادم server/agentAlerts.js): «طفى/رجع» لأجهزة شبكة الوكيل يقرّرها الخادم من جولات هذا التطبيق على
 /// شبكته (probe-results) ومن نبضه عبر VPN لمن ربطه وفعّل «الاتصال العكسي»، مجمَّعةً (الشبكة كلّها/البرج) وبإشعارٍ يتجاوز ساعات الهدوء.
@@ -538,6 +539,10 @@ class AgentAlertsApi {
     vitalsCached = null;
   }
 
+  /// شركة الصفّ بـ«كل الشركات» (٢١ ديسمبر — المالك: «اي ميزه لها قابليه تنضاف بوضع الشركات الكل… ضيفوها وعمموها»): مفتاحٌ ⇒ النداء
+  /// موجَّهٌ لها صراحةً ([CompanyRoute.explicit] — الخادم companyRoutingAllow agent-alerts-*)؛ null ⇒ بلا خياراتٍ كما كان حرفاً.
+  static Options? _via(String? companyKey) => companyKey == null ? null : CompanyRoute.explicit(companyKey);
+
   static String _msg(Object e, String fallback) {
     if (e is DioException) {
       final d = e.response?.data;
@@ -546,19 +551,20 @@ class AgentAlertsApi {
     return fallback;
   }
 
-  /// null = تعذّر (شبكة/خادم)؛ [AgentAlertsStatus.off] = غير مفتوحٍ لحسابك أو لا صلاحيّة
-  static Future<AgentAlertsStatus?> status() async {
+  /// null = تعذّر (شبكة/خادم)؛ [AgentAlertsStatus.off] = غير مفتوحٍ لحسابك أو لا صلاحيّة.
+  /// [companyKey] (شركةٌ أخرى بـ«كل الشركات») ⇒ حالها وحدها — لا يمسّ [cached] (حال المفتوحة التي تُسكت تنبيه الهاتف المحلّيّ).
+  static Future<AgentAlertsStatus?> status({String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/agent-alerts/status');
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/agent-alerts/status', options: _via(companyKey));
       final d = r.data?['data'];
       if (r.data?['success'] == true && d is Map) {
         final st = AgentAlertsStatus.fromJson(Map<String, dynamic>.from(d));
-        cached = st;
+        if ((companyKey ?? CompanyRoute.currentKey) == null) cached = st;
         return st;
       }
     } on DioException catch (e) {
       if (e.response?.statusCode == 403) {
-        cached = AgentAlertsStatus.off;
+        if ((companyKey ?? CompanyRoute.currentKey) == null) cached = AgentAlertsStatus.off;
         return AgentAlertsStatus.off;
       }
       if (kDebugMode) debugPrint('⚠️ agent-alerts status: ${e.message}');
@@ -570,9 +576,9 @@ class AgentAlertsApi {
 
   /// «المراقبة الدائمة» بنقرة (خادم ٢٠ ديسمبر — مستقلّةٌ عن «الاتصال العكسي»). unsupported: خادمٌ أقدم لا يعرف المسار (404، أو
   /// بوّابة شركةٍ تبتلعه بردٍّ بلا data) ⇒ الواجهة ترشد للإعدادات كما كانت.
-  static Future<({bool ok, bool unsupported, String? message})> setWatch(bool on) async {
+  static Future<({bool ok, bool unsupported, String? message})> setWatch(bool on, {String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/agent-alerts/watch', data: {'on': on});
+      final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/agent-alerts/watch', data: {'on': on}, options: _via(companyKey));
       final d = r.data?['data'];
       final known = d is Map && d['on'] is bool;
       return (ok: r.data?['success'] == true && known, unsupported: !known, message: r.data?['message']?.toString());
@@ -585,9 +591,9 @@ class AgentAlertsApi {
   }
 
   /// «جرّب التنبيه»: إشعارٌ تجريبيّ الآن بالطريق نفسه — الخادم يقول كم هاتفاً استلمه (مرّةٌ بالدقيقة).
-  static Future<({bool ok, int sent, String? message})> testAlert() async {
+  static Future<({bool ok, int sent, String? message})> testAlert({String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/v2/agent-alerts/test');
+      final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/v2/agent-alerts/test', options: _via(companyKey));
       final d = r.data?['data'];
       final known = r.data?['success'] == true && d is Map;
       return (
@@ -601,9 +607,9 @@ class AgentAlertsApi {
   }
 
   /// «أعد التنبيه»: يرفع سكوت «ينقطع ويعود» عن جهاز.
-  static Future<({bool ok, String? message})> unquiet(int deviceId) async {
+  static Future<({bool ok, String? message})> unquiet(int deviceId, {String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/v2/agent-alerts/unquiet', data: {'device_id': deviceId});
+      final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/v2/agent-alerts/unquiet', data: {'device_id': deviceId}, options: _via(companyKey));
       final ok = r.data?['success'] == true && r.data?['data'] is Map;
       return (ok: ok, message: ok ? (r.data?['message']?.toString()) : 'تعذّر الآن — حاول بعد قليل');
     } catch (e) {
@@ -611,12 +617,12 @@ class AgentAlertsApi {
     }
   }
 
-  static Future<({bool ok, String? message})> save({bool? enabled, bool? notifyUp}) async {
+  static Future<({bool ok, String? message})> save({bool? enabled, bool? notifyUp, String? companyKey}) async {
     try {
       final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/agent-alerts/settings', data: {
         if (enabled != null) 'enabled': enabled,
         if (notifyUp != null) 'notify_up': notifyUp,
-      });
+      }, options: _via(companyKey));
       return (ok: r.data?['success'] == true, message: r.data?['message']?.toString());
     } catch (e) {
       return (ok: false, message: _msg(e, 'تعذّر الحفظ'));
@@ -626,18 +632,19 @@ class AgentAlertsApi {
   /// حال «القراءات الحسّاسة» — آخر قراءةٍ لهذه الشركة: هل يُرفع ما يقرؤه التطبيق ([VitalsReporter]) وتُعاد القراءة كلّ ١٠ د
   static AgentVitalsStatus? vitalsCached;
 
-  static Future<AgentVitalsStatus?> vitalsStatus() async {
+  /// [companyKey] (شركةٌ أخرى بـ«كل الشركات») ⇒ حالها وحدها — لا يمسّ [vitalsCached] (حال المفتوحة).
+  static Future<AgentVitalsStatus?> vitalsStatus({String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/agent-alerts/vitals');
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/agent-alerts/vitals', options: _via(companyKey));
       final d = r.data?['data'];
       if (r.data?['success'] == true && d is Map) {
         final st = AgentVitalsStatus.fromJson(Map<String, dynamic>.from(d));
-        vitalsCached = st;
+        if ((companyKey ?? CompanyRoute.currentKey) == null) vitalsCached = st;
         return st;
       }
     } on DioException catch (e) {
       if (e.response?.statusCode == 403 || e.response?.statusCode == 404) {
-        vitalsCached = AgentVitalsStatus.off;
+        if ((companyKey ?? CompanyRoute.currentKey) == null) vitalsCached = AgentVitalsStatus.off;
         return AgentVitalsStatus.off;
       }
       if (kDebugMode) debugPrint('⚠️ agent-vitals status: ${e.message}');
@@ -647,9 +654,9 @@ class AgentAlertsApi {
     return null;
   }
 
-  static Future<({bool ok, String? message})> saveVitals(AgentVitalSettings s) async {
+  static Future<({bool ok, String? message})> saveVitals(AgentVitalSettings s, {String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/agent-alerts/vitals/settings', data: s.toJson());
+      final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/agent-alerts/vitals/settings', data: s.toJson(), options: _via(companyKey));
       return (ok: r.data?['success'] == true, message: r.data?['message']?.toString());
     } catch (e) {
       return (ok: false, message: _msg(e, 'تعذّر الحفظ'));
@@ -657,9 +664,9 @@ class AgentAlertsApi {
   }
 
   /// درجةٌ للحدود (هادئ · متوسّط · حسّاس) — الحدود الستّة معاً، والتشغيل والكهرباء كما هما.
-  static Future<({bool ok, String? message})> saveVitalsPreset(String preset) async {
+  static Future<({bool ok, String? message})> saveVitalsPreset(String preset, {String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/agent-alerts/vitals/settings', data: {'preset': preset});
+      final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/agent-alerts/vitals/settings', data: {'preset': preset}, options: _via(companyKey));
       return (ok: r.data?['success'] == true, message: r.data?['message']?.toString());
     } catch (e) {
       return (ok: false, message: _msg(e, 'تعذّر الحفظ'));
@@ -667,9 +674,9 @@ class AgentAlertsApi {
   }
 
   /// الأجهزة بأهمّيّتها وحالها — null: تعذّر (أو خادمٌ أقدم بلا المسار).
-  static Future<({List<AgentAlertDeviceLevel> items, bool canEdit})?> devices() async {
+  static Future<({List<AgentAlertDeviceLevel> items, bool canEdit})?> devices({String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/agent-alerts/devices');
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/agent-alerts/devices', options: _via(companyKey));
       final d = r.data?['data'];
       if (r.data?['success'] == true && d is Map) {
         final items = d['items'];
@@ -685,12 +692,12 @@ class AgentAlertsApi {
   }
 
   /// {id ⇒ important|normal|mute|default} — default يعيد ما يناسب نوعه.
-  static Future<({bool ok, String? message})> setLevels(Map<int, String> levels) async {
+  static Future<({bool ok, String? message})> setLevels(Map<int, String> levels, {String? companyKey}) async {
     if (levels.isEmpty) return (ok: true, message: null);
     try {
       final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/agent-alerts/levels', data: {
         'levels': {for (final e in levels.entries) '${e.key}': e.value},
-      });
+      }, options: _via(companyKey));
       return (ok: r.data?['success'] == true, message: r.data?['message']?.toString());
     } catch (e) {
       return (ok: false, message: _msg(e, 'تعذّر الحفظ'));
@@ -698,10 +705,10 @@ class AgentAlertsApi {
   }
 
   /// قراءاتٌ ⇒ هل ما زال الخادم يريدها (active)؛ null = تعذّر (يُعاد لاحقاً).
-  static Future<bool?> uploadVitals(List<Map<String, dynamic>> readings) async {
+  static Future<bool?> uploadVitals(List<Map<String, dynamic>> readings, {String? companyKey}) async {
     if (readings.isEmpty) return true;
     try {
-      final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/v2/agent-alerts/vitals', data: {'readings': readings});
+      final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/v2/agent-alerts/vitals', data: {'readings': readings}, options: _via(companyKey));
       final d = r.data?['data'];
       return d is Map ? d['active'] == true : false;
     } on DioException catch (e) {
@@ -714,8 +721,8 @@ class AgentAlertsApi {
 
   /// صفحةٌ من السجلّ («تحميل المزيد» — ٩ نوفمبر، المالك: «تنبيهات المشتركين والأجهزة — خلّي بيها ١٠ قراءات وتحميل المزيد»): [size]
   /// الأحدث قبل السطر [before] (رقم آخر ما عُرض — الخادم يقبله منذ ٤ نوفمبر)، و+١ لتعرف أنّ بعدها المزيد. null = تعذّر.
-  static Future<AlertsPage<AgentAlertEvent>?> logPage({String? before, int size = 10}) async {
-    final rows = await log(limit: size + 1, before: before == null ? null : int.tryParse(before));
+  static Future<AlertsPage<AgentAlertEvent>?> logPage({String? before, int size = 10, String? companyKey}) async {
+    final rows = await log(limit: size + 1, before: before == null ? null : int.tryParse(before), companyKey: companyKey);
     if (rows == null) return null;
     final page = rows.take(size).toList();
     final more = rows.length > size;
@@ -723,12 +730,12 @@ class AgentAlertsApi {
   }
 
   /// الأحدث أوّلاً؛ before = أقدم ما عندك (رقم السطر). null = تعذّر.
-  static Future<List<AgentAlertEvent>?> log({int limit = 50, int? before}) async {
+  static Future<List<AgentAlertEvent>?> log({int limit = 50, int? before, String? companyKey}) async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/agent-alerts/log', queryParameters: {
         'limit': limit,
         if (before != null) 'before': before,
-      });
+      }, options: _via(companyKey));
       final d = r.data?['data'];
       if (r.data?['success'] == true && d is Map) {
         final items = d['items'];

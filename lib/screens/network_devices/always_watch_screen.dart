@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/agent_alerts_api.dart';
+import '../../api/company_route.dart';
 import '../../api/conn_vpn_api.dart';
 import '../../core/util/server_time.dart';
 import '../../services/desk_device_watch.dart';
@@ -12,6 +13,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../widgets/company_tag.dart';
 import '../../widgets/skeleton.dart';
 import '../desktop/desk_widgets.dart';
 import '../whatsapp/conn_vpn_screen.dart';
@@ -27,10 +29,14 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// كانت هذه مبعثرةً آخر «الإعدادات» (مفتاح الخادم، بطاقة الراوتر، وطيّة «كيف تُراقَب أجهزتك» بزرّ «ربط VPN») وزرّ «شغّل المراقبة
 /// الدائمة» ينزل إليها. يكفي طريقٌ واحد، والطرق لا تُرقَّم (بدائل لا تسلسل) — الخطوات داخل الطريق وحدها مرقَّمة.
 class AlwaysWatchScreen extends StatefulWidget {
-  const AlwaysWatchScreen({super.key, this.initial});
+  const AlwaysWatchScreen({super.key, this.initial, this.companyKey});
 
   /// حال الشاشة التي فتحتها — تُرسم فوراً ثمّ تُحدَّث.
   final AgentAlertsStatus? initial;
+
+  /// «كل الشركات» (٢١ ديسمبر): شركةٌ غير المفتوحة ⇒ حالها وتشغيل فحص الخادم لها ([CompanyRoute.run])؛ و«ربط VPN» وإنذار الراوتر
+  /// (أسرار الشبكة وكلمة مرور الراوتر) من صفحتها وحدها — يُقال ذلك بمكانهما. null ⇒ المفتوحة كما كانت حرفاً.
+  final String? companyKey;
 
   static const refreshEvery = Duration(seconds: 20);
 
@@ -69,16 +75,22 @@ class _AlwaysWatchScreenState extends State<AlwaysWatchScreen> {
     super.dispose();
   }
 
+  /// نداءٌ لشركة الشاشة: شركةٌ أخرى ⇒ داخل نطاقها ([CompanyRoute.run]: كلّ طلبٍ فيه لها)، وإلّا كما كان.
+  Future<T> _co<T>(Future<T> Function() f) => widget.companyKey == null ? f() : CompanyRoute.run(widget.companyKey, f);
+
+  /// «ربط VPN» لصفحة الجلسة وحدها: شركةٌ أخرى بـ«كل الشركات» ⇒ من صفحتها (أسرار شبكتها لا تُوجَّه).
+  bool get _vpnHere => widget.companyKey == null;
+
   Future<void> _load() async {
-    // «ربط VPN» لصاحب الحساب وحده (أسرار شبكته) — الموظّف لا يُسأل عنه أصلاً
+    // «ربط VPN» لصاحب الحساب وحده (أسرار شبكته) — الموظّف لا يُسأل عنه أصلاً، ولا شركةٌ أخرى بـ«كل الشركات»
     final (st, vpn) = await (
-      AlwaysWatchScreen.loadStatus(),
-      Perms.isEmployee ? Future<ConnVpnStatus?>.value(null) : AlwaysWatchScreen.loadVpn(),
+      _co(() => AlwaysWatchScreen.loadStatus()),
+      Perms.isEmployee || !_vpnHere ? Future<ConnVpnStatus?>.value(null) : AlwaysWatchScreen.loadVpn(),
     ).wait;
     if (!mounted) return;
     setState(() {
       if (st != null) _st = st;
-      if (vpn != null || Perms.isEmployee) _vpn = vpn;
+      if (vpn != null || Perms.isEmployee || !_vpnHere) _vpn = vpn;
       _loading = false;
     });
   }
@@ -87,7 +99,7 @@ class _AlwaysWatchScreenState extends State<AlwaysWatchScreen> {
 
   Future<void> _setWatch(bool on) async {
     setState(() => _busy = true);
-    final res = await AlwaysWatchScreen.setWatch(on);
+    final res = await _co(() => AlwaysWatchScreen.setWatch(on));
     if (!mounted) return;
     setState(() => _busy = false);
     _snack(res.message ??
@@ -128,6 +140,12 @@ class _AlwaysWatchScreenState extends State<AlwaysWatchScreen> {
                 builder: (context, desk, _) => ListView(
                   padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
                   children: [
+                    if (widget.companyKey != null)
+                      Padding(
+                        key: const ValueKey('aw-company'),
+                        padding: const EdgeInsets.only(bottom: Sp.sm),
+                        child: Align(alignment: AlignmentDirectional.centerStart, child: CompanyTag(companyKey: widget.companyKey!, fontSize: 13)),
+                      ),
                     if (st == null)
                       _notice(LucideIcons.wifiOff300, tl('تعذّر جلب الحال الآن — اسحب للأسفل لإعادة المحاولة'))
                     else ...[
@@ -138,8 +156,19 @@ class _AlwaysWatchScreenState extends State<AlwaysWatchScreen> {
                         child: Text(tl('طرق المراقبة والتطبيق مغلق'), style: AppType.bodyStrong(color: AppColors.textHi)),
                       ),
                       ..._serverCard(st),
-                      // تختفي وحدها حين لا تكون مفتوحةً للحساب (المسافة داخلها)
-                      MtWatchCard(gapBefore: Sp.sm, onChanged: _load),
+                      // تختفي وحدها حين لا تكون مفتوحةً للحساب (المسافة داخلها). شركةٌ أخرى بـ«كل الشركات»: التركيب يحتاج كلمة مرور
+                      // راوترها (لا تُوجَّه) ⇒ سطرٌ يقول من أين — وحالها إن كان مركَّباً في شريط «من يراقبها الآن» أعلاها.
+                      if (_vpnHere)
+                        MtWatchCard(gapBefore: Sp.sm, onChanged: _load)
+                      else ...[
+                        const SizedBox(height: Sp.sm),
+                        _card(
+                          key: const ValueKey('aw-mt-elsewhere'),
+                          icon: LucideIcons.router300,
+                          title: tl('الإنذار الفوريّ من راوترك'),
+                          desc: tl('من صفحتها الآن — افتحها وحدها من «شركاتي»'),
+                        ),
+                      ],
                       const SizedBox(height: Sp.sm),
                       _deskCard(st, desk),
                       const SizedBox(height: Sp.md),
@@ -244,7 +273,7 @@ class _AlwaysWatchScreenState extends State<AlwaysWatchScreen> {
       final linked = r.canEnable || (v != null && (v.profileSaved || v.autoLinked || v.viaMain));
       // فحصٌ نجح، أو الخادم نفسه يقول إنّ له طريقاً ولم نقرأ حال الربط (لا نحجز الخطوة الثالثة على ما لا نعرفه)
       final tested = linked && ((v?.lastTest?.connected ?? false) || (v == null && r.canEnable));
-      final owner = !Perms.isEmployee;
+      final owner = !Perms.isEmployee && _vpnHere;
       return [
         _card(
           key: const ValueKey('aw-server'),
@@ -282,7 +311,8 @@ class _AlwaysWatchScreenState extends State<AlwaysWatchScreen> {
                     : null),
             if (!owner && !tested) ...[
               const SizedBox(height: Sp.xs),
-              Text(tl('ربط VPN لصاحب الحساب وحده'), key: const ValueKey('aw-vpn-owner'), style: AppType.micro(color: AppColors.textMid)),
+              Text(_vpnHere ? tl('ربط VPN لصاحب الحساب وحده') : tl('من صفحتها الآن — افتحها وحدها من «شركاتي»'),
+                  key: const ValueKey('aw-vpn-owner'), style: AppType.micro(color: AppColors.textMid)),
             ],
           ],
         ),

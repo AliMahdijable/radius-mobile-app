@@ -172,11 +172,11 @@ void main() {
       await close(t);
     });
 
-    testWidgets('ساس بالقدرات نفسها: كما كان — مقفلةٌ بمكانها', (t) async {
+    testWidgets('ساس بقدرات فايبر اكس: «التمديد» مفكوكٌ للمدير الفرعيّ، والباقي مقفلٌ بمكانه', (t) async {
       PermissionsService.debugSet(isEmployee: false, managerRestricted: true, managerCaps: _fxCaps);
       await openDetail(t);
-      // تمديد · تعديل · تعطيل · فصل (متّصل).
-      expect(find.byType(PermLockBadge), findsNWidgets(4));
+      // ٢١ ديسمبر: «التمديد» لم يعد يُقفل على المدير الفرعيّ (قرار المالك؛ الساس يحكم). الباقي: تعديل · تعطيل · فصل (متّصل).
+      expect(find.byType(PermLockBadge), findsNWidgets(3));
       await close(t);
     });
   });

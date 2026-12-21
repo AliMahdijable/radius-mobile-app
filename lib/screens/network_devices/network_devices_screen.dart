@@ -9,6 +9,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../core/net/device_net.dart';
 import '../../api/agent_alerts_api.dart';
+import '../../api/company_route.dart';
+import '../../core/widgets/design_sheet.dart';
+import '../../services/vitals_reporter.dart';
 import '../../api/network_devices_api.dart';
 import '../../api/olt_profile.dart';
 import '../../models/device_region.dart';
@@ -144,6 +147,10 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
 
   /// «تنبيهات أجهزتي» من الخادم لهذه الشركة ([_loadAgentAlerts]) — null قبل أوّل قراءة
   AgentAlertsStatus? _agentAlerts;
+
+  /// «كل الشركات» (٢١ ديسمبر — المالك: «اي ميزه لها قابليه تنضاف بوضع الشركات الكل… ضيفوها وعمموها»): حال «تنبيهات أجهزتي» لكلّ
+  /// شركةٍ غير المفتوحة لها أجهزةٌ هنا — مفتاحها ⇒ حالها (موجَّهاً). العدّاد يجمعها وزرّ الصفّارة يسأل أيّها تُفتح. فارغٌ خارج الوضع.
+  Map<String, AgentAlertsStatus> _agentAlertsBy = const {};
   bool _loading = true;
   bool _probing = false;
   String? _error;
@@ -239,6 +246,8 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     _parts = const [];
     _companyOf = const {};
     _openKey = null;
+    _agentAlertsBy = const {};
+    VitalsReporter.instance.companyOf = null;
     _lastKnownStatus.clear();
     _consecutiveFailures.clear();
     _selectedIds.clear();
@@ -578,6 +587,11 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
       }
     }
     if (initial) _lastKnownStatus.clear();
+    // «القراءات الحسّاسة» لجهاز شركةٍ أخرى تُرفع لخادمها ([VitalsReporter.companyOf])
+    VitalsReporter.instance.companyOf = (id) {
+      final k = companyOf[id];
+      return k == null || k == openKey ? null : k;
+    };
     setState(() {
       _parts = parts;
       _companyOf = companyOf;
@@ -938,6 +952,24 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
         if (u != null && otherReached.contains(_companyOf[id])) updates[id] = u.withLive(status: 'offline').copyWith(lastProbedAt: u.lastProbedAt);
       }
 
+      // «كل الشركات» (٢١ ديسمبر): جولة شركةٍ أخرى ردّ منها عنوانٌ خاصّ (الموبايل على شبكتها) تُبلَّغ خادمها موجَّهةً كجولة المفتوحة
+      // (companyRoutingAllow network-probe-results) — فيعرف محرّك تنبيهاتها أنّ تطبيقك يقيس ويقرّر «انقطع/عاد» منها ويحفظ نسبة تشغيل
+      // أجهزتها. شركةٌ لم يردّ منها شيء ⇒ لا بلاغ لها (صمتها «غير معروف» لا «طافٍ»)، وجولة «وضع VPN» لا تفحص أجهزتها أصلاً.
+      if (_merged && otherReached.isNotEmpty) {
+        final byCo = <String, List<({int id, String status, int? responseMs})>>{};
+        for (final e in updates.entries) {
+          final key = _companyOf[e.key];
+          if (key == null || key == _openKey || !otherReached.contains(key)) continue;
+          final s = e.value.lastStatus;
+          if (s != 'online' && s != 'offline') continue;
+          byCo.putIfAbsent(key, () => []).add((id: e.key, status: s, responseMs: s == 'online' ? e.value.lastResponseMs : null));
+        }
+        for (final e in byCo.entries) {
+          final mark = !vpnRound && DeskDeviceWatch.deskSourceFor(e.key) ? DeskDeviceWatch.clientMark : null;
+          unawaited(CompanyRoute.run(e.key, () => NetworkDevicesApi.postProbeResults(e.value, client: mark)).catchError((_) => 0));
+        }
+      }
+
       // رسمةٌ ختاميّة: تضمن وصول ما جاء بعد آخر خنق.
       flush();
 
@@ -1112,7 +1144,33 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     if (st != null) setState(() => _agentAlerts = st);
     await AgentAlertsApi.vitalsStatus();
     if (mounted) _syncVitalsTimer();
+    if (mounted && _merged) unawaited(_loadOtherAlerts());
   }
+
+  /// «كل الشركات»: حال «تنبيهات أجهزتي» و«القراءات الحسّاسة» لكلّ شركةٍ غير المفتوحة لها أجهزةٌ هنا — موجَّهاً لكلٍّ
+  /// (companyRoutingAllow agent-alerts-status/network-vitals-settings). تعذّر شركةٍ يُبقي آخر حالٍ عُرف لها.
+  Future<void> _loadOtherAlerts() async {
+    final keys = <String>{for (final k in _companyOf.values) if (k != _openKey) k};
+    final gen = _loadGen;
+    final got = <String, AgentAlertsStatus>{};
+    await Future.wait([
+      for (final k in keys) ...[
+        AgentAlertsApi.status(companyKey: k).then((s) {
+          if (s != null) got[k] = s;
+        }),
+        AgentAlertsApi.vitalsStatus(companyKey: k).then((v) {
+          if (v != null) VitalsReporter.instance.companyVitals(k, v);
+        }),
+      ],
+    ]);
+    if (!mounted || gen != _loadGen || !_merged) return;
+    setState(() => _agentAlertsBy = Map.of(_agentAlertsBy)
+      ..removeWhere((k, _) => !keys.contains(k))
+      ..addAll(got));
+  }
+
+  /// كم جهازاً طافياً الآن بالخادم لشركةٍ أخرى (تنبيهاتها مفتوحة) — للعدّاد ولورقة الاختيار.
+  int _otherDown(AgentAlertsStatus s) => s.available && s.canUse ? s.down.length : 0;
 
   /// الجولة وصلت الخادم ⇒ حاله تغيّرت بها، فعدّاد الصفّارة («الطافية الآن») يُحدَّث معها (١١ نوفمبر — المالك: «تنبيهات الاجهزه
   /// كذلك غير دقيقه»: كان يُجلب عند فتح القسم وحده فيبقى على رقمٍ قديم والقائمة كلّها متّصلة). ما دام فيه طافٍ أو ما لم يُفحص: مع
@@ -1120,14 +1178,22 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
   int _roundsSinceAlerts = 0;
   void _afterRoundSaved() {
     final st = _agentAlerts;
-    if (!mounted || st == null || !st.available || !st.canUse) return;
+    if (!mounted) return;
+    final mineOn = st != null && st.available && st.canUse;
+    // «كل الشركات»: شركاتٌ أخرى تنبيهاتها من خادمها ⇒ تُحدَّث بالإيقاع نفسه
+    final others = _merged && _agentAlertsBy.values.any((s) => s.available && s.canUse);
+    if (!mineOn && !others) return;
     _roundsSinceAlerts++;
-    final open = st.down.isNotEmpty || st.downStale.isNotEmpty;
+    final open = (mineOn && (st.down.isNotEmpty || st.downStale.isNotEmpty)) ||
+        (others && _agentAlertsBy.values.any((s) => s.down.isNotEmpty || s.downStale.isNotEmpty));
     if (!open && _roundsSinceAlerts < 3) return;
     _roundsSinceAlerts = 0;
-    unawaited(AgentAlertsApi.status().then((v) {
-      if (mounted && v != null) setState(() => _agentAlerts = v);
-    }));
+    if (mineOn) {
+      unawaited(AgentAlertsApi.status().then((v) {
+        if (mounted && v != null) setState(() => _agentAlerts = v);
+      }));
+    }
+    if (others) unawaited(_loadOtherAlerts());
   }
 
   /// «القراءات الحسّاسة» مفتوحةٌ لهذه الشركة ⇒ إعادة قراءة الأجهزة كلّ ١٠ د ما دام القسم ظاهراً ([DeviceWarmup.refresh] — خفيفةٌ واحداً
@@ -1147,6 +1213,16 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
   }
 
   Future<void> _openAlerts() async {
+    // «كل الشركات»: شركاتٌ أخرى تنبيهاتها من خادمها ⇒ ورقةٌ تختار أيّها (المفتوحة أوّلاً) — '' = المفتوحة كما كانت
+    if (_merged && _agentAlertsBy.values.any((s) => s.available)) {
+      final pick = await _pickAlertsCompany();
+      if (!mounted || pick == null) return;
+      if (pick.isNotEmpty) {
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AgentAlertsScreen(companyKey: pick)));
+        if (mounted) _loadAgentAlerts();
+        return;
+      }
+    }
     if (_agentAlerts?.available == true) {
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AgentAlertsScreen()));
       if (mounted) _loadAgentAlerts();
@@ -1154,6 +1230,59 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     }
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const DeviceAlertsScreen()),
+    );
+  }
+
+  /// «تنبيهات أجهزتي» لأيّ شركة (٢١ ديسمبر): المفتوحة أوّلاً ثمّ كلّ شركةٍ تنبيهاتها من خادمها، بلونها واسمها وعدد الطافي الآن.
+  /// ⇒ '' للمفتوحة، ومفتاحٌ لغيرها، وnull إن أُغلقت الورقة.
+  Future<String?> _pickAlertsCompany() {
+    final mine = _agentAlerts;
+    final mineCount = mine != null && mine.available && mine.canUse ? mine.down.length : DeviceAlertsService.instance.unreadCount.value;
+    final rows = <(String, String?, int)>[
+      ('', _openKey, mineCount),
+      for (final e in _agentAlertsBy.entries)
+        if (e.value.available) (e.key, e.key, _otherDown(e.value)),
+    ];
+    Widget badge(int n) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 2),
+          decoration: BoxDecoration(
+            color: n > 0 ? AppColors.dangerSoftBg : AppColors.bg,
+            borderRadius: BorderRadius.circular(R.pill),
+          ),
+          child: Text(iso('$n'), style: AppType.bodyStrong(color: n > 0 ? AppColors.error : AppColors.textMid)),
+        );
+    return showAppSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: AppColors.scrim,
+      builder: (ctx) => DesignSheet(
+        header: SheetHeaderBar(
+          icon: LucideIcons.siren300,
+          title: tl('تنبيهات أجهزتي'),
+          subtitle: tl('حسب الشركة'),
+          onClose: () => Navigator.of(ctx).pop(),
+        ),
+        body: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (pick, key, n) in rows)
+              Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  key: ValueKey('aa-pick-${pick.isEmpty ? 'open' : pick}'),
+                  contentPadding: EdgeInsets.zero,
+                  title: key != null
+                      ? CompanyTag(companyKey: key, fontSize: 14)
+                      : Text(_openName().isNotEmpty ? _openName() : mergedWord(tl('شركته'), tl('صفحته')),
+                          style: AppType.bodyStrong(color: AppColors.textHi)),
+                  trailing: badge(n),
+                  onTap: () => Navigator.of(ctx).pop(pick),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1851,7 +1980,9 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
               valueListenable: DeviceAlertsService.instance.unreadCount,
               builder: (context, local, _) {
                 final server = _agentAlerts;
-                final count = server != null && server.available && server.canUse ? server.down.length : local;
+                // «كل الشركات»: ومعه الطافي الآن بخادم كلّ شركةٍ أخرى تنبيهاتها مفتوحة
+                final others = _merged ? _agentAlertsBy.values.fold<int>(0, (n, s) => n + _otherDown(s)) : 0;
+                final count = (server != null && server.available && server.canUse ? server.down.length : local) + others;
                 return _ToolButton(
                   tooltip: tl('تنبيهات الأجهزة (اضغط مطوّلاً للاختبار)'),
                   onTap: _openAlerts,
