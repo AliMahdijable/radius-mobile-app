@@ -1073,13 +1073,10 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   }
 
   /// «كل الشركات» (١٧ ديسمبر — المالك: «اكو هواي ميزات ما مفتوحة بالشركتين… حتى تعممها»): صفّ شركةٍ أخرى ⇒ قراءته وكتابته لشركته
-  /// نفسها ([MergedOps]؛ والخادم يربط كلّ كتابةٍ بنافذة المشترك)، و«لا يُوقَف» لشركة ساسٍ وحدها (ممرّا ايرث لنك والمُضافة لا يمرّران حاله
-  /// أصلاً)، و«إيقاف بتاريخ» لكلّ شركةٍ تعطي الإيقاف. كتابتها الموجَّهة مطفأة بالخادم (routed_writes ليس true) ⇒ الزرّ مقفلٌ بمكانه
+  /// نفسها ([MergedOps]؛ والخادم يربط كلّ كتابةٍ بنافذة المشترك)، و«لا يُوقَف» و«إيقاف بتاريخ» لكلّ شركةٍ تعطي الإيقاف (٢١ ديسمبر — المالك:
+  /// «كملهن»: الخادم 1222dcex يمرّر حال «لا يُوقَف» لممرّي ايرث لنك والمُضافة ويوجّهه للثلاث؛ كان لشركة ساسٍ وحدها). كتابتها الموجَّهة مطفأة بالخادم (routed_writes ليس true) ⇒ الزرّ مقفلٌ بمكانه
   /// بسببه ([_dcRoutedLock]). الوضع العاديّ كما كان حرفاً.
-  bool get _dcExemptRowOk {
-    final k = sub.companyKey;
-    return k == null || MergedMode.companyOf(k)?.provider == MergedProvider.sas4;
-  }
+  bool get _dcExemptRowOk => _dcManualRowOk;
 
   bool get _dcManualRowOk {
     final k = sub.companyKey;

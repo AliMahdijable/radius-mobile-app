@@ -961,6 +961,11 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       for (final p in r.parts)
         if (p.rows != null) p.company.key,
     ], force: fresh));
+    // «الأرقام الثانية» لكلّ شركةٍ ظهرت صفوفها (٢١ ديسمبر — «كملهن»): فلتر «رقم الهاتف» والبحث بالرقم الثاني وخانة الهاتف بصفّ شركته
+    unawaited(SubscriberContactsIndex.ensureCompanies([
+      for (final p in r.parts)
+        if (p.rows != null) p.company.key,
+    ], fresh: fresh));
     // «حالة تطبيق المشترك» لكلّ شركةٍ ظهرت صفوفها (٢١ ديسمبر) — رمز القائمة وفلترها بلقطة شركة الصفّ
     unawaited(AppStatusStore.loadCompanies([
       for (final p in r.parts)
@@ -1506,7 +1511,9 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   /// ساس الوطني: «المنطقة / FDT / FAT» (١٩ نوفمبر — كالموقع)، للقائمة الكاملة وحدها (الكبير صفحاتٌ من الساس بلا هذه الحقول،
   /// و«كل الشركات» شركاتٌ شتّى) وحين تحمل الصفوف الحقول — وإلّا لا قوائم ولا أثر لاختيارٍ قديم.
   FiberFilter _fiber = FiberFilter.none;
-  bool get _fiberShown => !_big && !_mergedOn && FiberOptions.available(_all);
+  // «كل الشركات» (٢١ ديسمبر — المالك: «كملهن»): فلاتر الليف (المنطقة/FDT/FAT) من صفوف الشركات المعروضة نفسها — اسمٌ واحد بشركتين
+  // يُعدّ معاً (حقول الصفّ، لا طلب). كانت للوحدها.
+  bool get _fiberShown => !_big && FiberOptions.available(_all);
 
   /// أسماء الباقات المتاحة للفلتر: من القائمة المحمَّلة، والكبير من كتالوج الباقات (الصفحة لا تكفي لمعرفتها).
   List<String> get _availablePackages {

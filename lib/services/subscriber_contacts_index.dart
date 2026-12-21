@@ -14,8 +14,9 @@ import 'merged_mode.dart';
 /// موجود مع تميز هذا رقم ساس لو ثانوي»).
 ///
 /// - الأرقام على خادمنا («أرقام تواصل إضافيّة» — `server/subscriberContacts.js`)، لا في الساس: `GET …/subscriber-contacts/all`.
-/// - للصفحة المفتوحة وحدها: في «كل الشركات» تُطابَق صفوفها (مفتاحها، أو صفٌّ بلا مفتاح) — والخادم لا يوجّه `/all` لغيرها، فصفوف
-///   الشركات الأخرى تبقى برقمها كما كانت.
+/// - للصفحة المفتوحة بطلبها، و«كل الشركات» (٢١ ديسمبر — المالك: «كملهن»): أرقام كلّ شركةٍ أخرى ظهرت صفوفها بطلبها الموجَّه
+///   ([ensureCompanies] — الخادم subscriber-contacts-all)؛ صفّ شركةٍ لم تُعرف أرقامها بعد (أو خادمٌ أقدم) يبقى خارج فلتر «رقم الهاتف»
+///   ([knownFor]) ولا يُبحث برقمه الثاني.
 /// - الموظّف الذي لا يرى الهواتف ([Sees.phones]) ⇒ لا شيء (لا جلب ولا بحث ولا عرض).
 /// - تُجدَّد بعد [ttl]؛ فشلٌ يبقي آخر ما عُرف ويُعاد بعد ٣٠ ثانية؛ والمحفوظ من كارت المشترك يظهر فوراً ([remember]).
 abstract final class SubscriberContactsIndex {
@@ -42,6 +43,15 @@ abstract final class SubscriberContactsIndex {
   @visibleForTesting
   static Future<Map<String, String>?> Function()? debugFetch;
 
+  /// «كل الشركات»: أرقام كلّ شركةٍ أخرى بمفتاحها ([ensureCompanies]).
+  static final Map<String, ({Map<String, String> wa2, Set<String> primary})> _co = {};
+  static final Map<String, ({DateTime at, bool ok})> _coAt = {};
+  static final Map<String, Future<void>> _coRunning = {};
+
+  /// بديل جلب شركةٍ بالاختبارات.
+  @visibleForTesting
+  static Future<({Map<String, String> wa2, Set<String> primary})?> Function(String key)? debugFetchCompany;
+
   /// بديل الجلب بالاختبارات مع «رقم الإرسال» (يغلب [debugFetch]).
   @visibleForTesting
   static Future<({Map<String, String> wa2, Set<String> primary})?> Function()? debugFetchAll;
@@ -49,6 +59,17 @@ abstract final class SubscriberContactsIndex {
   /// الأرقام الثانية للصفحة المفتوحة معروفة؟ — جُلبت بنجاحٍ مرّةً بهذه الجلسة (فشلُ تجديدٍ لاحق يُبقي آخر ما عُرف). قبلها «لا رقم
   /// ثانٍ له» ليس حكماً: فلتر «رقم الهاتف» لا يعدّ ولا يُختار حتى تُعرف (PhoneFilters.ready) — وإلّا عُدّ صاحب الرقم الثاني «بلا رقم».
   static bool get known => _known && Sees.phones;
+
+  /// أرقام شركة الصفّ [s] معروفة؟ — المفتوحة ([known])، وصفّ شركةٍ أخرى بـ«كل الشركات» حين جُلبت أرقام شركته مرّةً بنجاح.
+  static bool knownFor(Subscriber s) {
+    if (!Sees.phones) return false;
+    if (_isOpen(s)) return _known;
+    final k = s.companyKey;
+    return k != null && _co.containsKey(k);
+  }
+
+  /// أيّ أرقامٍ معروفة — المفتوحة أو شركةٌ من «كل الشركات» (الفلتر يُتاح بها ويعدّ صفوفها وحدها).
+  static bool get anyKnown => Sees.phones && (_known || _co.isNotEmpty);
 
   /// جلبٌ جارٍ الآن — لسطر «جارٍ الجلب» بدل «تعذّر» حين لم تُعرف بعد.
   static bool get loading => _busy;
@@ -62,17 +83,21 @@ abstract final class SubscriberContactsIndex {
 
   static String _u(Subscriber s) => s.username.trim().toLowerCase();
 
-  /// «الرقم الثاني» لـ[s] كما يعيده الخادم (07…) — null: لا رقم، أو لم يُجلب بعد، أو ليس من المفتوحة، أو الهواتف مخفيّة.
+  /// «الرقم الثاني» لـ[s] كما يعيده الخادم (07…) — null: لا رقم، أو لم يُجلب بعد، أو الهواتف مخفيّة. صفّ «كل الشركات» من أرقام شركته.
   static String? wa2Of(Subscriber s) {
-    if (_wa2.isEmpty || !Sees.phones || !_isOpen(s)) return null;
-    return _wa2[_u(s)];
+    if (!Sees.phones) return null;
+    if (_isOpen(s)) return _wa2.isEmpty ? null : _wa2[_u(s)];
+    final c = _co[s.companyKey];
+    return c == null ? null : c.wa2[_u(s)];
   }
 
-  /// «رقم الإرسال» الثاني لـ[s]؟ — false: لا، أو لم يُجلب بعد، أو ليس من المفتوحة، أو الهواتف مخفيّة.
+  /// «رقم الإرسال» الثاني لـ[s]؟ — false: لا، أو لم يُجلب بعد، أو الهواتف مخفيّة. صفّ «كل الشركات» من أرقام شركته.
   static bool primaryOf(Subscriber s) {
-    if (_primary.isEmpty || !Sees.phones || !_isOpen(s)) return false;
+    if (!Sees.phones) return false;
     final u = _u(s);
-    return _primary.contains(u) && (_wa2[u] ?? '').isNotEmpty;
+    if (_isOpen(s)) return _primary.contains(u) && (_wa2[u] ?? '').isNotEmpty;
+    final c = _co[s.companyKey];
+    return c != null && c.primary.contains(u) && (c.wa2[u] ?? '').isNotEmpty;
   }
 
   /// [query] (أرقامٌ من [PhoneSearch.digitsOf]) يطابق رقم [s] بالشركة (الهاتف أو الموبايل) أو رقمه الثاني؟
@@ -171,9 +196,32 @@ abstract final class SubscriberContactsIndex {
   /// ما حفظته ورقة الأرقام أو جلبته شاشة المشترك — يظهر بالجدول والبحث فوراً (لا ينتظر التجديد).
   static void remember(Subscriber s, String? wa2, {bool primary = false}) {
     final u = _u(s);
-    if (u.isEmpty || _at == null || !_isOpen(s)) return;
+    if (u.isEmpty) return;
     final v = wa2?.trim() ?? '';
     final p = v.isNotEmpty && primary;
+    if (!_isOpen(s)) {
+      // «كل الشركات»: صفّ شركةٍ أخرى — في أرقام شركته إن عُرفت
+      final k = s.companyKey;
+      final c = k == null ? null : _co[k];
+      if (c == null) return;
+      if ((c.wa2[u] ?? '') == v && c.primary.contains(u) == p) return;
+      final w = Map<String, String>.of(c.wa2);
+      final pr = Set<String>.of(c.primary);
+      if (v.isEmpty) {
+        w.remove(u);
+      } else {
+        w[u] = v;
+      }
+      if (p) {
+        pr.add(u);
+      } else {
+        pr.remove(u);
+      }
+      _co[k!] = (wa2: w, primary: pr);
+      version.value++;
+      return;
+    }
+    if (_at == null) return;
     if ((_wa2[u] ?? '') == v && _primary.contains(u) == p) return;
     final next = Map<String, String>.of(_wa2);
     if (v.isEmpty) {
@@ -192,9 +240,54 @@ abstract final class SubscriberContactsIndex {
     version.value++;
   }
 
+  /// «كل الشركات»: أرقام كلّ شركةٍ ظهرت صفوفها (عدا المفتوحة — بطلبها) بطلبها الموجَّه — كلٌّ بمدّته ([ttl]؛ التعذّر بعد ٣٠ ثانية
+  /// ويُبقي المعروف)؛ [fresh] الآن. لا يرمي.
+  static Future<void> ensureCompanies(Iterable<String> keys, {bool fresh = false}) {
+    if (!Sees.phones) return Future.value();
+    return Future.wait<void>([
+      for (final k in keys.toSet())
+        if (!(_openKey != null && k == _openKey)) _ensureCompany(k, fresh: fresh),
+    ]);
+  }
+
+  static Future<void> _ensureCompany(String key, {bool fresh = false}) {
+    final at = _coAt[key];
+    if (!fresh && at != null && DateTime.now().difference(at.at) < (at.ok ? ttl : _retry)) return Future.value();
+    final running = _coRunning[key];
+    if (running != null) return running;
+    final gen = _gen;
+    late final Future<void> f;
+    f = () async {
+      ({Map<String, String> wa2, Set<String> primary})? r;
+      try {
+        r = await (debugFetchCompany != null ? debugFetchCompany!(key) : SubscriberContactsApi.allContacts(companyKey: key)).timeout(_timeout);
+      } catch (_) {
+        r = null;
+      }
+      if (gen != _gen) return;
+      _coAt[key] = (at: DateTime.now(), ok: r != null);
+      if (r == null) return; // يبقى آخر ما عُرف (أو لا شيء: الصفّ خارج الفلتر)
+      final cur = _co[key];
+      final changed = cur == null || !mapEquals(cur.wa2, r.wa2) || !setEquals(cur.primary, r.primary);
+      _co[key] = (wa2: r.wa2, primary: r.primary);
+      if (changed) version.value++;
+    }();
+    _coRunning[key] = f;
+    f.whenComplete(() {
+      if (identical(_coRunning[key], f)) {
+        // إزالةٌ بجسمٍ لا بسهم: remove تُرجع المستقبل نفسه، وإرجاعه من whenComplete يجعله ينتظر نفسه
+        _coRunning.remove(key);
+      }
+    });
+    return f;
+  }
+
   /// خروجٌ أو تبديل شركة: لا تبقى أرقام الصفحة السابقة.
   static void reset() {
     _gen++;
+    _co.clear();
+    _coAt.clear();
+    _coRunning.clear();
     _running = null;
     _at = null;
     _ok = false;
