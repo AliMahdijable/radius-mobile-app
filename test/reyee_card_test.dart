@@ -8,10 +8,12 @@ import 'package:rad_mysvcs/api/device_probe_api.dart';
 import 'package:rad_mysvcs/core/net/reyee_service.dart';
 import 'package:rad_mysvcs/models/device_health.dart';
 import 'package:rad_mysvcs/screens/subscribers/widgets/device_probe_card.dart';
+import 'package:rad_mysvcs/screens/subscribers/widgets/router_wifi_panel.dart';
 import 'package:rad_mysvcs/screens/subscribers/widgets/subscriber_traffic_chart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/reyee_fixtures.dart';
+import 'support/reyee_wifi_fixtures.dart';
 import 'visual_perm/visual_perm_harness.dart';
 
 UbiquitiStatus _status(ReyeeFixture f) => ReyeeParse.status(f.modules, baseUrl: 'http://h')!;
@@ -90,6 +92,91 @@ void main() {
       ));
       expect(find.text('حركة البيانات: هذا الراوتر لا يعطيها لحظيّاً'), findsOneWidget);
       expect(find.text('حركة البيانات: الجهاز لا يعدّ التحميل'), findsNothing);
+    });
+  });
+
+  group('حوار «تغيير اسم الشبكة»', () {
+    Future<Map<String, String>?> Function() open0(WidgetTester t, String model) {
+      Map<String, String>? got;
+      var done = false;
+      final nets = ReyeeWifi.parse(Map<String, dynamic>.from(reyeeWirelessByModel[model]!));
+      return () async {
+        await t.pumpWidget(MaterialApp(
+          home: Builder(
+            builder: (ctx) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () async {
+                    got = await showDialog<Map<String, String>>(context: ctx, builder: (_) => RenameWifiDialog(networks: nets));
+                    done = true;
+                  },
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ));
+        await t.tap(find.text('open'));
+        await t.pumpAndSettle();
+        return done ? got : null;
+      };
+    }
+
+    testWidgets('شبكتان: حقلٌ لكلّ نطاق باسمه؛ يعيد ما تغيّر وحده', (t) async {
+      Map<String, String>? got;
+      final nets = ReyeeWifi.parse(Map<String, dynamic>.from(reyeeWirelessByModel['EW3000GX']!));
+      await t.pumpWidget(MaterialApp(
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () async =>
+                    got = await showDialog<Map<String, String>>(context: ctx, builder: (_) => RenameWifiDialog(networks: nets)),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      expect(find.text('Home-WiFi'), findsOneWidget);
+      expect(find.text('Home-WiFi-5G'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('wifi-rename-save')));
+      await t.pump();
+      expect(find.text('لم يتغيّر الاسم'), findsOneWidget);
+      await t.enterText(find.byKey(const ValueKey('wifi-name-2')), 'Home-WiFi');
+      await t.tap(find.byKey(const ValueKey('wifi-rename-save')));
+      await t.pump();
+      expect(find.text('اسمٌ مكرّر — لكلّ نطاقٍ اسمه'), findsOneWidget);
+      await t.enterText(find.byKey(const ValueKey('wifi-name-2')), '');
+      await t.tap(find.byKey(const ValueKey('wifi-rename-save')));
+      await t.pump();
+      expect(find.text('اكتب اسم الشبكة'), findsOneWidget);
+      await t.enterText(find.byKey(const ValueKey('wifi-name-1')), 'بيت علي');
+      await t.enterText(find.byKey(const ValueKey('wifi-name-2')), 'Home-WiFi-5G');
+      await t.tap(find.byKey(const ValueKey('wifi-rename-save')));
+      await t.pumpAndSettle();
+      expect(got, {'1': 'بيت علي'});
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('٣٢٠ بخطٍّ ×١٫٢: الحوار بلا فيض', (t) async {
+      t.view.physicalSize = const Size(320 * 3, 640 * 3);
+      t.view.devicePixelRatio = 3;
+      t.platformDispatcher.textScaleFactorTestValue = 1.2;
+      addTearDown(() {
+        t.view.resetPhysicalSize();
+        t.view.resetDevicePixelRatio();
+        t.platformDispatcher.clearTextScaleFactorTestValue();
+      });
+      final opener = open0(t, 'EW1200');
+      await opener();
+      expect(find.byType(RenameWifiDialog), findsOneWidget);
+      await t.enterText(find.byKey(const ValueKey('wifi-name-1')), '');
+      await t.tap(find.byKey(const ValueKey('wifi-rename-save')));
+      await t.pump();
+      expect(t.takeException(), isNull);
     });
   });
 }

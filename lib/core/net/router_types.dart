@@ -1,6 +1,8 @@
 // أنواعٌ مشتركة لعمليّات راوتر المشترك (١٢ نوفمبر — طلب المالك: «عرض كلمة سرّ الواي فاي وإمكانيّة تبديله وعمل ريبوت»، و«الترافيك
 // ماكو» لراوترات C50/C64): كلّ عائلةٍ (Tenda · TP-Link الكلاسيكيّ · Agile · CGI · MER) تُرجع الشكل نفسه، والكرت لا يعرف إلّا هذا.
 
+import 'dart:convert' show utf8;
+
 import '../../models/device_health.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -26,6 +28,9 @@ enum RouterFail {
 
   /// هذه العائلة لا تدعم العمليّة بعد.
   unsupported,
+
+  /// الاسم الجديد مستعملٌ لشبكةٍ أخرى في الراوتر (Reyee — اسمٌ واحدٌ للنطاقين يدمجهما، لا يغيّر اسماً).
+  nameTaken,
 }
 
 String routerFailText(RouterFail f) => switch (f) {
@@ -36,6 +41,7 @@ String routerFailText(RouterFail f) => switch (f) {
       RouterFail.failed => tl('الراوتر ما قبل الأمر'),
       RouterFail.noPsk => tl('الواي فاي بلا كلمة مرور شخصيّة (مفتوح أو Enterprise)'),
       RouterFail.unsupported => tl('هذا النوع من الراوترات لا يدعمها بعد'),
+      RouterFail.nameTaken => tl('الاسم مستعمل لشبكةٍ ثانية بالراوتر — اختر اسماً غيره'),
     };
 
 class RouterResult<T> {
@@ -117,6 +123,21 @@ abstract class RouterLive {
   /// طُردنا أو انتهت الجلسة — أغلقها وافتح غيرها بعد مهلة.
   bool get lost;
   Future<void> close();
+}
+
+/// اسم شبكة واي فاي مقبول (٢١ ديسمبر — Reyee): غير فارغ، بلا مسافةٍ في أوّله أو آخره ولا محارف تحكّم، و**٣٢ بايتاً** على الأكثر
+/// (حدّ الواي فاي نفسه — الحرف العربيّ بايتان؛ صفحة Reyee تعدّه حرفاً فتقبل ما يُقصّ على الهواء)، و٣٠ حين فيه مسافة (كصفحة Reyee).
+/// null = صالح، وإلّا السبب.
+String? wifiNameProblem(String n) {
+  if (n.trim().isEmpty) return tl('اكتب اسم الشبكة');
+  if (n != n.trim()) return tl('بلا مسافة في أوّل الاسم أو آخره');
+  for (final c in n.runes) {
+    if (c < 0x20 || c == 0x7f) return tl('الاسم فيه محارف غير مقبولة');
+  }
+  final bytes = utf8.encode(n).length;
+  final max = RegExp(r'\s').hasMatch(n) ? 30 : 32;
+  if (bytes > max) return tl('الاسم طويل — حتى {0} حرفاً إنجليزيّاً، والحرف العربيّ بحرفين', [max]);
+  return null;
 }
 
 /// كلمة سرّ واي فاي مقبولة (WPA2/WPA3 الشخصيّ): ٨–٦٣ حرفاً من ASCII المطبوع — null = صالحة، وإلّا السبب.

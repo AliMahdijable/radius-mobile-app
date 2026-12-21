@@ -1,7 +1,9 @@
 // راوتر Ruijie Reyee وهميّ على 127.0.0.1 بالقواعد المقيسة حيّاً (٢١ ديسمبر ٢٠٢٦) وبردود الطُّرز الأربعة نفسها ([ReyeeFixture]):
 // صفحة دخولٍ بعدّاد المحاولات وثابت التعمية (وبـ«username: 'admin'» في طرازين)، دخول GibberishAES يُفكّ ويُقارن، رفضٌ يزيد العدّاد،
 // ثلاثٌ متتالية ⇒ ردٌّ نصّيّ بمهلة، عشرٌ ⇒ قفل ١٠ دقائق، جلساتٌ متعدّدة لا تطرد إحداها الأخرى، cmdArr بعدّة devSta.get، خروجٌ ⇒ 403.
-// ⛔ ما لا يُطلب أبداً يُسجَّل في [forbidden]: وحدتا الإعداد `wireless`/`network`، وأيّ method غير `devSta.get`.
+// والواي فاي (acConfig.get/set وحدة wireless — الحفظ يُقبل إن لم يتغيّر فيه غير كلمة الشبكات الرئيسيّة) وزرّ الإقلاع (api/system reboot).
+// ⛔ ما لا يُطلب أبداً يُسجَّل في [forbidden]: `devSta.get wireless/network`، وأيّ method غير devSta.get وacConfig.get/set wireless،
+// وأيّ api/system غير reboot، وحفظٌ غيّر حقلاً آخر.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -10,6 +12,7 @@ import 'package:crypto/crypto.dart' show md5;
 import 'package:rad_mysvcs/core/net/reyee_service.dart';
 
 import 'reyee_fixtures.dart';
+import 'reyee_wifi_fixtures.dart';
 
 /// ثابت التعمية كما في صفحات الأجهزة الأربعة، ومفتاحه بعد الفكّ.
 const reyeePageConst = 'U2FsdGVkX19ecPYL/ZAlcSG29wb6ivqD9YjEM30k1h8=';
@@ -51,6 +54,23 @@ class FakeReyee {
   final loginParams = <Map<String, dynamic>>[];
   final badSign = <String>[];
   final bodies = <String>[];
+
+  /// إعداد الواي فاي المخزَّن (يتغيّر بالحفظ)، وما حُفظ، وما أُرسل من أوامر إقلاع.
+  late Map<String, dynamic> wireless = jsonDecode(jsonEncode(reyeeWirelessByModel[fx.model])) as Map<String, dynamic>;
+  int wifiReads = 0;
+  int wifiSets = 0;
+  int reboots = 0;
+  final wifiSetBodies = <Map<String, dynamic>>[];
+
+  /// ما غيّره آخر حفظ («wlanId:password» / «wlanId:ssidName»).
+  List<String> lastChanges = const [];
+
+  /// الحفظ يُرفض صراحةً · يُقبل ولا يُكتب · يُكتب ولا يظهر إلّا بعد [wifiLagReads] قراءات · الإقلاع يقطع بلا ردّ.
+  bool wifiSetRefused = false;
+  bool wifiSetIgnored = false;
+  int wifiLagReads = 0;
+  bool rebootSilent = false;
+  Map<String, dynamic>? _pendingWifi;
   final _rnd = Random(7);
 
   int _nowSec() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
@@ -193,6 +213,28 @@ class FakeReyee {
         res.write(page());
       } else if (req.method == 'POST' && path == '/cgi-bin/luci/api/auth') {
         _auth(res, body);
+      } else if (req.method == 'POST' && path == '/cgi-bin/luci/api/system') {
+        final sid = req.uri.queryParameters['auth'] ?? '';
+        final cookie = req.headers.value(HttpHeaders.cookieHeader) ?? '';
+        final want = sessions[sid];
+        if (want == null || !cookie.contains(want)) {
+          res.statusCode = 403;
+        } else {
+          if (!_signOk(req, body)) badSign.add(path);
+          final j = jsonDecode(body) as Map<String, dynamic>;
+          if (j['method'] != 'reboot' || j.containsKey('params') && j['params'] != null) {
+            forbidden.add('system:${j['method']}');
+            res.write('{"code":1,"data":null}');
+          } else {
+            reboots++;
+            sessions.clear();
+            if (rebootSilent) {
+              await res.detachSocket().then((s) => s.destroy());
+              return;
+            }
+            res.write('{"code":0,"id":null,"error":null,"data":{}}');
+          }
+        }
       } else if (req.method == 'POST' && (path == '/cgi-bin/luci/api/cmd' || path == '/cgi-bin/luci/api/common')) {
         final sid = req.uri.queryParameters['auth'] ?? '';
         final cookie = req.headers.value(HttpHeaders.cookieHeader) ?? '';
@@ -220,7 +262,11 @@ class FakeReyee {
             for (final it in params.cast<Map>()) {
               final m = '${(it['params'] as Map)['module']}';
               mods.add(m);
-              if (it['method'] != 'devSta.get') {
+              if (it['method'] == 'acConfig.get' && m == 'wireless') {
+                out.add(_item(_wifiRead()));
+              } else if (it['method'] == 'acConfig.set' && m == 'wireless') {
+                out.add(_wifiSet((it['params'] as Map)['data']));
+              } else if (it['method'] != 'devSta.get') {
                 forbidden.add('${it['method']}:$m');
                 out.add('');
               } else if (m == 'wireless' || m == 'network') {
@@ -246,6 +292,80 @@ class FakeReyee {
       res.statusCode = 500;
     }
     await res.close();
+  }
+
+  Map<String, dynamic> _wifiRead() {
+    wifiReads++;
+    if (_pendingWifi != null) {
+      if (wifiLagReads > 0) {
+        wifiLagReads--;
+      } else {
+        wireless = _pendingWifi!;
+        _pendingWifi = null;
+      }
+    }
+    final now = '${_nowSec()}';
+    return {...jsonDecode(jsonEncode(wireless)) as Map<String, dynamic>, 'configTime': now, 'currentTime': now, 'configId': now};
+  }
+
+  static bool _isMain(Map e) => (e['wlanId'] == '1' || e['wlanId'] == '2') && e['guest'] != 'true';
+
+  /// الحفظ كما يقبله الجهاز — ولكنّ أيّ تغييرٍ غير كلمة الشبكات الرئيسيّة غير المفتوحة يُسجَّل محظوراً (الاختبار يفشل).
+  Object _wifiSet(Object? data) {
+    wifiSets++;
+    if (data is! Map) {
+      forbidden.add('wireless set without data');
+      return {'code': 1};
+    }
+    final d = jsonDecode(jsonEncode(data)) as Map<String, dynamic>;
+    wifiSetBodies.add(d);
+    for (final k in ['configId', 'configTime', 'currentTime']) {
+      if (d.containsKey(k)) forbidden.add('wireless set carries $k');
+    }
+    // ما يقرؤه الجهاز يحمل configId/configTime/currentTime، والصفحة تحذفها قبل الحفظ ⇒ لا تُقارن
+    final keys = wireless.keys.toSet()..removeAll(const ['configId', 'configTime', 'currentTime']);
+    final sent = d.keys.toSet();
+    if (keys.difference(sent).isNotEmpty || sent.difference(keys).isNotEmpty) forbidden.add('wireless set keys changed');
+    for (final k in keys.intersection(sent)) {
+      if (k == 'ssidList') continue;
+      if (jsonEncode(wireless[k]) != jsonEncode(d[k])) forbidden.add('wireless set changed $k');
+    }
+    final a = (wireless['ssidList'] as List).cast<Map>(), b = ((d['ssidList'] as List?) ?? const []).cast<Map>();
+    if (a.length != b.length) forbidden.add('wireless set ssid count changed');
+    final changes = <String>[];
+    final newPw = <String>{};
+    for (var i = 0; i < a.length && i < b.length; i++) {
+      final x = Map<String, dynamic>.from(a[i]), y = Map<String, dynamic>.from(b[i]);
+      final main = _isMain(x);
+      for (final f in const ['password', 'ssidName']) {
+        if ('${y[f]}' == '${x[f]}') continue;
+        final allowed = main && (f == 'ssidName' || x['encryptionMode'] != 'open');
+        if (allowed) {
+          changes.add('${x['wlanId']}:$f');
+          if (f == 'password') newPw.add('${y[f]}');
+        } else {
+          forbidden.add('wireless set changed $f of ${x['wlanId']}');
+        }
+      }
+      x
+        ..remove('password')
+        ..remove('ssidName');
+      y
+        ..remove('password')
+        ..remove('ssidName');
+      if (jsonEncode(x) != jsonEncode(y)) forbidden.add('wireless set changed ssid ${x['wlanId']}');
+    }
+    if (newPw.length > 1) forbidden.add('main passwords differ');
+    final names = [for (final e in b) '${e['ssidName']}'];
+    if (names.toSet().length != names.length) forbidden.add('duplicate ssid names (the device would merge them)');
+    lastChanges = changes;
+    if (wifiSetRefused) return {'code': 2, 'result': 'fail'};
+    if (!wifiSetIgnored) _pendingWifi = d;
+    if (wifiLagReads == 0 && !wifiSetIgnored) {
+      wireless = d;
+      _pendingWifi = null;
+    }
+    return '';
   }
 
   void _auth(HttpResponse res, String body) {
