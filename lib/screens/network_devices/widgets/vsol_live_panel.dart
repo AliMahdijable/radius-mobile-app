@@ -639,6 +639,45 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   /// كم استغرقت آخر قراءةٍ للضوء.
   Duration? _readingsCost;
 
+  /// هواوي: الأجهزة خلف كلّ ONT من سطر الأوامر تُقرأ الآن.
+  bool _macsLoading = false;
+  static const _macsCliEvery = Duration(minutes: 5);
+
+  /// الأجهزة خلف كلّ ONT من سطر الأوامر (هواوي، ٢١ ديسمبر — المالك: «الأجهزة خلف التحويلة… ممكن»): كلّ ٥ دقائق واللوحة مفتوحة، ما دام
+  /// سطر الأوامر يعمل، بجلسةٍ واحدة لمنافذ المتّصلين — يتشاركها «شبكة الألياف» ([HuaweiMacCache]).
+  Future<void> _refreshHuaweiMacs() async {
+    if (!_profile.readsHuaweiTables || _macsLoading || !_foreground) return;
+    final st = _stats;
+    if (st == null || !_due(_epon.fdbAt, _macsCliEvery)) return;
+    final id = widget.device.id;
+    final hold = _cliHold[id];
+    if (hold != null && DateTime.now().isBefore(hold.until)) return;
+    final ports = <int, Set<int>>{};
+    for (final o in st.onus) {
+      if (o.online) ports.putIfAbsent(o.slot, () => <int>{}).add(o.ponPort);
+    }
+    if (ports.isEmpty) return;
+    _macsLoading = true;
+    try {
+      final creds = await NetworkDevicesApi.getCredentials(id);
+      final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds,
+          protocol: widget.device.protocol, sshPort: widget.device.apiPort);
+      if (target == null || !mounted) return;
+      if (mounted) setState(() {});
+      final scan = await HuaweiMacCache.get(id, target, ports: ports, maxAge: _macsCliEvery);
+      if (!mounted) return;
+      setState(() {
+        _epon = _epon.copyWith(fdb: scan.fdb, fdbAt: scan.readAt);
+        if (_stats != null) _stats = _withDetails(_stats!);
+      });
+    } catch (_) {
+      // اختياريّ — يُعاد بالدورة التالية.
+    } finally {
+      _macsLoading = false;
+      if (mounted) setState(() {});
+    }
+  }
+
   /// وحدات هواوي سُئل صانعها في آخر جولة: ما لم يُجب منها لا يُعاد سؤاله كلّ ٤٥ث (كان سؤال صانع ٨٩٤ وحدة — ١١٢ طلباً — يسبق
   /// الضوء في دورته كلّما بقيت وحدةٌ بلا صانع). الجديدة حقّاً تُسأل، والكلّ يُعاد كلّ [_macsEvery].
   Set<int> _identityAsked = const {};
@@ -1731,6 +1770,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           _cliWhy = null;
         });
       }
+      // سطر الأوامر يعمل (قراءةٌ ناجحة حديثة) ⇒ الأجهزة خلف كلّ ONT إن حان وقتها — جلسةٌ بعد جلسة الحال لا معها.
+      unawaited(_refreshHuaweiMacs());
       return;
     }
     _cliLoading = true;
@@ -2570,7 +2611,9 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   Widget _deskLearnedCell(VsolOnu o) {
     if (!o.online || !_showsLearned(o)) return deskDash();
     if (o.learnedMacs.isEmpty) {
-      final loading = o.technology == VsolPonTechnology.epon ? _eponLoading : _gponDetailsLoading;
+      final loading = o.technology == VsolPonTechnology.epon
+          ? _eponLoading
+          : (_profile.readsHuaweiTables ? _macsLoading : _gponDetailsLoading);
       return Text(o.learnedMacsReadAt == null && loading ? '…' : '—', style: AppType.body(color: AppColors.textLow));
     }
     return Align(
@@ -2882,7 +2925,9 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       // GPON من جدول VSOL — لا جدول أجهزةٍ خلف الـONT لهواوي بعد.
       (o.technology == VsolPonTechnology.gpon && !_profile.readsGetTables) ||
       (_profile.readsBridgeFdb &&
-          (o.learnedMacsReadAt != null || _eponLoading));
+          (o.learnedMacsReadAt != null || _eponLoading)) ||
+      // هواوي: من سطر الأوامر ([_refreshHuaweiMacs]) — يظهر حين قُرئ أو يُقرأ.
+      (_profile.readsHuaweiTables && (o.learnedMacsReadAt != null || _macsLoading));
 
   /// «الضوء ‎-13.5 dBm · 46°C · 3.32V · HWTC» — قراءة الـONU عند لحظتها.
   Widget _opticsLine(VsolOnu o) {
@@ -2916,7 +2961,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
 
   Widget _learnedMacs(VsolOnu o) {
     final epon = o.technology == VsolPonTechnology.epon;
-    final loading = epon ? _eponLoading : _gponDetailsLoading;
+    final loading = epon ? _eponLoading : (_profile.readsHuaweiTables ? _macsLoading : _gponDetailsLoading);
     // EPON: جهازٌ لا يكشف جدول الجسر — «غير متوفّر» لا «لا أجهزة».
     final unsupported = epon && _epon.fdbAt != null && !_epon.fdb.supported;
     // قائمةٌ قرأناها لهذه الـONU تُعرض ولو جاء المسح التالي ناقصاً.

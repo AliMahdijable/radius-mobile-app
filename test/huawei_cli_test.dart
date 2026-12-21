@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/huawei_cli.dart';
 import 'package:rad_mysvcs/api/huawei_cli_reads.dart';
+import 'package:rad_mysvcs/api/huawei_olt.dart';
 
 /// سطر أوامر MA5608T وهميّ بقواعده المقيسة حيّاً (١٨ ديسمبر): المؤشّر `MA5608T>`، ‏`enable` ⇒ `#`، ‏`config` ⇒ `(config)#`،
 /// ‏`interface gpon 0/S` ⇒ `(config-if-gpon-0/S)#`، و`ont reset` يسأل «(y/n)[n]:»، والخروج `quit` يسأل كذلك. يسجّل كلّ ما كُتب.
@@ -555,6 +556,33 @@ void main() {
     ]);
     expect(dev.closed, isTrue);
     await expectLater(HuaweiOltReads.fiberScan(t, ports: {0: {100}}), throwsA(isA<HuaweiCliException>()));
+  });
+
+  test('الأجهزة خلف كلّ ONT: جلسةٌ واحدة، أمرٌ لكلّ منفذ (VPI = رقم الـONT)، والمنفذ بلا ماكات ليس فشلاً', () async {
+    dev.displays['display mac-address port 0/0/1'] =
+        '   SRV-P BUNDLE TYPE MAC            MAC TYPE F /S /P   VPI  VCI   VLAN ID\r\n'
+        '     444     -  gpon cc2d-21cc-8910 dynamic  0 /0 /1   5    2           2     153     -  gpon b40f-3b9f-107f dynamic  0 /0 /1   7    1           1\r\n'
+        '     160     -  gpon b40f-3b9f-1080 dynamic  0 /0 /1   7    1           1\r\n';
+    dev.displays['display mac-address port 0/0/2'] = '  Failure: There is no MAC address\r\n';
+    dev.displays['display mac-address port 0/1/3'] = '  Failure: The board is busy\r\n';
+    final s = await HuaweiOltReads.macScan(t, ports: {
+      1: {3},
+      0: {2, 1},
+    });
+    expect(s.byOnt, {
+      '0/1/5': ['CC:2D:21:CC:89:10'],
+      '0/1/7': ['B4:0F:3B:9F:10:7F', 'B4:0F:3B:9F:10:80'],
+    });
+    expect(s.failures.keys, ['1/3'], reason: 'المنفذ بلا ماكات («There is no») ليس فشلاً');
+    expect(s.complete, isFalse);
+    final cmds = dev.written.where((w) => w.startsWith('display')).toList();
+    expect(cmds, ['display mac-address port 0/0/1', 'display mac-address port 0/0/2', 'display mac-address port 0/1/3']);
+    expect(dev.written.any((w) => w.startsWith('interface') || w == 'config'), isFalse, reason: 'قراءةٌ وحدها، بلا إعداد');
+    expect(dev.closed, isTrue);
+    // بفهرس الـONT في جداول هواوي ⇒ يُدمج كأجهزة EPON
+    final fdb = s.fdb.macsByIfIndex;
+    expect(fdb[HuaweiOlt.ontKey(HuaweiOlt.gponIfIndex(0, 1), 7)], ['B4:0F:3B:9F:10:7F', 'B4:0F:3B:9F:10:80']);
+    await expectLater(HuaweiOltReads.macScan(t, ports: {0: {100}}), throwsA(isA<HuaweiCliException>()));
   });
 
   test('التفاصيل: جودة الليف تُقرأ في واجهة المنفذ بعد السجلّ، وتعذّرها قسمٌ لا يُسقط الباقي', () async {

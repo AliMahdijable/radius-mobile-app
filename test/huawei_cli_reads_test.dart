@@ -97,6 +97,24 @@ void main() {
       expect(HuaweiCliParse.portMacs(f('portmacs'), ontId: 99), isEmpty);
     });
 
+    test('صفّان ملتصقان في سطرٍ واحد (MA5608T R013، تحليلٌ جاء به المالك) يُقرآن كلاهما — والرأس لا يُقرأ صفّاً', () {
+      const text = '''
+   SRV-P BUNDLE TYPE MAC            MAC TYPE F /S /P   VPI  VCI   VLAN ID
+  ----------------------------------------------------------------------
+     444     -  gpon cc2d-21cc-8910 dynamic  0 /0 /0   38   2           2     153     -  gpon b40f-3b9f-107f dynamic  0 /0 /0   59   1           1
+     206     -  gpon 58d9-d5ea-1538 dynamic  0 /0 /0   0    -           3
+  ----------------------------------------------------------------------
+  Total: 3''';
+      final all = HuaweiCliParse.portMacs(text);
+      expect([for (final m in all) (m.ontId, m.colon, m.vlan, m.servicePort)], [
+        (38, 'CC:2D:21:CC:89:10', 2, 444),
+        (59, 'B4:0F:3B:9F:10:7F', 1, 153),
+        (0, '58:D9:D5:EA:15:38', 3, 206),
+      ]);
+      expect(all.last.gem, isNull, reason: 'VCI «-»');
+      expect(HuaweiCliParse.portMacs(text, ontId: 59).single.colon, 'B4:0F:3B:9F:10:7F');
+    });
+
     test('مفتاح كلّ منفذ (Port switch) من جدول الخصائص', () {
       final sw = HuaweiCliParse.portSwitches(f('portattr'));
       expect(sw.keys, [1, 2, 3, 4, 5, 6, 7, 8]);

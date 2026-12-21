@@ -171,6 +171,8 @@ void main() {
   });
   tearDown(() {
     HuaweiOltReads.debugOltState = null;
+    HuaweiOltReads.debugMacScan = null;
+    HuaweiMacCache.debugReset();
     HuaweiOntAdmin.debugDump = null;
     HuaweiOntAdmin.debugSend = null;
     HuaweiOntAdmin.debugDescHex = null;
@@ -202,8 +204,12 @@ void main() {
     }
   }
 
-  Future<void> pumpPanel(WidgetTester tester, int id, {HuaweiOltCliState? cli, bool cliCreds = true}) async {
-    HuaweiOltReads.debugOltState = () async => cli ?? HuaweiOltCliState(readAt: DateTime.now());
+  Future<void> pumpPanel(WidgetTester tester, int id,
+      {HuaweiOltCliState? cli,
+      bool cliCreds = true,
+      Future<HuaweiOltCliState> Function()? state,
+      List<VsolOnu> extra = const []}) async {
+    HuaweiOltReads.debugOltState = state ?? () async => cli ?? HuaweiOltCliState(readAt: DateTime.now());
     final old = List<Interceptor>.of(ApiClient.dio.interceptors);
     ApiClient.dio.interceptors.clear();
     ApiClient.dio.interceptors.add(InterceptorsWrapper(onRequest: (o, h) {
@@ -241,6 +247,7 @@ void main() {
         onu(12, online: true, name: 'مشترك تجريبي'),
         onu(13, online: false, name: 'مشترك متروك', down: DateTime.now().subtract(const Duration(days: 40)), cause: 'power'),
         onu(14, online: false, name: 'لم يُركَّب'),
+        ...extra,
       ],
     );
     DeviceStatsCache.instance.putRaw(id, stats);
@@ -387,6 +394,47 @@ void main() {
         reason: 'العربيّ لا يدخل سطر الأوامر');
     expect(renamed, ['0/0/6 #0 «مشترك جديد B9-9»']);
     expect(saves, 1);
+    await finish(tester);
+  });
+
+  testWidgets('الأجهزة خلف كلّ ONT من سطر الأوامر (٢١ ديسمبر — المالك: «الأجهزة خلف التحويلة… ممكن»): منافذ المتّصلين وحدها، والقائمة تحت الصفّ',
+      (tester) async {
+    final asked = <Map<int, Set<int>>>[];
+    HuaweiOltReads.debugMacScan = (ports) async {
+      asked.add(ports);
+      return HuaweiMacScan(
+          byOnt: const {'0/6/12': ['AA:BB:CC:00:00:01', 'AA:BB:CC:00:00:02']}, readAt: DateTime.now(), ports: ports);
+    };
+    // جهازٌ مفصول على منفذٍ آخر (GPON 0/0/7) ⇒ منفذه لا يُسأل
+    await pumpPanel(tester, 99320, extra: [
+      const VsolOnu(
+          ifIndex: (4194304000 + 7 * 256) * 256 + 1,
+          slot: 0,
+          ponPort: 7,
+          onuId: 1,
+          online: false,
+          technology: VsolPonTechnology.gpon),
+    ]);
+    await settle(tester, 10);
+    expect(asked, [
+      {
+        0: {6}
+      }
+    ], reason: 'منفذ المتّصل وحده، بجلسةٍ واحدة');
+    expect(_txt('أجهزة خلف الـONU\u200F (2)'), findsOneWidget, reason: 'قائمة المشترك 12 بعددها');
+    expect(_has('جارٍ قراءة أجهزة خلف الـONU'), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('سطر الأوامر مرفوض (يوزر خاطئ) ⇒ لا جلسة لماكات الأجهزة أيضاً', (tester) async {
+    final asked = <Map<int, Set<int>>>[];
+    HuaweiOltReads.debugMacScan = (ports) async {
+      asked.add(ports);
+      return HuaweiMacScan(byOnt: const {}, readAt: DateTime.now(), ports: ports);
+    };
+    await pumpPanel(tester, 99322, state: () async => throw const HuaweiCliException('رُفض الدخول: يوزر أو باسورد خاطئ'));
+    await settle(tester, 20);
+    expect(asked, isEmpty);
     await finish(tester);
   });
 
