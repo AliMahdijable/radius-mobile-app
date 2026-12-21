@@ -686,8 +686,14 @@ void main() {
     expect(_txt('جودة الليف'), findsOneWidget);
     expect(_txt('أخطاءٌ كثيرة في الليف'), findsOneWidget);
     expect(_has('افحص الموصلات'), findsOneWidget);
-    expect(_txt('1E-4'), findsOneWidget);
-    expect(_txt('الصاعد 1,497,265 · النازل 0'), findsOneWidget);
+    // بكلام الوكيل (٢١ ديسمبر — المالك: «أخطاء الضوء للمشترك ما مفهومة»): لا 1E-4 ولا BIP ولا «الصاعد/النازل».
+    expect(_txt('نسبة الأخطاء'), findsOneWidget);
+    expect(_txt('خطأ واحد في كلّ عشرة آلاف'), findsOneWidget);
+    expect(_has('1E-4'), findsNothing);
+    expect(_txt('بياناتٌ وصلت تالفة'), findsOneWidget);
+    expect(_txt('من جهازه إلى البدالة 1,497,265 · من البدالة إلى جهازه 0'), findsOneWidget);
+    expect(_has('BIP'), findsNothing);
+    expect(_txt('انقطاعاتٌ خاطفة'), findsOneWidget);
     expect(_txt('541 مرّة'), findsOneWidget);
     await pumpSheet(
         tester,
@@ -695,7 +701,8 @@ void main() {
             runState: 'online', lineQuality: HuaweiLineQuality(ontId: 12, berExp: -9, bipUp: 6, bipDown: 0, lofi: 0)));
     expect(_txt('الليف سليم'), findsOneWidget);
     expect(_has('افحص الموصلات'), findsNothing);
-    expect(_txt('انقطاع الإطار'), findsNothing);
+    expect(_txt('انقطاعاتٌ خاطفة'), findsNothing);
+    expect(_txt('خطأ واحد في كلّ مليار'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -731,7 +738,8 @@ void main() {
     final ont = find.byKey(const ValueKey('fiber-ont-GPON0/6:12'));
     expect(ont, findsOneWidget);
     expect(_has('مشترك تجريبي'), findsWidgets);
-    expect(_has('BER 1E-4 · الإشارة -19.1 dBm · انقطاع الإطار 3 مرّات'), findsOneWidget);
+    expect(_has('خطأ واحد في كلّ عشرة آلاف · الضوء -19.1 dBm · انقطاعاتٌ خاطفة 3 مرّات'), findsOneWidget);
+    expect(_has('BER'), findsNothing);
     await tester.tap(ont);
     await tester.pumpAndSettle();
     expect(detailCalls, ['0/0/6 #12']);
