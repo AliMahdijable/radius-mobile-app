@@ -180,6 +180,123 @@ void main() {
     });
   });
 
+  group('MA5608T R013 (٢١ ديسمبر — المالك: «أوامر … الحذف مجاي تشتغل بالبدالة»): الخدمات في جدولها لا في إعداد الـONT', () {
+    const sp206 = HuaweiServicePort(index: 206, vlan: 3, slot: 0, port: 0, ontId: 0, gem: 3, userVlan: 3, inTable: 7, outTable: 7);
+    const sp211 = HuaweiServicePort(index: 211, vlan: 2, slot: 0, port: 0, ontId: 0, gem: 3, userVlan: 2, inTable: null, outTable: null);
+    // كما طبعه الجهاز حيّاً (0/0/0 رقم 0) — بلا الملاحظات.
+    const table = '''  Switch-Oriented Flow List
+  -----------------------------------------------------------------------------
+   INDEX VLAN VLAN     PORT F/ S/ P VPI  VCI   FLOW  FLOW       RX   TX   STATE
+         ID   ATTR     TYPE                    TYPE  PARA
+  -----------------------------------------------------------------------------
+     206    3 common   gpon 0/0 /0  0    3     vlan  3          7    7    up
+     211    2 common   gpon 0/0 /0  0    3     vlan  2          -    -    up
+  -----------------------------------------------------------------------------
+   Total : 2  (Up/Down :    2/0)''';
+
+    test('الجدول ⇒ أرقام خدمات الـONT وحدها، والتفاصيل ⇒ الخدمة كما هي («-» = لا جدول سرعة)', () {
+      expect(HuaweiServicePort.tableIndexes(table, slot: 0, port: 0, ontId: 0), [206, 211]);
+      expect(HuaweiServicePort.tableIndexes(table, slot: 0, port: 0, ontId: 1), isEmpty);
+      final a = HuaweiServicePort.fromDetail(r013Detail(sp206), index: 206)!;
+      expect((a.vlan, a.port, a.ontId, a.gem, a.userVlan, a.inTable, a.outTable), (3, 0, 0, 3, 3, 7, 7));
+      final b = HuaweiServicePort.fromDetail(r013Detail(sp211), index: 211)!;
+      expect((b.inTable, b.outTable), (null, null));
+      expect(b.command(),
+          'service-port 211 vlan 2 gpon 0/0/0 ont 0 gemport 3 multi-service user-vlan 2 tag-transform translate');
+      expect(HuaweiCli.allowed(b.command()), isTrue, reason: 'بلا جدول سرعة — مسموح');
+      expect(HuaweiCli.allowed(a.command()), isTrue);
+      // ما لا نعرف إعادته حرفاً ⇒ null (يمنع الحذف الآليّ)
+      expect(HuaweiServicePort.fromDetail(r013Detail(sp206, tag: 'transparent'), index: 206), isNull);
+      expect(HuaweiServicePort.fromDetail(r013Detail(sp206, tx: '7', rx: '8'), index: 206), isNull, reason: 'جدولان مختلفان');
+      expect(HuaweiServicePort.fromDetail(r013Detail(sp206), index: 999), isNull, reason: 'رقمٌ غير المطلوب');
+      // نسخة الحذف على الهاتف: خدمةٌ بلا جدول تُحفظ وتُقرأ كما هي
+      const c = HuaweiOntConfig(
+          slot: 0, port: 0, ontId: 0, sn: '48575443A0B1C2D3', lineProfileId: 3, srvProfileId: 3, servicePorts: [sp206, sp211]);
+      final backup = HuaweiOntBackup(config: c, at: DateTime.utc(2026, 12, 21), label: 'GPON0/0:0');
+      final again = HuaweiOntBackup.fromJson(jsonDecode(jsonEncode(backup.toJson())) as Map<String, dynamic>);
+      expect(again.config.servicePorts.map((x) => (x.index, x.inTable, x.outTable)), [(206, 7, 7), (211, null, null)]);
+    });
+
+    late _Sim sim;
+    setUp(() {
+      sim = _Sim()..r013 = true;
+      sim.ont = const HuaweiOntConfig(
+          slot: 0, port: 0, ontId: 0, sn: '48575443A0B1C2D3', lineProfileId: 3, srvProfileId: 3, servicePorts: [sp206, sp211]);
+      HuaweiOntAdmin.debugDump = (slot, port, ont) async => sim.dump(slot, port, ont);
+      HuaweiOntAdmin.debugSend = sim.send;
+      HuaweiOntAdmin.debugShow = sim.show;
+      HuaweiOntAdmin.retryPause = Duration.zero;
+    });
+    tearDown(() {
+      HuaweiOntAdmin.debugDump = null;
+      HuaweiOntAdmin.debugSend = null;
+      HuaweiOntAdmin.debugShow = null;
+      HuaweiOntAdmin.retryPause = const Duration(seconds: 3);
+    });
+
+    test('شاهد: بالنسخة وحدها (كما كان) لا خدمة ⇒ الحذف يُرسل «ont delete» مباشرةً والجهاز يرفضه', () async {
+      HuaweiOntAdmin.debugShow = null;
+      final c = (await HuaweiOntAdmin.readConfig(t, slot: 0, port: 0, ontId: 0))!;
+      expect(c.servicePorts, isEmpty);
+      await expectLater(HuaweiOntAdmin.delete(t, c), throwsA(isA<HuaweiCliException>()));
+      expect(sim.ont, isNotNull);
+    });
+
+    test('النسخة تقرأ الخدمتين من جدولهما ⇒ الحذف: الخدمتان ثمّ الـONT ⇒ الإرجاع كما كان حرفاً', () async {
+      final c = (await HuaweiOntAdmin.readConfig(t, slot: 0, port: 0, ontId: 0))!;
+      expect(c.servicePorts.map((x) => x.index), [206, 211]);
+      expect(c.restorable, isTrue);
+      expect(sim.log, containsAllInOrder(['display service-port port 0/0/0 ont 0', 'display service-port 206', 'display service-port 211']));
+      sim.log.clear();
+      await HuaweiOntAdmin.delete(t, c);
+      expect(sim.ont, isNull);
+      expect(sim.log, containsAllInOrder(['undo service-port 206', 'undo service-port 211', 'ont delete 0 0']));
+      final back = await HuaweiOntAdmin.add(t, c);
+      expect(HuaweiOntAdmin.missingCommands(c, back), isEmpty);
+      expect(back.servicePorts.map((x) => (x.index, x.inTable)), [(206, 7), (211, null)], reason: 'بالرقم نفسه، و211 بلا جدول');
+    });
+
+    test('خدمةٌ بتحويلٍ لا نعرفه ⇒ «غير مألوف»: لا حذف آليّ ولا أمر يُرسل', () async {
+      HuaweiOntAdmin.debugShow = (cmd) async {
+        if (cmd == 'display service-port 211') return r013Detail(sp211, tag: 'transparent');
+        return sim.show(cmd);
+      };
+      final c = (await HuaweiOntAdmin.readConfig(t, slot: 0, port: 0, ontId: 0))!;
+      expect(c.restorable, isFalse);
+      expect(c.unknown, ['service-port 211']);
+      sim.log.clear();
+      await expectLater(HuaweiOntAdmin.delete(t, c), throwsA(isA<HuaweiCliException>()));
+      expect(sim.log.where((x) => !x.startsWith('display')), isEmpty);
+      expect(sim.ont, isNotNull);
+    });
+
+    test('رقم خدمةٍ تبدّل صاحبه بين الجدول والتفاصيل (ONT أخرى) ⇒ «غير مألوف» لا خدمةٌ لغيرها', () async {
+      HuaweiOntAdmin.debugShow = (cmd) async {
+        if (cmd == 'display service-port 211') {
+          return r013Detail(const HuaweiServicePort(
+              index: 211, vlan: 2, slot: 0, port: 0, ontId: 5, gem: 3, userVlan: 2, inTable: null, outTable: null));
+        }
+        return sim.show(cmd);
+      };
+      final c = (await HuaweiOntAdmin.readConfig(t, slot: 0, port: 0, ontId: 0))!;
+      expect(c.servicePorts.map((x) => x.index), [206]);
+      expect(c.unknown, ['service-port 211']);
+      expect(c.restorable, isFalse);
+    });
+
+    test('جهازٌ بلا خدمة («No service virtual port») ليس خطأً — والإضافة على قالب جارٍ تأخذ خدماته من جدوله', () async {
+      final tpl = (await HuaweiOntAdmin.readConfig(t, slot: 0, port: 0, ontId: 0))!;
+      final fresh = tpl.retarget(slot: 0, port: 0, ontId: 5, sn: '48575443A0B1C2D9');
+      expect(HuaweiOntAdmin.addCommands(fresh).where((x) => x.startsWith('service-port')),
+          ['service-port vlan 3 gpon 0/0/0 ont 5 gemport 3 multi-service user-vlan 3 tag-transform translate inbound traffic-table index 7 outbound traffic-table index 7',
+           'service-port vlan 2 gpon 0/0/0 ont 5 gemport 3 multi-service user-vlan 2 tag-transform translate']);
+      sim.ont = const HuaweiOntConfig(slot: 0, port: 0, ontId: 9, sn: '48575443A0B1C2D8', lineProfileId: 3, srvProfileId: 3);
+      final bare = (await HuaweiOntAdmin.readConfig(t, slot: 0, port: 0, ontId: 9))!;
+      expect(bare.servicePorts, isEmpty);
+      expect(bare.restorable, isTrue);
+    });
+  });
+
   test('نسخ المحذوفات على الهاتف: الأحدث أوّلاً، والإرجاع يحذف نسخته', () async {
     SharedPreferences.setMockInitialValues({});
     final c = HuaweiOntConfig.parse(dump, slot: 0, port: 2, ontId: 2)!;
@@ -199,6 +316,9 @@ void main() {
 class _Sim {
   HuaweiOntConfig? ont;
   int? dropAfter;
+
+  /// MA5608T R013 (٢١ ديسمبر حيّاً): إعداد الـONT بلا خدماتها — هي في جدولها ([show]).
+  bool r013 = false;
   int sends = 0;
   final log = <String>[];
   int _nextIndex = 300;
@@ -240,7 +360,7 @@ class _Sim {
       return;
     }
     final sp = RegExp(r'^service-port(?: (\d+))? vlan (\d+) gpon 0/(\d+)/(\d+) ont (\d+) gemport (\d+) multi-service user-vlan (\d+) '
-            r'tag-transform translate inbound traffic-table index (\d+) outbound traffic-table index (\d+)$')
+            r'tag-transform translate(?: inbound traffic-table index (\d+) outbound traffic-table index (\d+))?$')
         .firstMatch(c);
     if (sp != null) {
       ont = _with(o, services: [
@@ -253,8 +373,8 @@ class _Sim {
             ontId: int.parse(sp.group(5)!),
             gem: int.parse(sp.group(6)!),
             userVlan: int.parse(sp.group(7)!),
-            inTable: int.parse(sp.group(8)!),
-            outTable: int.parse(sp.group(9)!)),
+            inTable: sp.group(8) == null ? null : int.parse(sp.group(8)!),
+            outTable: sp.group(9) == null ? null : int.parse(sp.group(9)!)),
       ]);
       return;
     }
@@ -294,11 +414,65 @@ class _Sim {
       ' ont add $port $ontId sn-auth "${o.sn}" omci ont-lineprofile-id ${o.lineProfileId} ont-srvprofile-id ${o.srvProfileId}',
       for (final n in o.nativeVlans) ' ont port native-vlan $port $ontId eth ${n.eth} vlan ${n.vlan} priority ${n.priority}',
       '#',
-      '[bbs-config]',
-      '  <bbs-config>',
-      for (final s in o.servicePorts) ' ${s.command()}',
+      if (!r013) ...[
+        '[bbs-config]',
+        '  <bbs-config>',
+        for (final s in o.servicePorts) ' ${s.command()}',
+      ],
       '#',
       'return',
     ].join('\n');
   }
+
+  /// R013: `display service-port port 0/S/P ont ID` (جدولها) و`display service-port N` (تفاصيلها) — بصيغة الجهاز حيّاً.
+  Future<String> show(String cmd) async {
+    log.add(cmd);
+    final o = ont;
+    final t = RegExp(r'^display service-port port 0/(\d+)/(\d+) ont (\d+)$').firstMatch(cmd);
+    if (t != null) {
+      final mine = o == null || o.port != int.parse(t.group(2)!) || o.ontId != int.parse(t.group(3)!) ? const <HuaweiServicePort>[] : o.servicePorts;
+      if (mine.isEmpty) throw const HuaweiCliException('Failure: No service virtual port can be operated');
+      String tb(int? v) => v == null ? '-' : '$v';
+      return [
+        '  Switch-Oriented Flow List',
+        '  -----------------------------------------------------------------------------',
+        '   INDEX VLAN VLAN     PORT F/ S/ P VPI  VCI   FLOW  FLOW       RX   TX   STATE',
+        '         ID   ATTR     TYPE                    TYPE  PARA',
+        '  -----------------------------------------------------------------------------',
+        for (final x in mine)
+          '     ${x.index}    ${x.vlan} common   gpon 0/${x.slot} /${x.port}  ${x.ontId}    ${x.gem}     vlan  ${x.userVlan}          ${tb(x.outTable)}    ${tb(x.inTable)}    up',
+        '  -----------------------------------------------------------------------------',
+        '   Total : ${mine.length}  (Up/Down :    ${mine.length}/0)',
+      ].join('\n');
+    }
+    final d = RegExp(r'^display service-port (\d+)$').firstMatch(cmd);
+    if (d == null) throw const HuaweiCliException('% Unknown command');
+    final x = o?.servicePorts.where((s) => s.index == int.parse(d.group(1)!)).firstOrNull;
+    if (x == null) throw const HuaweiCliException('Failure: The service virtual port does not exist');
+    return r013Detail(x);
+  }
 }
+
+/// تفاصيل خدمةٍ كما يطبعها R013 (‏`display service-port N`، حيّاً ٢١ ديسمبر).
+String r013Detail(HuaweiServicePort x, {String tag = 'translate', String? tx, String? rx}) => [
+      '  -------------------------------------------------------------',
+      '  Index               : ${x.index}',
+      '  VLAN ID             : ${x.vlan}',
+      '  VLAN attr           : common',
+      '  Port type           : gpon',
+      '  F/S/P               : 0/${x.slot}/${x.port}',
+      '  ONT ID              : ${x.ontId}',
+      '  GEM port index      : ${x.gem}',
+      '  Flow type           : vlan',
+      '  Flow para           : ${x.userVlan}',
+      '  TX                  : ${tx ?? x.inTable ?? '-'}',
+      '  Inbound table name  : ${x.inTable == null ? '-' : 'ip-traffic-table_${x.inTable}'}',
+      '  RX                  : ${rx ?? x.outTable ?? '-'}',
+      '  Outbound table name : ${x.outTable == null ? '-' : 'ip-traffic-table_${x.outTable}'}',
+      '  Admin status        : enable',
+      '  State               : up',
+      '  Max MAC count       : 1023',
+      '  Tag transform       : $tag',
+      '  Description         : ',
+      '  -------------------------------------------------------------',
+    ].join('\n');

@@ -136,7 +136,7 @@ class HuaweiCli {
     RegExp(r'^ont port native-vlan \d{1,2} \d{1,3} eth \d{1,2} vlan \d{1,4} priority [0-7]$'),
     RegExp(r'^ont delete \d{1,2} \d{1,3}$'),
     RegExp(r'^service-port( \d{1,5})? vlan \d{1,4} gpon 0/\d{1,2}/\d{1,2} ont \d{1,3} gemport \d{1,4} multi-service '
-        r'user-vlan \d{1,4} tag-transform translate inbound traffic-table index \d{1,5} outbound traffic-table index \d{1,5}$'),
+        r'user-vlan \d{1,4} tag-transform translate( inbound traffic-table index \d{1,5} outbound traffic-table index \d{1,5})?$'),
     RegExp(r'^undo service-port \d{1,5}$'),
     // حفظ الإعداد في ذاكرة البدالة الدائمة (بلاه يعود ما تغيّر بعد إعادة تشغيلها) — ١٨ ديسمبر بطلب المالك.
     RegExp(r'^save$'),
