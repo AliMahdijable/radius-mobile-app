@@ -1142,7 +1142,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
               Align(alignment: AlignmentDirectional.centerStart, child: chips),
               if (c.boards.isNotEmpty) _boardsBlock(c.boards),
               ..._powerRows(),
-              if (_cli case final st?) _cliBlock(st) else if (_profile.readsHuaweiTables) _fiberRow(),
+              if (_cli case final st?) _cliBlock(st) else if (_profile.readsHuaweiTables) ...[_fiberRow(), _addRow(const [])],
               ..._adminRows(),
             ]),
     );
@@ -1645,7 +1645,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       }
       return;
     }
-    final name = await HuaweiAdminUi.askAdd(context, found: f, ontId: id, template: tpl, templateLabel: tplOnu.label);
+    final name = await HuaweiAdminUi.askAdd(context,
+        found: f, ontId: id, template: tpl, templateLabel: tplOnu.label, templateName: tplOnu.name);
     if (name == null || !mounted) return;
     final ascii = name.isNotEmpty && HuaweiOntRename.isAscii(name);
     final cfg = tpl.retarget(slot: f.slot, port: f.port, ontId: id, sn: f.sn, desc: ascii ? name : null);
@@ -1929,16 +1930,44 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           onTap: () => _showAlarms(alarms),
         ),
       _fiberRow(),
-      if (auto.isNotEmpty)
-        row(
-          key: const ValueKey('olt-autofind'),
-          icon: LucideIcons.scanSearch300,
-          tone: AppColors.brand,
-          text: tl('أجهزة جديدة تنتظر الإضافة ({0})', [auto.length]),
-          sub: isoJoin(auto.take(3).map((a) => 'GPON${a.slot}/${a.port} ${a.equipment ?? a.sn}'), ' · '),
-          onTap: () => _showAutofind(auto),
-        ),
+      _addRow(auto),
     ]);
+  }
+
+  /// «إضافة جهاز جديد» (٢١ ديسمبر — المالك: «طريقة الاضافة كيف … يعني ont جديد»): كانت الإضافة صفّاً لا يظهر إلّا حين يجد فحص
+  /// البدالة (كلّ ٥ دقائق، وبـ«دخول الأوامر» وحده) جهازاً جديداً — فلا زرّ ولا طريق لمن وصل جهازه للتوّ. الآن صفٌّ دائم لمن يملك
+  /// أوامر الـONT، والنقر يبحث في البدالة الآن.
+  Widget _addRow(List<HuaweiAutofind> auto) {
+    if (!_canControlOnts && auto.isEmpty) return const SizedBox.shrink();
+    return _cliRow(
+      key: const ValueKey('olt-autofind'),
+      icon: auto.isEmpty ? LucideIcons.plus300 : LucideIcons.scanSearch300,
+      tone: AppColors.brand,
+      text: auto.isEmpty ? tl('إضافة جهاز جديد') : tl('أجهزة جديدة تنتظر الإضافة ({0})', [auto.length]),
+      sub: auto.isEmpty
+          ? tl('يبحث في البدالة عن جهازٍ وُصل للتوّ ويضيفه بإعداد جاره')
+          : isoJoin(auto.take(3).map((a) => 'GPON${a.slot}/${a.port} ${a.equipment ?? a.sn}'), ' · '),
+      onTap: () => _showAutofind(auto),
+    );
+  }
+
+  /// يبحث في البدالة الآن (لا ينتظر دورة الخمس دقائق) ويحدّث حالها المعروض. يرمي برسالةٍ مفهومة.
+  Future<List<HuaweiAutofind>> _searchNew() async {
+    final id = widget.device.id;
+    final creds = await NetworkDevicesApi.getCredentials(id);
+    final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds,
+        protocol: widget.device.protocol, sshPort: widget.device.apiPort);
+    if (target == null) throw HuaweiCliException(tl('يحتاج يوزر وباسورد «دخول الأوامر» — أضفهما من تعديل الجهاز'));
+    final st = await HuaweiOltReads.oltState(target);
+    _cliHold.remove(id);
+    _cliCache[id] = st;
+    if (mounted) {
+      setState(() {
+        _cli = st;
+        _cliWhy = null;
+      });
+    }
+    return st.autofind ?? const <HuaweiAutofind>[];
   }
 
   /// «انقطاع كهرباء منطقة» من لقطة اللوحة (هواوي يُبلغ سبب السقوط ولحظته — لا أوامر): الجاري الآن بارزاً بالأحمر، وإلّا آخر
@@ -2116,41 +2145,19 @@ class _VsolLivePanelState extends State<VsolLivePanel>
 
   Future<void> _showAutofind(List<HuaweiAutofind> auto) => showModalBottomSheet<void>(
         context: context,
+        isScrollControlled: true,
         showDragHandle: true,
         barrierColor: AppColors.scrim,
         builder: (ctx) => SafeArea(
-          child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.lg), children: [
-            Text(tl('أجهزة جديدة تنتظر الإضافة ({0})', [auto.length]), style: AppType.sheetTitle()),
-            const SizedBox(height: 4),
-            Text(tl('اكتشفها المنفذ ولم تُضف للبدالة بعد'), style: AppType.muted()),
-            for (final a in auto)
-              ListTile(
-                key: ValueKey('autofind-${a.sn}'),
-                contentPadding: EdgeInsets.zero,
-                trailing: _canControlOnts
-                    ? FilledButton(
-                        key: ValueKey('autofind-add-${a.sn}'),
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          _addFound(a);
-                        },
-                        child: Text(tl('إضافة')),
-                      )
-                    : null,
-                leading: Icon(LucideIcons.router300, color: AppColors.brand),
-                title: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text('GPON${a.slot}/${a.port} · ${a.equipment ?? ''}', textAlign: TextAlign.right),
-                ),
-                subtitle: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    ['SN ${a.sn}', if (a.foundAt != null) HuaweiOntDetailsSheet.when(a.foundAt!)].join(' · '),
-                    textAlign: TextAlign.right,
-                  ),
-                ),
-              ),
-          ]),
+          child: _AutofindSheet(
+            initial: auto,
+            canAdd: _canControlOnts,
+            search: _searchNew,
+            onAdd: (a) {
+              Navigator.pop(ctx);
+              _addFound(a);
+            },
+          ),
         ),
       );
 
@@ -3159,3 +3166,106 @@ class _VsolLivePanelState extends State<VsolLivePanel>
 
 /// لماذا لم يُقرأ قسم سطر الأوامر (هواوي) — يقوله صفّ «جودة الليف» بدل أن يختفي القسم بصمت.
 enum _CliWhy { noCreds, denied, failed }
+
+/// «إضافة جهاز جديد» (هواوي): ما اكتشفته البدالة ولم يُضف — يبحث الآن حين يُفتح فارغاً، و«ابحث من جديد» متى شاء الوكيل.
+class _AutofindSheet extends StatefulWidget {
+  const _AutofindSheet({required this.initial, required this.canAdd, required this.search, required this.onAdd});
+  final List<HuaweiAutofind> initial;
+  final bool canAdd;
+  final Future<List<HuaweiAutofind>> Function() search;
+  final ValueChanged<HuaweiAutofind> onAdd;
+
+  @override
+  State<_AutofindSheet> createState() => _AutofindSheetState();
+}
+
+class _AutofindSheetState extends State<_AutofindSheet> {
+  late List<HuaweiAutofind> _found = widget.initial;
+  bool _busy = false;
+  bool _searched = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_found.isEmpty) _run();
+  }
+
+  Future<void> _run() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final f = await widget.search();
+      if (!mounted) return;
+      setState(() {
+        _found = f;
+        _searched = true;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e is HuaweiCliException ? e.message : tl('تعذّر البحث: {0}', [e]));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.lg), children: [
+      Text(_found.isEmpty ? tl('إضافة جهاز جديد') : tl('أجهزة جديدة تنتظر الإضافة ({0})', [_found.length]),
+          style: AppType.sheetTitle()),
+      const SizedBox(height: 4),
+      Text(tl('صِل الجهاز الجديد بالليف وشغّله، فتكتشفه البدالة خلال دقيقةٍ تقريباً — ثمّ أضفه من هنا بإعداد جاره على المنفذ نفسه.'),
+          style: AppType.muted()),
+      const SizedBox(height: Sp.sm),
+      if (_busy)
+        Row(key: const ValueKey('autofind-busy'), children: [
+          const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(width: Sp.sm),
+          Expanded(child: Text(tl('يبحث في البدالة عن أجهزة جديدة…'), style: AppType.micro(color: AppColors.textMid))),
+        ])
+      else if (_error != null)
+        Text(_error!, key: const ValueKey('autofind-error'), style: AppType.micro(color: AppColors.error))
+      else if (_found.isEmpty && _searched)
+        Text(tl('لم يظهر جهازٌ جديد بعد — تأكّد أنّ ضوء الليف في الجهاز ثابت ثمّ ابحث من جديد.'),
+            key: const ValueKey('autofind-none'), style: AppType.micro(color: AppColors.textMid)),
+      for (final a in _found)
+        ListTile(
+          key: ValueKey('autofind-${a.sn}'),
+          contentPadding: EdgeInsets.zero,
+          trailing: widget.canAdd
+              ? FilledButton(
+                  key: ValueKey('autofind-add-${a.sn}'),
+                  onPressed: () => widget.onAdd(a),
+                  child: Text(tl('إضافة')),
+                )
+              : null,
+          leading: Icon(LucideIcons.router300, color: AppColors.brand),
+          title: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text('GPON${a.slot}/${a.port} · ${a.equipment ?? ''}', textAlign: TextAlign.right),
+          ),
+          subtitle: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              ['SN ${a.sn}', if (a.foundAt != null) HuaweiOntDetailsSheet.when(a.foundAt!)].join(' · '),
+              textAlign: TextAlign.right,
+            ),
+          ),
+        ),
+      const SizedBox(height: Sp.xs),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          key: const ValueKey('autofind-search'),
+          onPressed: _busy ? null : _run,
+          icon: const Icon(LucideIcons.refreshCw300, size: 16),
+          label: Text(tl('ابحث من جديد')),
+        ),
+      ),
+    ]);
+  }
+}

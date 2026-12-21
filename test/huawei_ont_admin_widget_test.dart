@@ -16,6 +16,7 @@ import 'package:rad_mysvcs/models/network_device.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/huawei_ont_admin_ui.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/vsol_live_panel.dart';
 import 'package:rad_mysvcs/services/device_stats_cache.dart';
+import 'package:rad_mysvcs/services/permissions_service.dart';
 import 'package:rad_mysvcs/theme/typography.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -201,7 +202,7 @@ void main() {
     }
   }
 
-  Future<void> pumpPanel(WidgetTester tester, int id, {HuaweiOltCliState? cli}) async {
+  Future<void> pumpPanel(WidgetTester tester, int id, {HuaweiOltCliState? cli, bool cliCreds = true}) async {
     HuaweiOltReads.debugOltState = () async => cli ?? HuaweiOltCliState(readAt: DateTime.now());
     final old = List<Interceptor>.of(ApiClient.dio.interceptors);
     ApiClient.dio.interceptors.clear();
@@ -209,7 +210,7 @@ void main() {
       if (o.path.contains('/credentials')) {
         h.resolve(Response(requestOptions: o, statusCode: 200, data: <String, dynamic>{
           'success': true,
-          'credentials': <String, dynamic>{'community': 'fixture', 'cli_user': 'root', 'cli_pass': 'x'},
+          'credentials': <String, dynamic>{'community': 'fixture', if (cliCreds) 'cli_user': 'root', if (cliCreds) 'cli_pass': 'x'},
         }));
       } else {
         h.reject(DioException(requestOptions: o, error: 'offline fixture'));
@@ -368,9 +369,11 @@ void main() {
     await tapKey(tester, 'olt-autofind');
     await tester.tap(find.byKey(const ValueKey('autofind-add-48575443A1B2C3D4')));
     await settle(tester, 20);
-    expect(_txt('إضافة مشتركٍ جديد'), findsOneWidget);
-    expect(_has('GPON0/6:0'), findsOneWidget, reason: 'أوّل رقمٍ حرّ على المنفذ (12 و13 و14 مشغولة)');
-    expect(_has('بإعداد GPON0/6:12'), findsOneWidget);
+    expect(_txt('إضافة جهاز جديد'), findsOneWidget);
+    expect(_has('على المنفذ GPON0/6 برقم 0'), findsOneWidget, reason: 'أوّل رقمٍ حرّ على المنفذ (12 و13 و14 مشغولة)');
+    // بكلام الوكيل: من أيّ جارٍ يأخذ إعداده — والأرقام للفنّي في سطرٍ خافت.
+    expect(_has('يأخذ إعداد جاره «مشترك تجريبي» على المنفذ نفسه'), findsOneWidget);
+    expect(_has('للفنّي: GPON0/6:12 · الملفّان 100/100 · VLAN 10'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('add-name-field')), 'مشترك جديد B9-9');
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('add-save')));
@@ -385,6 +388,77 @@ void main() {
     expect(renamed, ['0/0/6 #0 «مشترك جديد B9-9»']);
     expect(saves, 1);
     await finish(tester);
+  });
+
+  group('«إضافة جهاز جديد» (٢١ ديسمبر — المالك: «طريقة الاضافة كيف … يعني ont جديد»)', () {
+    void neighbour() {
+      olt.put(template.retarget(slot: 0, port: 6, ontId: 12, sn: '4857544300000012'));
+      final withIndex = olt.onts[(6, 12)]!;
+      olt.put(HuaweiOntConfig(
+          slot: 0, port: 6, ontId: 12, sn: withIndex.sn, lineProfileId: 100, srvProfileId: 100,
+          nativeVlans: withIndex.nativeVlans,
+          servicePorts: [for (final s in withIndex.servicePorts) s.retarget(slot: 0, port: 6, ontId: 12, index: 46)]));
+    }
+
+    testWidgets('ظاهرٌ دائماً: يبحث في البدالة الآن ويُضيف ما وجد — لا ينتظر دورة الخمس دقائق', (tester) async {
+      neighbour();
+      await pumpPanel(tester, 99310);
+      expect(_txt('إضافة جهاز جديد'), findsOneWidget, reason: 'لا جهاز ينتظر — والطريق ظاهر');
+      var searches = 0;
+      HuaweiOltReads.debugOltState = () async {
+        searches++;
+        return HuaweiOltCliState(
+            autofind: [HuaweiAutofind(slot: 0, port: 6, sn: '48575443A1B2C3D4', equipment: '342R', foundAt: DateTime.now())],
+            readAt: DateTime.now());
+      };
+      await tapKey(tester, 'olt-autofind');
+      expect(searches, 1, reason: 'فُتحت فارغةً ⇒ بحثٌ الآن');
+      await tester.tap(find.byKey(const ValueKey('autofind-add-48575443A1B2C3D4')));
+      await settle(tester, 20);
+      expect(_has('يأخذ إعداد جاره «مشترك تجريبي» على المنفذ نفسه'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('add-save')));
+      await settle(tester, 25);
+      expect(olt.onts[(6, 0)]?.sn, '48575443A1B2C3D4');
+      await finish(tester);
+    });
+
+    testWidgets('لم يظهر جهاز ⇒ يقول ما يفعله الوكيل، و«ابحث من جديد» يجده — وصفّ البدالة يتحدّث', (tester) async {
+      await pumpPanel(tester, 99311);
+      var found = false;
+      HuaweiOltReads.debugOltState = () async => HuaweiOltCliState(
+          autofind: found
+              ? [HuaweiAutofind(slot: 0, port: 6, sn: '48575443A1B2C3D5', equipment: '120C', foundAt: DateTime.now())]
+              : const [],
+          readAt: DateTime.now());
+      await tapKey(tester, 'olt-autofind');
+      expect(find.byKey(const ValueKey('autofind-none')), findsOneWidget);
+      expect(find.byKey(const ValueKey('autofind-add-48575443A1B2C3D5')), findsNothing);
+      found = true;
+      await tester.tap(find.byKey(const ValueKey('autofind-search')));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('autofind-none')), findsNothing);
+      expect(find.byKey(const ValueKey('autofind-add-48575443A1B2C3D5')), findsOneWidget);
+      Navigator.of(tester.element(find.byKey(const ValueKey('autofind-search')))).pop();
+      await settle(tester);
+      expect(_txt('أجهزة جديدة تنتظر الإضافة (1)'), findsOneWidget, reason: 'البحث حدّث حال البدالة المعروض');
+      await finish(tester);
+    });
+
+    testWidgets('بلا يوزر «دخول الأوامر»: الطريق ظاهر، والبحث يقول ما ينقص', (tester) async {
+      await pumpPanel(tester, 99312, cliCreds: false);
+      await tapKey(tester, 'olt-autofind');
+      expect(find.byKey(const ValueKey('autofind-error')), findsOneWidget);
+      expect(_has('يحتاج يوزر وباسورد «دخول الأوامر»'), findsWidgets);
+      await finish(tester);
+    });
+
+    testWidgets('موظّفٌ بلا «إدارة الأجهزة»: لا «إضافة جهاز جديد»', (tester) async {
+      PermissionsService.debugSet(isEmployee: true, permissions: const {'devices.view': true});
+      addTearDown(PermissionsService.debugReset);
+      await pumpPanel(tester, 99313);
+      expect(find.byKey(const ValueKey('olt-autofind')), findsNothing);
+      await finish(tester);
+    });
   });
 
   testWidgets('«حفظ إعداد البدالة»: يدويّاً من حال البدالة، ورسالة النتيجة', (tester) async {

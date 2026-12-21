@@ -104,10 +104,15 @@ class HuaweiAdminUi {
 
   /// اسم المشترك الجديد (قد يكون فارغاً) أو `null` للإلغاء.
   static Future<String?> askAdd(BuildContext context,
-          {required HuaweiAutofind found, required int ontId, required HuaweiOntConfig template, required String templateLabel}) =>
+          {required HuaweiAutofind found,
+          required int ontId,
+          required HuaweiOntConfig template,
+          required String templateLabel,
+          String? templateName}) =>
       showDialog<String>(
         context: context,
-        builder: (_) => _AddDialog(found: found, ontId: ontId, template: template, templateLabel: templateLabel),
+        builder: (_) => _AddDialog(
+            found: found, ontId: ontId, template: template, templateLabel: templateLabel, templateName: templateName),
       );
 
   // ── الأوراق ─────────────────────────────────────────────────
@@ -289,11 +294,15 @@ class _SnDialogState extends State<_SnDialog> {
 }
 
 class _AddDialog extends StatefulWidget {
-  const _AddDialog({required this.found, required this.ontId, required this.template, required this.templateLabel});
+  const _AddDialog(
+      {required this.found, required this.ontId, required this.template, required this.templateLabel, this.templateName});
   final HuaweiAutofind found;
   final int ontId;
   final HuaweiOntConfig template;
   final String templateLabel;
+
+  /// اسم الجار الذي يُنسخ إعداده (وصف الـONT) — يُعرض بدل موضعه حين يوجد.
+  final String? templateName;
 
   @override
   State<_AddDialog> createState() => _AddDialogState();
@@ -314,20 +323,29 @@ class _AddDialogState extends State<_AddDialog> {
     final why = _c.text.trim().isEmpty ? null : HuaweiOntRename.problem(_c.text);
     final s = widget.template.servicePorts.isEmpty ? null : widget.template.servicePorts.first;
     return AlertDialog(
-      title: Text(tl('إضافة مشتركٍ جديد')),
+      title: Text(tl('إضافة جهاز جديد')),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(isoJoin(['GPON${f.slot}/${f.port}:${widget.ontId}', 'SN ${HuaweiOntAdmin.snLabel(f.sn)}', if (f.equipment != null) f.equipment!], ' · '),
+          // بكلام الوكيل (٢١ ديسمبر — المالك: «طريقة الاضافة كيف»): الجهاز ومكانه، ومِن أيّ جارٍ يأخذ إعداده؛ والأرقام للفنّي.
+          Text(isoJoin([if (f.equipment != null) f.equipment!, 'SN ${HuaweiOntAdmin.snLabel(f.sn)}'], ' · '),
+              style: AppType.micro(color: AppColors.textMid)),
+          Text(tl('على المنفذ {0} برقم {1}', [iso('GPON${f.slot}/${f.port}'), widget.ontId]),
               style: AppType.micro(color: AppColors.textMid)),
           const SizedBox(height: 6),
           Text(
-            tl('بإعداد {0}: الملفّان {1}/{2}{3}', [
+            tl('يأخذ إعداد جاره «{0}» على المنفذ نفسه', [
+              iso(widget.templateName?.trim().isNotEmpty == true ? widget.templateName!.trim() : widget.templateLabel),
+            ]),
+            style: AppType.micro(color: AppColors.textHi),
+          ),
+          Text(
+            tl('للفنّي: {0} · الملفّان {1}/{2}{3}', [
               iso(widget.templateLabel),
               widget.template.lineProfileId,
               widget.template.srvProfileId,
               s == null ? '' : tl(' · VLAN {0}', [s.userVlan]),
             ]),
-            style: AppType.micro(color: AppColors.textMid),
+            style: AppType.micro(color: AppColors.textLow),
           ),
           const SizedBox(height: 8),
           TextField(
