@@ -982,13 +982,14 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.md, 8, Sp.md, 0),
       // بطاقات الجهاز (هواوي) تحت الرقائق؛ وغيره كما كان.
-      child: c.boards.isEmpty
+      // هواوي: صفّ «جودة الليف» ظاهرٌ دائماً ([_fiberRow]) — بلا بطاقاتٍ مقروءة أيضاً.
+      child: c.boards.isEmpty && !_profile.readsHuaweiTables
           ? chips
           : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Align(alignment: AlignmentDirectional.centerStart, child: chips),
-              _boardsBlock(c.boards),
+              if (c.boards.isNotEmpty) _boardsBlock(c.boards),
               ..._powerRows(),
-              if (_cli case final st?) _cliBlock(st),
+              if (_cli case final st?) _cliBlock(st) else if (_profile.readsHuaweiTables) _fiberRow(),
               ..._adminRows(),
             ]),
     );
@@ -1551,11 +1552,18 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   static final Map<int, HuaweiOltCliState> _cliCache = {};
 
   /// توقّفٌ بعد فشلٍ — مربوطٌ بالحساب الذي فشل: تصحيح الباسورد من تعديل الجهاز يلغيه فوراً.
-  static final Map<int, ({DateTime until, int account})> _cliHold = {};
+  static final Map<int, ({DateTime until, int account, bool denied})> _cliHold = {};
 
   /// آخر فحصٍ لجودة الليف لكلّ جهاز (عند الطلب وحده — جلسةٌ بأمرٍ لكلّ منفذ، ~٢٠ث).
   static final Map<int, HuaweiFiberScan> _fiberCache = {};
   HuaweiOltCliState? _cli;
+
+  /// لماذا لم يُقرأ قسم سطر الأوامر — يقوله صفّ «جودة الليف» ([_fiberRow])؛ `null` = لم يُعرف بعد (أوّل دخولٍ جارٍ).
+  _CliWhy? _cliWhy;
+
+  void _setCliWhy(_CliWhy w) {
+    if (_cliWhy != w && mounted) setState(() => _cliWhy = w);
+  }
   bool _cliLoading = false;
 
   Future<void> _refreshHuaweiCli() async {
@@ -1563,7 +1571,12 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     final id = widget.device.id;
     final cached = _cliCache[id];
     if (cached != null && !_due(cached.readAt, _cliEvery)) {
-      if (!identical(_cli, cached) && mounted) setState(() => _cli = cached);
+      if (!identical(_cli, cached) && mounted) {
+        setState(() {
+          _cli = cached;
+          _cliWhy = null;
+        });
+      }
       return;
     }
     _cliLoading = true;
@@ -1571,18 +1584,30 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       // البيانات مخزّنةٌ مؤقّتاً (والتعديل يمسحها) — فسؤالها كلّ نبضةٍ رخيص.
       final creds = await NetworkDevicesApi.getCredentials(id);
       final target = HuaweiCliTarget.fromCredentials(widget.device.ip, creds, protocol: widget.device.protocol, sshPort: widget.device.apiPort);
-      if (target == null) return;
+      if (target == null) {
+        _setCliWhy(_CliWhy.noCreds);
+        return;
+      }
       final account = Object.hash(target.host, target.port, target.user, target.pass);
       final hold = _cliHold[id];
-      if (hold != null && hold.account == account && DateTime.now().isBefore(hold.until)) return;
+      if (hold != null && hold.account == account && DateTime.now().isBefore(hold.until)) {
+        _setCliWhy(hold.denied ? _CliWhy.denied : _CliWhy.failed);
+        return;
+      }
       try {
         final st = await HuaweiOltReads.oltState(target);
         _cliHold.remove(id);
         _cliCache[id] = st;
-        if (mounted) setState(() => _cli = st);
+        if (mounted) {
+          setState(() {
+            _cli = st;
+            _cliWhy = null;
+          });
+        }
       } catch (e) {
         final denied = e is HuaweiCliException && e.message.contains('رُفض');
-        _cliHold[id] = (until: DateTime.now().add(denied ? const Duration(hours: 1) : _cliEvery), account: account);
+        _cliHold[id] = (until: DateTime.now().add(denied ? const Duration(hours: 1) : _cliEvery), account: account, denied: denied);
+        _setCliWhy(denied ? _CliWhy.denied : _CliWhy.failed);
       }
     } catch (_) {
       // بيانات الجهاز لم تُقرأ الآن — النبضة التالية تعيد.
@@ -1595,6 +1620,69 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     _cliCache.clear();
     _cliHold.clear();
     _fiberCache.clear();
+  }
+
+  /// صفٌّ من قسم سطر الأوامر (هواوي) — للقسم ولصفّ «جودة الليف» وحده ([_fiberRow]).
+  Widget _cliRow({required Key key, required IconData icon, required Color tone, required String text, String? sub, VoidCallback? onTap}) =>
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: key,
+            borderRadius: BorderRadius.circular(R.sm),
+            onTap: onTap,
+            child: Container(
+              margin: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSunken,
+                borderRadius: BorderRadius.circular(R.sm),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(children: [
+                Icon(icon, size: 16, color: tone),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.microBold(color: tone)),
+                    if (sub != null)
+                      Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+                  ]),
+                ),
+                if (onTap != null) Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+              ]),
+            ),
+          ),
+        );
+
+  /// «جودة الليف» (هواوي) — داخل قسم سطر الأوامر، و**ظاهرٌ وحده بسببه** حين لم يُقرأ القسم. ٢١ ديسمبر ٢٠٢٦ — المالك: «جوده اللليف
+  /// بالبداله مسحته؟» ثمّ «اي خليه ظاهر ويكتب السبب»: كان القسم كلّه (والصفّ معه) يختفي بصمت حين يفشل دخول الأوامر، فظُنّ محذوفاً.
+  Widget _fiberRow() {
+    final scan = _fiberCache[widget.device.id];
+    final c = scan == null ? null : HuaweiFiberSheet.counts(scan, _stats?.onus ?? const <VsolOnu>[]);
+    final bad = c?[HuaweiFiberGrade.bad] ?? 0, weak = c?[HuaweiFiberGrade.weak] ?? 0;
+    final why = _cli == null ? _cliWhy : null;
+    final blocked = why == _CliWhy.noCreds || why == _CliWhy.denied;
+    return _cliRow(
+      key: const ValueKey('olt-fiber'),
+      icon: LucideIcons.cable300,
+      tone: bad > 0 ? AppColors.error : (weak > 0 || (scan == null && blocked) ? AppColors.warning : AppColors.textHi),
+      text: c == null
+          ? tl('جودة الليف')
+          : (bad + weak == 0
+              ? tl('جودة الليف — سليمٌ كلّه')
+              : tl('جودة الليف — {0} سيّئ · {1} ضعيف', [bad, weak])),
+      sub: scan != null
+          ? tl('قُرئت {0}', [NetworkDeviceLabels.since(scan.readAt) ?? tl('الآن')])
+          : _cli != null
+              ? tl('افحص الأخطاء في ليف كلّ المشتركين — يكشف الموصلة الوسخة والليف الضعيف قبل الانقطاع')
+              : switch (why) {
+                  _CliWhy.noCreds => tl('يحتاج يوزر وباسورد «دخول الأوامر» — أضفهما من تعديل الجهاز'),
+                  _CliWhy.denied => tl('رفضت البدالة يوزر أو باسورد «دخول الأوامر» — صحّحهما من تعديل الجهاز'),
+                  _CliWhy.failed => tl('تعذّر الدخول إلى سطر أوامر البدالة الآن — تُعاد المحاولة تلقائيّاً'),
+                  null => tl('يدخل سطر أوامر البدالة…'),
+                },
+      onTap: _showFiber,
+    );
   }
 
   Future<void> _showFiber() async {
@@ -1659,35 +1747,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     }
     final auto = st.autofind ?? const <HuaweiAutofind>[];
     Widget row({required Key key, required IconData icon, required Color tone, required String text, String? sub, VoidCallback? onTap}) =>
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: key,
-            borderRadius: BorderRadius.circular(R.sm),
-            onTap: onTap,
-            child: Container(
-              margin: const EdgeInsets.only(top: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceSunken,
-                borderRadius: BorderRadius.circular(R.sm),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Row(children: [
-                Icon(icon, size: 16, color: tone),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.microBold(color: tone)),
-                    if (sub != null)
-                      Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
-                  ]),
-                ),
-                if (onTap != null) Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
-              ]),
-            ),
-          ),
-        );
+        _cliRow(key: key, icon: icon, tone: tone, text: text, sub: sub, onTap: onTap);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final a in power)
         row(
@@ -1715,25 +1775,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           ], ' · '),
           onTap: () => _showAlarms(alarms),
         ),
-      () {
-        final scan = _fiberCache[widget.device.id];
-        final c = scan == null ? null : HuaweiFiberSheet.counts(scan, _stats?.onus ?? const <VsolOnu>[]);
-        final bad = c?[HuaweiFiberGrade.bad] ?? 0, weak = c?[HuaweiFiberGrade.weak] ?? 0;
-        return row(
-          key: const ValueKey('olt-fiber'),
-          icon: LucideIcons.cable300,
-          tone: bad > 0 ? AppColors.error : (weak > 0 ? AppColors.warning : AppColors.textHi),
-          text: c == null
-              ? tl('جودة الليف')
-              : (bad + weak == 0
-                  ? tl('جودة الليف — سليمٌ كلّه')
-                  : tl('جودة الليف — {0} سيّئ · {1} ضعيف', [bad, weak])),
-          sub: scan == null
-              ? tl('افحص الأخطاء في ليف كلّ المشتركين — يكشف الموصلة الوسخة والليف الضعيف قبل الانقطاع')
-              : tl('قُرئت {0}', [NetworkDeviceLabels.since(scan.readAt) ?? tl('الآن')]),
-          onTap: _showFiber,
-        );
-      }(),
+      _fiberRow(),
       if (auto.isNotEmpty)
         row(
           key: const ValueKey('olt-autofind'),
@@ -2951,3 +2993,6 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   static String _clock(DateTime t) =>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
 }
+
+/// لماذا لم يُقرأ قسم سطر الأوامر (هواوي) — يقوله صفّ «جودة الليف» بدل أن يختفي القسم بصمت.
+enum _CliWhy { noCreds, denied, failed }
