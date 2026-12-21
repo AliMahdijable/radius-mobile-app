@@ -1,0 +1,95 @@
+// كرت راوتر Ruijie Reyee (٢١ ديسمبر ٢٠٢٦): التسمية بالطراز، المتّصلون بإشارة كلّ جهاز ونطاقه، لا رقم مختلق للطُّرز القديمة، وسطر
+// «لا يعطيها لحظيّاً» — بلقطات الطُّرز الحقيقيّة (بقيمٍ وهميّة). في ملفٍّ مستقلّ: testWidgets تحجب HTTP الحقيقيّ عن بقيّة الاختبارات.
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rad_mysvcs/api/device_probe_api.dart';
+import 'package:rad_mysvcs/core/net/reyee_service.dart';
+import 'package:rad_mysvcs/models/device_health.dart';
+import 'package:rad_mysvcs/screens/subscribers/widgets/device_probe_card.dart';
+import 'package:rad_mysvcs/screens/subscribers/widgets/subscriber_traffic_chart.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/reyee_fixtures.dart';
+import 'visual_perm/visual_perm_harness.dart';
+
+UbiquitiStatus _status(ReyeeFixture f) => ReyeeParse.status(f.modules, baseUrl: 'http://h')!;
+
+void main() {
+  group('الكرت', () {
+    setUpAll(visualSetUpAll);
+
+    Future<void> pumpCard(WidgetTester t, UbiquitiStatus u, VisualDevice dev, {double scale = 1.0}) async {
+      await visualSetUp(s1bSasOwner);
+      final snap = DeviceHealthSnapshot(kind: DeviceKind.ubiquiti, ip: '10.66.12.41', ubnt: u);
+      SharedPreferences.setMockInitialValues({
+        'device_probe.cache.v1': jsonEncode({
+          '10.66.12.41': {'at': DateTime.now().toIso8601String(), 'snap': snap.toJson()},
+        }),
+      });
+      await DeviceProbeApi.clearAllCaches();
+      await DeviceProbeApi.hydrateFromPrefs();
+      DeviceProbeApi.debugRunProbe = (_) async => snap;
+      DeviceProbeApi.debugReach = (_) async => true;
+      if (scale != 1.0) {
+        t.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      }
+      await pumpVisual(t, dev,
+          home: (_) => const Scaffold(
+                body: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(12, 60, 12, 40),
+                  child: DeviceProbeCard(username: 'ali.k', ip: '10.66.12.41'),
+                ),
+              ));
+      await settle(t, seconds: 3);
+    }
+
+    Future<void> done(WidgetTester t) async {
+      DeviceProbeApi.debugRunProbe = null;
+      DeviceProbeApi.debugReach = null;
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 6));
+      await DeviceProbeApi.clearAllCaches();
+      await visualTearDown();
+    }
+
+    testWidgets('«راوتر Ruijie EW3000GX» والمتّصلون بإشارة كلّ جهاز ونطاقه — ٣٢٠ بخطٍّ ×١٫٢ بلا فيض', (t) async {
+      await pumpCard(t, _status(reyeeEw3000gx), const VisualDevice('_320', Size(320, 1100), 3), scale: 1.2);
+      expect(find.textContaining('راوتر Ruijie EW3000GX'), findsOneWidget);
+      await t.tap(find.text('المتّصلون الآن'));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.textContaining('-81 dBm · 2.4G'), findsOneWidget);
+      expect(find.textContaining('-87 dBm · 2.4G'), findsOneWidget);
+      expect(find.text('Galaxy-A12'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await done(t);
+    });
+
+    testWidgets('الطراز القديم: لا «مدّة الاتصال» ولا «مدّة التشغيل» (لا رقمٌ مختلق)، ومنفذ الإنترنت 1000', (t) async {
+      await pumpCard(t, _status(reyeeEw1200gPro), const VisualDevice('_390', Size(390, 1000), 3));
+      expect(find.textContaining('راوتر Ruijie EW1200G-PRO'), findsOneWidget);
+      expect(find.text('مدّة الاتصال'), findsNothing);
+      expect(find.textContaining('1000Mbps'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await done(t);
+    });
+
+    testWidgets('سطر «لا يعطيها لحظيّاً» بدل مربّع الترافيك', (t) async {
+      await t.pumpWidget(const MaterialApp(
+        home: Scaffold(
+          body: SubscriberTrafficChart(
+            samples: [],
+            downBps: null,
+            upBps: null,
+            uncounted: true,
+            uncountedText: 'حركة البيانات: هذا الراوتر لا يعطيها لحظيّاً',
+          ),
+        ),
+      ));
+      expect(find.text('حركة البيانات: هذا الراوتر لا يعطيها لحظيّاً'), findsOneWidget);
+      expect(find.text('حركة البيانات: الجهاز لا يعدّ التحميل'), findsNothing);
+    });
+  });
+}

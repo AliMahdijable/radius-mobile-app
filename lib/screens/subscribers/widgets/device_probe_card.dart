@@ -280,6 +280,9 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
   /// عدّادات الـONU لا ترى تحميل المشترك (حكم [OntTrafficSession] بالقياس — HS8546V2، ١٤ نوفمبر): لا رقم ناقص، والنبض يقف
   /// (لا دخول كلّ بضع ثوانٍ على جهازٍ لا يعطي الرقم). يُمسح حين يتبدّل الجهاز أو يُعاد الفحص بـ«حفظ وفحص».
   bool _trafficUncounted = false;
+
+  /// سبب [_trafficUncounted] حين ليس عدّادات الـONU (null ⇒ جملتها): راوترٌ لا يعطي معدّلاً حيّاً أصلاً (Reyee القديم، ٢١ ديسمبر).
+  String? _trafficNote;
   int _trafficEpoch = 0;
 
   bool _trafficCurrent(int epoch) => mounted && !_trafficPaused && epoch == _trafficEpoch;
@@ -324,7 +327,10 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
   void _stopTraffic({bool clear = false}) {
     _trafficEpoch++;
     _trafficFailed = false;
-    if (clear) _trafficUncounted = false;
+    if (clear) {
+      _trafficUncounted = false;
+      _trafficNote = null;
+    }
     _trafficTimer?.cancel();
     _trafficTimer = null;
     _session?.close();
@@ -349,6 +355,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
   Widget _trafficChart() => SubscriberTrafficChart(
     samples: _trafficHistory.samples, downBps: _rxBps, upBps: _txBps, unavailable: _trafficFailed,
     uncounted: _trafficUncounted,
+    uncountedText: _trafficNote,
   );
 
   @override
@@ -822,17 +829,28 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
       _rlRetryAt = null;
       final snap = _snap;
       final u = snap?.ubnt;
+      // راوترٌ لا يعطي معدّلاً حيّاً أصلاً (Reyee القديم): سطر السبب بدل الرسم، والنبضة تبقى للمتّصلين وحدهم (بطيئةٌ من جهتها).
+      if (x.rateless && !_trafficUncounted) {
+        setState(() {
+          _trafficUncounted = true;
+          _trafficNote = tl('حركة البيانات: هذا الراوتر لا يعطيها لحظيّاً');
+          _trafficFailed = false;
+          _rxBps = null;
+          _txBps = null;
+          _trafficHistory.clear();
+        });
+      }
       if (snap != null &&
           u != null &&
           u.vendor == vendor &&
-          (x.wanOnlineSeconds != null || x.clients != null || x.signalDbm != null || x.ccq != null)) {
+          (x.wanOnlineSeconds != null || x.clients != null || x.online != null || x.signalDbm != null || x.ccq != null)) {
         setState(() {
           _snap = DeviceHealthSnapshot(
             kind: snap.kind,
             ip: snap.ip,
             ubnt: u.withLive(
               wanOnlineSeconds: x.wanOnlineSeconds,
-              peerCount: x.clients?.length,
+              peerCount: x.clients?.length ?? x.online,
               clients: x.clients,
               // نانو ميكروتك: إشارة الوصلة وجودتها من الجلسة الحيّة نفسها
               signalDbm: x.signalDbm,
@@ -1684,6 +1702,11 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
       final tp = _whyNoTplink(why!.issue, left);
       if (tp != null) return tp;
     }
+    // Ruijie Reyee (٢١ ديسمبر): كلمة سرٍّ وحدها، وقفله ١٠ دقائق بعد عشر محاولاتٍ خاطئة (وثلاثٌ متتالية ⇒ مهلة دقيقة).
+    if (why?.vendor == 'reyee') {
+      final r = _whyNoReyee(why!.issue, left);
+      if (r != null) return r;
+    }
     // Tenda (١٢ نوفمبر): كلمة سرٍّ وحدها، ولا قفل معروف — جملتان بكلماته.
     if (why?.vendor == 'tenda') {
       final t = switch (why!.issue) {
@@ -1755,6 +1778,39 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
                     ),
     };
   }
+
+  /// جملة «لا قراءة» لراوتر Ruijie Reyee — null لما يكفيه النصّ العامّ (لا يجاوب).
+  static ({String title, String hint})? _whyNoReyee(ProbeIssue issue, int? lockLeft) => switch (issue) {
+        ProbeIssue.needsCredentials => (
+            title: tl('راوتر Ruijie يحتاج كلمة مروره'),
+            hint: tl('اكتبه بقسم «راوتر — كلمة مرور فقط» من «بيانات الدخول» بالإعدادات، أو لهذا المشترك من زرّ الإعدادات هنا'),
+          ),
+        ProbeIssue.loginRejected => (
+            title: tl('الراوتر رفض كلمة المرور'),
+            hint: tl('صحّحها من «بيانات الدخول» أو زرّ الإعدادات — لا نعيد المحاولة نفسها كي لا يُقفل الراوتر'),
+          ),
+        ProbeIssue.locked => (
+            title: lockLeft == null
+                ? tl('الراوتر أقفل الدخول مؤقّتاً')
+                : lockLeft < 120
+                    ? tl('الراوتر أقفل الدخول — باقي {0} ثانية', [lockLeft])
+                    : tl('الراوتر أقفل الدخول — باقي {0}', [arMinutes((lockLeft / 60).ceil())]),
+            hint: tl('تمّت عليه محاولاتٌ خاطئة — جرّب بعد انتهاء المهلة'),
+          ),
+        ProbeIssue.tooManyFails => (
+            title: tl('محاولات دخول خاطئة كثيرة على الراوتر'),
+            hint: tl('لن نحاول كي لا يُقفل — صحّح كلمة المرور واضغط «حفظ وفحص الجهاز»'),
+          ),
+        ProbeIssue.unknownLogin => (
+            title: tl('صفحة دخول الراوتر جديدة علينا'),
+            hint: tl('لم نرسل كلمة المرور كي لا تُحسب محاولةً خاطئة'),
+          ),
+        ProbeIssue.readFailed => (
+            title: tl('دخلنا إلى الراوتر لكن لم تصل قراءاته'),
+            hint: tl('حدّث بعد لحظات'),
+          ),
+        _ => null,
+      };
 
   /// جملة «لا قراءة» لجهاز ميكروتك — null لما يكفيه النصّ العامّ (لا يجاوب).
   static ({String title, String hint})? _whyNoMikrotik(ProbeIssue issue) => switch (issue) {
@@ -2224,11 +2280,27 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
                 ],
               ),
               const SizedBox(height: 1),
-              Text(c.mac,
+              // إشارة الجهاز اللاسلكيّ عند الراوتر ونطاقه قبل الماك (Ruijie Reyee) — ضعفها عند المشترك سببٌ شائع لبطء «الإنترنت».
+              // سطرٌ واحد يُقصّ من آخره: الماك أوّلاً (وله زرّ نسخ)، والإشارة تبقى.
+              if (c.signalDbm == null)
+                Text(c.mac,
+                    textDirection: TextDirection.ltr,
+                    style: AppType.micro(color: AppColors.textLabel),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis)
+              else
+                Text.rich(
+                  TextSpan(children: [
+                    TextSpan(
+                        text: c.band == null ? '${c.signalDbm} dBm' : '${c.signalDbm} dBm · ${c.band}',
+                        style: AppType.micro(color: _clientSignalColor(c.signalDbm!)).copyWith(fontWeight: FontWeight.w600)),
+                    TextSpan(text: '   ${c.mac}'),
+                  ]),
                   textDirection: TextDirection.ltr,
                   style: AppType.micro(color: AppColors.textLabel),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis),
+                  overflow: TextOverflow.ellipsis,
+                ),
             ],
           ),
         ),
@@ -2242,6 +2314,10 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
       ],
     );
   }
+
+  /// لون إشارة جهازٍ عند الراوتر: من -65 dBm فأقوى جيّدة، وحتى -75 dBm مقبولة، وأضعف منها ضعيفة (حدود بلاطة الإشارة نفسها).
+  static Color _clientSignalColor(int dbm) =>
+      dbm >= -65 ? AppColors.success : (dbm >= -75 ? AppColors.warning : AppColors.error);
 
   /// صفّ المنافذ — تسمية يمين وحبّات المنافذ يسار، كما في المخطّط
   /// («ETH0 · 100M» بلون البراند و«ETH1 · مفصول» رماديّة).
@@ -2744,9 +2820,11 @@ CopyField _ubntKind(UbiquitiStatus u) {
               ? (u.model.isEmpty ? tl('راوتر MikroTik') : tl('راوتر MikroTik {0}', [u.model]))
               : u.isMikrotik
                   ? (u.model.isEmpty ? 'MikroTik' : 'MikroTik ${u.model}')
-                  : u.isRouter
-                      ? (u.model.isEmpty ? tl('راوتر TP-Link') : tl('راوتر TP-Link {0}', [u.model]))
-                      : null;
+                  : u.isReyee
+                      ? (u.model.isEmpty ? tl('راوتر Ruijie') : tl('راوتر Ruijie {0}', [u.model]))
+                      : u.isRouter
+                          ? (u.model.isEmpty ? tl('راوتر TP-Link') : tl('راوتر TP-Link {0}', [u.model]))
+                          : null;
   return CopyField(
     tl('نوع الجهاز'),
     brand != null

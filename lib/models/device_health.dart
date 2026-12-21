@@ -196,17 +196,23 @@ class RouterWifi {
 /// Unified snapshot the UI consumes — same shape regardless of kind.
 /// جهازٌ متّصلٌ بالراوتر المنزليّ (قائمة المتّصلين المنسدلة في البطاقة). [ip]/[name] قد يكونان null حسب ما يصدّره الراوتر.
 class RouterClient {
-  const RouterClient({required this.mac, this.ip, this.name, this.wired = false});
+  const RouterClient({required this.mac, this.ip, this.name, this.wired = false, this.signalDbm, this.band});
   final String mac;
   final String? ip;
   final String? name;
   final bool wired;
+
+  /// إشارة الجهاز اللاسلكيّ عند الراوتر (dBm) ونطاقه («2.4G»/«5G») — حين يقيسها الراوتر (Ruijie Reyee، ٢١ ديسمبر)؛ null لغيره.
+  final int? signalDbm;
+  final String? band;
 
   Map<String, dynamic> toJson() => {
         'm': mac,
         if (ip != null && ip!.isNotEmpty) 'i': ip,
         if (name != null && name!.isNotEmpty) 'n': name,
         if (wired) 'w': 1,
+        if (signalDbm != null) 's': signalDbm,
+        if (band != null && band!.isNotEmpty) 'b': band,
       };
 
   static RouterClient fromJson(Map<String, dynamic> j) => RouterClient(
@@ -214,6 +220,8 @@ class RouterClient {
         ip: j['i']?.toString(),
         name: j['n']?.toString(),
         wired: j['w'] == 1,
+        signalDbm: j['s'] is int ? j['s'] as int : null,
+        band: j['b']?.toString(),
       );
 }
 
@@ -289,8 +297,12 @@ class UbiquitiStatus {
   /// راوتر ميكروتك منزليّ عند المشترك.
   bool get isMtRouter => vendor == 'mtrouter';
 
+  /// راوتر Ruijie Reyee (EW3000GX · EW1200G-PRO · EW1200 · EW1300G، ٢١ ديسمبر) — كلمة سرٍّ وحدها، والمتّصلون بإشارة كلّ جهاز،
+  /// ومدّة الاتّصال والترافيك الحيّ حين يعطيهما الطراز.
+  bool get isReyee => vendor == 'reyee';
+
   /// جهاز المشترك راوترٌ منزليّ (لا راديو) — ما يُعرض له يختلف: المتّصلون ومدّة الاتصال لا الإشارة والمنافذ.
-  bool get isRouter => isTpClassic || isTpAgile || isTenda || isTpCgi || isTpMer || isTpCgiPlain || isMtRouter;
+  bool get isRouter => isTpClassic || isTpAgile || isTenda || isTpCgi || isTpMer || isTpCgiPlain || isMtRouter || isReyee;
 
   /// سرعة ربط منفذ الإنترنت (WAN) بالميغابت كما يقولها الراوتر («100») — null حين لا يصدّرها (TP-Link الكلاسيكيّ وAgile).
   final int? wanLinkMbps;
