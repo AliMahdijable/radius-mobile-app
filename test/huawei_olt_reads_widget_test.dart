@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/bdcom_epon.dart';
@@ -101,7 +102,7 @@ void main() {
       );
 
   Future<void> pumpPanel(WidgetTester tester, int id,
-      {required bool withCli, double width = 390, List<VsolOnu> extraOnus = const []}) async {
+      {required bool withCli, double width = 390, List<VsolOnu> extraOnus = const [], bool noBoards = false}) async {
     final old = List<Interceptor>.of(ApiClient.dio.interceptors);
     ApiClient.dio.interceptors.clear();
     ApiClient.dio.interceptors.add(InterceptorsWrapper(onRequest: (o, h) {
@@ -130,9 +131,11 @@ void main() {
     final stats = VsolOltStats(
       sysDescr: 'Huawei Integrated Access Software',
       profile: profile,
-      chassis: const BdcomChassis(cpuPct: 22, ramPct: 35, powerW: 144, boards: [
-        OltBoard(slot: 4, name: 'H801MPWC', online: true, powerW: 3),
-      ]),
+      chassis: noBoards
+          ? const BdcomChassis(cpuPct: 22, ramPct: 35, powerW: 144)
+          : const BdcomChassis(cpuPct: 22, ramPct: 35, powerW: 144, boards: [
+              OltBoard(slot: 4, name: 'H801MPWC', online: true, powerW: 3),
+            ]),
       ponPorts: const [
         VsolPonPort(
             index: pon, slot: 0, port: 6, up: true, rxBytes: 0, txBytes: 0, onuTotal: 1, onuOnline: 1,
@@ -209,6 +212,11 @@ void main() {
     expect(_has('كهرباء المشتركين 1 · الليف 1 · كهرباء البدالة 1'), findsOneWidget);
     expect(_txt('المراوح طبيعيّة'), findsOneWidget);
     expect(_txt('أجهزة جديدة تنتظر الإضافة (1)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('olt-fiber')), findsOneWidget, reason: '«جودة الليف» في القسم');
+    expect(_txt('افحص الأخطاء في ليف كلّ المشتركين — يكشف الموصلة الوسخة والليف الضعيف قبل الانقطاع'), findsOneWidget);
+    double y(String k) => tester.getTopLeft(find.byKey(ValueKey(k))).dy;
+    expect(y('olt-alarms'), lessThan(y('olt-fiber')), reason: 'مكانه كما كان: بعد الإنذارات وقبل الأجهزة الجديدة');
+    expect(y('olt-fiber'), lessThan(y('olt-autofind')));
 
     await tester.ensureVisible(find.byKey(const ValueKey('olt-alarms')));
     await tester.tap(find.byKey(const ValueKey('olt-alarms')));
@@ -224,7 +232,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('بلا «دخول الأوامر»: لا جلسة ولا قسم', (tester) async {
+  testWidgets('بلا «دخول الأوامر»: لا جلسة ولا قسم — و🚨 صفّ «جودة الليف» ظاهرٌ يقول ما ينقص (لا يختفي بصمت)', (tester) async {
     HuaweiOltReads.debugOltState = () async {
       stateCalls++;
       return liveState();
@@ -233,6 +241,52 @@ void main() {
     expect(stateCalls, 0);
     expect(find.byKey(const ValueKey('olt-alarms')), findsNothing);
     expect(_txt('المراوح طبيعيّة'), findsNothing);
+    expect(find.byKey(const ValueKey('olt-fiber')), findsOneWidget);
+    expect(_txt('جودة الليف'), findsOneWidget);
+    expect(_txt('يحتاج يوزر وباسورد «دخول الأوامر» — أضفهما من تعديل الجهاز'), findsOneWidget);
+    // النقر يقول الشيء نفسه ولا جلسة
+    await tester.ensureVisible(find.byKey(const ValueKey('olt-fiber')));
+    await tester.tap(find.byKey(const ValueKey('olt-fiber')));
+    await tester.pump();
+    expect(_has('أضف يوزر وباسورد «دخول الأوامر» من تعديل الجهاز أوّلاً'), findsOneWidget);
+    expect(stateCalls, 0);
+    await finish(tester);
+  });
+
+  testWidgets('بطاقات البدالة لم تُقرأ: صفّ «جودة الليف» ظاهرٌ مع ذلك (هواوي وحدها)', (tester) async {
+    await pumpPanel(tester, 99290, withCli: false, noBoards: true);
+    expect(find.byKey(const ValueKey('olt-fiber')), findsOneWidget);
+    expect(_txt('يحتاج يوزر وباسورد «دخول الأوامر» — أضفهما من تعديل الجهاز'), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('أسباب «جودة الليف» لا تُقصّ على ٣٢٠ × ١٫٢ (أطولها: الرفض)', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    HuaweiOltReads.debugOltState = () async => throw const HuaweiCliException('رُفض اسم المستخدم أو كلمة المرور على 10.255.255.1');
+    await pumpPanel(tester, 99292, withCli: true, width: 320);
+    for (final t in ['جودة الليف', 'رفضت البدالة يوزر أو باسورد «دخول الأوامر» — صحّحهما من تعديل الجهاز']) {
+      final p = tester.renderObject<RenderParagraph>(find.descendant(of: find.byKey(const ValueKey('olt-fiber')), matching: _txt(t)));
+      expect(p.didExceedMaxLines, isFalse, reason: 'مقصوص: $t');
+    }
+    await finish(tester);
+  });
+
+  testWidgets('🚨 دخول الأوامر يتعذّر (لا رفض — مهلة/انقطاع): الصفّ ظاهرٌ «تعذّر الدخول… تُعاد المحاولة»', (tester) async {
+    HuaweiOltReads.debugOltState = () async {
+      stateCalls++;
+      throw const HuaweiCliException('انقطع الاتّصال بالبدالة');
+    };
+    await pumpPanel(tester, 99291, withCli: true);
+    expect(stateCalls, 1);
+    expect(find.byKey(const ValueKey('olt-alarms')), findsNothing);
+    expect(find.byKey(const ValueKey('olt-fiber')), findsOneWidget);
+    expect(_txt('تعذّر الدخول إلى سطر أوامر البدالة الآن — تُعاد المحاولة تلقائيّاً'), findsOneWidget);
+    // إعادة الفتح داخل التوقّف: السبب نفسه (محفوظٌ مع التوقّف) بلا دخولٍ جديد
+    await finish(tester);
+    await pumpPanel(tester, 99291, withCli: true);
+    expect(stateCalls, 1);
+    expect(_txt('تعذّر الدخول إلى سطر أوامر البدالة الآن — تُعاد المحاولة تلقائيّاً'), findsOneWidget);
     await finish(tester);
   });
 
@@ -248,10 +302,14 @@ void main() {
     }
     expect(stateCalls, 1, reason: 'نبضات اللوحة تتوالى ولا دخول ثانٍ');
     expect(find.byKey(const ValueKey('olt-alarms')), findsNothing);
+    expect(find.byKey(const ValueKey('olt-fiber')), findsOneWidget);
+    expect(_txt('رفضت البدالة يوزر أو باسورد «دخول الأوامر» — صحّحهما من تعديل الجهاز'), findsOneWidget);
     // إعادة فتح اللوحة بالباسورد نفسه: التوقّف باقٍ للجهاز (لا دخول خاطئ جديد).
     await finish(tester);
     await pumpPanel(tester, 99203, withCli: true);
     expect(stateCalls, 1, reason: 'التوقّف محفوظٌ للجهاز عبر الفتحات');
+    expect(_txt('رفضت البدالة يوزر أو باسورد «دخول الأوامر» — صحّحهما من تعديل الجهاز'), findsOneWidget,
+        reason: 'سبب التوقّف محفوظٌ معه — لا «يدخل…» كاذباً');
     // صُحّح الباسورد من تعديل الجهاز (يمسح المخزّن) ⇒ يُعاد فوراً لا بعد ساعة.
     await finish(tester);
     NetworkDevicesApi.invalidateCredentialsCache(99203);
@@ -263,6 +321,8 @@ void main() {
     await pumpPanel(tester, 99203, withCli: true);
     expect(stateCalls, 2, reason: 'حسابٌ غير الذي رُفض');
     expect(_txt('إنذارات البدالة (3)'), findsOneWidget);
+    expect(_txt('رفضت البدالة يوزر أو باسورد «دخول الأوامر» — صحّحهما من تعديل الجهاز'), findsNothing);
+    expect(_txt('افحص الأخطاء في ليف كلّ المشتركين — يكشف الموصلة الوسخة والليف الضعيف قبل الانقطاع'), findsOneWidget);
     await finish(tester);
   });
 
@@ -331,7 +391,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ont-details')));
     await tester.pumpAndSettle();
     expect(detailCalls, isEmpty);
-    expect(_has('دخول الأوامر'), findsOneWidget);
+    // التنبيه نفسه (و«جودة الليف» يقول «دخول الأوامر» في صفّه أيضاً منذ ٢١ ديسمبر — فالبحث داخل التنبيه)
+    expect(find.descendant(of: find.byType(SnackBar), matching: _has('دخول الأوامر')), findsOneWidget);
     await finish(tester);
   });
 
