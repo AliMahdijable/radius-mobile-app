@@ -68,9 +68,11 @@ class SubscriberContactsApi {
   static Future<Map<String, String>?> allWa2() async => (await allContacts())?.wa2;
 
   /// كـ[allWa2] ومعه «رقم الإرسال» (١٠ ديسمبر): يوزرات من الرسائل لهم للثاني ورقمهم بالشركة متجاهَل.
-  static Future<({Map<String, String> wa2, Set<String> primary})?> allContacts() async {
+  ///
+  /// [companyKey] («كل الشركات»، ٢١ ديسمبر): أرقام شركة صفٍّ بطلبها الموجَّه (الخادم subscriber-contacts-all)؛ null ⇒ المفتوحة صراحةً كما كان.
+  static Future<({Map<String, String> wa2, Set<String> primary})?> allContacts({String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>('$path/all', options: CompanyRoute.explicit(null));
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('$path/all', options: CompanyRoute.explicit(companyKey));
       final b = r.data ?? const {};
       if (b['success'] != true) return null;
       if (b['enabled'] != true) return (wa2: const <String, String>{}, primary: const <String>{});

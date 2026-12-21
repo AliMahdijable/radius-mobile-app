@@ -193,7 +193,7 @@ void main() {
       expect(bumps, 4);
     });
 
-    test('أين يُعرض: لا الكبير ولا «كل الشركات» ولا من لا يرى الهواتف؛ وبجدول الحاسبة يتبع عمود «الهاتف»', () async {
+    test('أين يُعرض: لا الكبير ولا من لا يرى الهواتف؛ و«كل الشركات» أيضاً (٢١ ديسمبر)؛ وبجدول الحاسبة يتبع عمود «الهاتف»', () async {
       SubscriberContactsIndex.debugFetchAll = () async => pfContacts();
       await SubscriberContactsIndex.ensure(fresh: true);
       expect(PhoneFilters.ready, isTrue);
@@ -203,7 +203,7 @@ void main() {
       expect(shown(big: true), isFalse);
       MergedMode.active.value = true;
       addTearDown(() => MergedMode.active.value = false);
-      expect(shown(), isFalse, reason: '«كل الشركات»: الأرقام الثانية للمفتوحة وحدها');
+      expect(shown(), isTrue, reason: '«كل الشركات» (٢١ ديسمبر — «كملهن»): كلّ صفٍّ بأرقام شركته');
       MergedMode.active.value = false;
       expect(shown(), isTrue);
       expect(shown(col: false), isTrue, reason: 'الهاتف: الورقة لا عمود لها');

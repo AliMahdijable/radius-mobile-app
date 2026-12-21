@@ -961,6 +961,11 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       for (final p in r.parts)
         if (p.rows != null) p.company.key,
     ], force: fresh));
+    // «الأرقام الثانية» لكلّ شركةٍ ظهرت صفوفها (٢١ ديسمبر — «كملهن»): فلتر «رقم الهاتف» والبحث بالرقم الثاني وخانة الهاتف بصفّ شركته
+    unawaited(SubscriberContactsIndex.ensureCompanies([
+      for (final p in r.parts)
+        if (p.rows != null) p.company.key,
+    ], fresh: fresh));
     // «حالة تطبيق المشترك» لكلّ شركةٍ ظهرت صفوفها (٢١ ديسمبر) — رمز القائمة وفلترها بلقطة شركة الصفّ
     unawaited(AppStatusStore.loadCompanies([
       for (final p in r.parts)
