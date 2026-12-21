@@ -62,6 +62,9 @@ class FakeReyee {
   int reboots = 0;
   final wifiSetBodies = <Map<String, dynamic>>[];
 
+  /// ما غيّره آخر حفظ («wlanId:password» / «wlanId:ssidName»).
+  List<String> lastChanges = const [];
+
   /// الحفظ يُرفض صراحةً · يُقبل ولا يُكتب · يُكتب ولا يظهر إلّا بعد [wifiLagReads] قراءات · الإقلاع يقطع بلا ردّ.
   bool wifiSetRefused = false;
   bool wifiSetIgnored = false;
@@ -329,17 +332,33 @@ class FakeReyee {
     }
     final a = (wireless['ssidList'] as List).cast<Map>(), b = ((d['ssidList'] as List?) ?? const []).cast<Map>();
     if (a.length != b.length) forbidden.add('wireless set ssid count changed');
+    final changes = <String>[];
     final newPw = <String>{};
     for (var i = 0; i < a.length && i < b.length; i++) {
       final x = Map<String, dynamic>.from(a[i]), y = Map<String, dynamic>.from(b[i]);
-      final lockedMain = _isMain(x) && x['encryptionMode'] != 'open';
-      if (lockedMain) newPw.add('${y['password']}');
-      x.remove('password');
-      final yp = y.remove('password');
+      final main = _isMain(x);
+      for (final f in const ['password', 'ssidName']) {
+        if ('${y[f]}' == '${x[f]}') continue;
+        final allowed = main && (f == 'ssidName' || x['encryptionMode'] != 'open');
+        if (allowed) {
+          changes.add('${x['wlanId']}:$f');
+          if (f == 'password') newPw.add('${y[f]}');
+        } else {
+          forbidden.add('wireless set changed $f of ${x['wlanId']}');
+        }
+      }
+      x
+        ..remove('password')
+        ..remove('ssidName');
+      y
+        ..remove('password')
+        ..remove('ssidName');
       if (jsonEncode(x) != jsonEncode(y)) forbidden.add('wireless set changed ssid ${x['wlanId']}');
-      if (!lockedMain && yp != a[i]['password']) forbidden.add('wireless set changed password of ${x['wlanId']}');
     }
-    if (newPw.length != 1) forbidden.add('main passwords differ');
+    if (newPw.length > 1) forbidden.add('main passwords differ');
+    final names = [for (final e in b) '${e['ssidName']}'];
+    if (names.toSet().length != names.length) forbidden.add('duplicate ssid names (the device would merge them)');
+    lastChanges = changes;
     if (wifiSetRefused) return {'code': 2, 'result': 'fail'};
     if (!wifiSetIgnored) _pendingWifi = d;
     if (wifiLagReads == 0 && !wifiSetIgnored) {

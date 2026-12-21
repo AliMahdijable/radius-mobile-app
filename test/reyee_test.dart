@@ -680,4 +680,93 @@ void main() {
       expect([r.ok, r.fail, d.reboots], [false, RouterFail.rejected, 0]);
     });
   });
+
+  group('تغيير اسم الشبكة — القاعدة والباني (صرفان)', () {
+    test('قاعدة الاسم: غير فارغ، بلا مسافةٍ طرفيّة، ٣٢ بايتاً (٣٠ بمسافة) — الحرف العربيّ بايتان', () {
+      expect(wifiNameProblem(''), isNotNull);
+      expect(wifiNameProblem('   '), isNotNull);
+      expect(wifiNameProblem(' Home'), isNotNull);
+      expect(wifiNameProblem('Home '), isNotNull);
+      expect(wifiNameProblem('Ho\tme'), isNotNull);
+      expect(wifiNameProblem('A' * 32), isNull);
+      expect(wifiNameProblem('A' * 33), isNotNull);
+      expect(wifiNameProblem('${'A' * 15} ${'B' * 14}'), isNull, reason: '٣٠ بمسافة');
+      expect(wifiNameProblem('${'A' * 15} ${'B' * 15}'), isNotNull);
+      expect(wifiNameProblem('بيت علي'), isNull);
+      expect(wifiNameProblem('ب' * 16), isNull, reason: '٣٢ بايتاً');
+      expect(wifiNameProblem('ب' * 17), isNotNull, reason: '٣٤ بايتاً — يُقصّ على الهواء');
+    });
+
+    test('جسم التغيير: الاسم وحده في الرئيسيّة، والكلمات والحقول كما قُرئت؛ اسمٌ مأخوذ أو متطابق ⇒ لا جسم', () {
+      final w = Map<String, dynamic>.from(jsonDecode(jsonEncode(reyeeWirelessByModel['EW3000GX'])) as Map)..['configId'] = '9';
+      final b = ReyeeWifi.rename(w, {'1': 'Bait-Ali', '2': 'Bait-Ali-5G'});
+      expect(b.why, isNull);
+      final list = (b.body!['ssidList'] as List).cast<Map>();
+      expect(list.map((e) => [e['wlanId'], e['ssidName'], e['password']]).toList(), [
+        ['1', 'Bait-Ali', 'Fake-WiFi-Pass1'],
+        ['2', 'Bait-Ali-5G', 'Fake-WiFi-Pass1'],
+        ['3', 'Smart-2G', 'Fake-WiFi-Pass1'],
+        ['4', 'Smart-5G', 'Fake-WiFi-Pass1'],
+        ['5', 'Game-5G', ''],
+      ]);
+      expect(b.body!.containsKey('configId'), isFalse);
+      expect(ReyeeWifi.rename(w, {'1': 'Smart-2G'}).why, 'taken', reason: 'اسم شبكةٍ معطّلة موجودة');
+      expect(ReyeeWifi.rename(w, {'1': 'Home-WiFi-5G'}).why, 'taken', reason: 'اسم 5G ⇒ الصفحة تدمجهما');
+      expect(ReyeeWifi.rename(w, {'3': 'X'}).why, 'none', reason: 'الذكيّة ليست رئيسيّة');
+      expect(ReyeeWifi.named(w, {'1': 'Home-WiFi', '2': 'Home-WiFi-5G'}), isTrue);
+      expect(ReyeeWifi.named(w, {'1': 'Other'}), isFalse);
+    });
+  });
+
+  group('تغيير اسم الشبكة على الجهاز الوهميّ', () {
+    late FakeReyee d;
+    setUp(() {
+      ReyeeService.reset();
+      ReyeeService.linger = Duration.zero;
+      ReyeeService.verifyDelay = const Duration(milliseconds: 20);
+    });
+    tearDown(() async {
+      ReyeeService.reset();
+      ReyeeService.linger = const Duration(seconds: 12);
+      ReyeeService.verifyDelay = const Duration(milliseconds: 1500);
+      await d.stop();
+    });
+
+    for (final f in [reyeeEw3000gx, reyeeEw1200gPro, reyeeEw1200, reyeeEw1300g]) {
+      test('${f.model}: تغيير الاسم = قراءة ⇒ حفظ الإعداد كلّه بالاسم وحده ⇒ قراءةٌ تؤكّد', () async {
+        d = FakeReyee(f);
+        await d.start();
+        final two = (d.wireless['ssidList'] as List).cast<Map>().any((e) => e['wlanId'] == '2');
+        final names = {'1': 'Bait-Ali', if (two) '2': 'Bait-Ali-5G'};
+        expect(RouterOps.canRename('reyee'), isTrue);
+        final r = await RouterOps.setWifiNames('reyee', d.host, '', d.password, names);
+        expect(r.ok, isTrue, reason: '${r.fail} ${r.detail}');
+        expect(r.value!.map((w) => w.ssid).toList(), names.values.toList());
+        expect(r.value!.every((w) => w.password == 'Fake-WiFi-Pass1'), isTrue, reason: 'الكلمة لم تتغيّر');
+        expect(d.lastChanges, [for (final k in names.keys) '$k:ssidName']);
+        expect(d.forbidden, isEmpty);
+        expect([d.logins, d.wifiSets, d.logouts], [1, 1, 1]);
+      });
+    }
+
+    test('اسمٌ عربيّ يُحفظ ويُقرأ كما هو', () async {
+      d = FakeReyee(reyeeEw1300g);
+      await d.start();
+      final r = await ReyeeService.setWifiNames(d.host, d.password, {'1': 'بيت علي'});
+      expect([r.ok, r.value?.single.ssid, r.value?.single.band], [true, 'بيت علي', '2.4G/5G']);
+      expect(d.forbidden, isEmpty);
+    });
+
+    test('اسمٌ مأخوذ في الراوتر ⇒ «مستعمل» بلا حفظ؛ اسمان متطابقان أو فارغ ⇒ لا شيء يُرسل أصلاً', () async {
+      d = FakeReyee(reyeeEw3000gx);
+      await d.start();
+      var r = await ReyeeService.setWifiNames(d.host, d.password, {'1': 'Smart-2G'});
+      expect([r.fail, d.wifiSets, d.logins], [RouterFail.nameTaken, 0, 1]);
+      r = await ReyeeService.setWifiNames(d.host, d.password, {'1': 'Same', '2': 'Same'});
+      expect([r.fail, d.logins], [RouterFail.nameTaken, 1]);
+      r = await RouterOps.setWifiNames('reyee', d.host, '', d.password, {'1': ''});
+      expect([r.ok, d.logins, d.wifiSets], [false, 1, 0]);
+      expect((await RouterOps.setWifiNames('tenda', d.host, '', d.password, {'1': 'X'})).fail, RouterFail.unsupported);
+    });
+  });
 }

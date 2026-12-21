@@ -421,6 +421,44 @@ class ReyeeWifi {
     return locked.isNotEmpty && locked.every((e) => '${e['password'] ?? ''}' == pass);
   }
 
+  /// جسم تغيير الاسم ([names]: wlanId ⇒ الاسم الجديد، للرئيسيّة وحدها) بطريقة [submit] نفسها، ومعه الحكم: `taken` حين يطابق اسمٌ جديد
+  /// اسم شبكةٍ أخرى (اسمٌ واحدٌ للنطاقين يجعل الصفحة تدمجهما — ليس تغيير اسم)، و`none` حين لا شبكة رئيسيّة بهذه المعرّفات.
+  static ({Map<String, dynamic>? body, String? why}) rename(Map<String, dynamic> w, Map<String, String> names) {
+    final copy = jsonDecode(jsonEncode(w)) as Map<String, dynamic>;
+    copy
+      ..remove('configId')
+      ..remove('configTime')
+      ..remove('currentTime');
+    final list = copy['ssidList'];
+    if (list is! List) return (body: null, why: 'none');
+    final kept = <Object?>[];
+    final hit = <String>{};
+    for (final e in list) {
+      if (e is! Map) {
+        kept.add(e);
+        continue;
+      }
+      if ('${e['ssidName'] ?? ''}'.isEmpty) continue;
+      final id = '${e['wlanId'] ?? ''}'.trim();
+      if (isMain(Map<String, dynamic>.from(e)) && names.containsKey(id)) {
+        e['ssidName'] = names[id];
+        hit.add(id);
+      }
+      kept.add(e);
+    }
+    if (hit.isEmpty) return (body: null, why: 'none');
+    final all = [for (final e in kept) if (e is Map) '${e['ssidName'] ?? ''}'];
+    if (all.toSet().length != all.length) return (body: null, why: 'taken');
+    copy['ssidList'] = kept;
+    return (body: copy, why: null);
+  }
+
+  /// أسماء الرئيسيّة كما طُلبت؟ (تأكيد تغيير الاسم بقراءةٍ جديدة)
+  static bool named(Map<String, dynamic> w, Map<String, String> names) {
+    final main = {for (final e in _ssids(w).where(isMain)) '${e['wlanId']}'.trim(): '${e['ssidName'] ?? ''}'};
+    return names.entries.every((n) => main[n.key] == n.value);
+  }
+
   /// جسم الحفظ كما تبنيه الصفحة: الكائن المقروء كلّه بلا configId/configTime/currentTime (يحذفها `$apiArr`) وبلا شبكةٍ بلا اسم
   /// (`_postWifiData`)، والكلمة الجديدة في الرئيسيّة غير المفتوحة وحدها — كلّ حقلٍ آخر كما قُرئ. null ⇒ لا شبكة رئيسيّة بكلمة سرّ.
   static Map<String, dynamic>? submit(Map<String, dynamic> w, String newPass) {
@@ -977,6 +1015,39 @@ class ReyeeService {
       }
       if (after == null) return const RouterResult.fail(RouterFail.failed, 'verify read');
       return ReyeeWifi.saved(after, newPass)
+          ? RouterResult.ok(ReyeeWifi.parse(after))
+          : const RouterResult.fail(RouterFail.failed, 'not saved');
+    });
+    return res ?? RouterResult.fail(_fail(h), _issues[h]?.trace);
+  }
+
+  /// اسم الشبكة الجديد ([names]: wlanId ⇒ الاسم — 2.4G و5G كلٌّ باسمه، أو واحدٌ للنطاقين) بحفظ الصفحة نفسه كما في الكلمة، ثمّ قراءةٌ
+  /// تؤكّد. ⛔ لا يُرسل شيءٌ لاسمٍ يرفضه [wifiNameProblem] أو يطابق اسم شبكةٍ أخرى في الراوتر.
+  static Future<RouterResult<List<RouterWifi>>> setWifiNames(String host, String password, Map<String, String> names) async {
+    final h = host.trim();
+    if (names.isEmpty) return const RouterResult.fail(RouterFail.failed, 'no names');
+    for (final n in names.values) {
+      final bad = wifiNameProblem(n);
+      if (bad != null) return RouterResult.fail(RouterFail.failed, bad);
+    }
+    if (names.values.toSet().length != names.length) return const RouterResult.fail(RouterFail.nameTaken);
+    final res = await _withSession<RouterResult<List<RouterWifi>>>(h, password, (s) async {
+      final cur = await _wireless(s);
+      if (cur == null) return s.lost ? null : const RouterResult.fail(RouterFail.failed, 'wifi read');
+      final b = ReyeeWifi.rename(cur, names);
+      if (b.why == 'taken') return const RouterResult.fail(RouterFail.nameTaken);
+      if (b.body == null) return const RouterResult.fail(RouterFail.failed, 'no main wifi');
+      final put = await _call(s, 'acConfig.set', {'module': 'wireless', ..._uiParams, 'data': b.body});
+      if (s.lost) return null;
+      if (_refused(put)) return const RouterResult.fail(RouterFail.failed, 'wireless set refused');
+      await Future<void>.delayed(verifyDelay);
+      var after = await _wireless(s);
+      if (after != null && !ReyeeWifi.named(after, names)) {
+        await Future<void>.delayed(verifyDelay * 2);
+        after = await _wireless(s);
+      }
+      if (after == null) return const RouterResult.fail(RouterFail.failed, 'verify read');
+      return ReyeeWifi.named(after, names)
           ? RouterResult.ok(ReyeeWifi.parse(after))
           : const RouterResult.fail(RouterFail.failed, 'not saved');
     });

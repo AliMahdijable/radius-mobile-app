@@ -220,8 +220,57 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
               label: Text(tl('تغيير كلمة المرور')),
             ),
           ),
+        // تغيير اسم الشبكة (٢١ ديسمبر — Ruijie Reyee؛ العائلة التي تدعمه وحدها: [RouterOps.canRename])
+        if (list != null && RouterOps.canRename(widget.vendor) && list.any((w) => w.ref != null))
+          Padding(
+            padding: const EdgeInsets.only(bottom: Sp.sm),
+            child: OutlinedButton.icon(
+              key: const ValueKey('wifi-rename'),
+              onPressed: _busy ? null : _rename,
+              icon: const Icon(LucideIcons.pencilLine300, size: 16),
+              label: Text(tl('تغيير اسم الشبكة')),
+            ),
+          ),
       ],
     );
+  }
+
+  Future<void> _rename() async {
+    final list = _wifi;
+    if (list == null) return;
+    final names = await showDialog<Map<String, String>>(context: context, builder: (_) => RenameWifiDialog(networks: list));
+    if (names == null || names.isEmpty || !mounted) return;
+    setState(() => _busy = true);
+    await widget.onBusy?.call(true);
+    try {
+      await _renameInner(names);
+    } finally {
+      await widget.onBusy?.call(false);
+    }
+  }
+
+  Future<void> _renameInner(Map<String, String> names) async {
+    final c = await widget.creds();
+    if (!mounted) return;
+    if (c == null) {
+      setState(() => _busy = false);
+      return;
+    }
+    HapticFeedback.mediumImpact();
+    final r = await _viaCard(() => RouterOps.setWifiNames(widget.vendor, c.ip, c.user, c.pass, names));
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (r.ok) _wifi = r.value;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(r.ok
+          ? tl('تغيّر اسم الشبكة — على كلّ جهاز اختر الاسم الجديد وأدخل كلمة المرور نفسها')
+          : tl('لم يتغيّر: {0}', [routerFailText(r.fail!)])),
+      backgroundColor: r.ok ? AppColors.success : AppColors.error,
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(seconds: 5),
+    ));
   }
 
   Widget _network(int i, RouterWifi w) {
@@ -361,6 +410,103 @@ class _ChangeWifiDialogState extends State<_ChangeWifiDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tl('إلغاء'))),
         FilledButton(onPressed: _submit, child: Text(tl('تغيير'))),
+      ],
+    );
+  }
+}
+
+/// حوار «تغيير اسم الشبكة»: حقلٌ لكلّ شبكةٍ رئيسيّة باسمها الحاليّ (2.4G و5G كلٌّ باسمه، أو واحدٌ للنطاقين) — يعيد ما تغيّر وحده
+/// (مرجع الشبكة ⇒ الاسم الجديد)، أو null.
+class RenameWifiDialog extends StatefulWidget {
+  const RenameWifiDialog({super.key, required this.networks});
+  final List<RouterWifi> networks;
+
+  @override
+  State<RenameWifiDialog> createState() => _RenameWifiDialogState();
+}
+
+class _RenameWifiDialogState extends State<RenameWifiDialog> {
+  late final List<RouterWifi> _nets = [for (final w in widget.networks) if (w.ref != null) w];
+  late final List<TextEditingController> _c = [for (final w in _nets) TextEditingController(text: w.ssid)];
+  final _err = <int, String>{};
+  String? _top;
+
+  @override
+  void dispose() {
+    for (final c in _c) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _submit() {
+    final errs = <int, String>{};
+    for (var i = 0; i < _nets.length; i++) {
+      final bad = wifiNameProblem(_c[i].text);
+      if (bad != null) errs[i] = bad;
+    }
+    for (var i = 0; i < _nets.length; i++) {
+      for (var j = 0; j < i; j++) {
+        if (!errs.containsKey(i) && _c[i].text == _c[j].text) errs[i] = tl('اسمٌ مكرّر — لكلّ نطاقٍ اسمه');
+      }
+    }
+    final changed = <String, String>{
+      for (var i = 0; i < _nets.length; i++)
+        if (_c[i].text != _nets[i].ssid) _nets[i].ref!: _c[i].text,
+    };
+    setState(() {
+      _err
+        ..clear()
+        ..addAll(errs);
+      _top = errs.isEmpty && changed.isEmpty ? tl('لم يتغيّر الاسم') : null;
+    });
+    if (errs.isNotEmpty || changed.isEmpty) return;
+    Navigator.of(context).pop(changed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      icon: Icon(LucideIcons.pencilLine300, color: AppColors.warning, size: 30),
+      title: Text(tl('تغيير اسم الشبكة')),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(tl('تنقطع الأجهزة المتّصلة، ويُختار الاسم الجديد على كلّ جهاز بكلمة المرور نفسها.'), style: AppType.body()),
+            for (var i = 0; i < _nets.length; i++) ...[
+              const SizedBox(height: Sp.md),
+              TextField(
+                key: ValueKey('wifi-name-${_nets[i].ref}'),
+                controller: _c[i],
+                autofocus: i == 0,
+                decoration: InputDecoration(
+                  labelText: _nets[i].band.isEmpty ? tl('اسم الشبكة') : tl('اسم الشبكة {0}', [_nets[i].band]),
+                  errorText: _err[i],
+                  errorMaxLines: 2,
+                ),
+                onChanged: (_) {
+                  if (_err.containsKey(i) || _top != null) {
+                    setState(() {
+                      _err.remove(i);
+                      _top = null;
+                    });
+                  }
+                },
+                onSubmitted: (_) => _submit(),
+              ),
+            ],
+            if (_top != null) ...[
+              const SizedBox(height: Sp.sm),
+              Text(_top!, style: AppType.muted(color: AppColors.error)),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tl('إلغاء'))),
+        FilledButton(key: const ValueKey('wifi-rename-save'), onPressed: _submit, child: Text(tl('تغيير'))),
       ],
     );
   }

@@ -37,6 +37,25 @@ class RouterOps {
   /// عرض كلمة سرّ الواي فاي وتغييرها مبنيٌّ ومجرَّبٌ لهذه العائلة.
   static bool canWifi(String vendor) => _wifi.contains(vendor);
 
+  // تغيير اسم الشبكة (٢١ ديسمبر — المالك عن Reyee: «حفظ باسورد تغير اسم»): Reyee وحده اليوم.
+  static const _rename = {ReyeeService.vendor};
+
+  /// تغيير اسم شبكة الواي فاي مبنيٌّ لهذه العائلة.
+  static bool canRename(String vendor) => _rename.contains(vendor);
+
+  /// [names]: مرجع الشبكة ([RouterWifi.ref]) ⇒ الاسم الجديد. الاسم مقبولٌ مسبقاً ([wifiNameProblem]) — هنا حارسٌ ثانٍ.
+  static Future<RouterResult<List<RouterWifi>>> setWifiNames(
+      String vendor, String host, String user, String pass, Map<String, String> names) {
+    for (final n in names.values) {
+      final bad = wifiNameProblem(n);
+      if (bad != null) return Future.value(RouterResult<List<RouterWifi>>.fail(RouterFail.failed, bad));
+    }
+    return switch (vendor) {
+      ReyeeService.vendor => ReyeeService.setWifiNames(host, pass, names),
+      _ => Future.value(const RouterResult<List<RouterWifi>>.fail(RouterFail.unsupported)),
+    };
+  }
+
   /// إعادة التشغيل بأمر صفحة الراوتر نفسها.
   static bool canReboot(String vendor) => _reboot.contains(vendor);
 
