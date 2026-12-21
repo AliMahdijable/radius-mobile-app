@@ -343,11 +343,23 @@ class PermissionsService {
     if (!_loaded) return true;
     if (_isEmployee) return _cached?[key] == true;
     if (_managerRestricted) {
+      // المدير الفرعيّ: «التمديد» لا يُقفل أبداً على علم الساس (٢١ ديسمبر — المالك: «خلي التطبيق ما يقفل التمديد على المدراء
+      // الفرعيّين»). قائمة الساس قد لا تصرّح بـprm_users_extend ومع ذلك يسمح الساس بالتمديد، والخادم لا يمنع المدير (قرار التنفيذ
+      // للساس) — «لا رفض مسبق». «الكارتات» تبقى على القيمة الخام (canViewCards) فلا تُفتح بهذا الاستثناء.
+      if (key == kExtend) return true;
       final caps = _managerCaps;
       // مفتاحٌ في خريطة الساس → احترم قيمته؛ غيره (ميزةٌ تطبيقيّة) → مسموح.
       if (caps != null && caps.containsKey(key)) return caps[key] == true;
       return true;
     }
+    return true;
+  }
+
+  /// قيمة علم الساس الخام للمدير المقيَّد — بلا استثناء «التمديد» (٢١ ديسمبر). مفتاحٌ غائبٌ أو مديرٌ غير مقيَّد ⇒ مسموح، كـ[has].
+  static bool _managerCapRaw(String key) {
+    if (!_managerRestricted) return true;
+    final caps = _managerCaps;
+    if (caps != null && caps.containsKey(key)) return caps[key] == true;
     return true;
   }
 
@@ -370,11 +382,14 @@ class PermissionsService {
   /// «عرض الكارتات» (١٣ ديسمبر — المالك: «افصلها وخليها صلاحيّة مستقلّة»): قسم «الكارتات» كان يُفتح بالتفعيل أو التمديد، فإطفاء
   /// التمديد (والتفعيل مطفأ) يُقفله. الموظّف الآن بمفتاحه [cardsKey]؛ صاحب الحساب كما كان ([cardsLegacyKeys])؛ وخادمٌ أقدم لا يرسل
   /// المفتاح ⇒ معناه القديم. الخادم يفرضه على مسارات الكارتات (server.js + جدول ايرث لنك).
+  /// مفتاح «تمديد المشترك» — المدير الفرعيّ لا يُقفل عليه (انظر [has]).
+  static const kExtend = 'subscribers.extend';
   static const cardsKey = 'cards.view';
   static const cardsLegacyKeys = <String>['subscribers.activate', 'subscribers.extend'];
   static bool get canViewCards {
     if (!_loaded) return true;
-    if (!_isEmployee) return hasAny(cardsLegacyKeys);
+    // ٢١ ديسمبر: فتح «التمديد» للمدير الفرعيّ لا يُظهر «الكارتات» — نقرؤها بالقيمة الخام للساس (كما كانت قبل الاستثناء).
+    if (!_isEmployee) return cardsLegacyKeys.any(_managerCapRaw);
     final c = _cached;
     if (c == null || !c.containsKey(cardsKey)) return hasAny(cardsLegacyKeys);
     return c[cardsKey] == true;
