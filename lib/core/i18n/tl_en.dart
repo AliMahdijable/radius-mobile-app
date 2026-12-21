@@ -9544,6 +9544,7 @@ const Map<String, String> kTlEn = <String, String>{
   'نسخ رابط Google Maps': 'Copy the Google Maps link',
   'نسخة': 'Copy',
   'نسخة إكسل في Google Drive': 'Excel copy in Google Drive',
+  'نسخة برنامج هذه البدالة لا تعطي هذا القسم': 'This OLT’s software version does not provide this section',
   'نسخة قديمة': 'Old version',
   'نسخة قديمة — لا نعرف حالة الإشعارات': 'Old version — notification status unknown',
   'نسخة محفوظة · آخر تحديث {0} — الأرقام قد تكون تغيّرت': 'Saved copy · last updated {0} — the numbers may have changed',
