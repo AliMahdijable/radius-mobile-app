@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:rad_mysvcs/core/util/format.dart';
 import 'package:rad_mysvcs/api/device_config_api.dart';
 import 'package:rad_mysvcs/api/device_probe_api.dart';
 import 'package:rad_mysvcs/api/message_style_api.dart';
@@ -146,7 +147,8 @@ void main() {
       expect(await MsgFormatStore.of(null), isNull);
       expect(server.calls('GET', _rs).length, 1);
       expect(await openManualWa(phone: '07701234567', message: msg), isTrue);
-      expect(_waText(fake.launched.last), msg, reason: 'لم يختر ⇒ كما هو حرفاً');
+      expect(_waText(fake.launched.last), 'الدين: IQD\u00a025,000 — ينتهي 2027-01-06 23:59',
+          reason: 'لم يختر ⇒ كما هو، والرقم وعملته بمسافةٍ لاصقة (٢١ ديسمبر)');
 
       // الحفظ كما تفعل البطاقة: المبلغ ثمّ التاريخ (طلبان بحقلٍ واحد)
       expect((await MessageStyleApi.saveFormat(currency: 'dinar')).ok, isTrue);
@@ -161,8 +163,8 @@ void main() {
       // الواتساب اليدويّ
       expect(await openManualWa(phone: '07701234567', message: msg), isTrue);
       final sent = _waText(fake.launched.last);
-      expect(sent, formatMsgText(msg, f));
-      expect(sent, contains('25,000 دينار عراقي'));
+      expect(sent, glueCurrency(formatMsgText(msg, f)));
+      expect(sent, contains('25,000\u00a0دينار\u00a0عراقي'));
       expect(sent, contains('كانون الثاني'));
 
       // الوصل: خدمة الوصل تقرأ ReceiptSettingsApi.fetch (CompanyRoute.pin بشركة المشترك) — تحمل الاختيار الجديد

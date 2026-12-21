@@ -299,7 +299,7 @@ void main() {
       MsgFormatStore.debugOverride = null;
     });
 
-    test('النصّ بصيغتَي شركة المشترك قبل فتح واتساب الوكيل؛ لم يختر ⇒ كما هو', () async {
+    test('النصّ بصيغتَي شركة المشترك قبل فتح واتساب الوكيل؛ لم يختر ⇒ كما هو — والرقم وعملته بمسافةٍ لاصقة (٢١ ديسمبر)', () async {
       final asked = <String?>[];
       MsgFormatStore.debugOverride = (k) async {
         asked.add(k);
@@ -307,9 +307,9 @@ void main() {
       };
       const msg = 'الدين: IQD 25,000 — ينتهي 2027-01-06 23:59';
       expect(await openManualWa(phone: '07701234567', message: msg, companyKey: 'c000000000001'), isTrue);
-      expect(_waText(fake.launched.last), 'الدين: 25,000 دينار عراقي — ينتهي 06/01/2027 23:59');
+      expect(_waText(fake.launched.last), 'الدين: 25,000\u00a0دينار\u00a0عراقي — ينتهي 06/01/2027 23:59');
       expect(await openManualWa(phone: '07701234567', message: msg), isTrue);
-      expect(_waText(fake.launched.last), msg);
+      expect(_waText(fake.launched.last), 'الدين: IQD\u00a025,000 — ينتهي 2027-01-06 23:59');
       expect(asked, ['c000000000001', null]);
     });
 
