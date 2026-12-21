@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_reyee.dart';
 import 'support/reyee_fixtures.dart';
+import 'support/reyee_wifi_fixtures.dart';
 
 const _salt = [0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77];
 
@@ -364,10 +365,10 @@ void main() {
       expect(d.logouts, 0, reason: 'جلسةٌ ضائعة لا يُطرق خروجها');
     });
 
-    test('عبر RouterOps: Reyee له نبضةٌ حيّة، ولا واي فاي ولا إقلاع (لم يُطلبا)', () async {
+    test('عبر RouterOps: Reyee له نبضةٌ حيّة وواي فاي وإقلاع', () async {
       d = FakeReyee(reyeeEw3000gx);
       await d.start();
-      expect([RouterOps.hasLive('reyee'), RouterOps.canWifi('reyee'), RouterOps.canReboot('reyee')], [true, false, false]);
+      expect([RouterOps.hasLive('reyee'), RouterOps.canWifi('reyee'), RouterOps.canReboot('reyee')], [true, true, true]);
       final live = await RouterOps.openLive('reyee', d.host, '', d.password);
       expect(live, isA<ReyeeLive>());
       await live!.close();
@@ -398,8 +399,12 @@ void main() {
       final before = d.cmds;
       expect(await ReyeeService.readOnce(d.host, d.password), isNotNull);
       expect([d.pages, d.logins, d.cmds - before], [1, 1, 1]);
+      // الكرت يُغلق النبضة (قبل عمليّةٍ أو عند الخروج) ⇒ تُركن لتتبنّاها العمليّة، ثمّ تُغلق
       await live.close();
-      expect(d.logouts, 1);
+      expect([d.logouts, ReyeeService.parkedCount], [0, 1]);
+      ReyeeService.reset();
+      await d.settle();
+      expect([d.logouts, d.sessions.length], [1, 0]);
     });
 
     test('لا نبضة تأخذها ⇒ تُغلق بعد مهلة الركن (لا جلسة معلّقة)', () async {
@@ -511,6 +516,168 @@ void main() {
       final why = DeviceProbeApi.issueFor(ip: d.host);
       expect([why?.issue, why?.vendor, d.logins], [ProbeIssue.locked, 'reyee', 0]);
       expect(why?.lockLeft, inInclusiveRange(560, 570));
+    });
+  });
+
+  group('الواي فاي — القارئ والباني (صرفان)', () {
+    test('القارئ: الشبكات الرئيسيّة وحدها (لا الذكيّة ولا الألعاب)، النطاق من relatedRadio، والتشفير بكلماته', () {
+      List<List<Object?>> rows(String model) => ReyeeWifi.parse(Map<String, dynamic>.from(reyeeWirelessByModel[model]!))
+          .map((w) => [w.ref, w.band, w.ssid, w.enabled, w.security, w.password])
+          .toList();
+      expect(rows('EW3000GX'), [
+        ['1', '2.4G', 'Home-WiFi', true, 'WPA/WPA2', 'Fake-WiFi-Pass1'],
+        ['2', '5G', 'Home-WiFi-5G', true, 'WPA/WPA2', 'Fake-WiFi-Pass1'],
+      ]);
+      expect(rows('EW1200G-PRO'), [
+        ['1', '2.4G/5G', 'Home-WiFi', true, 'WPA/WPA2', 'Fake-WiFi-Pass1'],
+      ]);
+      expect(rows('EW1300G').single.sublist(0, 3), ['1', '2.4G/5G', 'Home-WiFi']);
+      expect(rows('EW1200').map((r) => r[1]).toList(), ['2.4G', '5G']);
+      expect(
+          ['wpa_wpa2-psk', 'wpa2-psk', 'wpa-psk', 'wpa3-sae', 'wpa2-psk_wpa3-sae', 'open']
+              .map(ReyeeWifi.security)
+              .toList(),
+          ['WPA/WPA2', 'WPA2', 'WPA', 'WPA3', 'WPA2/WPA3', 'مفتوحة']);
+    });
+
+    test('جسم الحفظ: الإعداد كلّه كما قُرئ بلا configId/configTime/currentTime، والكلمة في الرئيسيّة غير المفتوحة وحدها', () {
+      final w = Map<String, dynamic>.from(jsonDecode(jsonEncode(reyeeWirelessByModel['EW3000GX'])) as Map)
+        ..['configId'] = '1'
+        ..['configTime'] = '2'
+        ..['currentTime'] = '3';
+      final body = ReyeeWifi.submit(w, 'New-Pass-123')!;
+      expect(body.containsKey('configId') || body.containsKey('configTime') || body.containsKey('currentTime'), isFalse);
+      final list = (body['ssidList'] as List).cast<Map>();
+      expect(list.map((e) => [e['wlanId'], e['password']]).toList(), [
+        ['1', 'New-Pass-123'],
+        ['2', 'New-Pass-123'],
+        ['3', 'Fake-WiFi-Pass1'],
+        ['4', 'Fake-WiFi-Pass1'],
+        ['5', ''],
+      ]);
+      expect(jsonEncode(body['radioList']), jsonEncode(w['radioList']));
+      expect(w['ssidList'][0]['password'], 'Fake-WiFi-Pass1', reason: 'المقروء لا يتغيّر');
+      final open = Map<String, dynamic>.from(jsonDecode(jsonEncode(reyeeWirelessByModel['EW1300G'])) as Map);
+      for (final e in (open['ssidList'] as List).cast<Map>()) {
+        if (e['wlanId'] == '1') e['encryptionMode'] = 'open';
+      }
+      expect(ReyeeWifi.submit(open, 'New-Pass-123'), isNull, reason: 'الرئيسيّة مفتوحة ⇒ لا شيء يُغيَّر');
+    });
+  });
+
+  group('الواي فاي وإعادة التشغيل على الجهاز الوهميّ', () {
+    late FakeReyee d;
+    setUp(() {
+      ReyeeService.reset();
+      ReyeeService.linger = Duration.zero;
+      ReyeeService.verifyDelay = const Duration(milliseconds: 20);
+    });
+    tearDown(() async {
+      ReyeeService.reset();
+      ReyeeService.linger = const Duration(seconds: 12);
+      ReyeeService.verifyDelay = const Duration(milliseconds: 1500);
+      await d.stop();
+    });
+
+    for (final f in [reyeeEw3000gx, reyeeEw1200gPro, reyeeEw1200, reyeeEw1300g]) {
+      test('${f.model}: عرض الكلمة = دخولٌ واحد وقراءة وحدة الواي فاي وحدها ثمّ خروج', () async {
+        d = FakeReyee(f);
+        await d.start();
+        final r = await RouterOps.readWifi('reyee', d.host, '', d.password);
+        expect(r.ok, isTrue, reason: '${r.fail} ${r.detail}');
+        expect(r.value!.every((w) => w.password == 'Fake-WiFi-Pass1'), isTrue);
+        expect([d.logins, d.wifiReads, d.wifiSets, d.logouts], [1, 1, 0, 1]);
+        expect(d.forbidden, isEmpty);
+      });
+
+      test('${f.model}: التغيير = قراءة ⇒ حفظ الإعداد كلّه بالكلمة وحدها ⇒ قراءةٌ تؤكّد', () async {
+        d = FakeReyee(f);
+        await d.start();
+        final r = await RouterOps.setWifiPassword('reyee', d.host, '', d.password, 'Brand-New-77');
+        expect(r.ok, isTrue, reason: '${r.fail} ${r.detail}');
+        expect(r.value!.every((w) => w.password == 'Brand-New-77'), isTrue);
+        expect([d.logins, d.wifiSets, d.wifiReads, d.logouts], [1, 1, 2, 1]);
+        expect(d.forbidden, isEmpty, reason: 'لا حقل غير الكلمة تغيّر');
+        expect(d.badSign, isEmpty);
+        expect(ReyeeWifi.saved(d.wireless, 'Brand-New-77'), isTrue);
+      });
+    }
+
+    test('كلمةٌ مرفوضة عندنا (قصيرة/عربيّة) ⇒ لا شيء يُرسل للجهاز', () async {
+      d = FakeReyee(reyeeEw3000gx);
+      await d.start();
+      for (final bad in ['short', 'كلمة-عربية-طويلة']) {
+        final r = await ReyeeService.setWifiPassword(d.host, d.password, bad);
+        expect(r.ok, isFalse);
+      }
+      expect([d.pages, d.logins, d.wifiSets], [0, 0, 0]);
+    });
+
+    test('الجهاز رفض الحفظ ⇒ «ما قبل الأمر»؛ قبِل ولم يكتب ⇒ «لم تُحفظ» بعد قراءتين؛ كتب متأخّراً ⇒ القراءة الثانية تؤكّد', () async {
+      d = FakeReyee(reyeeEw1200);
+      await d.start();
+      d.wifiSetRefused = true;
+      var r = await ReyeeService.setWifiPassword(d.host, d.password, 'Brand-New-77');
+      expect([r.fail, r.detail], [RouterFail.failed, 'wireless set refused']);
+      d.wifiSetRefused = false;
+      d.wifiSetIgnored = true;
+      r = await ReyeeService.setWifiPassword(d.host, d.password, 'Brand-New-77');
+      expect([r.fail, r.detail], [RouterFail.failed, 'not saved']);
+      d.wifiSetIgnored = false;
+      d.wifiLagReads = 1;
+      final reads = d.wifiReads;
+      r = await ReyeeService.setWifiPassword(d.host, d.password, 'Brand-New-77');
+      expect(r.ok, isTrue);
+      expect(d.wifiReads - reads, 3, reason: 'قراءة + تأكيدٌ أوّل لم يظهر فيه + تأكيدٌ ثانٍ');
+    });
+
+    test('كلمة سرّ الراوتر مرفوضة ⇒ «رفض» ولا قراءة واي فاي', () async {
+      d = FakeReyee(reyeeEw3000gx);
+      await d.start();
+      final r = await ReyeeService.readWifi(d.host, 'wrong-pass');
+      expect([r.fail, d.wifiReads], [RouterFail.rejected, 0]);
+    });
+
+    test('عمليّة الواي فاي تتبنّى جلسة النبضة التي أغلقها الكرت قبلها — لا صفحةٌ ولا دخولٌ ثانٍ', () async {
+      ReyeeService.linger = const Duration(seconds: 5);
+      d = FakeReyee(reyeeEw3000gx);
+      await d.start();
+      final live = (await ReyeeService.openLive(d.host, d.password))!;
+      expect(await live.sample(), isNotNull);
+      await live.close(); // _routerOpBusy(true)
+      final r = await ReyeeService.setWifiPassword(d.host, d.password, 'Brand-New-77');
+      expect(r.ok, isTrue);
+      final back = await ReyeeService.openLive(d.host, d.password); // النبضة تعود
+      expect(back, isNotNull);
+      expect([d.pages, d.logins], [1, 1]);
+      await back!.close();
+    });
+
+    test('إعادة التشغيل: زرّ الصفحة (system reboot) ⇒ مؤكَّد، والجلسات تنتهي معه ولا تُتبنّى', () async {
+      ReyeeService.linger = const Duration(seconds: 5);
+      d = FakeReyee(reyeeEw1300g);
+      await d.start();
+      expect(await ReyeeService.readOnce(d.host, d.password), isNotNull);
+      expect(ReyeeService.parkedCount, 1);
+      final r = await RouterOps.reboot('reyee', d.host, '', d.password);
+      expect([r.ok, r.value?.confirmed, d.reboots, d.logins, ReyeeService.parkedCount], [true, true, 1, 1, 0]);
+      expect(d.forbidden, isEmpty);
+      expect(d.paths.where((p) => p.endsWith('/api/system')).length, 1);
+    });
+
+    test('أُرسل الإقلاع وانقطع بلا ردّ ⇒ «يقلع غالباً» (غير مؤكَّد)', () async {
+      d = FakeReyee(reyeeEw3000gx);
+      await d.start();
+      d.rebootSilent = true;
+      final r = await ReyeeService.reboot(d.host, d.password);
+      expect([r.ok, r.value?.confirmed, d.reboots], [true, false, 1]);
+    });
+
+    test('بلا جلسة (كلمة مرفوضة) ⇒ لا أمر إقلاع', () async {
+      d = FakeReyee(reyeeEw3000gx);
+      await d.start();
+      final r = await ReyeeService.reboot(d.host, 'wrong-pass');
+      expect([r.ok, r.fail, d.reboots], [false, RouterFail.rejected, 0]);
     });
   });
 }

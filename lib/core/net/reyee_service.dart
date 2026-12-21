@@ -12,6 +12,7 @@ import 'package:pointycastle/export.dart'
 import '../../models/device_health.dart';
 import 'device_net.dart';
 import 'router_types.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// راوتر Ruijie **Reyee** عند المشترك (٢١ ديسمبر ٢٠٢٦ — المالك: «جهاز جديد روجي… اهم شي دقة المعلومات وسرعتها»). قِيست حيّاً أربعة
 /// طُرز بدخولٍ واحد بكلمة سرّ المالك وقراءةٍ فقط ثمّ خروج (عدّاد المحاولات الخاطئة بقي 0 قبل كلّ جلسةٍ وبعدها):
@@ -33,7 +34,13 @@ import 'router_types.dart';
 ///   في EW3000GX تماماً: 2.998 مقابل 3.001 Mbps…)، وإلّا لا رقم («لا يعطيها لحظيّاً» — لا صفرٌ كاذب). عدّادات البايت التراكميّة لكلّ جهاز
 ///   لا تصلح معدّلاً (لا تتحرّك ثوانيَ، ولا ترى ما يمرّ بتسريع العتاد).
 /// * مدّة اتّصال الإنترنت = `runtime − uptime` من overview (معادلة صفحة الجهاز نفسها)؛ سرعة منفذ الـWAN من `port_status`.
-/// * ⛔ لا تُقرأ وحدتا الإعداد `wireless` (مفاتيح الواي فاي) و`network` (باسورد PPPoE)، ولا `set`/`devReboot`/أيّ كتابة.
+/// * ⛔ لا يقرأ الفحص وحدتَي الإعداد `wireless` (مفاتيح الواي فاي) و`network` (باسورد PPPoE).
+/// * الواي فاي (٢١ ديسمبر — المالك: «ضيف الريبوت وعرض باسورد الواي فاي وتغير الرمز»): `acConfig.get` وحدة `wireless` ⇒ `ssidList`
+///   (الرئيسيّة wlanId 1 = 2.4G و2 = 5G، أو 1 وحدها بـ`relatedRadio:"1,2"` للنطاقين؛ 3/4 «ذكيّة»، 5 ألعاب، 7/8 ضيوف) بكلمة السرّ نصّاً.
+///   التغيير كما تفعل الصفحة: الكائن كلّه كما قُرئ بلا `configId/configTime/currentTime`، والكلمة الجديدة في الرئيسيّة غير المفتوحة
+///   وحدها ⇒ `acConfig.set` وحدة `wireless` ⇒ قراءةٌ تؤكّد («تسري خلال دقائق» كما تقول الصفحة). ⛔ لا وحدة غيرها ولا حقل غيرها.
+/// * إعادة التشغيل = زرّ الصفحة نفسه: `POST api/system` `{"method":"reboot"}` (الصفحة تنتظر ٣٠ث ثمّ تعيد التحميل). ⛔ لا
+///   `restoreConfig`/`devReboot` (الأخير لأجهزة الشبكة المتّصلة به) ولا أيّ method غير reboot.
 enum ReyeeIssue { rejected, locked, tooManyFails, unknownLogin, unreachable, readFailed }
 
 /// تعمية GibberishAES كما تفعلها صفحة الدخول — صيغة OpenSSL `enc -aes-256-cbc -md md5` (base64 بلا فواصل).
@@ -349,6 +356,102 @@ class ReyeeParse {
   }
 }
 
+/// واي فاي Reyee (وحدة `wireless`) — قارئٌ وبانٍ صرفان.
+class ReyeeWifi {
+  ReyeeWifi._();
+
+  /// الشبكات الرئيسيّة كما تجمعها صفحة الجهاز («masterWifi»: wlanId 1 و2) — لا الذكيّة ولا الألعاب ولا الضيوف.
+  static bool isMain(Map<String, dynamic> e) {
+    final id = '${e['wlanId'] ?? ''}'.trim();
+    return (id == '1' || id == '2') && '${e['guest'] ?? ''}' != 'true';
+  }
+
+  static bool _open(Object? mode) => '${mode ?? ''}'.trim().toLowerCase() == 'open';
+
+  /// relatedRadio ⇒ النطاق: «1» 2.4G · «2» 5G · «1,2» للنطاقين.
+  static String band(Object? related) {
+    final r = '${related ?? ''}'.split(RegExp(r'\s*,\s*')).where((x) => x.isNotEmpty).toSet();
+    if (r.contains('1') && r.contains('2')) return '2.4G/5G';
+    if (r.contains('1')) return '2.4G';
+    if (r.contains('2')) return '5G';
+    return '';
+  }
+
+  static String security(Object? mode) {
+    final m = '${mode ?? ''}'.trim().toLowerCase();
+    if (m.isEmpty) return '';
+    if (_open(m)) return tl('مفتوحة');
+    final wpa3 = m.contains('wpa3') || m.contains('sae');
+    final wpa2 = m.contains('wpa2');
+    final wpa1 = RegExp(r'(^|[^a-z0-9])wpa(-|_|$)').hasMatch(m) || m.startsWith('wpa_') || m.startsWith('wpa-psk');
+    if (wpa2 && wpa3) return 'WPA2/WPA3';
+    if (wpa3) return 'WPA3';
+    if (wpa1 && wpa2) return 'WPA/WPA2';
+    if (wpa2) return 'WPA2';
+    if (wpa1) return 'WPA';
+    return m.toUpperCase();
+  }
+
+  static List<Map<String, dynamic>> _ssids(Map<String, dynamic> w) {
+    final l = w['ssidList'];
+    if (l is! List) return const [];
+    return [for (final e in l) if (e is Map) Map<String, dynamic>.from(e)];
+  }
+
+  /// الإعداد ⇒ الشبكات الرئيسيّة مرتّبةً بـwlanId. كلمة سرّ null = مفتوحة (لا شيء يُغيَّر).
+  static List<RouterWifi> parse(Map<String, dynamic> w) {
+    final main = _ssids(w).where(isMain).toList()
+      ..sort((a, b) => '${a['wlanId']}'.compareTo('${b['wlanId']}'));
+    return [
+      for (final e in main)
+        RouterWifi(
+          band: band(e['relatedRadio']),
+          ssid: '${e['ssidName'] ?? ''}',
+          password: _open(e['encryptionMode']) ? null : '${e['password'] ?? ''}',
+          enabled: '${e['enable'] ?? 'true'}' != 'false',
+          security: security(e['encryptionMode']),
+          ref: '${e['wlanId']}',
+        ),
+    ];
+  }
+
+  /// كلمة الشبكات الرئيسيّة غير المفتوحة كلّها = [pass]؟ (تأكيد الحفظ بقراءةٍ جديدة)
+  static bool saved(Map<String, dynamic> w, String pass) {
+    final locked = _ssids(w).where(isMain).where((e) => !_open(e['encryptionMode'])).toList();
+    return locked.isNotEmpty && locked.every((e) => '${e['password'] ?? ''}' == pass);
+  }
+
+  /// جسم الحفظ كما تبنيه الصفحة: الكائن المقروء كلّه بلا configId/configTime/currentTime (يحذفها `$apiArr`) وبلا شبكةٍ بلا اسم
+  /// (`_postWifiData`)، والكلمة الجديدة في الرئيسيّة غير المفتوحة وحدها — كلّ حقلٍ آخر كما قُرئ. null ⇒ لا شبكة رئيسيّة بكلمة سرّ.
+  static Map<String, dynamic>? submit(Map<String, dynamic> w, String newPass) {
+    final copy = jsonDecode(jsonEncode(w)) as Map<String, dynamic>;
+    copy
+      ..remove('configId')
+      ..remove('configTime')
+      ..remove('currentTime');
+    final list = copy['ssidList'];
+    if (list is! List) return null;
+    var any = false;
+    final kept = <Object?>[];
+    for (final e in list) {
+      if (e is! Map) {
+        kept.add(e);
+        continue;
+      }
+      if ('${e['ssidName'] ?? ''}'.isEmpty) continue;
+      final m = Map<String, dynamic>.from(e);
+      if (isMain(m) && !_open(m['encryptionMode'])) {
+        e['password'] = newPass;
+        any = true;
+      }
+      kept.add(e);
+    }
+    if (!any) return null;
+    copy['ssidList'] = kept;
+    return copy;
+  }
+}
+
 /// جلسة دخولٍ واحدة على جهاز.
 class _Sess {
   _Sess(this.key, this.host, this.sid, this.cookie, this.tag);
@@ -568,6 +671,7 @@ class ReyeeService {
     }
     final sid = data is Map ? '${data['sid'] ?? ''}' : '';
     if (sid.isNotEmpty && sid != 'null' && (data as Map)['result'] != 'fail') {
+      _issues.remove(h);
       return _Sess(_key(h), h, sid, _cookieFrom(r.headers), tag);
     }
     // رفضٌ صريح كما تحكم الصفحة (data بلا sid، أو result:fail) — عُدّ على الجهاز، فلا يُعاد.
@@ -739,6 +843,177 @@ class ReyeeService {
   /// للاختبار: جلساتٌ مركونة الآن.
   @visibleForTesting
   static int get parkedCount => _parked.length;
+
+  /// للاختبار: مهلة ما بين الحفظ وقراءة التأكيد (الجهاز يكتب الإعداد ثمّ يطبّقه).
+  @visibleForTesting
+  static Duration verifyDelay = const Duration(milliseconds: 1500);
+
+  /// عمليّةٌ بجلسة: جلسة الكرت الحيّة أو المركونة إن وُجدت (لا صفحة ولا دخول)، وإلّا صفحة ⇒ دخول. جلسةٌ رُفضت (403) قبل أن تُنفَّذ ⇒
+  /// دخولٌ جديد مرّةً واحدة. بعدها تُركن للتالية ([keep]) أو تُغلق.
+  static Future<T?> _withSession<T>(String h, String pass, Future<T?> Function(_Sess s) fn, {bool keep = true}) async {
+    final key = _key(h);
+    final tag = _tag(pass);
+    final live = _liveFor(key, tag);
+    if (live != null) {
+      final r = await fn(live._s);
+      if (!live._s.lost) return r;
+    }
+    final parked = _takeParked(key, tag);
+    if (parked != null) {
+      final r = await fn(parked);
+      if (!parked.lost) {
+        if (keep) {
+          _park(parked);
+        } else {
+          parked.closed = true;
+        }
+        return r;
+      }
+    }
+    final hl = await ReyeeService.hello(h);
+    if (hl == null) {
+      _note(h, ReyeeIssue.unreachable, 'no login page');
+      return null;
+    }
+    final s = await _login(h, pass, hl);
+    if (s == null) return null;
+    final r = await fn(s);
+    if (!keep || s.lost) {
+      s.closed = true;
+    } else if (linger == Duration.zero) {
+      await _logout(s);
+    } else {
+      _park(s);
+    }
+    return r;
+  }
+
+  static RouterFail _fail(String h) => switch (_issues[h]?.issue) {
+        ReyeeIssue.rejected => RouterFail.rejected,
+        ReyeeIssue.locked || ReyeeIssue.tooManyFails => RouterFail.locked,
+        ReyeeIssue.unreachable => RouterFail.unreachable,
+        _ => RouterFail.failed,
+      };
+
+  /// إعداد الواي فاي كما تقرؤه الصفحة (`acConfig.get` وحدة `wireless`) — null: لم يُقرأ (والجلسة قد تُعلَّم ضائعة).
+  static Future<Map<String, dynamic>?> _wireless(_Sess s) async {
+    final r = await _call(s, 'acConfig.get', {'module': 'wireless', ..._uiParams});
+    return r == null ? null : ReyeeParse.item(r);
+  }
+
+  /// ما يضيفه `$apiArr` في الصفحة لكلّ وحدة بقيمه الافتراضيّة (noParse/async/remoteIp) — نرسله كما ترسله لوحدة الواي فاي.
+  static const _uiParams = <String, Object?>{'noParse': false, 'async': null, 'remoteIp': false};
+
+  /// نداء cmdArr واحد بأمرٍ واحد ⇒ عنصر ردّه (كائن أو «''»)؛ null: لا ردّ أو رفضٌ (403 ⇒ الجلسة ضائعة).
+  static Future<Object?> _call(_Sess s, String method, Map<String, Object?> params) async {
+    final body = jsonEncode({
+      'method': 'cmdArr',
+      'params': {
+        'device': 'pc',
+        'params': [
+          {'method': method, 'params': params},
+        ],
+      },
+    });
+    final r = await _send(s.host, 'POST', '/cgi-bin/luci/api/cmd?auth=${s.sid}',
+        cookie: s.cookie, json: body, sign: true, timeout: const Duration(seconds: 20));
+    if (r == null) return null;
+    if (r.status == 401 || r.status == 403) {
+      s.lost = true;
+      return null;
+    }
+    final j = r.status == 200 ? _json(r.body) : null;
+    if (j is! Map) return null;
+    final code = '${j['code'] ?? '0'}';
+    if (code != '0') return null;
+    final data = j['data'];
+    if (data is! List || data.isEmpty) return '';
+    return data.first ?? '';
+  }
+
+  /// ردّ حفظٍ صريحٌ بالرفض (كائنٌ بـcode غير 0 أو result:fail)؟ — الحكم الأخير لقراءة التأكيد.
+  static bool _refused(Object? item) {
+    final m = ReyeeParse.item(item);
+    if (m == null) return false;
+    final code = '${m['code'] ?? '0'}';
+    return code != '0' || '${m['result'] ?? ''}'.toLowerCase() == 'fail';
+  }
+
+  /// شبكات الواي فاي الرئيسيّة بكلمات سرّها (عرضٌ ونسخ).
+  static Future<RouterResult<List<RouterWifi>>> readWifi(String host, String password) async {
+    final h = host.trim();
+    final w = await _withSession<Map<String, dynamic>>(h, password, _wireless);
+    if (w == null) {
+      if (_issues[h] == null || _issues[h]!.issue == ReyeeIssue.readFailed) {
+        _note(h, ReyeeIssue.readFailed, 'wifi read');
+      }
+      return RouterResult.fail(_fail(h), _issues[h]?.trace);
+    }
+    final list = ReyeeWifi.parse(w);
+    if (list.isEmpty) return const RouterResult.fail(RouterFail.noPsk, 'no main wifi');
+    return RouterResult.ok(list);
+  }
+
+  /// كلمة سرّ الواي فاي الجديدة بحفظ الصفحة نفسه (`acConfig.set` وحدة `wireless` — الإعداد كلّه كما قُرئ والكلمة وحدها جديدة)،
+  /// ثمّ قراءةٌ تؤكّد (ومرّةً ثانية بعد ٣ث إن لم يظهر بعد). ⛔ لا يُرسل شيءٌ لكلمةٍ يرفضها [wifiPasswordProblem].
+  static Future<RouterResult<List<RouterWifi>>> setWifiPassword(String host, String password, String newPass) async {
+    final h = host.trim();
+    final bad = wifiPasswordProblem(newPass);
+    if (bad != null) return RouterResult.fail(RouterFail.failed, bad);
+    final res = await _withSession<RouterResult<List<RouterWifi>>>(h, password, (s) async {
+      final cur = await _wireless(s);
+      if (cur == null) return s.lost ? null : const RouterResult.fail(RouterFail.failed, 'wifi read');
+      final body = ReyeeWifi.submit(cur, newPass);
+      if (body == null) return const RouterResult.fail(RouterFail.noPsk);
+      final put = await _call(s, 'acConfig.set', {'module': 'wireless', ..._uiParams, 'data': body});
+      if (s.lost) return null;
+      if (_refused(put)) return const RouterResult.fail(RouterFail.failed, 'wireless set refused');
+      // ردٌّ ضائع لا يُحكم عليه — القراءة تحسم
+      await Future<void>.delayed(verifyDelay);
+      var after = await _wireless(s);
+      if (after != null && !ReyeeWifi.saved(after, newPass)) {
+        await Future<void>.delayed(verifyDelay * 2);
+        after = await _wireless(s);
+      }
+      if (after == null) return const RouterResult.fail(RouterFail.failed, 'verify read');
+      return ReyeeWifi.saved(after, newPass)
+          ? RouterResult.ok(ReyeeWifi.parse(after))
+          : const RouterResult.fail(RouterFail.failed, 'not saved');
+    });
+    return res ?? RouterResult.fail(_fail(h), _issues[h]?.trace);
+  }
+
+  /// إعادة التشغيل بأمر زرّ الصفحة (`api/system` «reboot»). ردٌّ بالقبول ⇒ مؤكَّد؛ أُرسل وانقطع ⇒ يقلع غالباً. الجلسات كلّها تنتهي معه.
+  /// ⛔ لا method غير «reboot» (جاره restoreConfig).
+  static Future<RouterResult<RouterReboot>> reboot(String host, String password) async {
+    final h = host.trim();
+    final res = await _withSession<RouterResult<RouterReboot>>(h, password, (s) async {
+      const body = '{"method":"reboot"}';
+      final r = await _send(h, 'POST', '/cgi-bin/luci/api/system?auth=${s.sid}',
+          cookie: s.cookie, json: body, sign: true, timeout: const Duration(seconds: 10));
+      if (r == null) return const RouterResult.ok(RouterReboot(confirmed: false));
+      if (r.status == 401 || r.status == 403) {
+        s.lost = true;
+        return null;
+      }
+      final j = r.status == 200 ? _json(r.body) : null;
+      if (j is Map && '${j['code'] ?? ''}' == '0') return const RouterResult.ok(RouterReboot(confirmed: true));
+      await _logout(s);
+      return RouterResult.fail(RouterFail.failed, 'reboot http ${r.status}${j is Map ? ' code ${j['code']}' : ''}');
+    }, keep: false);
+    if (res == null) return RouterResult.fail(_fail(h), _issues[h]?.trace);
+    if (res.ok) {
+      // الجهاز يقلع: لا جلسةٌ مركونة تُتبنّى ولا حيّةٌ تُطرق
+      final key = _key(h);
+      final p = _parked.remove(key);
+      p?.linger?.cancel();
+      if (p != null) p.closed = true;
+      for (final l in _live[key] ?? const <ReyeeLive>{}) {
+        l._s.lost = true;
+      }
+    }
+    return res;
+  }
 }
 
 /// نبضة الكرت الحيّة: جلسةٌ واحدة، وطلبٌ واحدٌ خفيف كلّ نبضة — overview (الطراز الذي يعطيه) ومعه قائمة الأجهزة كلّ رابعة؛ وبلا
@@ -788,9 +1063,16 @@ class ReyeeLive implements RouterLive {
     );
   }
 
+  /// الكرت يُغلقها قبل كلّ عمليّة (واي فاي/إقلاع) وحين يُغلق — تُركن لحظاتٍ فتتبنّاها العمليّة أو النبضة التالية بلا صفحةٍ ولا دخول،
+  /// ثمّ تُغلق (أو فوراً حين لا ركن).
   @override
   Future<void> close() async {
     ReyeeService._live[_s.key]?.remove(this);
-    await ReyeeService._logout(_s);
+    if (_s.lost || _s.closed) return;
+    if (ReyeeService.linger == Duration.zero) {
+      await ReyeeService._logout(_s);
+    } else {
+      ReyeeService._park(_s);
+    }
   }
 }
