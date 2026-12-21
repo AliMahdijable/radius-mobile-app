@@ -1783,7 +1783,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
   static ({String title, String hint})? _whyNoReyee(ProbeIssue issue, int? lockLeft) => switch (issue) {
         ProbeIssue.needsCredentials => (
             title: tl('راوتر Ruijie يحتاج كلمة مروره'),
-            hint: tl('اكتبه بقسم «راوتر — كلمة مرور فقط» من «بيانات الدخول» بالإعدادات، أو لهذا المشترك من زرّ الإعدادات هنا'),
+            hint: tl('اكتبها بقسم «Ruijie» من «بيانات الدخول» بالإعدادات، أو لهذا المشترك من زرّ الإعدادات هنا'),
           ),
         ProbeIssue.loginRejected => (
             title: tl('الراوتر رفض كلمة المرور'),

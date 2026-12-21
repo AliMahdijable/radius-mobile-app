@@ -40,6 +40,11 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
   final _tplinkPass = TextEditingController();
   // راوتر TP-Link الحديث «Agile» (Archer…): كلمة سرٍّ فقط بلا يوزر.
   final _tprouterPass = TextEditingController();
+  // راوتر Ruijie Reyee (٢١ ديسمبر): كلمة سرٍّ فقط بلا يوزر — قسمٌ مستقلّ، يظهر حين يعلن الخادم أنّه يحفظه.
+  final _ruijiePass = TextEditingController();
+  final List<TextEditingController> _ruijieExtra = [];
+  bool _ruijieObscure = true;
+  bool _ruijieSupported = false;
   // ميكروتك عند المشترك (نانو وراوتر، ١٦ نوفمبر): يوزر + باسورد.
   final _mikrotikUser = TextEditingController();
   final _mikrotikPass = TextEditingController();
@@ -80,6 +85,10 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
     for (final c in _tprouterExtra) {
       c.dispose();
     }
+    _ruijiePass.dispose();
+    for (final c in _ruijieExtra) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -106,6 +115,9 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
       _tplinkExtra.addAll(d.tplinkExtra.map(_field));
       _mikrotikExtra.addAll(d.mikrotikExtra.map(_field));
       _tprouterExtra.addAll(d.tprouterExtra.map((p) => TextEditingController(text: p)));
+      _ruijieSupported = d.ruijieSupported;
+      _ruijiePass.text = d.ruijiePassword ?? '';
+      _ruijieExtra.addAll(d.ruijieExtra.map((p) => TextEditingController(text: p)));
       _loading = false;
     });
   }
@@ -131,14 +143,14 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
     });
   }
 
-  void _addPwdExtra() {
-    if (_tprouterExtra.length >= AdminDeviceDefaults.maxExtra) return;
-    setState(() => _tprouterExtra.add(TextEditingController()));
+  void _addPwdExtra(List<TextEditingController> list) {
+    if (list.length >= AdminDeviceDefaults.maxExtra) return;
+    setState(() => list.add(TextEditingController()));
   }
 
-  void _removePwdExtra(int i) {
-    final c = _tprouterExtra[i];
-    setState(() => _tprouterExtra.removeAt(i));
+  void _removePwdExtra(List<TextEditingController> list, int i) {
+    final c = list[i];
+    setState(() => list.removeAt(i));
     WidgetsBinding.instance.addPostFrameCallback((_) => c.dispose());
   }
 
@@ -165,6 +177,12 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
         // كلمة السرّ كما هي (لا تُقصّ — فراغٌ في طرفها جزءٌ منها)
         mikrotikPassword: _mikrotikPass.text.isEmpty ? null : _mikrotikPass.text,
         mikrotikExtra: _credsOf(_mikrotikExtra),
+        ruijieSupported: _ruijieSupported,
+        ruijiePassword: _ruijiePass.text.isEmpty ? null : _ruijiePass.text,
+        ruijieExtra: [
+          for (final c in _ruijieExtra)
+            if (c.text.isNotEmpty) c.text,
+        ],
       ),
     );
     if (!mounted) return;
@@ -262,7 +280,25 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                     key: const ValueKey('creds-tprouter'),
                     title: tl('راوتر — كلمة مرور فقط (TP-Link Archer · Tenda)'),
                     subtitle: 'devices.tprouter_default_hint'.tr(),
+                    pass: _tprouterPass,
+                    extras: _tprouterExtra,
+                    obscure: _tprouterObscure,
+                    onToggle: () => setState(() => _tprouterObscure = !_tprouterObscure),
                   ),
+                  // راوتر Ruijie Reyee (٢١ ديسمبر — المالك: «لاتنسى الجهاز يقره من الادخالات مال اجهزه نضيف قسم الروجي»): كلمة سرٍّ وحدها؛
+                  // يظهر حين يعلن الخادم أنّه يحفظه (خادمٌ أقدم ⇒ لا قسمٌ يضيع حفظه).
+                  if (_ruijieSupported) ...[
+                    const SizedBox(height: Sp.md),
+                    _passwordSection(
+                      key: const ValueKey('creds-ruijie'),
+                      title: tl('Ruijie — راوتر (كلمة مرور فقط)'),
+                      subtitle: tl('كلمة مرور صفحة راوتر Ruijie (Reyee) عند المشتركين — تُجرَّب بالترتيب، وكلمة المشترك نفسه أوّلاً. الراوتر يقفل الدخول ١٠ دقائق بعد عشر محاولاتٍ خاطئة، فلا نجرّب غير ما تكتبه هنا.'),
+                      pass: _ruijiePass,
+                      extras: _ruijieExtra,
+                      obscure: _ruijieObscure,
+                      onToggle: () => setState(() => _ruijieObscure = !_ruijieObscure),
+                    ),
+                  ],
                   const SizedBox(height: Sp.md),
                   // ميكروتك عند المشترك (١٦ نوفمبر — المالك: «نانوات نوع مايكروتك… ونضيفلها اعتمادات… وكذلك راوترات مايكروتك»).
                   _section(
@@ -455,8 +491,17 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
         ),
       );
 
-  /// قسم «باسورد فقط» (راوتر TP-Link الحديث — دخولٌ بكلمة سرٍّ محلّيّة بلا يوزر). كلمةٌ أولى + [maxExtra] إضافيّة.
-  Widget _passwordSection({Key? key, required String title, required String subtitle}) => Container(
+  /// قسم «باسورد فقط» (راوتر TP-Link الحديث وRuijie — دخولٌ بكلمة سرٍّ محلّيّة بلا يوزر). كلمةٌ أولى + [maxExtra] إضافيّة.
+  Widget _passwordSection({
+    Key? key,
+    required String title,
+    required String subtitle,
+    required TextEditingController pass,
+    required List<TextEditingController> extras,
+    required bool obscure,
+    required VoidCallback onToggle,
+  }) =>
+      Container(
         key: key,
         padding: const EdgeInsets.all(Sp.md),
         decoration: Look.decor(BoxDecoration(
@@ -496,12 +541,12 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
             const SizedBox(height: Sp.md),
             _labelText('login.password'.tr()),
             TextField(
-              controller: _tprouterPass,
-              obscureText: _tprouterObscure,
+              controller: pass,
+              obscureText: obscure,
               style: const TextStyle(fontSize: 13, height: 1.45),
-              decoration: _dec(suffix: _eye(_tprouterObscure, () => setState(() => _tprouterObscure = !_tprouterObscure))),
+              decoration: _dec(suffix: _eye(obscure, onToggle)),
             ),
-            for (var i = 0; i < _tprouterExtra.length; i++) ...[
+            for (var i = 0; i < extras.length; i++) ...[
               const SizedBox(height: Sp.md),
               Row(
                 children: [
@@ -516,23 +561,23 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                     tooltip: 'devices.remove_cred'.tr(),
                     visualDensity: VisualDensity.compact,
                     icon: Icon(LucideIcons.trash2300, size: 15, color: AppColors.error),
-                    onPressed: () => _removePwdExtra(i),
+                    onPressed: () => _removePwdExtra(extras, i),
                   ),
                 ],
               ),
               TextField(
-                controller: _tprouterExtra[i],
-                obscureText: _tprouterObscure,
+                controller: extras[i],
+                obscureText: obscure,
                 style: const TextStyle(fontSize: 13, height: 1.45),
                 decoration: _dec(hint: 'login.password'.tr()),
               ),
             ],
-            if (_tprouterExtra.length < AdminDeviceDefaults.maxExtra) ...[
+            if (extras.length < AdminDeviceDefaults.maxExtra) ...[
               const SizedBox(height: Sp.sm),
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
-                  onPressed: _addPwdExtra,
+                  onPressed: () => _addPwdExtra(extras),
                   icon: const Icon(LucideIcons.plus300, size: 15),
                   label: Text('devices.add_cred'.tr()),
                 ),

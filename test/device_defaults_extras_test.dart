@@ -246,6 +246,58 @@ void main() {
     expect([body['tplinkUsername'], body['tplinkPassword']], ['tp-keep', 'tp-keep-p'], reason: 'قسم TP-Link كما كان');
     await t.pump(const Duration(seconds: 4));
   });
+
+  // ٢١ ديسمبر — المالك: «لاتنسى الجهاز يقره من الادخالات مال اجهزه نضيف قسم الروجي».
+  testWidgets('قسم Ruijie: يظهر حين يعلنه الخادم — المحفوظ يظهر بلا يوزر، والجديد وإضافيّه يُرسلان مع الأقسام الأخرى', (t) async {
+    server.groups = ['ont', 'ubnt', 'tplink', 'tprouter', 'mikrotik', 'ruijie'];
+    server.defaults = {'ruijiePassword': 'rj-old', 'tprouterPassword': 'r-old'};
+    await open(t);
+    final section = find.byKey(const ValueKey('creds-ruijie'));
+    await t.scrollUntilVisible(section, 300, scrollable: _pageScroll);
+    await t.pumpAndSettle();
+    expect(find.descendant(of: section, matching: find.text('Ruijie — راوتر (كلمة مرور فقط)')), findsOneWidget);
+    expect(find.descendant(of: section, matching: find.widgetWithText(TextField, 'rj-old')), findsOneWidget);
+    expect(find.descendant(of: section, matching: find.byType(TextField)), findsOneWidget, reason: 'كلمة مرور فقط');
+    await t.ensureVisible(find.descendant(of: section, matching: find.text('إضافة اعتماد آخر')));
+    await t.tap(find.descendant(of: section, matching: find.text('إضافة اعتماد آخر')));
+    await t.pumpAndSettle();
+    final fields = find.descendant(of: section, matching: find.byType(TextField));
+    expect(fields, findsNWidgets(2));
+    await t.enterText(fields.at(0), 'rj-new');
+    await t.enterText(fields.at(1), 'rj-extra');
+    await toSave(t);
+    await t.tap(find.text('حفظ بيانات الدخول'));
+    await t.pumpAndSettle();
+    final body = server.saved.single;
+    expect([body['ruijiePassword'], body['ruijieExtra']], ['rj-new', ['rj-extra']]);
+    expect(body['tprouterPassword'], 'r-old', reason: 'قسم الراوتر كما هو');
+    expect(body.containsKey('mikrotikExtra'), isTrue, reason: 'المجموعات كلّها تُرسل (هذه النسخة تملكها)');
+    await t.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('قسم Ruijie: خادمٌ لا يعلنه ⇒ لا قسم ولا مفتاح يُرسل (حفظٌ لا يُخزَّن لا يُعرض)', (t) async {
+    server.groups = null;
+    server.defaults = {'tprouterPassword': 'r-old'};
+    await open(t);
+    expect(find.byKey(const ValueKey('creds-ruijie'), skipOffstage: false), findsNothing);
+    await toSave(t);
+    await t.tap(find.text('حفظ بيانات الدخول'));
+    await t.pumpAndSettle();
+    final body = server.saved.single;
+    expect(body.containsKey('ruijiePassword') || body.containsKey('ruijieExtra'), isFalse);
+    await t.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('قسم Ruijie: بلا بياناتٍ محفوظة بعد (defaults: null) والخادم يعلنه ⇒ القسم ظاهرٌ فارغاً', (t) async {
+    server.groups = ['ont', 'ubnt', 'tplink', 'tprouter', 'mikrotik', 'ruijie'];
+    server.defaults = null;
+    await open(t);
+    final section = find.byKey(const ValueKey('creds-ruijie'));
+    await t.scrollUntilVisible(section, 300, scrollable: _pageScroll);
+    await t.pumpAndSettle();
+    expect(find.descendant(of: section, matching: find.byType(TextField)), findsOneWidget);
+    await t.pump(const Duration(seconds: 4));
+  });
 }
 
 class _DiskLoader extends AssetLoader {
@@ -259,7 +311,10 @@ class _DiskLoader extends AssetLoader {
 
 /// خادمٌ وهميّ بعقد `/api/admin/device-defaults` (GET يعيد المحفوظ، PUT يحفظ الجسم).
 class _Server implements HttpClientAdapter {
-  Map<String, Object?> defaults = {};
+  Map<String, Object?>? defaults = {};
+
+  /// ما يعلنه الخادم أنّه يحفظه (`groups` — ٢١ ديسمبر)؛ null ⇒ خادمٌ أقدم لا يعلنها.
+  List<String>? groups;
   final saved = <Map<String, dynamic>>[];
 
   @override
@@ -269,7 +324,7 @@ class _Server implements HttpClientAdapter {
       saved.add(Map<String, dynamic>.from(options.data as Map));
       reply = {'success': true};
     } else if (options.path == '/api/admin/device-defaults') {
-      reply = {'success': true, 'defaults': defaults};
+      reply = {'success': true, 'defaults': defaults, if (groups != null) 'groups': groups};
     } else {
       reply = {'success': true};
     }

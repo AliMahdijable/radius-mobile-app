@@ -1030,7 +1030,7 @@ class DeviceProbeApi {
 
     // Admin pinned kind → probe واحد فقط. «Ubiquiti» = جهاز المشترك اللاسلكيّ: يوبيكويتي أو TP-Link ([_probeRadio]).
     if (overridesOnt) return _probeOntAny(ip, c.ont, kindKey, factory: c.ontFactory);
-    if (overridesUbnt) return _probeRadio(ip, c.ubnt, c.tplink, c.tprouter, c.mikrotik, kindKey);
+    if (overridesUbnt) return _probeRadio(ip, c.ubnt, c.tplink, c.tprouter, c.mikrotik, kindKey, ruijie: c.ruijie);
 
     // جهازٌ عُرف أنّه TP-Link (ولو فشل دخوله: رفضٌ أو مشغول) ⇒ فرعه وحده — لا تطرقه طلبات هواوي وUBNT كلّ موجة.
     if (_radioVendorByKey[kindKey] == 'tplink') return _probeTplinkAny(ip, c.tplink, kindKey);
@@ -1048,7 +1048,7 @@ class DeviceProbeApi {
     // ميكروتك (نانو أو راوتر، ١٦ نوفمبر) — فرعه وحده بقائمة ميكروتك.
     if (MikrotikCpeService.isVendor(_radioVendorByKey[kindKey])) return _probeMikrotikAny(ip, c.mikrotik, kindKey);
     // Ruijie Reyee (٢١ ديسمبر) — فرعه وحده بقائمة «باسورد فقط».
-    if (_radioVendorByKey[kindKey] == ReyeeService.vendor) return _probeReyeeAny(ip, c.tprouter, kindKey);
+    if (_radioVendorByKey[kindKey] == ReyeeService.vendor) return _probeReyeeAny(ip, c.ruijie, kindKey);
 
     // Kind cache — لو نعرف من probe سابق إن IP هذا ONT (أو UBNT)،
     // نفجّر النوع الصحيح فقط. توفير ~5s متوسط. مطلب المستخدم 2026-07-12.
@@ -1059,7 +1059,7 @@ class DeviceProbeApi {
       return _probeOntAny(ip, c.ont, kindKey, factory: c.ontFactory);
     }
     if (knownKind == DeviceKind.ubiquiti) {
-      return _probeRadio(ip, c.ubnt, c.tplink, c.tprouter, c.mikrotik, kindKey);
+      return _probeRadio(ip, c.ubnt, c.tplink, c.tprouter, c.mikrotik, kindKey, ruijie: c.ruijie);
     }
 
     // First-time أو kind cache cleared — parallel race.
@@ -1201,7 +1201,7 @@ class DeviceProbeApi {
       reyeeDone = true;
       if (done.isCompleted) return;
       if (h != null) {
-        done.complete(viaRouter(() => _probeReyeeAny(ip, c.tprouter, kindKey, hello: h)));
+        done.complete(viaRouter(() => _probeReyeeAny(ip, c.ruijie, kindKey, hello: h)));
       } else {
         noneYet();
       }
@@ -1746,7 +1746,8 @@ class DeviceProbeApi {
   /// جهاز المشترك اللاسلكيّ (النوع «Ubiquiti» مثبَّتاً أو معروفاً من قبل): يوبيكويتي أو TP-Link. المورّد المحفوظ وحده —
   /// يوبيكويتي كما كان حرفاً بلا أيّ طلبٍ زائد — وإلّا التعرّف أوّلاً (طلبٌ بلا دخول) ثمّ فرعٌ واحد.
   static Future<DeviceHealthSnapshot?> _probeRadio(String ip, List<DeviceCred> ubnt, List<DeviceCred> tplink,
-      List<DeviceCred> tprouter, List<DeviceCred> mikrotik, String kindKey) async {
+      List<DeviceCred> tprouter, List<DeviceCred> mikrotik, String kindKey,
+      {List<DeviceCred> ruijie = const []}) async {
     final known = _radioVendorByKey[kindKey];
     if (MikrotikCpeService.isVendor(known)) return _probeMikrotikAny(ip, mikrotik, kindKey);
     // نانو على https وعلى الـ80 جهازٌ آخر ⇒ https وحده (لا دخول airOS على راوتر الـ80 حين يسقط النانو)
@@ -1759,7 +1760,7 @@ class DeviceProbeApi {
     if (known == 'tpcgi') return _probeTpCgiAny(ip, tplink, kindKey);
     if (known == 'tpmer') return _probeTpMerAny(ip, tprouter, kindKey);
     if (known == 'tp845') return _probeTp845Any(ip, tplink, kindKey);
-    if (known == ReyeeService.vendor) return _probeReyeeAny(ip, tprouter, kindKey);
+    if (known == ReyeeService.vendor) return _probeReyeeAny(ip, ruijie, kindKey);
     final hello = await _helloTplink(ip);
     if (hello != null) return _probeTplinkAny(ip, tplink, kindKey, hello: hello);
     final classic = await _helloTpClassic(ip);
@@ -1771,7 +1772,7 @@ class DeviceProbeApi {
     if (await _helloTp845(ip)) return _probeTp845Any(ip, tplink, kindKey);
     if (await _helloMikrotik(ip)) return _probeMikrotikAny(ip, mikrotik, kindKey);
     final reyee = await _helloReyee(ip);
-    if (reyee != null) return _probeReyeeAny(ip, tprouter, kindKey, hello: reyee);
+    if (reyee != null) return _probeReyeeAny(ip, ruijie, kindKey, hello: reyee);
     return _probeUbntAny(ip, ubnt, kindKey);
   }
 
@@ -1894,6 +1895,7 @@ class DeviceProbeApi {
     List<DeviceCred> tplink,
     List<DeviceCred> tprouter,
     List<DeviceCred> mikrotik,
+    List<DeviceCred> ruijie,
   }) candidatesFor(
     DeviceConfig? cfg,
     AdminDeviceDefaults defaults,
@@ -1962,6 +1964,24 @@ class DeviceProbeApi {
         if (!mikrotik.contains(e)) mikrotik.add(e);
       }
     }
+    // راوتر Ruijie Reyee (٢١ ديسمبر — المالك: «الجهاز يقره من الادخالات مال اجهزه نضيف قسم الروجي»): كلمة سرّ المشترك أوّلاً، ثمّ قسم
+    // «Ruijie» في «بيانات الدخول»؛ والقسم فارغ (أو خادمٌ لا يحفظه بعد) ⇒ قائمة «راوتر — كلمة مرور فقط» كما كان قبله — لا تخمين، وكلّ
+    // كلمةٍ مرفوضة تُحفظ فلا تُعاد (الجهاز يقفل الدخول ١٠ دقائق عند العاشرة).
+    final ruijie = <DeviceCred>[];
+    void addRuijie(String p) {
+      if (p.isEmpty || ruijie.any((e) => e.password == p)) return;
+      ruijie.add(DeviceCred('', p));
+    }
+
+    if ((kind == null || kind == DeviceKind.ubiquiti) && subPass.isNotEmpty) addRuijie(subPass);
+    final ruijieSection = [defaults.ruijiePassword ?? '', ...defaults.ruijieExtra].where((p) => p.isNotEmpty).toList();
+    if (ruijieSection.isNotEmpty) {
+      ruijieSection.forEach(addRuijie);
+    } else {
+      for (final e in tprouter) {
+        addRuijie(e.password);
+      }
+    }
     return (
       ont: ont.list,
       ubnt: ubnt.list,
@@ -1969,6 +1989,7 @@ class DeviceProbeApi {
       tplink: tplink,
       tprouter: tprouter,
       mikrotik: mikrotik,
+      ruijie: ruijie,
     );
   }
 
@@ -2289,7 +2310,8 @@ class DeviceProbeApi {
     // وراوترات كلمة السرّ وحدها (Tenda · C64/C80 · AX53) قائمتها «راوتر»، فالنبضة والواي فاي يقولان «لا كلمة سرّ» حتى فحصٍ جديد.
     final c = candidatesFor(cfg, await _loadAdminDefaults(company));
     final cands = switch (_radioVendorByKey[key] ?? _snapCache[key]?.snap?.ubnt?.vendor) {
-      'tenda' || 'tpmer' || 'tpagile' || ReyeeService.vendor => c.tprouter,
+      'tenda' || 'tpmer' || 'tpagile' => c.tprouter,
+      ReyeeService.vendor => c.ruijie,
       _ => c.tplink,
     };
     if (cands.isEmpty) return null;
@@ -2344,7 +2366,8 @@ class DeviceProbeApi {
     if (v != null) {
       if (MikrotikCpeService.isVendor(v)) return 'mikrotik';
       if (v == 'ubnt') return 'ubnt';
-      if (v == 'tenda' || v == 'tpagile' || v == 'tpmer' || v == ReyeeService.vendor) return 'tprouter';
+      if (v == 'tenda' || v == 'tpagile' || v == 'tpmer') return 'tprouter';
+      if (v == ReyeeService.vendor) return 'ruijie';
       if (v.startsWith('tp')) return 'tplink';
     }
     return switch (_kindByIp[key]) {
@@ -2471,6 +2494,10 @@ class DeviceProbeApi {
           if (p.isNotEmpty) DeviceCred('', p),
       ],
       'mikrotik': withFirst(defaults.mikrotikUsername, defaults.mikrotikPassword, defaults.mikrotikExtra),
+      'ruijie': [
+        for (final p in [defaults.ruijiePassword ?? '', ...defaults.ruijieExtra])
+          if (p.isNotEmpty) DeviceCred('', p),
+      ],
     };
     final saved = lists.entries.where((e) => e.value.isNotEmpty).map((e) => e.key).toList();
     final order = [if (family != null && lists.containsKey(family)) family, ...lists.keys.where((k) => k != family)];
