@@ -34,15 +34,19 @@ enum SchedState { on, paused, skipNext, off }
 
 /// موعدٌ قادم: وقته (بتوقيت بغداد = الهاتف) وكم مشتركاً يطابقه (null = لم يُعدّ بعد)، وموقوفٌ/ملغى.
 class SchedDay {
-  const SchedDay(this.at, this.count, {this.paused = false, this.skipped = false});
+  const SchedDay(this.at, this.count, {this.paused = false, this.skipped = false, this.first});
   final DateTime at;
   final int? count;
   final bool paused;
   final bool skipped;
 
+  /// «بدون وقت» (٢١ ديسمبر): أوّل لحظةٍ قادمة في هذا اليوم 'HH:MM' (من العدّ) — null لـ«بوقت» أو قبل العدّ.
+  final String? first;
+
   /// يُنفَّذ فعلاً (لا إيقاف ولا إلغاء).
   bool get runs => !paused && !skipped;
-  SchedDay withCount(int? c) => SchedDay(at, c, paused: paused, skipped: skipped);
+  SchedDay withCount(int? c) => SchedDay(at, c, paused: paused, skipped: skipped, first: first);
+  SchedDay withCalendar(int? c, String? f) => SchedDay(at, c, paused: paused, skipped: skipped, first: f);
 }
 
 /// آخر تنفيذ: وقته وما أُرسل وما فشل.
@@ -91,6 +95,7 @@ class SchedSummary {
     this.skipDate,
     this.message,
     this.held,
+    this.exact = false,
   });
 
   final SchedKind kind;
@@ -122,6 +127,9 @@ class SchedSummary {
 
   /// الموقوفة من هذه الجدولة، أو null.
   final SchedHeld? held;
+
+  /// «قرب الانتهاء» بدون وقت (٢١ ديسمبر): كلّ مشترك قبل انتهائه بالضبط، كلّ يوم — مواعيده أيّام، وأوّل لحظةٍ في كلّ يوم [SchedDay.first].
+  final bool exact;
 
   bool get monthly => monthDays.isNotEmpty;
   bool get counted => upcoming.any((d) => d.count != null);
@@ -163,13 +171,14 @@ class SchedSummary {
         skipDate: skipDate,
         message: message ?? this.message,
         held: held,
+        exact: exact,
       );
 
   /// بندٌ جديدٌ من الخادم بعد إجراء — يحمل أعداد هذا البند وصيغته (الأعداد بتاريخ الموعد).
   SchedSummary carryFrom(SchedSummary old) {
-    final byAt = {for (final d in old.upcoming) d.at: d.count};
+    final byAt = {for (final d in old.upcoming) d.at: d};
     return copyWith(
-      upcoming: [for (final d in upcoming) d.withCount(byAt[d.at])],
+      upcoming: [for (final d in upcoming) d.withCalendar(byAt[d.at]?.count, byAt[d.at]?.first)],
       debtors: old.debtors,
       noPhone: old.noPhone,
       debtTotal: old.debtTotal,
@@ -237,7 +246,7 @@ class SchedStore {
         zone(SchedulesSummaryApi.expiryCalendar).then((cal) {
           if (cal == null) return;
           _patch(SchedKind.expiry, (s) => s.copyWith(upcoming: [
-                for (final d in s.upcoming) d.withCount(cal[SchedHintState._key(d.at)]?.count),
+                for (final d in s.upcoming) d.withCalendar(cal[SchedHintState._key(d.at)]?.count, cal[SchedHintState._key(d.at)]?.first),
               ]));
         }),
       if (kinds.contains(SchedKind.debt))
@@ -441,6 +450,7 @@ String _listAr(List<String> names) {
 
 /// القاعدة بالكلام: «كلّ يوم 4:00 مساءً» · «يوم 15 من كلّ شهر، 9:00 صباحاً» · «الأحد والخميس 6:00 مساءً»
 String schedRule(SchedSummary s) {
+  if (s.exact) return tl('بدون وقت: في ساعة انتهاء كلّ مشترك');
   final c = schedClock(s.hour, s.minute);
   if (s.monthly) return tl('يوم {0} من كلّ شهر، {1}', [_listAr([for (final d in s.monthDays) d >= 31 ? tl('آخر الشهر') : '$d']), c]);
   if (s.weekDays.length >= 7) return tl('كلّ يوم {0}', [c]);
@@ -475,10 +485,21 @@ String schedHintLine(SchedSummary s, DateTime now) {
       break;
   }
   final f = s.firstSend;
+  // «بدون وقت» قبل العدّ: القاعدة نفسها (لا «اليوم» وحده)
+  if (s.exact && !s.counted) return tl('كلّ يوم في ساعة انتهاء كلّ مشترك');
   if (f == null) return s.counted ? tl('لا أحد يطابقه خلال الأسبوع القادم') : tl('لا موعد قادم');
-  final line = f.count == null ? schedWhen(f.at, now) : '${schedWhen(f.at, now)} · ${schedForSubs(f.count!)}';
+  final when = s.exact ? schedExactWhen(f, now) : schedWhen(f.at, now);
+  final line = f.count == null ? when : '$when · ${schedForSubs(f.count!)}';
   final sk = s.skipped;
   return sk == null ? line : tl('ملغى {0} — بعده {1}', [schedDay(sk.at, now), line]);
+}
+
+/// «بدون وقت»: اليوم ومن أيّ ساعة — «اليوم من 2:30 مساءً» (قبل العدّ: اليوم وحده).
+String schedExactWhen(SchedDay d, DateTime now) {
+  final m = d.first == null ? null : RegExp(r'^(\d{2}):(\d{2})$').firstMatch(d.first!);
+  final day = schedDay(d.at, now);
+  if (m == null) return day;
+  return tl('{0} من {1}', [day, schedClock(int.parse(m[1]!), int.parse(m[2]!))]);
 }
 
 bool get _canManage => Perms.has('whatsapp.schedules');
@@ -1036,6 +1057,12 @@ class _SchedManageSheetState extends State<SchedManageSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Align(alignment: AlignmentDirectional.centerStart, child: SchedStatePill(label: label, color: tone)),
+              // «بدون وقت» (٢١ ديسمبر): سطر الليل تحت الحالة
+              if (s.exact) ...[
+                const SizedBox(height: Sp.x6),
+                Text(schedExactNight(),
+                    key: const ValueKey('sched-exact-night'), style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.45)),
+              ],
               const SizedBox(height: Sp.md),
               if (s.held != null) ...[
                 _heldBox(s, s.held!, now),
@@ -1263,9 +1290,11 @@ class _ExpiryWeek extends StatelessWidget {
     final empty = [for (final d in days) if (d.runs && d.count == 0 && (first == null || d.at.isBefore(first.at))) d];
     final String head;
     if (!s.counted) {
-      head = first == null ? tl('لا موعد قادم') : tl('القادم {0}', [schedWhen(first.at, now)]);
+      head = first == null ? tl('لا موعد قادم') : tl('القادم {0}', [s.exact ? schedExactWhen(first, now) : schedWhen(first.at, now)]);
     } else {
-      head = first == null ? tl('لا أحد ينتهي اشتراكه خلال الأسبوع القادم') : tl('أوّل رسالة {0} · {1}', [schedWhen(first.at, now), schedForSubs(first.count!)]);
+      head = first == null
+          ? tl('لا أحد ينتهي اشتراكه خلال الأسبوع القادم')
+          : tl('أوّل رسالة {0} · {1}', [s.exact ? schedExactWhen(first, now) : schedWhen(first.at, now), schedForSubs(first.count!)]);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1779,6 +1808,7 @@ class SchedCard extends StatelessWidget {
               ),
               const SizedBox(height: Sp.x6),
               Text('${schedRule(s)} · ${schedWho(s)}', style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.45)),
+              if (s.exact) Text(schedExactNight(), style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.45)),
               const SizedBox(height: Sp.md),
               Divider(height: 1, thickness: 1, color: AppColors.divider),
               const SizedBox(height: Sp.md),

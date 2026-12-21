@@ -49,6 +49,12 @@ class WhatsAppSchedule {
   /// channel_preference القديمة وحدها (بقيمةٍ يفهمها خادمٌ أقدم).
   final bool sendChannels;
 
+  /// «قرب الانتهاء» بوقت أو بدون وقت (٢١ ديسمبر — المالك: «انريده يكون بوقت كما هو او بدون وقت»): 'fixed' = بساعةٍ ثابتة كما كان؛
+  /// 'exact' = كلّ مشترك قبل انتهائه بالضبط (الخادم whatsapp/expiryExact.js؛ الليل 12–8 ⇒ 8 الصبح). خادمٌ أقدم بلا الحقل ⇒ fixed.
+  final String sendMode;
+
+  bool get exact => scheduleType == 'expiry_warning' && sendMode == 'exact';
+
   const WhatsAppSchedule({
     this.id,
     required this.adminId,
@@ -66,6 +72,7 @@ class WhatsAppSchedule {
     this.debtFilterInvalid = false,
     this.sendDebtFilter = false,
     this.sendChannels = false,
+    this.sendMode = 'fixed',
   });
 
   factory WhatsAppSchedule.fromJson(Map<String, dynamic> json) {
@@ -110,6 +117,7 @@ class WhatsAppSchedule {
       }(),
       debtFilter: _parseDebtFilter(json['debt_filter']),
       debtFilterInvalid: json['debt_filter_invalid'] == true,
+      sendMode: json['send_mode']?.toString() == 'exact' ? 'exact' : 'fixed',
     );
   }
 
@@ -156,6 +164,8 @@ class WhatsAppSchedule {
         if (sendChannels) 'channels': channelPreference == 'auto' ? 'auto' : channelPreference.split(','),
         // كائنٌ بحدوده أو null للمسح — ولا يُرسَل كائنٌ فارغ (الخادم يرفضه: لا يُفهم «امسح» من جسمٍ أسقط قيمه)
         if (sendDebtFilter) 'debtFilter': debtFilter.isEmpty ? null : debtFilter,
+        // «بوقت / بدون وقت» لـ«قرب الانتهاء» وحده (خادمٌ أقدم يتجاهله؛ والغائب يُبقي المحفوظ)
+        if (scheduleType == 'expiry_warning') 'sendMode': sendMode == 'exact' ? 'exact' : 'fixed',
       },
     };
   }
@@ -177,6 +187,7 @@ class WhatsAppSchedule {
     bool? debtFilterInvalid,
     bool? sendDebtFilter,
     bool? sendChannels,
+    String? sendMode,
   }) {
     return WhatsAppSchedule(
       id: id ?? this.id,
@@ -195,6 +206,7 @@ class WhatsAppSchedule {
       debtFilterInvalid: debtFilterInvalid ?? this.debtFilterInvalid,
       sendDebtFilter: sendDebtFilter ?? this.sendDebtFilter,
       sendChannels: sendChannels ?? this.sendChannels,
+      sendMode: sendMode ?? this.sendMode,
     );
   }
 
