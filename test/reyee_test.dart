@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
+import 'package:rad_mysvcs/api/device_config_api.dart';
 import 'package:rad_mysvcs/api/device_probe_api.dart';
 import 'package:rad_mysvcs/core/net/reyee_service.dart';
 import 'package:rad_mysvcs/core/net/router_ops.dart';
@@ -508,6 +509,22 @@ void main() {
       expect([why?.issue, why?.vendor], [ProbeIssue.tooManyFails, 'reyee']);
     });
 
+    test('قسم «Ruijie» (٢١ ديسمبر): كلماته أوّلاً — لا تُجرَّب كلمة قسم الراوتر عليه، والفائزة للنبضة', () async {
+      api.defaults = {'ruijiePassword': d.password, 'tprouterPassword': 'router-pass-not-ruijie'};
+      final snap = await DeviceProbeApi.probe(fallbackIp: d.host, force: true);
+      expect(snap?.ubnt?.vendor, 'reyee');
+      await d.settle();
+      expect([d.logins, d.wrong], [1, 0], reason: 'كلمة قسم الراوتر لم تُرسل');
+      expect((await DeviceProbeApi.resolveTplinkCreds(fallbackIp: d.host))?.pass, d.password);
+    });
+
+    test('قسم «Ruijie» فارغ ⇒ قائمة «راوتر — كلمة مرور فقط» كما كانت قبله (لا تنكسر حسابات كتبت كلمته هناك)', () async {
+      api.defaults = {'tprouterPassword': d.password};
+      expect(await DeviceProbeApi.probe(fallbackIp: d.host, force: true), isNotNull);
+      await d.settle();
+      expect([d.logins, d.wrong], [1, 0]);
+    });
+
     test('مقفل ⇒ السبب «مقفل» بالباقي', () async {
       d.loginNum = 11;
       d.loginTime = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 30;
@@ -517,6 +534,34 @@ void main() {
       expect([why?.issue, why?.vendor, d.logins], [ProbeIssue.locked, 'reyee', 0]);
       expect(why?.lockLeft, inInclusiveRange(560, 570));
     });
+  });
+
+  test('مرشّحو Ruijie: كلمة المشترك ثمّ قسم Ruijie وحده؛ والقسم فارغ ⇒ قائمة الراوتر (ثمّ TP-Link) كما كانت', () {
+    final withSection = DeviceProbeApi.candidatesFor(
+      const DeviceConfig(password: 'sub-pass'),
+      const AdminDeviceDefaults(ruijiePassword: 'rj-1', ruijieExtra: ['rj-2'], tprouterPassword: 'router-1', tplinkPassword: 'tp-1'),
+    );
+    expect(withSection.ruijie.map((e) => e.password).toList(), ['sub-pass', 'rj-1', 'rj-2']);
+    expect(withSection.ruijie.every((e) => e.username.isEmpty), isTrue);
+    final empty = DeviceProbeApi.candidatesFor(
+      null,
+      const AdminDeviceDefaults(tprouterPassword: 'router-1', tprouterExtra: ['router-2'], tplinkUsername: 'admin', tplinkPassword: 'tp-1'),
+    );
+    expect(empty.ruijie.map((e) => e.password).toList(), ['router-1', 'router-2', 'tp-1']);
+    // جهاز المشترك مثبّتٌ ONT ⇒ كلمته ليست للراوتر
+    final ont = DeviceProbeApi.candidatesFor(
+      const DeviceConfig(deviceType: DeviceKind.ont, username: 'u', password: 'ont-pass'),
+      const AdminDeviceDefaults(ruijiePassword: 'rj-1'),
+    );
+    expect(ont.ruijie.map((e) => e.password).toList(), ['rj-1']);
+  });
+
+  test('«بيانات الدخول»: مفتاحا Ruijie يُرسلان حين يعلنهما الخادم وحده، ويُقرآن من الردّ', () {
+    final j = AdminDeviceDefaults.fromJson({'ruijiePassword': 'a', 'ruijieExtra': ['b', '', 'c', 'd']}, ruijieSupported: true);
+    expect([j.ruijiePassword, j.ruijieExtra, j.ruijieSupported], ['a', ['b', 'c'], true]);
+    expect(j.toJson()['ruijieExtra'], ['b', 'c']);
+    final old = AdminDeviceDefaults.fromJson({'ruijiePassword': 'a'});
+    expect(old.toJson().containsKey('ruijiePassword'), isFalse, reason: 'خادمٌ لا يعلنها ⇒ لا مفتاح');
   });
 
   group('الواي فاي — القارئ والباني (صرفان)', () {

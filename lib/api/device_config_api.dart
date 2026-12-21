@@ -126,6 +126,9 @@ class AdminDeviceDefaults {
     this.mikrotikUsername,
     this.mikrotikPassword,
     this.mikrotikExtra = const [],
+    this.ruijiePassword,
+    this.ruijieExtra = const [],
+    this.ruijieSupported = false,
   });
   final String? ontUsername;
   final String? ontPassword;
@@ -151,11 +154,18 @@ class AdminDeviceDefaults {
   final String? mikrotikPassword;
   final List<DeviceCred> mikrotikExtra;
 
+  /// راوتر Ruijie Reyee (٢١ ديسمبر — المالك: «لاتنسى الجهاز يقره من الادخالات مال اجهزه نضيف قسم الروجي»): كلمات سرٍّ وحدها (دخول
+  /// Reyee بلا يوزر)، الأولى + [maxExtra] إضافيّة — قسمٌ مستقلّ. [ruijieSupported]: الخادم يعلن أنّه يحفظ المجموعة (`groups` في GET)
+  /// — بلاه لا قسمٌ يُعرض ولا مفتاحٌ يُرسل (حفظٌ لا يُخزَّن يضيع بصمت).
+  final String? ruijiePassword;
+  final List<String> ruijieExtra;
+  final bool ruijieSupported;
+
   static const int maxExtra = 2;
 
   static const empty = AdminDeviceDefaults();
 
-  static AdminDeviceDefaults fromJson(Map<String, dynamic> j) =>
+  static AdminDeviceDefaults fromJson(Map<String, dynamic> j, {bool ruijieSupported = false}) =>
       AdminDeviceDefaults(
         ontUsername: _nullIfBlank(j['ontUsername']?.toString()),
         ontPassword: _nullIfBlank(j['ontPassword']?.toString()),
@@ -173,6 +183,9 @@ class AdminDeviceDefaults {
         mikrotikUsername: _nullIfBlank(j['mikrotikUsername']?.toString()),
         mikrotikPassword: (j['mikrotikPassword']?.toString() ?? '').isEmpty ? null : j['mikrotikPassword'].toString(),
         mikrotikExtra: DeviceCred.listFrom(j['mikrotikExtra']),
+        ruijiePassword: (j['ruijiePassword']?.toString() ?? '').isEmpty ? null : j['ruijiePassword'].toString(),
+        ruijieExtra: _passwordList(j['ruijieExtra']),
+        ruijieSupported: ruijieSupported,
       );
 
   /// قائمة كلمات سرٍّ (نصوص غير فارغة) لحدّ [maxExtra] — كلمة السرّ كما هي بلا قصّ.
@@ -205,6 +218,9 @@ class AdminDeviceDefaults {
         'mikrotikUsername': mikrotikUsername,
         'mikrotikPassword': mikrotikPassword,
         'mikrotikExtra': [for (final c in mikrotikExtra) c.toJson()],
+        // مفتاحا Ruijie حين يحفظهما الخادم وحده ([ruijieSupported]) — وحينها دائماً (ولو فارغين): هذه النسخة تملك القائمة.
+        if (ruijieSupported) 'ruijiePassword': ruijiePassword,
+        if (ruijieSupported) 'ruijieExtra': ruijieExtra,
       };
 }
 
@@ -529,9 +545,12 @@ class AdminDeviceDefaultsApi {
       );
       final body = r.data ?? const {};
       if (body['success'] != true) return null;
+      // المجموعات التي يحفظها الخادم (٢١ ديسمبر) — خادمٌ أقدم لا يعلنها ⇒ لا قسم Ruijie.
+      final groups = body['groups'];
+      final ruijie = groups is List && groups.contains('ruijie');
       final d = body['defaults'];
-      if (d is! Map) return AdminDeviceDefaults.empty;
-      return AdminDeviceDefaults.fromJson(Map<String, dynamic>.from(d));
+      if (d is! Map) return ruijie ? const AdminDeviceDefaults(ruijieSupported: true) : AdminDeviceDefaults.empty;
+      return AdminDeviceDefaults.fromJson(Map<String, dynamic>.from(d), ruijieSupported: ruijie);
     } catch (_) {
       return null;
     }
