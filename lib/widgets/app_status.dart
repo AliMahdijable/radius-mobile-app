@@ -178,15 +178,18 @@ class _AppStatusIconState extends State<AppStatusIcon> {
 /// (بلا تطبيق ⇒ لا شيء ولا فراغ)؛ النقرة فقاعة الحال وآخر فتحٍ وأجهزته كرمز صفحة المشترك ([AppStatusIcon]). صورة الحساب بالجدول
 /// عليها نقطة «متّصل» أصلاً، فالرمز بجانب الاسم لا عليها. كرت الهاتف بشارةٍ على مربّع الحالة ([AppStatusTileBadge]).
 class AppStatusMark extends StatelessWidget {
-  const AppStatusMark({super.key, required this.idx});
+  const AppStatusMark({super.key, required this.idx, this.companyKey});
   final String? idx;
+
+  /// «كل الشركات» (٢١ ديسمبر): صفّ شركةٍ بمفتاحها ⇒ حاله من لقطة **شركته** ([AppStatusStore.ofCompany])؛ null ⇒ المفتوحة كما كان.
+  final String? companyKey;
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    return ValueListenableBuilder<AppStatusSnapshot>(
-      valueListenable: AppStatusStore.current,
-      builder: (context, snap, _) {
+    return appStatusSnapBuilder(
+      companyKey,
+      (context, snap) {
         if (!snap.enabled || idx == null) return const SizedBox.shrink();
         final s = snap.stateOf(idx);
         if (s == AppState.none) return const SizedBox.shrink();
@@ -233,18 +236,22 @@ class AppStatusMark extends StatelessWidget {
 /// كرت المشترك بالقائمة (١١ ديسمبر — المالك بلقطة الشريط فوق القائمة: «هاي لو تحقنا بكارت المشترك مو افضل … تخليها بشكل رمز بكل
 /// مشترك وتضيفها بالفلاتر … هنا ماخذه مساحه كبيره»، ثمّ بين شكلين بالصور: «ب التصميم اجمل ابدي بي»): شارةٌ دائريّة صغيرة على الزاوية
 /// الخارجيّة لمربّع الحالة — هاتفٌ بلون الحال داخل دائرةٍ بلون السطح، بالمكان نفسه بكلّ كرت (يُمسح بالعين نزولاً، والاسم الطويل لا يزيحه)؛
-/// بلا تطبيق ⇒ لا شيء؛ النقرة فقاعة الحال. «كل الشركات» لا تمرّره (لقطةٌ لصفحةٍ واحدة). [child] مربّع الحالة نفسه.
+/// بلا تطبيق ⇒ لا شيء؛ النقرة فقاعة الحال. «كل الشركات» (٢١ ديسمبر): صفّ شركةٍ بمفتاحها ⇒ لقطة شركته ([companyKey]).
+/// [child] مربّع الحالة نفسه.
 class AppStatusTileBadge extends StatelessWidget {
-  const AppStatusTileBadge({super.key, required this.idx, required this.child});
+  const AppStatusTileBadge({super.key, required this.idx, required this.child, this.companyKey});
   final String? idx;
   final Widget child;
+
+  /// مفتاح شركة الصفّ — null ⇒ المفتوحة كما كان.
+  final String? companyKey;
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    return ValueListenableBuilder<AppStatusSnapshot>(
-      valueListenable: AppStatusStore.current,
-      builder: (context, snap, _) {
+    return appStatusSnapBuilder(
+      companyKey,
+      (context, snap) {
         final s = !snap.enabled || idx == null ? AppState.none : snap.stateOf(idx);
         if (s == AppState.none) return child;
         final c = s == AppState.old ? AppColors.textLow : appStateColor(s);
@@ -283,6 +290,31 @@ class AppStatusTileBadge extends StatelessWidget {
       },
     );
   }
+}
+
+/// لقطة [companyKey] (null ⇒ المفتوحة) لرمزٍ يُعاد رسمه معها: المفتوحة بـ[AppStatusStore.current]، والشركة بـ[AppStatusStore.companyTick].
+Widget appStatusSnapBuilder(String? companyKey, Widget Function(BuildContext context, AppStatusSnapshot snap) build) {
+  if (companyKey == null) {
+    return ValueListenableBuilder<AppStatusSnapshot>(
+      valueListenable: AppStatusStore.current,
+      builder: (context, snap, _) => build(context, snap),
+    );
+  }
+  return ValueListenableBuilder<int>(
+    valueListenable: AppStatusStore.companyTick,
+    builder: (context, _, __) => build(context, AppStatusStore.ofCompany(companyKey) ?? AppStatusSnapshot.disabled),
+  );
+}
+
+/// [appStateCounts] لصفوفٍ قد تكون من شركاتٍ عدّة («كل الشركات»، ٢١ ديسمبر): كلّ صفٍّ بلقطة شركته، وصفٌّ بلا لقطةٍ مفعّلة خارج العدّ.
+Map<AppState, int> appStateCountsFor(Iterable<Subscriber> rows) {
+  final out = {for (final s in AppState.values) s: 0};
+  for (final r in rows) {
+    if (!AppStatusStore.knownFor(r)) continue;
+    final s = AppStatusStore.stateFor(r);
+    out[s] = out[s]! + 1;
+  }
+  return out;
 }
 
 /// عدد مشتركي كلّ حال بين [rows] — لورقة «تصفية القائمة» وقائمة الحاسبة.

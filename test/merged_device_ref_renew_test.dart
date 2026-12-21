@@ -239,6 +239,22 @@ void main() {
     expect(CompanyRefs.lookup(_k, _idx, CompanyRefKind.subject), kept);
   });
 
+  test('مراجعة المال (١): تجديد صفّ شركةٍ لا يمسّ مرجع مشتركٍ بالرقم نفسه في شركةٍ أخرى — ولا يُكتب له به', () async {
+    const kOther = 'c0000000000f9';
+    await CompanyRoute.run(kOther, () => ApiClient.dio.get<dynamic>('/api/v2/subscribers/$_idx'));
+    final otherRef = CompanyRefs.lookup(kOther, _idx, CompanyRefKind.subject);
+    expect(otherRef, isNotNull);
+    await MergedOps.refreshSubject(row());
+    final mine = CompanyRefs.lookup(_k, _idx, CompanyRefKind.subject);
+    expect(mine, isNotNull);
+    expect(mine, isNot(otherRef));
+    expect(CompanyRefs.lookup(kOther, _idx, CompanyRefKind.subject), otherRef, reason: 'مرجع الشركة الأخرى كما هو');
+    // كتابةٌ لصفّ شركتي تحمل مرجع شركتي وحدها
+    srv.asked.clear();
+    await pay();
+    expect(srv.asked.single, 'POST /api/v2/subscribers/$_idx/pay-debt $_k ref=$mine');
+  });
+
   test('صفحة المشترك تجدّد المرجع بكلّ فتحةٍ وبالسحب للتحديث (ربطٌ ثابت)', () {
     final src = File('lib/screens/subscribers/subscriber_detail_screen.dart').readAsStringSync();
     expect(src, contains('if (sub.companyKey != null) unawaited(MergedOps.refreshSubject(sub));'));

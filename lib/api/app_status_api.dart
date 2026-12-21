@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/merged_company.dart';
+import '../models/subscriber.dart';
 import '../services/merged_mode.dart';
 import 'api_client.dart';
 import 'company_route.dart';
@@ -124,6 +125,23 @@ class AppStatusStore {
 
   /// لقطة شركة [key] المحفوظة — null: لم تُقرأ بعد أو لا تُسأل.
   static AppStatusSnapshot? ofCompany(String? key) => key == null ? null : _companies[key]?.snap;
+
+  /// لقطة صفّ [s] (٢١ ديسمبر — المالك: «اي ميزه لها قابليه تنضاف بوضع الشركات الكل… ضيفوها وعمموها»): بمفتاح شركته ⇒ لقطة شركته
+  /// (null: لم تُقرأ أو لا تُسأل)؛ بلا مفتاح ⇒ المفتوحة. رمز القائمة وفلترها بها — كانا للمفتوحة وحدها.
+  static AppStatusSnapshot? snapFor(Subscriber s) => s.companyKey == null ? current.value : ofCompany(s.companyKey);
+
+  /// حال صفّ [s] من لقطته — none بلا لقطةٍ مفعّلة.
+  static AppState stateFor(Subscriber s) {
+    final sn = snapFor(s);
+    return sn == null || !sn.enabled ? AppState.none : sn.stateOf(s.idx);
+  }
+
+  /// لصفّ [s] لقطةٌ مفعّلة (فلتر القائمة يعدّه؛ صفّ شركةٍ لم تُقرأ أو لا تُفعِّل الميزة يبقى خارجه — لا «بلا تطبيق» كاذبة).
+  static bool knownFor(Subscriber s) => snapFor(s)?.enabled ?? false;
+
+  /// «كل الشركات»: لقطات كلّ شركةٍ ظهرت صفوفها (كلٌّ بمدّته).
+  static Future<void> loadCompanies(Iterable<String> keys, {bool force = false}) =>
+      Future.wait<void>([for (final k in keys.toSet()) loadCompany(k, force: force)]);
 
   /// يجلب لقطة شركة [key] بطلبٍ موجَّه بمفتاحها (أو يكتفي بما عمره < دقيقة — والتعذّر كذلك: لا إلحاح على خادمٍ يرفض).
   static Future<void> loadCompany(String? key, {bool force = false}) {
