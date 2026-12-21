@@ -576,4 +576,23 @@ void main() {
     expect(d2.lineQuality, isNull);
     expect(d2.failures['fiber'], contains('Unknown command'));
   });
+
+  test('🚨 جلسة SSH بلا «نبضة بقاء»: بدالةٌ بنسخةٍ قديمة تطرد الجلسة عند أوّل نبضة (10 ثوانٍ بعد الدخول بالضبط)', () {
+    // حيّاً ٢١ ديسمبر (MA5608T بنسخة 2013، بلاغ المالك «الجلسة مغلقة» بأقسام التفاصيل وبجودة الليف): مكتبة SSH ترسل
+    // `keepalive@openssh.com` كلّ 10 ثوانٍ افتراضاً ⇒ «Configuration console exit, please retry to log on» (دخول 16:11:39 ⇒ خروج
+    // 16:11:49)، وكلّ ما بعد الثانية العاشرة يسقط. بلا النبضة عاشت الجلسة وقُرئت الأقسام كلّها (21 ث). لا جلسة حقيقيّة في
+    // الاختبار ⇒ يُثبَّت النصّ: كلّ `SSHClient(` لسطر أوامر هواوي يُطفئ النبضة.
+    final src = File('lib/api/huawei_cli.dart').readAsStringSync();
+    final code = [for (final l in src.split('\n')) if (!l.trimLeft().startsWith('//')) l].join('\n');
+    final calls = RegExp(r'SSHClient\(([^;]*);').allMatches(code).toList();
+    expect(calls, isNotEmpty);
+    for (final m in calls) {
+      expect(m.group(1), contains('keepAliveInterval: null'), reason: 'SSHClient بلا إطفاء النبضة: ${m.group(0)}');
+    }
+    for (final f in Directory('lib/api').listSync().whereType<File>().where((f) => f.path.contains('huawei'))) {
+      final other = f.readAsStringSync();
+      if (f.path.endsWith('huawei_cli.dart')) continue;
+      expect(other.contains('SSHClient('), isFalse, reason: 'جلسة SSH لهواوي خارج huawei_cli.dart: ${f.path}');
+    }
+  });
 }

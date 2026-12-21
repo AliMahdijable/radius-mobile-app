@@ -41,7 +41,11 @@ class _SshLink implements HuaweiCliLink {
     SSHClient? client;
     try {
       socket = await DeviceNet.ssh(host, port, timeout: timeout);
-      client = SSHClient(socket, username: user, onPasswordRequest: () => pass);
+      // 🐛 (٢١ ديسمبر، حيّاً على MA5608T بنسخة 2013 — بلاغ المالك «الجلسة مغلقة» بكلّ أقسام التفاصيل): مكتبة SSH ترسل «نبضة بقاء»
+      // (`keepalive@openssh.com`) كلّ 10 ثوانٍ افتراضاً، وخادم SSH القديم في البدالة يطرد الجلسة عند أوّل نبضة: «Configuration
+      // console exit, please retry to log on» بعد 10 ثوانٍ من الدخول **بالضبط** (سجلّ البدالة: دخول 16:11:39 ⇒ خروج 16:11:49) —
+      // فتُقرأ الأقسام الثلاثة الأولى ويسقط الباقي. جلساتنا قصيرة وكلّها أوامر وأجوبة: لا نبضة.
+      client = SSHClient(socket, username: user, onPasswordRequest: () => pass, keepAliveInterval: null);
       final session =
           await client.shell(pty: const SSHPtyConfig(type: 'vt100', width: 200, height: 24)).timeout(timeout);
       // قناةٌ تحفظ ما يصل حتى يُستمع إليها (لا broadcast): ترحيب الجهاز يصل قبل أن تشترك الجلسة فلا يضيع.

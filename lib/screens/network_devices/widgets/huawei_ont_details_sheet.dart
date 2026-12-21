@@ -83,6 +83,15 @@ class HuaweiOntDetailsSheet extends StatefulWidget {
   State<HuaweiOntDetailsSheet> createState() => _HuaweiOntDetailsSheetState();
 }
 
+/// سبب تعذّر قسمٍ بكلمة الوكيل. أمرٌ لا تعرفه نسخة البدالة («% Unknown command» — حيّاً ٢١ ديسمبر: `display mac-address ont` غائبٌ
+/// عن MA5608T بنسخة 2013، قائمة «display mac-address ?» بلا ont) ليس عطلاً يُعاد: يُقال إنّ النسخة لا تعطيه، لا نصّ الخطأ الخامّ.
+String huaweiSectionFailureText(String m) {
+  final low = m.toLowerCase();
+  if (low.contains('not online')) return tl('الجهاز غير متّصل الآن — لا يُقرأ هذا القسم');
+  if (low.contains('unknown command')) return tl('نسخة برنامج هذه البدالة لا تعطي هذا القسم');
+  return tl('تعذّرت قراءته: {0}', [m]);
+}
+
 class _HuaweiOntDetailsSheetState extends State<HuaweiOntDetailsSheet> {
   HuaweiOntDetails? _d;
   String? _error;
@@ -335,10 +344,7 @@ class _HuaweiOntDetailsSheetState extends State<HuaweiOntDetailsSheet> {
         ]),
       );
 
-  static String _failureText(String m) {
-    if (m.toLowerCase().contains('not online')) return tl('الجهاز غير متّصل الآن — لا يُقرأ هذا القسم');
-    return tl('تعذّرت قراءته: {0}', [m]);
-  }
+  static String _failureText(String m) => huaweiSectionFailureText(m);
 
   Widget _ltr(String text, {TextStyle? style, int maxLines = 2}) => Directionality(
         textDirection: TextDirection.ltr,

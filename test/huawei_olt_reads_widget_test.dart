@@ -484,6 +484,13 @@ void main() {
     expect(_has('A0:B1:C2:D3:00:0B'), findsOneWidget, reason: 'القراءة ظاهرة');
   });
 
+  test('سبب تعذّر القسم بكلمة الوكيل: أمرٌ لا تعرفه نسخة البدالة ليس «تعذّرت قراءته» بنصّ الخطأ الخامّ', () {
+    expect(huaweiSectionFailureText("% Unknown command, the error locates at '^'"), 'نسخة برنامج هذه البدالة لا تعطي هذا القسم');
+    expect(huaweiSectionFailureText('Failure: The ONT is not online'), 'الجهاز غير متّصل الآن — لا يُقرأ هذا القسم');
+    expect(huaweiSectionFailureText('لم يردّ الأولت في الوقت'), 'تعذّرت قراءته: لم يردّ الأولت في الوقت');
+    expect(huaweiSectionFailureText('أغلق الجهاز الجلسة'), 'تعذّرت قراءته: أغلق الجهاز الجلسة');
+  });
+
   test('سبب السقوط بكلمة الوكيل', () {
     expect(HuaweiOntDetailsSheet.causeText('ONT is deactivated'), 'عُطّل من البدالة');
     expect(HuaweiOntDetailsSheet.causeText('ONT Re-register'), 'أُعيد تسجيله من البدالة');
