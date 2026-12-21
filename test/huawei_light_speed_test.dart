@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -24,11 +23,11 @@ import 'support/snmp_wire.dart';
 /// بدالة هواوي الكبيرة (٢١ ديسمبر — المالك: «حقل الضوء بالمتصل انحذف … زر ترتيب تصاعدي تنازلي وترفك مجاي يظهر … سوي
 /// اوبتمايزيشن لعرض البيانات بسرعه»). الأسماء والأرقام اصطناعيّة.
 
-/// وكيل SNMP على UDP المحلّيّ كجهازٍ حقيقيّ: يجيب بعد [delay] ويسجّل أوّل OID لكلّ طلبٍ بترتيب الوصول.
+/// وكيل SNMP على UDP المحلّيّ كجهازٍ حقيقيّ: يجيب بعد ٢٠ ملّي ثانية ويسجّل أوّل OID لكلّ طلبٍ بترتيب الوصول.
 class _Agent {
-  _Agent(this.data, {this.delay = const Duration(milliseconds: 20)});
+  _Agent(this.data);
   final FakeSnmpAgent data;
-  final Duration delay;
+  static const delay = Duration(milliseconds: 20);
   late RawDatagramSocket _sock;
   int inFlight = 0, maxInFlight = 0;
   final List<String> order = [];
