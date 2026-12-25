@@ -9,7 +9,9 @@ import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../services/active_company.dart';
 import '../../services/main_traffic_installer.dart';
+import '../../services/main_traffic_live.dart';
 import '../../services/mt_watch_installer.dart' show MtWatchInstaller;
+import '../../services/vpn_now.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
@@ -22,6 +24,10 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// «حركة المرور» بالرئيسيّة (٢١ ديسمبر — المالك: «اي ابدي بحركة المرور ودخلها بنسخة 221»): ما يدخل من خطّ المزوّد الآن ورسمة اليوم
 /// بالأعلى والمتوسّط والأدنى واستهلاك اليوم — من السيرفر الرئيسيّ (مايكروتك «الأجهزة»). قبل الإضافة: بطاقةٌ تطلبه (للمدير ومن يملك
 /// «إدارة الأجهزة») و«ليس الآن» يخفيها. غير مفتوحٍ للحساب أو بلا «عرض الأجهزة» ⇒ لا شيء ولا مساحة.
+///
+/// ٢٥ ديسمبر (المالك: «كارت الترفك ليس لحضي قراءاته وتتاخر كلش… اريد مراقبه لحضيه ان كان ع البرج نفسه وحتى ان كان خارج برج ع vpn»
+/// + «والكراف مينرسم اصلا فقط نقطه ثابته»): والبطاقة ظاهرة تُقرأ الأرقام من السيرفر نفسه كلّ ثانية ([MainTrafficLive]) برسمةٍ حيّة؛
+/// وحال الخادم (رسمة اليوم والأعلى والأدنى من بلاغ الدقيقة) تبقى كما هي. «مباشر» تُقال للقراءة اللحظيّة وحدها.
 class MainTrafficCard extends StatefulWidget {
   const MainTrafficCard({super.key});
 
@@ -90,6 +96,57 @@ BoxDecoration _cardDecor({Color? border}) => BoxDecoration(
       borderRadius: BorderRadius.circular(R.card),
       border: Border.all(color: border ?? AppColors.border),
     );
+
+/// ناظرٌ للقراءة اللحظيّة: يسجّل نفسه ما دام لصفحته سيرفرٌ يُقرأ، ويقول هل يراه أحدٌ الآن (تبويبه ظاهر، لا صفحة فوقه، التطبيق أمام
+/// المستخدم) — فلا تبقى جلسةٌ على السيرفر لبطاقةٍ لا يراها أحد.
+mixin _MtLiveOwner<T extends StatefulWidget> on State<T>, WidgetsBindingObserver {
+  bool _resumed = true;
+  bool _ticker = true;
+  ModalRoute<dynamic>? _route;
+
+  bool _liveVisible() => mounted && _resumed && _ticker && (_route?.isCurrent ?? true);
+
+  void syncLive(MainTrafficStatus? s) {
+    final cfg = s?.config;
+    MtServerCandidate? d;
+    if (s != null && cfg != null) {
+      for (final c in s.candidates) {
+        if (c.id == cfg.deviceId) d = c;
+      }
+    }
+    if (cfg == null || cfg.deviceMissing || cfg.noIface || d == null || !d.hasCreds || d.ip.isEmpty) {
+      MainTrafficLive.detach(this);
+    } else {
+      MainTrafficLive.attach(this, device: d, iface: cfg.iface, visible: _liveVisible);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ticker = TickerMode.valuesOf(context).enabled;
+    _route = ModalRoute.of(context);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // inactive: نافذة الحاسبة بلا تركيز ما زالت تُرى
+    _resumed = state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    MainTrafficLive.detach(this);
+    super.dispose();
+  }
+}
 
 /// قبل الإضافة: «اعرف حركة الإنترنت في شبكتك».
 class MtAskCard extends StatelessWidget {
@@ -182,9 +239,24 @@ class MtTrafficPanel extends StatefulWidget {
   State<MtTrafficPanel> createState() => _MtTrafficPanelState();
 }
 
-class _MtTrafficPanelState extends State<MtTrafficPanel> {
+class _MtTrafficPanelState extends State<MtTrafficPanel> with WidgetsBindingObserver, _MtLiveOwner<MtTrafficPanel> {
   bool _checking = false;
   String? _reach;
+
+  /// null = تلقائيّ: «الآن» ما دامت القراءة اللحظيّة تصل
+  bool? _showLive;
+
+  @override
+  void initState() {
+    super.initState();
+    syncLive(widget.status);
+  }
+
+  @override
+  void didUpdateWidget(MtTrafficPanel old) {
+    super.didUpdateWidget(old);
+    syncLive(widget.status);
+  }
 
   MtServerCandidate? get _dev {
     final cfg = widget.status.config;
@@ -285,10 +357,19 @@ class _MtTrafficPanelState extends State<MtTrafficPanel> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
+    return ValueListenableBuilder<MtLiveState>(
+      valueListenable: MainTrafficLive.state,
+      builder: (context, live, _) => _panel(context, live),
+    );
+  }
+
+  Widget _panel(BuildContext context, MtLiveState live) {
     final s = widget.status;
     final cfg = s.config!;
     final now = MtTrafficPanel.nowMs();
     final today = cfg.today;
+    // القراءة اللحظيّة تصل الآن من السيرفر نفسه — وإلّا فالمعروض آخر ما بلّغه لخادمنا (معدّل دقيقة)
+    final liveOn = !cfg.deviceMissing && !cfg.noIface && live.liveAt(now);
 
     final Widget state;
     if (cfg.deviceMissing) {
@@ -298,23 +379,21 @@ class _MtTrafficPanelState extends State<MtTrafficPanel> {
         final ok = await showMainServerSheet(context, s);
         if (ok == true) await widget.onChanged();
       });
-    } else if (!cfg.hasReading) {
-      final silentSince = cfg.installedMs ?? cfg.firstMs;
-      final noWord = cfg.push && cfg.pushMs == null && silentSince != null && now - silentSince > 3 * 60 * 1000;
+    } else if (!liveOn && !cfg.hasReading) {
+      final hint = _liveHint(live, false);
       state = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _info(
-          noWord ? tl('لم يصلنا شيءٌ من السيرفر بعد') : tl('ننتظر أوّل قراءة'),
+          _noWord(cfg, now) ? tl('لم يصلنا شيءٌ من السيرفر بعد') : tl('ننتظر أوّل قراءة'),
           cfg.push ? tl('يصلنا بلاغٌ كلّ دقيقة، وأوّل رقمٍ بعد بلاغين.') : tl('الأرقام تُقرأ والتطبيق مفتوح.'),
         ),
-        if (noWord) _reachRow(),
+        if (_noWord(cfg, now)) _reachRow(),
+        if (hint != null) ...[const SizedBox(height: Sp.sm), hint],
       ]);
     } else {
-      state = _reading(cfg, today, now);
+      state = _reading(cfg, today, now, live, liveOn);
     }
 
-    final freshWord = cfg.fresh
-        ? tl('مباشر')
-        : (cfg.lastMs != null ? MtText.ago(cfg.lastMs!, now) : tl('ننتظر'));
+    final freshWord = liveOn ? tl('مباشر') : (cfg.lastMs != null ? MtText.ago(cfg.lastMs!, now) : tl('ننتظر'));
     return Container(
       key: const ValueKey('mt-panel'),
       padding: EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, widget.inSheet ? Sp.md : Sp.lg),
@@ -327,10 +406,10 @@ class _MtTrafficPanelState extends State<MtTrafficPanel> {
           Container(
             width: 7,
             height: 7,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: cfg.fresh ? AppColors.success : AppColors.borderStrong),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: liveOn ? AppColors.success : AppColors.borderStrong),
           ),
           const SizedBox(width: Sp.xs + 2),
-          Text(freshWord, key: const ValueKey('mt-fresh'), style: AppType.microBold(color: cfg.fresh ? AppColors.success : AppColors.textMid)),
+          Text(freshWord, key: const ValueKey('mt-fresh'), style: AppType.microBold(color: liveOn ? AppColors.success : AppColors.textMid)),
           SizedBox(
             width: 34,
             height: 34,
@@ -343,7 +422,7 @@ class _MtTrafficPanelState extends State<MtTrafficPanel> {
           ),
         ]),
         Text(
-          tl('السيرفر الرئيسيّ: {0}', [MtText.device(cfg)]),
+          liveOn && live.viaVpn ? tl('السيرفر الرئيسيّ: {0} — عبر VPN', [MtText.device(cfg)]) : tl('السيرفر الرئيسيّ: {0}', [MtText.device(cfg)]),
           style: AppType.muted(color: AppColors.textMid),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
@@ -354,9 +433,15 @@ class _MtTrafficPanelState extends State<MtTrafficPanel> {
     );
   }
 
-  Widget _reading(MtConfig cfg, MtToday? today, int now) {
-    final (dv, du) = MtText.rate(cfg.rxBps);
-    final (uv, uu) = MtText.rate(cfg.txBps);
+  /// سكربت الإرسال ثُبّت ولم يصلنا منه بلاغٌ واحد منذ ثلاث دقائق.
+  bool _noWord(MtConfig cfg, int now) {
+    final silentSince = cfg.installedMs ?? cfg.firstMs;
+    return cfg.push && cfg.pushMs == null && silentSince != null && now - silentSince > 3 * 60 * 1000;
+  }
+
+  Widget _reading(MtConfig cfg, MtToday? today, int now, MtLiveState live, bool liveOn) {
+    final (dv, du) = MtText.rate(liveOn ? live.last!.rx : cfg.rxBps);
+    final (uv, uu) = MtText.rate(liveOn ? live.last!.tx : cfg.txBps);
     Widget big(String label, IconData icon, String v, String u, Color c) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Icon(icon, size: 14, color: AppColors.textMid),
@@ -376,6 +461,10 @@ class _MtTrafficPanelState extends State<MtTrafficPanel> {
             ),
           ),
         ]);
+    final hasDay = today != null && !today.empty;
+    final covered = hasDay ? MtText.coverage(today, now, firstEverMs: cfg.firstMs) : null;
+    final showLive = liveOn && ((_showLive ?? true) || !hasDay);
+    final hint = liveOn ? null : _liveHint(live, cfg.hasReading);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -384,30 +473,122 @@ class _MtTrafficPanelState extends State<MtTrafficPanel> {
           Expanded(child: big(tl('رفع'), LucideIcons.arrowUp300, uv, uu, AppColors.textBody)),
         ]),
       ),
-      if (!cfg.fresh) ...[
+      // بلاغ الدقيقة لخادمنا (رسمة اليوم): ساكتٌ أو لم يبدأ — يُقال حتى والقراءة اللحظيّة تصل
+      if (cfg.hasReading && !cfg.fresh) ...[
         const SizedBox(height: Sp.sm),
-        _info(tl('السيرفر لا يرسل الآن'), tl('آخر قراءة {0}.', [MtText.ago(cfg.lastMs!, now)])),
+        liveOn
+            ? _info(tl('بلاغ الدقيقة متوقّف'), tl('رسمة اليوم لا تكتمل — آخر بلاغ {0}.', [MtText.ago(cfg.lastMs!, now)]))
+            : _info(tl('السيرفر لا يرسل الآن'), tl('آخر قراءة {0}.', [MtText.ago(cfg.lastMs!, now)])),
         if (cfg.push) _reachRow(),
-      ],
-      if (today != null && !today.empty) ...[
+      ] else if (!cfg.hasReading) ...[
         const SizedBox(height: Sp.sm),
-        MtChart(today: today, nowMs: now),
+        _info(
+          tl('رسمة اليوم لم تبدأ بعد'),
+          cfg.push ? tl('تبدأ بعد أوّل بلاغين من السيرفر (دقيقتان).') : tl('تُبنى من قراءة التطبيق وهو مفتوح.'),
+        ),
+        if (_noWord(cfg, now)) _reachRow(),
+      ],
+      if (hint != null) ...[const SizedBox(height: Sp.sm), hint],
+      if (liveOn || hasDay) ...[
+        const SizedBox(height: Sp.sm),
+        if (liveOn && hasDay) ...[_tabs(showLive), const SizedBox(height: Sp.xs)],
+        if (showLive)
+          MtLiveChart(key: const ValueKey('mt-live-chart'), samples: live.samples, nowMs: now, windowMs: MainTrafficLive.window.inMilliseconds)
+        else
+          MtChart(today: today!, nowMs: now, firstEverMs: cfg.firstMs),
         const SizedBox(height: Sp.xs),
         Row(children: [
           _legend(AppColors.brand, tl('تحميل')),
           const SizedBox(width: Sp.md),
           _legend(AppColors.textLow, tl('رفع')),
         ]),
+      ],
+      if (hasDay) ...[
         const SizedBox(height: Sp.sm + 2),
         _stats(today),
         const SizedBox(height: Sp.sm + 2),
         Wrap(alignment: WrapAlignment.spaceBetween, spacing: Sp.md, runSpacing: 2, children: [
           Text(tl('استهلاك اليوم {0}', [iso(MtText.bytes(today.rxBytes + today.txBytes))]),
               key: const ValueKey('mt-volume'), style: AppType.muted(color: AppColors.textMid)),
-          if (today.coverage < 0.95)
-            Text(tl('قُرئ {0} من اليوم', [MtText.pct(today.coverage)]), style: AppType.muted(color: AppColors.textLow)),
+          if (covered != null) Text(covered, key: const ValueKey('mt-coverage'), style: AppType.muted(color: AppColors.textLow)),
         ]),
       ],
+    ]);
+  }
+
+  /// «الآن» (الرسمة الحيّة) · «اليوم» (من بلاغ الدقيقة).
+  Widget _tabs(bool showLive) {
+    Widget tab(String key, String label, bool on, VoidCallback onTap) => InkWell(
+          key: ValueKey(key),
+          borderRadius: BorderRadius.circular(R.pill),
+          onTap: on ? null : onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 30),
+            padding: const EdgeInsets.symmetric(horizontal: Sp.md),
+            decoration: BoxDecoration(
+              color: on ? AppColors.brandSoftBg : null,
+              borderRadius: BorderRadius.circular(R.pill),
+              border: Border.all(color: on ? AppColors.brandSoftBorder : AppColors.border),
+            ),
+            child: Center(
+              widthFactor: 1,
+              child: Text(label, style: AppType.microBold(color: on ? AppColors.brand : AppColors.textMid)),
+            ),
+          ),
+        );
+    return Row(children: [
+      tab('mt-tab-live', tl('الآن'), showLive, () => setState(() => _showLive = true)),
+      const SizedBox(width: Sp.xs + 2),
+      tab('mt-tab-day', tl('اليوم'), !showLive, () => setState(() => _showLive = false)),
+    ]);
+  }
+
+  /// لماذا لا قراءة لحظيّة الآن — وما يعيدها. null: تصل، أو تُفتح، أو لا تُطلب. [minute]: تحتها أرقام بلاغ الدقيقة فيُقال ذلك.
+  Widget? _liveHint(MtLiveState live, bool minute) {
+    final String why;
+    var vpn = false;
+    switch (live.phase) {
+      case MtLivePhase.unsupported:
+        why = tl('القراءة اللحظيّة تحتاج خدمة API أو الويب على السيرفر.');
+      case MtLivePhase.denied:
+        why = tl('السيرفر رفض بيانات الدخول — صحّحها من «الأجهزة» لتعود القراءة اللحظيّة.');
+      case MtLivePhase.unreachable:
+        if (live.canVpn) {
+          vpn = true;
+          why = tl('التطبيق لا يصل السيرفر الآن، فلا قراءة لحظيّة.');
+        } else if (VpnNow.isOn) {
+          why = tl('تعذّر الوصول إلى السيرفر عبر VPN، فلا قراءة لحظيّة.');
+        } else {
+          why = tl('القراءة اللحظيّة تعمل حين يصل التطبيق شبكة السيرفر.');
+        }
+      case MtLivePhase.idle:
+      case MtLivePhase.connecting:
+      case MtLivePhase.live:
+        return null;
+    }
+    // خارج الاستيفاء: مفتاح ترجمةٍ داخل `'${tl(…)}'` لا يلتقطه جامع المفاتيح
+    final minuteNote = tl('المعروض معدّل آخر دقيقة.');
+    final text = minute ? '$why $minuteNote' : why;
+    return Column(key: const ValueKey('mt-live-hint'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Icon(LucideIcons.wifiOff300, size: 14, color: AppColors.textLow),
+        ),
+        const SizedBox(width: Sp.xs + 2),
+        Expanded(child: Text(text, style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5))),
+      ]),
+      if (vpn)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            key: const ValueKey('mt-live-vpn'),
+            onPressed: () => MainTrafficLive.enterVpn(),
+            icon: const Icon(LucideIcons.shieldCheck300, size: 16),
+            label: Text(tl('اقرأ لحظيّاً عبر VPN'), style: AppType.bodyBold(color: AppColors.brand)),
+            style: TextButton.styleFrom(foregroundColor: AppColors.brand),
+          ),
+        ),
     ]);
   }
 
@@ -500,11 +681,21 @@ class MainTrafficEntry extends StatefulWidget {
   State<MainTrafficEntry> createState() => _MainTrafficEntryState();
 }
 
-class _MainTrafficEntryState extends State<MainTrafficEntry> {
+class _MainTrafficEntryState extends State<MainTrafficEntry> with WidgetsBindingObserver, _MtLiveOwner<MainTrafficEntry> {
   @override
   void initState() {
     super.initState();
     if (MainTrafficStore.status.value == null) MainTrafficStore.load();
+    MainTrafficStore.status.addListener(_onStatus);
+    _onStatus();
+  }
+
+  void _onStatus() => syncLive(MainTrafficStore.status.value);
+
+  @override
+  void dispose() {
+    MainTrafficStore.status.removeListener(_onStatus);
+    super.dispose();
   }
 
   Future<void> _open(MainTrafficStatus s) => showAppSheet<void>(
@@ -559,44 +750,67 @@ class _MainTrafficEntryState extends State<MainTrafficEntry> {
             ),
           );
         }
-        final now = MtTrafficPanel.nowMs();
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(Sp.lg, 0, Sp.lg, Sp.sm),
-          child: InkWell(
-            key: const ValueKey('mt-entry'),
-            borderRadius: BorderRadius.circular(R.md),
-            onTap: () => _open(s),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm + 1),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(R.md),
-                border: Border.all(color: AppColors.brandSoftBorder),
-              ),
-              child: Row(children: [
-                Icon(LucideIcons.globe300, size: 18, color: AppColors.brand),
-                const SizedBox(width: Sp.sm),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(tl('الإنترنت ← {0}', [cfg.deviceName ?? '#${cfg.deviceId}']),
-                        style: AppType.bodyBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(cfg.fresh ? tl('مباشر') : (cfg.lastMs != null ? MtText.ago(cfg.lastMs!, now) : tl('ننتظر أوّل قراءة')),
-                        style: AppType.micro(color: cfg.fresh ? AppColors.success : AppColors.textMid)),
-                  ]),
-                ),
-                const SizedBox(width: Sp.sm),
-                // التحميل يمين (يُقرأ أوّلاً) والرفع يساره؛ كلٌّ رقمٌ لاتينيّ معزول بسهمه
-                if (cfg.hasReading)
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    mtRateChip(LucideIcons.arrowDown300, cfg.rxBps, AppColors.brand),
-                    const SizedBox(width: Sp.sm),
-                    mtRateChip(LucideIcons.arrowUp300, cfg.txBps, AppColors.textBody),
-                  ]),
-              ]),
-            ),
-          ),
+        return ValueListenableBuilder<MtLiveState>(
+          valueListenable: MainTrafficLive.state,
+          builder: (context, live, _) => _row(s, cfg, live),
         );
       },
+    );
+  }
+
+  Widget _row(MainTrafficStatus s, MtConfig cfg, MtLiveState live) {
+    final now = MtTrafficPanel.nowMs();
+    final liveOn = !cfg.deviceMissing && !cfg.noIface && live.liveAt(now);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Sp.lg, 0, Sp.lg, Sp.sm),
+      child: InkWell(
+        key: const ValueKey('mt-entry'),
+        borderRadius: BorderRadius.circular(R.md),
+        onTap: () => _open(s),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm + 1),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(R.md),
+            border: Border.all(color: AppColors.brandSoftBorder),
+          ),
+          // العنوان بسطره كاملاً، وتحته المعدّلان ثمّ الحال — وما ضاق عنه السطر ينزل (كان العنوان يُقصّ والحال تنكسر على 320 بخطٍّ كبير)
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(LucideIcons.globe300, size: 18, color: AppColors.brand),
+            ),
+            const SizedBox(width: Sp.sm),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tl('الإنترنت ← {0}', [cfg.deviceName ?? '#${cfg.deviceId}']),
+                    style: AppType.bodyBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 2),
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: Sp.sm,
+                    runSpacing: 2,
+                    children: [
+                      // التحميل يمين (يُقرأ أوّلاً) والرفع يساره؛ كلٌّ رقمٌ لاتينيّ معزول بسهمه
+                      if (liveOn || cfg.hasReading)
+                        Row(mainAxisSize: MainAxisSize.min, children: [
+                          mtRateChip(LucideIcons.arrowDown300, liveOn ? live.last!.rx : cfg.rxBps, AppColors.brand),
+                          const SizedBox(width: Sp.sm),
+                          mtRateChip(LucideIcons.arrowUp300, liveOn ? live.last!.tx : cfg.txBps, AppColors.textBody),
+                        ]),
+                      Text(liveOn ? tl('مباشر') : (cfg.lastMs != null ? MtText.ago(cfg.lastMs!, now) : tl('ننتظر أوّل قراءة')),
+                          key: const ValueKey('mt-entry-fresh'), style: AppType.micro(color: liveOn ? AppColors.success : AppColors.textMid)),
+                    ],
+                  ),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 }
