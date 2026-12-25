@@ -43,6 +43,10 @@ class PackagesSummaryCard extends StatefulWidget {
 
   static const top = 4;
 
+  /// نطاق تقارير البطاقة (المدير المسجّل) — منفذ اختبار لسباق «الكارت يُغلق أثناء انتظاره» (٢٥ ديسمبر).
+  @visibleForTesting
+  static Future<List<String>> Function() scopeIds = loadScopeUserIds;
+
   /// اختصارات الفترة (المالك ٢٥ أكتوبر: «اختصارات سريعة تتغير مع القيمة: اليوم، أمس، الأسبوع الماضي، الشهر الماضي»).
   /// الفعّالون والربح المقدَّر حالةُ الآن — الفترة تغيّر التفعيلات والتمديدات وحركة الباقات.
   static const periods = ['today', 'yesterday', 'last_week', 'last_month'];
@@ -184,7 +188,10 @@ class _PackagesSummaryCardState extends State<PackagesSummaryCard> {
       _loading = _data == null;
     });
     final range = PackagesSummaryCard.rangeOf(_period);
-    final ids = focused == null ? await loadScopeUserIds() : null;
+    final ids = focused == null ? await PackagesSummaryCard.scopeIds() : null;
+    // ٢٥ ديسمبر (Crashlytics 220 «Null check» داخل setState، ٢٠ حدثاً): قراءة رقم المدير من التخزين الآمن تبطؤ على بعض الهواتف،
+    // والكارت قد يُغلق أثناءها (تبديل صفحة، خروج) ⇒ لا تحديث لكارتٍ مغلق ولا لطلبٍ أحدث منه — ولا طلب تقريرٍ لا يُعرض.
+    if (!mounted || gen != _gen) return;
     // ١٤ نوفمبر (المالك: الخيار «٣»): الأرباح مخفيّة ⇒ الأعداد وحدها (لا انتظار أسعار الساس ٢٫٥ث)؛ ظاهرةٌ ⇒ الكامل حيّاً
     final wantFull = _showProfit;
     if (wantFull) setState(() => _loadingFull = true);
