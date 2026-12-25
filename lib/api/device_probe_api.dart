@@ -9,6 +9,7 @@ import '../core/net/device_net.dart';
 import '../core/net/huawei_ont_service.dart';
 import '../core/net/reyee_service.dart';
 import '../core/net/tenda_service.dart';
+import '../core/net/tenda_wm_service.dart';
 import '../core/net/zte_ont_service.dart';
 import '../core/net/tplink_agile_service.dart';
 import '../core/net/mikrotik_cpe_service.dart';
@@ -281,6 +282,7 @@ class DeviceProbeApi {
     TplinkClassicService.reset();
     TplinkAgileService.reset();
     TendaService.reset();
+    TendaWmService.reset();
     TplinkCgiService.reset();
     TplinkCgiPlainService.reset();
     TplinkMerService.reset();
@@ -460,6 +462,7 @@ class DeviceProbeApi {
       TplinkClassicService.forget(effectiveIp);
       TplinkAgileService.forget(effectiveIp, manual: true);
       TendaService.forget(effectiveIp);
+      TendaWmService.forget(effectiveIp);
       TplinkCgiService.forget(effectiveIp);
       TplinkCgiPlainService.forget(effectiveIp, manual: true);
       TplinkMerService.forget(effectiveIp);
@@ -652,6 +655,7 @@ class DeviceProbeApi {
     TplinkClassicService.forget(ip.trim());
     TplinkAgileService.forget(ip.trim());
     TendaService.forget(ip.trim());
+    TendaWmService.forget(ip.trim());
     TplinkCgiService.forget(ip.trim());
     TplinkCgiPlainService.forget(ip.trim());
     TplinkMerService.forget(ip.trim());
@@ -1040,6 +1044,8 @@ class DeviceProbeApi {
     if (_radioVendorByKey[kindKey] == 'tpagile') return _probeTpAgileAny(ip, c.tprouter, kindKey);
     // راوتر Tenda (١٢ نوفمبر) — كذلك فرعه وحده (كلمة سرٍّ وحدها).
     if (_radioVendorByKey[kindKey] == 'tenda') return _probeTendaAny(ip, c.tprouter, kindKey);
+    // راوتر Tenda «Web Master» (٢٦ ديسمبر) — فرعه وحده (كلمة سرٍّ وحدها).
+    if (_radioVendorByKey[kindKey] == 'tendawm') return _probeTendaWmAny(ip, c.tprouter, kindKey);
     // راوترا TP-Link: CGI+GDPR (Archer C50) بيوزر وباسورد، و$.su/MER (Archer C64) بكلمة سرٍّ وحدها (١٢ نوفمبر).
     if (_radioVendorByKey[kindKey] == 'tpcgi') return _probeTpCgiAny(ip, [...c.tplink, ...c.tprouter], kindKey);
     if (_radioVendorByKey[kindKey] == 'tpmer') return _probeTpMerAny(ip, c.tprouter, kindKey);
@@ -1073,6 +1079,7 @@ class DeviceProbeApi {
     final classic = _helloTpClassic(ip);
     final agile = _helloTpAgile(ip);
     final tenda = _helloTenda(ip);
+    final tendawm = _helloTendaWm(ip);
     final cgi = _helloTpCgi(ip);
     final mer = _helloTpMer(ip);
     final tp845 = _helloTp845(ip);
@@ -1096,6 +1103,7 @@ class DeviceProbeApi {
     var classicDone = false;
     var agileDone = false;
     var tendaDone = false;
+    var tendawmDone = false;
     var cgiDone = false;
     var merDone = false;
     var tp845Done = false;
@@ -1108,6 +1116,7 @@ class DeviceProbeApi {
           classicDone &&
           agileDone &&
           tendaDone &&
+          tendawmDone &&
           cgiDone &&
           merDone &&
           tp845Done &&
@@ -1157,6 +1166,15 @@ class DeviceProbeApi {
       if (done.isCompleted) return;
       if (yes) {
         done.complete(viaRouter(() => _probeTendaAny(ip, c.tprouter, kindKey)));
+      } else {
+        noneYet();
+      }
+    });
+    tendawm.then((yes) {
+      tendawmDone = true;
+      if (done.isCompleted) return;
+      if (yes) {
+        done.complete(viaRouter(() => _probeTendaWmAny(ip, c.tprouter, kindKey)));
       } else {
         noneYet();
       }
@@ -1461,6 +1479,66 @@ class DeviceProbeApi {
   }
 
   static Future<bool> _isTenda(String ip) => _helloTenda(ip);
+
+  /// تعرّف Tenda «Web Master» الجاري لكلّ عنوان (ترويسة Server: Http Server مع اسم Tenda — يميّزه عن GoAhead) — نصف دقيقة كغيره.
+  static final _tendaWmHello = <String, Future<bool>>{};
+  static final _tendaWmSeen = <String, ({bool yes, DateTime at})>{};
+
+  static Future<bool> _helloTendaWm(String ip) {
+    final k = _rk(ip);
+    final running = _tendaWmHello[k];
+    if (running != null) return running;
+    final seen = _tendaWmSeen[k];
+    if (seen != null && DateTime.now().difference(seen.at) < _tplinkSeenFor) return Future.value(seen.yes);
+    final f = TendaWmService.detect(ip).catchError((Object _) => false);
+    _tendaWmHello[k] = f;
+    f.then((y) => _tendaWmSeen[k] = (yes: y, at: DateTime.now()));
+    f.whenComplete(() => _tendaWmHello.remove(k));
+    return f;
+  }
+
+
+  /// راوتر Tenda «Web Master»: كلمات السرّ وحدها (قائمة «باسورد فقط») — دخولٌ (md5) ⇒ الحالة والمتّصلون ⇒ خروج. المرفوضة لا تُعاد،
+  /// والتالية بعد رفضٍ صريحٍ وحده؛ «مشغول»/«مقفول» لا تُجرَّب غيرها. الأثر «tendawm …» (الكرت يعامله كتندا بالرسالة — البادئة نفسها).
+  static Future<DeviceHealthSnapshot?> _probeTendaWmAny(String ip, List<DeviceCred> cands, String kindKey) async {
+    _radioVendorByKey[kindKey] = 'tendawm';
+    if (cands.isEmpty) {
+      _tplinkNote(ip, ProbeIssue.needsCredentials, 'tendawm no-creds');
+      return null;
+    }
+    final list = _winnerFirst(cands, _tplinkWinner[kindKey]);
+    for (var i = 0; i < list.length; i++) {
+      UbiquitiStatus? status;
+      try {
+        status = await TendaWmService.readOnce(ip, list[i].password);
+      } catch (_) {
+        _tplinkNote(ip, ProbeIssue.unreachable, 'tendawm error');
+        break;
+      }
+      if (status != null) {
+        _tplinkWinner[kindKey] = list[i];
+        return DeviceHealthSnapshot(kind: DeviceKind.ubiquiti, ip: ip, ubnt: status);
+      }
+      final why = TendaWmService.lastIssue(ip);
+      _tplinkNote(
+        ip,
+        switch (why?.issue) {
+          TendaWmIssue.rejected => ProbeIssue.loginRejected,
+          TendaWmIssue.busy => ProbeIssue.busy,
+          TendaWmIssue.locked => ProbeIssue.locked,
+          TendaWmIssue.readFailed => ProbeIssue.readFailed,
+          _ => ProbeIssue.unreachable,
+        },
+        'tendawm ${why?.trace ?? '?'}',
+      );
+      if (why?.issue == TendaWmIssue.unreachable) {
+        _radioVendorByKey.remove(kindKey);
+        break;
+      }
+      if (why?.issue != TendaWmIssue.rejected) break;
+    }
+    return null;
+  }
 
   /// راوتر Tenda: كلمات السرّ وحدها (قائمة «باسورد فقط»: كلمة سرّ المشترك ثمّ المدير ثمّ TP-Link احتياطاً) — دخولٌ ⇒ الحالة والمتّصلون ⇒
   /// خروج ([TendaService.readOnce]). المرفوضة لا تُعاد، والتالية بعد رفضٍ صريحٍ وحده؛ «حتى ٤ مدراء» ⇒ مشغول بلا تجربة غيرها.
