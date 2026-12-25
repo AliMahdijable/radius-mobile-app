@@ -203,4 +203,71 @@ void main() {
       });
     }
   });
+
+  group('أنواع العمليّات (٢٦ ديسمبر — «كلّها بـ222»)', () {
+    String line(String what, String from, String to) => _plain(journalLineText((what: what, from: from, to: to)));
+
+    test('المآل «تمّ» لعمليّةٍ تتمّ مرّة', () {
+      expect(radioOutcomeLabel('done'), 'تمّ');
+    });
+
+    test('سطر السجلّ لكلّ نوع عمليّة — وما لا يُعرف اسمه يُعرض باسمه الخامّ', () {
+      expect(line('freq', '5420', '5440'), 'التردّد: 5420 ← 5440');
+      expect(line('tx_power', '', '15'), 'قدرة الإرسال: افتراضيّ الجهاز ← 15 dBm');
+      expect(line('wifi_key', '•••', '•••'), 'كلمة سرّ الشبكة: غُيّرت');
+      expect(line('backup', '', 'ms-20261226-0300'), 'نسخة احتياطيّة على الجهاز: ms-20261226-0300');
+      expect(line('backup_delete', 'ms-20261225-0100', ''), 'حذف نسخة احتياطيّة: ms-20261225-0100');
+      expect(line('port_poe', 'on', 'restart'), 'تغذية المنفذ (PoE): أُعيد تشغيلها');
+      expect(line('port_state', 'enabled', 'disabled'), 'المنفذ: مفعّل ← معطّل');
+      expect(line('port_state', 'disabled', 'enabled'), 'المنفذ: معطّل ← مفعّل');
+      expect(line('ppp_disconnect', 'user77', ''), 'فصل جلسة: user77');
+      expect(line('onu_restart', '', ''), 'إعادة تشغيل الـONU');
+      expect(line('onu_name', 'old', 'new'), 'اسم الـONU: old ← new');
+      expect(line('future_thing', 'a', 'b'), 'future_thing: a ← b');
+    });
+
+    test('قائمةٌ طويلة: تنكسر بين عناصرها لا وسط الرقم، والمقصوصة بالخادم تُعلَّم بـ«…»', () {
+      final chans = [for (var i = 0; i < 40; i++) '${5180 + i * 5}'].join(',');
+      final cut = chans.substring(0, journalValueCap); // ما يخزّنه الخادم من 199 حرفاً
+      final shown = journalLineText((what: 'scan_list', from: '', to: cut));
+      expect(shown.contains('5290,\u200B5295,'), isTrue, reason: 'فاصل كسرٍ بعد كلّ فاصلة');
+      expect(_plain(shown).replaceAll('\u200B', ''), 'قائمة المسح: كلّ التردّدات ← $cut…');
+      // القصيرة كما هي حرفاً
+      expect(line('scan_list', 'default', '5200-5300,5500-5600'), 'قائمة المسح: default ← 5200-5300,5500-5600');
+      expect(softBreakList('5180,5200'), '5180,5200');
+      expect(softBreakList(chans).split('\u200B').length, 40);
+      expect(softBreakList('5200-5300;5500-5600;5700-5800;5900-6000;6100-6200').split('\u200B').length, 5);
+      expect(journalValue('x' * 119), 'x' * 119);
+      expect(journalValue('x' * 120), '${'x' * 120}…');
+    });
+
+    testWidgets('الشاشة: النسخة الاحتياطيّة وفصل الجلسة وكلمة السرّ بصيغها، ومآل «تمّ» بلونه', (t) async {
+      rows = [
+        change(31, 'done', lines: const [(what: 'backup', from: '', to: 'ms-20261226-0300')]),
+        change(30, 'done', lines: const [(what: 'ppp_disconnect', from: 'user77', to: '')]),
+        change(29, 'confirmed', lines: const [(what: 'wifi_key', from: '•••', to: '•••')]),
+        change(28, 'failed', lines: const [(what: 'port_poe', from: 'on', to: 'restart')], note: 'no such item'),
+      ];
+      await open(t);
+      expect(textOf(t, 'change-outcome-31'), 'تمّ');
+      expect(textOf(t, 'change-outcome-30'), 'تمّ');
+      expect(find.textContaining('نسخة احتياطيّة على الجهاز'), findsOneWidget);
+      expect(find.textContaining('فصل جلسة'), findsOneWidget);
+      expect(find.text('كلمة سرّ الشبكة: غُيّرت'), findsOneWidget);
+      expect(find.text('تغذية المنفذ (PoE): أُعيد تشغيلها'), findsOneWidget);
+      expect(find.textContaining('•••'), findsNothing, reason: 'القناع نفسه لا يُعرض قيمةً');
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('قائمة مسحٍ طويلة لا تتجاوز العرض عند 320 وخطٍّ ×1.2', (t) async {
+      final chans = [for (var i = 0; i < 24; i++) '${5180 + i * 5}'].join(',');
+      rows = [
+        change(41, 'confirmed', lines: [(what: 'scan_list', from: '', to: '$chans,')]),
+        change(40, 'confirmed', lines: [(what: 'scan_list', from: '$chans,', to: '')]),
+      ];
+      await open(t, width: 320, dark: false, scale: 1.2);
+      expect(t.takeException(), isNull);
+      expect(find.byKey(const ValueKey('change-41')), findsOneWidget);
+    });
+  });
 }

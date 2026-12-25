@@ -65,7 +65,7 @@ class _DeviceChangesScreenState extends State<DeviceChangesScreen> {
   }
 
   static AppTone _tone(String outcome) => switch (outcome) {
-        DeviceChangesApi.confirmed => AppTone.success,
+        DeviceChangesApi.confirmed || DeviceChangesApi.done => AppTone.success,
         DeviceChangesApi.reverted || DeviceChangesApi.failed => AppTone.info,
         DeviceChangesApi.autoReverted || DeviceChangesApi.left => AppTone.warning,
         DeviceChangesApi.lost || 'unknown' => AppTone.danger,
@@ -139,7 +139,6 @@ class _DeviceChangesScreenState extends State<DeviceChangesScreen> {
   Widget _row(DeviceChange c) {
     final tone = _tone(c.outcome);
     final when = c.at == null ? '' : radioChangeWhen(c.at!, DeviceChangesScreen.clock());
-    final lines = radioJournalLines(c.lines);
     return Container(
       key: ValueKey('change-${c.id}'),
       decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(R.lg), border: Border.all(color: AppColors.border)),
@@ -158,13 +157,13 @@ class _DeviceChangesScreenState extends State<DeviceChangesScreen> {
           Text(c.deviceName, key: ValueKey('change-device-${c.id}'), style: AppType.bodyBold()),
         ],
         const SizedBox(height: Sp.x6),
-        if (lines.isEmpty)
+        if (c.lines.isEmpty)
           Text(tl('تفاصيل التغيير لم تُسجَّل'), style: AppType.body(color: AppColors.textMid))
         else
-          for (final l in lines)
+          for (final l in c.lines)
             Padding(
               padding: const EdgeInsets.only(bottom: 2),
-              child: Text(tl('{0}: {1} ← {2}', [l.label, l.from, l.to]), style: AppType.body(color: AppColors.textHi)),
+              child: Text(journalLineText(l), style: AppType.body(color: AppColors.textHi)),
             ),
         if ((c.note ?? '').isNotEmpty) ...[
           const SizedBox(height: 2),
