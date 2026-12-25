@@ -822,9 +822,12 @@ class EmployeeLedgerApi {
 
   /// «الرواتب المستحقّة» للصفحة المفتوحة. null = لا بطاقة: خادمٌ أقدم بلا المسار، أو بلا صلاحيّة الرواتب (403)، أو الميزة
   /// مطفأة، أو تعذّر — قراءةٌ هادئة لا تُظهر خطأً.
-  static Future<SalaryDue?> salaryDue() async {
+  ///
+  /// [companyKey] شركةٌ في «كل الشركات» (٢٥ ديسمبر — المالك على المؤجَّل: «سويهن كلهن»؛ المسار موجَّهٌ بمدخل employee-ledger كالعمولات)
+  /// — صريحٌ بها، للعرض وحده (الصرف من صفحتها)؛ وبلا مفتاح ⇒ المفتوحة صراحةً كما كان.
+  static Future<SalaryDue?> salaryDue({String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/salary-due', options: _open);
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/salary-due', options: _at(companyKey));
       final body = r.data ?? const {};
       if (body['success'] != true) return null;
       return SalaryDue.fromJson(body['data']);

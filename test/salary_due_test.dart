@@ -7,6 +7,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rad_mysvcs/api/account_api.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/employee_ledger_api.dart';
 import 'package:rad_mysvcs/core/widgets/design_sheet.dart';
@@ -73,6 +74,23 @@ class _DueOverVisual implements HttpClientAdapter {
       }));
     }
     return inner.fetch(o, s, c);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// يسجّل خيارات الطلب (extra) ويردّ بلا بطاقة.
+class _Probe implements HttpClientAdapter {
+  _Probe(this.onRequest);
+  final void Function(RequestOptions o) onRequest;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? s, Future<void>? c) {
+    onRequest(o);
+    return Future.value(ResponseBody.fromString(jsonEncode({'success': false}), 200, headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    }));
   }
 
   @override
@@ -209,6 +227,39 @@ void main() {
       expect(paid, 1, reason: 'صُرف ⇒ الشاشة تعيد أرقامها والمستحقّات');
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 6));
+    });
+
+    // «كل الشركات» (٢٥ ديسمبر): البطاقة لشركةٍ غير المفتوحة للعرض — بلا «صرف»، وبسطرٍ يقول من أين الصرف
+    testWidgets('للعرض (payable: false): الصفوف والمجموع كما هي، بلا زرّ «صرف»، والسطر ظاهر — وبلا فيضٍ على 320 بخطٍّ 1.2', (t) async {
+      await phone(t, width: 320);
+      await t.pumpWidget(app(MediaQuery(
+        data: const MediaQueryData(size: Size(320, 1600), textScaler: TextScaler.linear(1.2)),
+        child: Scaffold(
+          body: ListView(children: [
+            SalaryDueCard(due: SalaryDue.fromJson(dueJson())!, payable: false, note: 'صرف الرواتب من صفحة الشركة — افتح الشركة وحدها.'),
+          ]),
+        ),
+      )));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull, reason: 'لا فيض');
+      expect(t.widget<Text>(key('salary-due-total')).data, 'IQD 1,500,000');
+      expect(t.widget<Text>(key('salary-due-amount-7')).data, 'IQD 1,000,000');
+      expect(key('salary-due-pay-7'), findsNothing);
+      expect(key('salary-due-pay-8'), findsNothing);
+      expect(find.text('صرف'), findsNothing);
+      expect(find.text('صرف الرواتب من صفحة الشركة — افتح الشركة وحدها.'), findsOneWidget);
+    });
+
+    testWidgets('الطلب بمفتاح شركة («كل الشركات»): يخرج موجَّهاً لها، وبلا مفتاح للمفتوحة صراحةً', (t) async {
+      final seen = <(String?, Object?)>[];
+      final before = AccountApi.tokenSource;
+      AccountApi.tokenSource = ({bool force = false}) async => 'acct';
+      addTearDown(() => AccountApi.tokenSource = before);
+      ApiClient.dio.httpClientAdapter = _Probe((o) => seen.add((o.extra['companyKey'] as String?, o.extra['companyOpen'])));
+      await t.runAsync(() => EmployeeLedgerApi.salaryDue(companyKey: 'c000000000a02'));
+      await t.runAsync(() => EmployeeLedgerApi.salaryDue());
+      expect(seen.map((s) => s.$1).toList(), ['c000000000a02', null]);
+      expect(seen[1].$2, isTrue, reason: 'بلا مفتاح ⇒ المفتوحة صراحةً (لا تأخذ شركة قسمٍ موجَّه حولها)');
     });
 
     testWidgets('320 بخطٍّ 1.2: لا فيض في البطاقة ولا في صندوق التسوية (ذوق المالك: لا نصّ يخرج ولا رقم يُقصّ)', (t) async {

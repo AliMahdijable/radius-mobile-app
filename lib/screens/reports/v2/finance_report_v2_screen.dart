@@ -16,6 +16,8 @@ import '../../../core/util/order_rules.dart';
 import '../../../core/util/server_time.dart';
 import '../../../models/merged_company.dart';
 import '../../../services/merged_mode.dart';
+import '../../../services/merged_text.dart';
+import '../../../widgets/company_tag.dart';
 import '../../../services/pay_kinds.dart';
 import '../../../services/transfer_pay.dart';
 import '../../../services/permissions_service.dart';
@@ -243,6 +245,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
   Future<void> _load() {
     unawaited(_loadDue());
     unawaited(_loadComm());
+    unawaited(_loadCoCards());
     if (_merged) {
       if (_pots != null) setState(() => _pots = null);
       return _loadMerged();
@@ -265,6 +268,40 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     final p = await TransferPayApi.pots();
     if (!mounted || _merged) return;
     setState(() => _pots = p);
+  }
+
+  /// «كل الشركات» (٢٥ ديسمبر — المالك على المؤجَّل: «سويهن كلهن»): «رواتب مستحقّة» و«عمولات الموظفين» لكلّ شركةٍ مختارة — كلٌّ
+  /// بطلبه الموجَّه لشركته (مدخل employee-ledger)، للعرض (الصرف من صفحتها). ما تعذّر أو لا يملكه (بلا صلاحيّة، مطفأ) ⇒ لا بطاقة لها.
+  Map<String, SalaryDue> _coDue = const {};
+  Map<String, EmpCommissions> _coComm = const {};
+  int _coCardsSeq = 0;
+
+  Future<void> _loadCoCards() async {
+    final seq = ++_coCardsSeq;
+    final f = _f;
+    if (!_merged || f == null) {
+      if (_coDue.isNotEmpty || _coComm.isNotEmpty) {
+        setState(() {
+          _coDue = const {};
+          _coComm = const {};
+        });
+      }
+      return;
+    }
+    final cs = [for (final c in _picked) if (c.provider != MergedProvider.ftth) c];
+    final due = await Future.wait([for (final c in cs) EmployeeLedgerApi.salaryDue(companyKey: c.key)]);
+    final comm = await Future.wait([for (final c in cs) EmployeeCommissionsApi.fetch(f.range.from, f.range.to, key: c.key)]);
+    if (!mounted || seq != _coCardsSeq || !_merged) return;
+    setState(() {
+      _coDue = {
+        for (var i = 0; i < cs.length; i++)
+          if (due[i]?.any ?? false) cs[i].key: due[i]!,
+      };
+      _coComm = {
+        for (var i = 0; i < cs.length; i++)
+          if (comm[i]?.any ?? false) cs[i].key: comm[i]!,
+      };
+    });
   }
 
   /// «عمولات الموظفين» (٢٦ نوفمبر — المالك: «شون رح يميز ٥ الالف رحت للموظف»): للعلم تحت البطاقات — للصفحة المفتوحة وحدها.
@@ -1407,6 +1444,35 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     }
     // «عمولات الموظفين» (٢٦ نوفمبر): عمليّاتهم الكاملة بالفترة × ربحهم، و«صافي الربح بعد العمولات» — بلا سطور شرح («بس يظهر سعر الكلي والحركه»)
     if (!_merged && (_comm?.any ?? false)) parts.add(EmployeeCommissionsCard(c: _comm!, net: hero.value));
+    // «كل الشركات»: البطاقتان لكلّ شركةٍ باسمها — للعرض. «صافي الربح بعد العمولات» حين الرقم الكبير رقم شركةٍ واحدة وحدها
+    // (صافي عدّة شركات ناقصاً عمولات واحدةٍ منها رقمٌ لا معنى له).
+    if (_merged) {
+      final one = _picked.length == 1;
+      for (final c in _picked) {
+        final due = _coDue[c.key];
+        final comm = _coComm[c.key];
+        if (due == null && comm == null) continue;
+        parts.add(Align(
+          key: ValueKey('co-cards-${c.key}'),
+          alignment: AlignmentDirectional.centerStart,
+          child: CompanyTag(companyKey: c.key, fontSize: 11),
+        ));
+        if (due != null) {
+          parts.add(SalaryDueCard(
+            key: ValueKey('salary-due-card-${c.key}'),
+            due: due,
+            payable: false,
+            note: mergedWord(
+              tl('صرف الرواتب من صفحة الشركة — افتح الشركة وحدها.'),
+              tl('صرف الرواتب من الصفحة نفسها — انتقل إليها من «صفحاتي».'),
+            ),
+          ));
+        }
+        if (comm != null) {
+          parts.add(EmployeeCommissionsCard(key: ValueKey('emp-comm-card-${c.key}'), c: comm, net: one ? hero.value : null));
+        }
+      }
+    }
     // «الحوالات» (٢٣ نوفمبر): «النقد المُستلم» حسب الطريقة — الخادم يرسله حين توجد حوالةٌ بالفترة
     final potsOn = !_merged && _pots != null && !_pots!.hidden && _pots!.total != 0;
     // «لمن السحب» (٢٩ نوفمبر): فترةٌ فيها سحبٌ بلا حوالةٍ جديدة ⇒ البطاقة بسطر السحب وحده

@@ -22,6 +22,8 @@ import 'package:rad_mysvcs/services/merged_mode.dart';
 import 'package:rad_mysvcs/services/provider_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'employee_commissions_test.dart' show commJson;
+import 'salary_due_test.dart' show dueJson;
 import 'visual_perm/visual_perm_harness.dart';
 
 // التقرير الماليّ على الشكل الموحّد (٢٢ نوفمبر — «اي التطبيق أوّلاً … وانطلق»):
@@ -151,6 +153,13 @@ class _Server implements HttpClientAdapter {
   /// كلّ مسارٍ طُلب بترتيبه.
   final paths = <String>[];
 
+  /// «كل الشركات» (٢٥ ديسمبر): «رواتب مستحقّة» و«عمولات الموظفين» لشركةٍ بمفتاحها — غير المذكورة تردّ بلا بطاقة.
+  final dueFor = <String, Map<String, dynamic>>{};
+  final commFor = <String, Map<String, dynamic>>{};
+
+  /// طلبات البطاقتين: (مفتاح الشركة أو null للمفتوحة، أيّهما).
+  final cards = <(String?, String)>[];
+
   /// «رصيد الحوالات» (GET /api/v2/transfer-pots) — null = لا يُجاب (الحاضنة).
   Map<String, Object?>? pots;
 
@@ -196,6 +205,14 @@ class _Server implements HttpClientAdapter {
         };
       }
       return _json(b, key);
+    }
+    if (p == '/api/v2/employee-ledger/salary-due' || p == '/api/v2/employee-ledger/commissions') {
+      final which = p.endsWith('salary-due') ? 'salary-due' : 'commissions';
+      cards.add((key, which));
+      if (key != null) {
+        final d = which == 'salary-due' ? dueFor[key] : commFor[key];
+        return _json(d == null ? {'success': false} : {'success': true, 'data': d}, key);
+      }
     }
     if (key != null) return _json({'success': true, 'data': const []}, key);
     if (managers != null && p == '/api/v2/managers') return _json({'success': true, 'data': managers}, null);
@@ -1112,6 +1129,55 @@ void main() {
         await open(t);
         expect(server.finance.single.$2['strict_types'], '1');
         expect(hero(t).kpi.value, 70000, reason: 'تفعيلان نقديّان 35,000 من السطور');
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
+    // المالك (٢٥ ديسمبر) على المؤجَّل: «سويهن كلهن» — البطاقتان بتقرير «كل الشركات» لكلّ شركةٍ باسمها، للعرض (الصرف من صفحتها)
+    testWidgets('كل الشركات: «رواتب مستحقّة» و«عمولات الموظفين» لكلّ شركةٍ بطلبها — بلا «صرف»، وبلا «بعد العمولات» لشركتين', (t) async {
+      await up();
+      server.dueFor[_kSup] = dueJson();
+      server.commFor[_kSup] = commJson();
+      try {
+        await merged(t);
+        await open(t);
+        expect(server.cards.toSet(), {(_kSup, 'salary-due'), (_kEarth, 'salary-due'), (_kSup, 'commissions'), (_kEarth, 'commissions')},
+            reason: 'كلّ شركةٍ بمفتاحها، ولا طلب للمفتوحة بلا مفتاح');
+        expect(find.byKey(const ValueKey('co-cards-$_kSup')), findsOneWidget);
+        expect(find.byKey(const ValueKey('co-cards-$_kEarth')), findsNothing, reason: 'لا مستحقّ ولا عمولة لها ⇒ لا بطاقة');
+        expect(find.byKey(const ValueKey('salary-due-card-$_kSup')), findsOneWidget);
+        expect(find.byKey(const ValueKey('salary-due-total')), findsOneWidget);
+        expect(find.byKey(const ValueKey('salary-due-pay-7')), findsNothing, reason: 'للعرض: الصرف من صفحة الشركة');
+        expect(find.text('صرف'), findsNothing);
+        expect(find.byKey(const ValueKey('salary-due-note')), findsOneWidget);
+        expect(find.byKey(const ValueKey('emp-comm-card-$_kSup')), findsOneWidget);
+        expect(find.byKey(const ValueKey('emp-comm-net')), findsNothing, reason: 'الرقم الكبير لشركتين — لا «بعد العمولات»');
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
+    testWidgets('كل الشركات بشركةٍ واحدة مختارة: بطاقتاها هي، و«بعد العمولات» من صافيها', (t) async {
+      await up(prefs: {
+        'report.v2.finance': jsonEncode({
+          'p': 'thisMonth',
+          'co': [_kSup],
+        }),
+      });
+      server.dueFor[_kSup] = dueJson();
+      server.commFor[_kSup] = commJson();
+      server.dueFor[_kEarth] = dueJson();
+      try {
+        await merged(t);
+        await open(t);
+        expect(server.cards.toSet(), {(_kSup, 'salary-due'), (_kSup, 'commissions')}, reason: 'الشركة غير المختارة لا تُسأل');
+        expect(find.byKey(const ValueKey('salary-due-card-$_kSup')), findsOneWidget);
+        expect(find.byKey(const ValueKey('co-cards-$_kEarth')), findsNothing);
+        expect(find.byKey(const ValueKey('emp-comm-net')), findsOneWidget, reason: 'الرقم الكبير رقمها وحدها');
+        expect(find.text('صرف'), findsNothing);
         expect(t.takeException(), isNull);
       } finally {
         await down(t);
