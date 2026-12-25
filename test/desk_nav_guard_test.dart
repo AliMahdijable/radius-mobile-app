@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/core/platform/desk_nav_guard.dart';
 
@@ -144,4 +145,153 @@ void main() {
     expect(DeskNavGuard.busy.value, isFalse);
     await t.pumpAndSettle();
   });
+
+  // ═══ ٢٥ ديسمبر — بلاغ ويندوز 221: «_DropdownRouteResult<String> is not a subtype of type 'NetworkDevice?' of 'result'» ═══
+  // ضغطة عنصر القائمة المنسدلة تسدّ «المسار الأعلى» (Navigator.pop بلا تحقّق). قائمةٌ أُزيلت وسط إطار (القائمة المنسدلة استُبدلت وهي
+  // مفتوحة، أو تبدّل اتّجاه الشاشة) يبقى عنصرها قابلاً للضغط حتى الإطار التالي، وفلاتر لا يمتصّ النقر لتنقّلٍ وسط إطار ⇒ الضغطة تسدّ
+  // الورقة تحتها بنتيجة القائمة: خطأ نوع لورقةٍ تُرجع نوعاً، وسدٌّ بلا سبب لصفحةٍ بلا نوع.
+  group('قائمةٌ أُزيلت وسط إطار ثمّ ضغطةٌ على عنصرها القديم', () {
+    var taps = 0;
+
+    Future<({Offset at, _MenuCapture cap})> openMenu(WidgetTester t, {required List<NavigatorObserver> observers}) async {
+      taps = 0;
+      final cap = _MenuCapture();
+      await t.pumpWidget(MaterialApp(
+        navigatorObservers: [...observers, cap],
+        builder: (c, child) => DeskNavGuardScope(child: child!),
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) => TextButton(
+              onPressed: () => showModalBottomSheet<int>(
+                context: ctx,
+                builder: (_) => SizedBox(
+                  height: 300,
+                  child: Center(
+                    child: _Drop(onTapB: () => taps++),
+                  ),
+                ),
+              ),
+              child: const Text('افتح'),
+            ),
+          ),
+        ),
+      ));
+      await t.tap(find.text('افتح'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('أ'));
+      await t.pumpAndSettle();
+      expect(cap.menu, isNotNull, reason: 'القائمة لم تُفتح');
+      return (at: t.getCenter(find.text('ب').last), cap: cap);
+    }
+
+    /// تُزال القائمة في نهاية إطار (لا بين إطارين — هناك يمتصّ فلاتر نفسه)، ثمّ تقع الضغطة قبل الإطار التالي.
+    Future<List<String>> removeMidFrameThenTap(WidgetTester t, ({Offset at, _MenuCapture cap}) m) async {
+      final seen = <String>[];
+      final prev = FlutterError.onError;
+      FlutterError.onError = (d) {
+        seen.add(d.exceptionAsString());
+        prev?.call(d);
+      };
+      try {
+        final menu = m.cap.menu!;
+        SchedulerBinding.instance.addPostFrameCallback((_) => menu.navigator!.removeRoute(menu));
+        SchedulerBinding.instance.ensureVisualUpdate(); // إطارٌ تجري في آخره الإزالة
+        await t.pump();
+        expect(menu.isActive, isFalse, reason: 'القائمة لم تُزل');
+        await t.tapAt(m.at);
+        await t.pump();
+      } finally {
+        FlutterError.onError = prev;
+      }
+      t.takeException();
+      await t.pumpAndSettle();
+      return seen;
+    }
+
+    testWidgets('الحاسبة (DeskNavGuard.observer): الضغطة تُمتصّ — لا خطأ نوع، والورقة باقية', (t) async {
+      final m = await openMenu(t, observers: [DeskNavGuard.observer()]);
+      final errors = await removeMidFrameThenTap(t, m);
+      expect(taps, 0, reason: 'عنصر القائمة المزالة لا يُضغط');
+      expect(errors.where((e) => e.contains('_DropdownRouteResult')), isEmpty);
+      expect(find.byType(_Drop), findsOneWidget, reason: 'الورقة لا تُسدّ');
+    });
+
+    testWidgets('الهاتف (DeskNavGuard.menuObserver): الضغطة تُمتصّ كذلك', (t) async {
+      final m = await openMenu(t, observers: [DeskNavGuard.menuObserver()]);
+      final errors = await removeMidFrameThenTap(t, m);
+      expect(taps, 0);
+      expect(errors.where((e) => e.contains('_DropdownRouteResult')), isEmpty);
+      expect(find.byType(_Drop), findsOneWidget);
+    });
+
+    testWidgets('الهاتف: حارس القوائم لا يمتصّ بعد إغلاق ورقةٍ أو حوار (القوائم وحدها)', (t) async {
+      final nav = GlobalKey<NavigatorState>();
+      await t.pumpWidget(MaterialApp(
+        navigatorKey: nav,
+        navigatorObservers: [DeskNavGuard.menuObserver()],
+        builder: (c, child) => DeskNavGuardScope(child: child!),
+        home: const Scaffold(body: Text('الرئيسيّة')),
+      ));
+      showModalBottomSheet<void>(context: nav.currentContext!, builder: (_) => const SizedBox(height: 200, child: Text('ورقة')));
+      await t.pumpAndSettle();
+      nav.currentState!.pop();
+      expect(DeskNavGuard.busy.value, isFalse);
+      await t.pumpAndSettle();
+      showDialog<void>(context: nav.currentContext!, builder: (_) => const AlertDialog(content: Text('حوار')));
+      await t.pumpAndSettle();
+      nav.currentState!.pop();
+      expect(DeskNavGuard.busy.value, isFalse);
+      await t.pumpAndSettle();
+    });
+
+    test('isMenuRoute: القائمة نعم؛ الحوار والورقة والنافذة المنبثقة لا', () {
+      expect(DeskNavGuard.isMenuRoute(_TestMenuRoute()), isTrue);
+      expect(DeskNavGuard.isMenuRoute(MaterialPageRoute<void>(builder: (_) => const SizedBox())), isFalse);
+      expect(DeskNavGuard.isMenuRoute(RawDialogRoute<void>(pageBuilder: (_, __, ___) => const SizedBox())), isFalse);
+      expect(DeskNavGuard.isMenuRoute(ModalBottomSheetRoute<void>(builder: (_) => const SizedBox(), isScrollControlled: false)), isFalse);
+    });
+  });
+}
+
+/// يلتقط مسار القائمة المنسدلة حين يُفتح.
+class _MenuCapture extends NavigatorObserver {
+  Route<dynamic>? menu;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (DeskNavGuard.isMenuRoute(route)) menu = route;
+  }
+}
+
+class _TestMenuRoute extends PopupRoute<void> {
+  @override
+  Color? get barrierColor => null;
+  @override
+  bool get barrierDismissible => true;
+  @override
+  String? get barrierLabel => null;
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 300);
+  @override
+  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) => const SizedBox();
+}
+
+class _Drop extends StatefulWidget {
+  const _Drop({required this.onTapB});
+  final VoidCallback onTapB;
+  @override
+  State<_Drop> createState() => _DropState();
+}
+
+class _DropState extends State<_Drop> {
+  String v = 'أ';
+  @override
+  Widget build(BuildContext context) => DropdownButton<String>(
+        value: v,
+        items: [
+          const DropdownMenuItem(value: 'أ', child: Text('أ')),
+          DropdownMenuItem(value: 'ب', onTap: widget.onTapB, child: const Text('ب')),
+        ],
+        onChanged: (x) => setState(() => v = x ?? v),
+      );
 }

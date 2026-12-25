@@ -1,3 +1,5 @@
+import 'package:flutter/cupertino.dart' show CupertinoModalPopupRoute;
+import 'package:flutter/material.dart' show ModalBottomSheetRoute;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -25,6 +27,22 @@ class DeskNavGuard {
   static const Duration maxHold = Duration(milliseconds: 650);
 
   static NavigatorObserver observer() => _GuardObserver();
+
+  /// الهاتف (٢٥ ديسمبر): القوائم وحدها — المنسدلة والمنبثقة. الحاسبة تمتصّ عند كلّ فتحٍ ورجوع ([observer])، والهاتف لا
+  /// (لمسته غير الفأرة)، لكنّ ضغطة عنصر قائمةٍ أُغلقت أو أُزيلت تسدّ ما تحتها هناك أيضاً (انظر [isMenuRoute]).
+  static NavigatorObserver menuObserver() => _MenuGuardObserver();
+
+  /// مسار قائمةٍ منسدلة أو منبثقة: PopupRoute ليس حواراً ولا ورقةً سفليّة ولا نافذةً منبثقة. ضغطة عنصرها تسدّ «المسار
+  /// الأعلى» (`Navigator.pop` بلا تحقّق أنّها هي الأعلى) — فإن أُزيلت القائمة أثناء بناء (القائمة المنسدلة تُستبدل وهي
+  /// مفتوحة) بقي عنصرها القديم قابلاً للضغط حتى الإطار التالي، وفلاتر لا يمتصّ النقر لتنقّلٍ جرى وسط إطار، فتُسدّ الورقة
+  /// تحتها بنتيجة القائمة: ورقةٌ تُرجع نوعاً ⇒ خطأ نوع (بلاغ ويندوز 221: «_DropdownRouteResult<String> is not a subtype of
+  /// NetworkDevice?»)، وصفحةٌ بلا نوع ⇒ تُسدّ فعلاً بلا سبب. [_GuardObserver.didRemove] و[_MenuGuardObserver] يمتصّانها.
+  @visibleForTesting
+  static bool isMenuRoute(Route<dynamic> route) =>
+      route is PopupRoute &&
+      route is! RawDialogRoute &&
+      route is! ModalBottomSheetRoute &&
+      route is! CupertinoModalPopupRoute;
 
   /// من لحظة الفتح/الرجوع حتى يمرّ زمن انتقال الصفحة **محسوباً بالإطارات المرسومة** من أوّل إطارٍ لها — فالبناء الثقيل
   /// (إطارٌ أوّل يتأخّر) يُطيل الامتصاص بقدره، ولا مؤقّتات تبقى معلّقة. (لا يُقرأ من حالة حركة الصفحة: فلاتر يقلبها
@@ -66,6 +84,24 @@ class _GuardObserver extends NavigatorObserver {
 
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => DeskNavGuard._hold(route, forward: false);
+
+  /// الإزالة بلا حركة (removeRoute — منها قائمةٌ منسدلة استُبدلت وهي مفتوحة): ما أُزيل يبقى قابلاً للضغط حتى الإطار
+  /// التالي ⇒ يُمتصّ النقر كالرجوع (٢٥ ديسمبر).
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => DeskNavGuard._hold(route, forward: false);
+}
+
+/// الهاتف: يمتصّ النقر بعد إغلاق قائمةٍ أو إزالتها وحدها — لا عند فتح الصفحات ولا الأوراق ولا الحوارات.
+class _MenuGuardObserver extends NavigatorObserver {
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (DeskNavGuard.isMenuRoute(route)) DeskNavGuard._hold(route, forward: false);
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (DeskNavGuard.isMenuRoute(route)) DeskNavGuard._hold(route, forward: false);
+  }
 }
 
 /// يمتصّ النقر أثناء الانتقال — فوق الـNavigator الجذريّ (في `MaterialApp.builder`) فيشمل كلّ الأقسام والنوافذ.
