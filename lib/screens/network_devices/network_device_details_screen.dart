@@ -41,6 +41,7 @@ import 'device_web_logins.dart';
 import 'widgets/device_ip_link.dart';
 import '../../services/device_stats_cache.dart';
 import '../dashboard/widgets/pill_tabs.dart';
+import 'radio_edit/radio_edit_screen.dart';
 import 'sector_flow/sector_flow_view.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -723,6 +724,11 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
               _isVsolOlt(_d)) ...[
             const SizedBox(height: Sp.md),
             _noMonitorPermHint(),
+          ],
+          // «إعدادات الراديو» (المرحلة الثالثة، ٢٥ ديسمبر): للموظّف بلا الصلاحيّة مقفلةٌ بسببها لا مخفيّة
+          if (_radioEditAvailable()) ...[
+            const SizedBox(height: Sp.md),
+            _radioEditTile(),
           ],
           // معلومات الجهاز + protocol انتقلا للـhero card (2026-08-12)
           if (_d.notes != null && _d.notes!.isNotEmpty) ...[
@@ -1512,6 +1518,52 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
   // ══════════════════════════════════════════════════════════════
   // Notes card
   // ══════════════════════════════════════════════════════════════
+  /// راديو ميكروتك/يوبيكويتي يُعدَّل من هنا — لا السويتش ولا الكاميرا ولا راديو 60 GHz (إعداده شيءٌ آخر).
+  bool _radioEditAvailable() {
+    if (!_d.hasCredentials || !RadioEditScreen.supports(_d)) return false;
+    if (_d.type == 'switch' || _d.type == 'camera') return false;
+    if (_d.brand == 'mikrotik') return _isMikrotikMonitorable(_d);
+    return _isUbntMonitorable(_d) && !_isEdgeSwitch(_d) && !_edgeSwitchDetected && !_isAirFiber60(_d) && !_af60RuntimeDetected;
+  }
+
+  Widget _radioEditTile() {
+    final can = Perms.has(RadioEditScreen.permission);
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.lg), side: BorderSide(color: AppColors.border)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: const ValueKey('device-radio-edit'),
+        onTap: () {
+          if (!can) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(tl('تعديل إعدادات الأجهزة يحتاج صلاحيّة «تعديل الأجهزة»')),
+              behavior: SnackBarBehavior.floating,
+            ));
+            return;
+          }
+          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RadioEditScreen(device: _d)));
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(Sp.md),
+          child: Row(children: [
+            Icon(LucideIcons.slidersHorizontal300, size: 18, color: AppColors.brand),
+            const SizedBox(width: Sp.sm),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(tl('إعدادات الراديو'), style: AppType.bodyBold()),
+                const SizedBox(height: 2),
+                Text(tl('التردّد وعرض القناة وقدرة الإرسال واسم الشبكة — تجربةً ترجع وحدها إن لم تُثبَّت.'), style: AppType.micro(color: AppColors.textMid)),
+              ]),
+            ),
+            const SizedBox(width: Sp.sm),
+            Icon(can ? LucideIcons.chevronLeft300 : LucideIcons.lock300, size: 18, color: AppColors.textLow),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Widget _notesCard() {
     return Container(
       padding: const EdgeInsets.all(Sp.md),

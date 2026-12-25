@@ -28,6 +28,7 @@ import '../device_vitals.dart';
 import '../tower/tower_logic.dart' show ShapeSource, TowerShapes;
 import '../widgets/_grade.dart';
 import '../widgets/device_groups_view.dart' show kDeviceRowReadingTtl;
+import '../radio_edit/radio_edit_screen.dart';
 import 'air_scan_screen.dart';
 import 'air_scan_text.dart';
 import 'spectrum_chart.dart';
@@ -130,6 +131,16 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
 
   /// هل يُفحص جوّ هذا الجهاز هنا — بإصداره حين قُرئ (يوبيكويتي: airOS 6 على سلسلة M وحده).
   bool _airSupported(NetworkDevice d) => AirScanScreen.supports(d, firmware: _detailOf(d)?.firmware);
+
+  /// هل يُعدَّل راديو هذا الجهاز من هنا (المرحلة الثالثة)؟ — بإصداره حين قُرئ.
+  bool _editSupported(NetworkDevice d) => RadioEditScreen.supports(d, firmware: _detailOf(d)?.firmware);
+
+  /// يفتح «إعدادات الراديو» لراديو — و[freq] تردّدٌ مقترح يُملأ («انقل للقناة»).
+  void _openEdit(SpectrumRadio r, {int? freq}) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => RadioEditScreen(device: r.device, iface: r.radio.name.isEmpty ? null : r.radio.name, suggestFreq: freq),
+    ));
+  }
 
   /// يفتح «فحص الجوّ» لراديو — ومعه جيرانه من أجهزة الوكيل (لا تُقترح قناةٌ فوقهم).
   void _openAir(SpectrumRadio r, SpectrumReport report) {
@@ -405,7 +416,14 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
               key: const ValueKey('spectrum-moves'),
               title: tl('اقتراح القنوات'),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                SpectrumRows([for (final m in report.moves) _MoveRow(move: m, air: _airAtMove(m))]),
+                SpectrumRows([
+                  for (final m in report.moves)
+                    _MoveRow(
+                      move: m,
+                      air: _airAtMove(m),
+                      onMove: m.radio.radio.isAp == true && _editSupported(m.radio.device) ? () => _openEdit(m.radio, freq: m.to.controlMhz) : null,
+                    ),
+                ]),
                 const SizedBox(height: Sp.sm),
                 Text(
                   tl('اقتراحٌ من تردّدات أجهزتك المقروءة وحدها — تأكّد أنّ القناة مسموحةٌ على الجهاز وأنّ الجوّ حوله فارغ، '
@@ -457,6 +475,7 @@ class _SpectrumScreenState extends State<SpectrumScreen> {
                     // فحص الجوّ لراديو البثّ على جهازٍ يُفحص هنا (ميكروتك بالـAPI اليوم)
                     onAir: r.radio.isAp == true && _airSupported(r.device) ? () => _openAir(r, report) : null,
                     airNote: _airNote(r, report),
+                    onEdit: _editSupported(r.device) ? () => _openEdit(r) : null,
                   ),
               ]),
             ),
@@ -644,8 +663,11 @@ class _ConflictRow extends StatelessWidget {
 }
 
 class _MoveRow extends StatelessWidget {
-  const _MoveRow({required this.move, this.air});
+  const _MoveRow({required this.move, this.air, this.onMove});
   final SpectrumMove move;
+
+  /// «انقل للقناة» — null حين لا يُعدَّل الجهاز من هنا.
+  final VoidCallback? onMove;
 
   /// الجوّ عند القناة المقترحة من آخر فحص (أو أنّه لم يُفحص).
   final ({String text, AppTone tone})? air;
@@ -665,6 +687,19 @@ class _MoveRow extends StatelessWidget {
                   key: const ValueKey('spectrum-move-air'),
                   style: AppType.body(color: air!.tone == AppTone.neutral ? AppColors.textLow : air!.tone.onSoft)),
             ],
+            if (onMove != null)
+              InkWell(
+                key: ValueKey('spectrum-move-go-${move.radio.id}'),
+                onTap: onMove,
+                borderRadius: BorderRadius.circular(R.sm),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Sp.x6),
+                  child: Wrap(spacing: Sp.x6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Icon(LucideIcons.moveHorizontal300, size: 15, color: AppColors.brand),
+                    Text(tl('انقل للقناة'), style: AppType.microBold(color: AppColors.brand)),
+                  ]),
+                ),
+              ),
           ]),
         ),
       ]);
@@ -695,7 +730,7 @@ class _FindingRow extends StatelessWidget {
 }
 
 class _RadioRow extends StatelessWidget {
-  const _RadioRow({required this.radio, required this.conflicted, this.regionName, this.onTap, this.onAir, this.airNote});
+  const _RadioRow({required this.radio, required this.conflicted, this.regionName, this.onTap, this.onAir, this.airNote, this.onEdit});
   final SpectrumRadio radio;
   final bool conflicted;
   final String? regionName;
@@ -706,6 +741,9 @@ class _RadioRow extends StatelessWidget {
 
   /// خلاصة آخر فحصه («أهدأ قناة 5255 (6%)»).
   final String? airNote;
+
+  /// «عدّل الإعداد» لهذا الراديو — null حين لا يُعدَّل هنا.
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -741,6 +779,19 @@ class _RadioRow extends StatelessWidget {
                   Icon(LucideIcons.radar300, size: 15, color: AppColors.brand),
                   Text(tl('افحص الجوّ'), style: AppType.microBold(color: AppColors.brand)),
                   if (airNote != null) Text(airNote!, style: AppType.micro(color: AppColors.textMid).copyWith(fontFeatures: tab)),
+                ]),
+              ),
+            ),
+          if (onEdit != null)
+            InkWell(
+              key: ValueKey('spectrum-edit-${radio.id}-${r.name}'),
+              onTap: onEdit,
+              borderRadius: BorderRadius.circular(R.sm),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Sp.x6),
+                child: Wrap(spacing: Sp.x6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Icon(LucideIcons.slidersHorizontal300, size: 15, color: AppColors.brand),
+                  Text(tl('عدّل الإعداد'), style: AppType.microBold(color: AppColors.brand)),
                 ]),
               ),
             ),

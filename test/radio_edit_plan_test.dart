@@ -162,6 +162,11 @@ void main() {
       expect(RadioEditPlanner.plan(ros(), const RadioTarget(freqMhz: 5700)).set, {'frequency': '5700'});
       expect(() => RadioEditPlanner.plan(ros(), const RadioTarget(freqMhz: 99)), refuses('غير معقول'));
     });
+    test('محطّة ميكروتك: التردّد يتبع نقطة الوصول (يُرفض)، وقائمة مسحها وعرضها يُعدَّلان', () {
+      expect(() => RadioEditPlanner.plan(ros(isAp: false), const RadioTarget(freqMhz: 5700)), refuses('تتبع تردّد نقطة الوصول', code: 'refused'));
+      expect(RadioEditPlanner.plan(ros(isAp: false), const RadioTarget(scanList: '5180-5825')).set, {'scan-list': '5180-5825'});
+      expect(RadioEditPlanner.plan(ros(isAp: false), const RadioTarget(widthMhz: 40, blocksBelow: 0)).set, {'channel-width': '20/40mhz-Ce'});
+    });
     test('تردّدٌ مضبوط «auto» لا يُغيَّر من هنا (القديم لا يُستعاد رقماً)', () {
       final s = RadioEditState(kind: RadioEditKind.routerOs, iface: 'wlan1', isAp: true, raw: const {'frequency': 'auto', 'channel-width': '20mhz'});
       expect(() => RadioEditPlanner.plan(s, const RadioTarget(freqMhz: 5700)), refuses('لا رقماً'));

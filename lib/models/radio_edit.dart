@@ -151,7 +151,7 @@ class RadioPlanLine {
 
 enum RadioField { freq, width, txPower, ssid, scanList }
 
-/// الخطّة: ما يُكتب ([set]) وبمَ يُستعاد ([undo]) — المفاتيح نفسها في الاثنين.
+/// الخطّة: ما يُكتب ([set]) وبمَ يُستعاد ([undo]) — لكلّ مفتاحٍ يُكتب ما يعيده (والباور من «افتراضيّ الجهاز» يعيده وضعُه وحده).
 @immutable
 class RadioPlan {
   const RadioPlan({required this.kind, required this.iface, required this.set, required this.undo, required this.lines, this.after});
@@ -247,6 +247,8 @@ class RadioEditPlanner {
     _checkPower(s, t.txPower);
 
     if (t.freqMhz != null && t.freqMhz != s.freqMhz) {
+      // المحطّة تبحث عن نقطة وصولها في قائمة مسحها — `frequency` عندها لا يحكم شيئاً
+      if (!s.isAp) throw RadioEditException('المحطّة تتبع تردّد نقطة الوصول — غيّره من جهاز البثّ (ووسّع قائمة مسح المحطّة إن لزم)', code: 'refused');
       final old = (raw['frequency'] ?? '').trim();
       if (int.tryParse(old) == null) {
         // «auto» وما شابه: القيمة القديمة ليست رقماً يُعاد كما هو بثقة

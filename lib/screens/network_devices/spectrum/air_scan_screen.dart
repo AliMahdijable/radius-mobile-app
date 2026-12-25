@@ -23,6 +23,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
 import '../device_vitals.dart';
+import '../radio_edit/radio_edit_screen.dart';
 import 'air_scan_text.dart';
 import 'spectrum_chart.dart' show tickStep;
 import 'spectrum_text.dart';
@@ -156,6 +157,14 @@ class _AirScanScreenState extends State<AirScanScreen> {
     }
   }
 
+  /// يفتح «إعدادات الراديو» والتردّد المقترح مملوءٌ فيها؛ وبعد العودة يُقرأ حال الراديو من جديد (قد تكون قناته تغيّرت).
+  Future<void> _openEdit(AirRadioState radio, int freq) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => RadioEditScreen(device: widget.device, iface: radio.name, suggestFreq: freq),
+    ));
+    if (mounted) unawaited(_load());
+  }
+
   Future<void> _start({required bool background}) async {
     final radio = _radio;
     if (radio == null || _running) return;
@@ -277,7 +286,13 @@ class _AirScanScreenState extends State<AirScanScreen> {
             ),
           if (scan != null) ...[
             const SizedBox(height: Sp.md),
-            _Result(scan: scan, avoid: widget.avoid, elsewhere: widget.elsewhere),
+            _Result(
+              scan: scan,
+              avoid: widget.avoid,
+              elsewhere: widget.elsewhere,
+              // «انقل للقناة» (المرحلة الثالثة): لراديو البثّ على جهازٍ يُعدَّل من هنا
+              onMove: radio.isAp && RadioEditScreen.supports(widget.device) && !_running ? (p) => _openEdit(radio, p.band.controlMhz) : null,
+            ),
           ],
           const SizedBox(height: Sp.md),
           Text(
@@ -420,9 +435,12 @@ class _Progress extends StatelessWidget {
 // ═══════════════════════════════ النتيجة ═══════════════════════════════
 
 class _Result extends StatelessWidget {
-  const _Result({required this.scan, required this.avoid, required this.elsewhere});
+  const _Result({required this.scan, required this.avoid, required this.elsewhere, this.onMove});
   final AirScan scan;
   final List<RadioBand> avoid, elsewhere;
+
+  /// «انقل للقناة» لاقتراحٍ — null حين لا يُعدَّل الجهاز من هنا.
+  final void Function(AirPick pick)? onMove;
 
   @override
   Widget build(BuildContext context) {
@@ -504,6 +522,7 @@ class _Result extends StatelessWidget {
                     better: p.usePct == null
                         ? airBetterByNetworks(p, onOwn.length, ownStrongest)
                         : (now == null ? null : p.usePct! < now.usePct),
+                    onMove: onMove == null ? null : () => onMove!(p),
                   ),
               ]),
             if (nets) ...[
@@ -529,8 +548,9 @@ class _Result extends StatelessWidget {
 }
 
 class _PickRow extends StatelessWidget {
-  const _PickRow({required this.pick, this.better});
+  const _PickRow({required this.pick, this.better, this.onMove});
   final AirPick pick;
+  final VoidCallback? onMove;
 
   /// أهدأ من قناته الحاليّة؟ null حين لم تُقَس قناته.
   final bool? better;
@@ -559,6 +579,19 @@ class _PickRow extends StatelessWidget {
           const SizedBox(height: 2),
           // كلّ ملاحظةٍ قطعة: على الشاشة الضيّقة تنزل كاملةً لسطرٍ تالٍ، لا تنكسر وسط جملتها
           Wrap(spacing: Sp.md, runSpacing: 2, children: [for (final n in notes) Text(n, style: AppType.body(color: AppColors.textMid))]),
+          if (onMove != null)
+            InkWell(
+              key: ValueKey('air-move-${pick.band.controlMhz}'),
+              onTap: onMove,
+              borderRadius: BorderRadius.circular(R.sm),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Sp.x6),
+                child: Wrap(spacing: Sp.x6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Icon(LucideIcons.moveHorizontal300, size: 15, color: AppColors.brand),
+                  Text(tl('انقل للقناة'), style: AppType.microBold(color: AppColors.brand)),
+                ]),
+              ),
+            ),
         ]),
       ),
       const SizedBox(width: Sp.sm),
