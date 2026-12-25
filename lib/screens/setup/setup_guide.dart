@@ -148,7 +148,7 @@ class SetupStepInfo {
 final Map<SetupStepId, SetupStepInfo> kSetupSteps = {
   SetupStepId.channel: SetupStepInfo(
     tl('قناة رسائل المشتركين'),
-    tl('حتى يوصل المشترك تنبيه الانتهاء والدين والوصل — واتساب أو تلغرام، وحدة تكفي'),
+    tl('ليصل المشترك تنبيه الانتهاء والدين والوصل — يكفي واتساب أو تلغرام. وللواتساب رقمٌ قديم عليه محادثات أفضل: الجديد يفصله واتساب كثيراً في أسبوعه الأوّل'),
     LucideIcons.messagesSquare300,
     AppTone.success,
     tl('اربط'),

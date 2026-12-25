@@ -5584,7 +5584,7 @@ const Map<String, String> kTlEn = <String, String>{
   'حتى تاريخ…': 'Until a date…',
   'حتى نهاية يوم {0}': 'Until the end of {0}',
   'حتى يعود مبلغ الشحن': 'Until the top-up amount is recovered',
-  'حتى يوصل المشترك تنبيه الانتهاء والدين والوصل — واتساب أو تلغرام، وحدة تكفي': 'So the subscriber gets expiry, debt and receipt notices — WhatsApp or Telegram, one is enough',
+  'ليصل المشترك تنبيه الانتهاء والدين والوصل — يكفي واتساب أو تلغرام. وللواتساب رقمٌ قديم عليه محادثات أفضل: الجديد يفصله واتساب كثيراً في أسبوعه الأوّل': 'So the subscriber gets expiry, debt and receipt notices — WhatsApp or Telegram is enough. For WhatsApp an older number with chats is better: WhatsApp often disconnects new numbers in their first week',
   'حجم الخطّ العامّ': 'General font size',
   'حجم الرمز': 'Code size',
   'حجم الوصل': 'Receipt size',
