@@ -702,11 +702,14 @@ List<AppModule> buildAppModules() {
         tone: AppTone.success,
         title: 'more.discounts'.tr(),
         subtitle: 'more.discounts_hint'.tr(),
+        // «كل الشركات» (٢٥ ديسمبر — المالك على المؤجَّل: «سويهن كلهن»): صفّ الخصم لشركة الشريط يُعدَّل أو يُزال بورقة الخصم نفسها
+        // (كتابة المشترك الواحد الموجَّهة) — والتطبيق الجماعيّ و«حذف الكل» يبقيان من صفحتها (لا كتابة جماعيّة موجَّهة).
         page: () => MergedSection(
             readOnly: true,
             prefixes: const ['/api/discounts', '/api/v2/discounts'],
             perms: const ['discounts.view'],
             lockTitle: 'more.discounts'.tr(),
+            routedLine: DiscountsScreen.routedLine,
             child: const DiscountsScreen()),
       ),
     // «أسعار المشتركين» — سعر بيعٍ ثابت لمشتركٍ بعينه، بجانب الخصومات لأنّه أخوها.

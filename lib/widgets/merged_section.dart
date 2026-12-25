@@ -24,7 +24,11 @@ class MergedSectionInfo {
     this.openOnlyReason,
     this.served = true,
     this.pinned = false,
+    this.line,
   });
+
+  /// سطر الشريط لشركةٍ معروضة غير المفتوحة حين يقوله القسم نفسه ([MergedSection.routedLine]) بدل «للعرض هنا» — null = الافتراض.
+  final String? line;
 
   /// مثبَّتٌ للشركة المفتوحة ([MergedSection.openCompany] — «الكلّ» في الجرس وإشعارٌ بلا عنصر): يعرضها أيّاً كانت مختارة
   /// الشريط، بلا شريطٍ يبدّلها (سطرٌ يقول ذلك).
@@ -75,6 +79,7 @@ class MergedSection extends StatefulWidget {
     this.lockTitle,
     this.perms = const [],
     this.openCompany = false,
+    this.routedLine,
   })  : openOnlyTitle = null,
         openOnlyReason = null;
 
@@ -89,6 +94,7 @@ class MergedSection extends StatefulWidget {
     this.serves,
     this.servesNote,
   })  : prefixes = const [],
+        routedLine = null,
         readOnly = false,
         lockTitle = null,
         perms = const [],
@@ -114,6 +120,10 @@ class MergedSection extends StatefulWidget {
 
   /// عنوان القسم لصفحة القفل (قسمٌ موجَّه لا يخدم الشركة المختارة).
   final String? lockTitle;
+
+  /// سطر الشريط لشركةٍ معروضة غير المفتوحة بدل «للعرض هنا» (٢٥ ديسمبر — «الخصومات»: القسم قراءته موجَّهة، وصفّ الخصم يُعدَّل
+  /// بورقة المشترك نفسها الموجَّهة): يقول ما يُفعل من هنا وما يبقى من صفحتها. null (أو يردّ null لشركة) ⇒ السطر الافتراضيّ كما كان.
+  final String? Function(MergedCompany company)? routedLine;
 
   /// «كل الصفحات» للموظّف (٩ نوفمبر): مفاتيح القسم (أيٌّ منها — قفله في «قوائم أخرى» نفسه). صفحةٌ مختارة لا يملك فيها أيّاً منها
   /// بخريطتها ⇒ لا توجيه ولا طلب، وبطاقة «لا صلاحيّة» باسمها. المالك أو خادمٌ بلا خرائط ⇒ كما كان.
@@ -248,7 +258,8 @@ class _MergedSectionState extends State<MergedSection> {
     final f = MergedMode.focused;
     if (f == null) return MergedSectionInfo(company: null, open: true, openOnlyReason: widget.openOnlyReason);
     final open = (_openAdmin ?? '').isNotEmpty && f.adminId == _openAdmin;
-    return MergedSectionInfo(company: f, open: open, readOnly: widget.readOnly, openOnlyReason: widget.openOnlyReason);
+    return MergedSectionInfo(
+        company: f, open: open, readOnly: widget.readOnly, openOnlyReason: widget.openOnlyReason, line: open ? null : widget.routedLine?.call(f));
   }
 
   /// وجهة طلبات القسم — تُضبط قبل بناء الشاشة فيبدأ جلبها الأوّل موجَّهاً. قسمٌ مخفيّ لا يوجِّه ([MergedPaneVisibility]):
@@ -611,6 +622,9 @@ class MergedSectionBar extends StatelessWidget {
     } else if (lockedText != null) {
       text = lockedText;
       warn = true;
+    } else if (info.routed && info.line != null) {
+      text = info.line;
+      warn = false;
     } else if (info.routed && info.readOnly) {
       text = 'merged.section_locked'.trm(args: [info.company!.name]);
       warn = true;

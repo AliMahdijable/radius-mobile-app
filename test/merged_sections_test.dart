@@ -41,10 +41,19 @@ ResponseBody _json(int status, Object body, {Map<String, List<String>> headers =
       ...headers,
     });
 
+/// مرجع نافذة مشتركٍ في شركة بصيغة الخادم (r_ + ٢٢ خانة) — يختلف باختلاف الشركة والرقم.
+String _refOf(String key, String idx) => 'r_${('${key.substring(key.length - 4)}x${idx}AAAAAAAAAAAAAAAAAAAAAA').substring(0, 22)}';
+
 class _Srv implements HttpClientAdapter {
   final asked = <String>[];
   bool elWrites = false;
   bool tgConnected = false;
+
+  /// كلّ كتابة: (المسار، المفتاح أو null للمفتوحة، الجسم، مرجع النافذة).
+  final writes = <(String, String?, Map<String, dynamic>, String?)>[];
+
+  /// خصمٌ ثانٍ بخصومات ايرث لنك لمشتركٍ ليس في قائمتها الآن (حُذف أو تغيّر اسمه).
+  bool elGhostDiscount = false;
 
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? rs, Future<void>? cf) async {
@@ -53,6 +62,18 @@ class _Srv implements HttpClientAdapter {
     asked.add('${o.method} $path ${key ?? '-'}');
     final h = key == null ? const <String, List<String>>{} : {'x-company-key': [key]};
     final el = key == _kEl;
+    if (o.method.toUpperCase() != 'GET') {
+      writes.add((path, key, o.data is Map ? Map<String, dynamic>.from(o.data as Map) : <String, dynamic>{}, o.headers['x-company-ref'] as String?));
+    }
+    // نافذة المشترك تسكّ مرجعها للطلب الموجَّه، وكتابة خصمه المفردة
+    final subM = RegExp(r'^/api/v2/subscribers/(\d+)$').firstMatch(path);
+    if (subM != null && o.method.toUpperCase() == 'GET') {
+      return _json(200, {'success': true, 'data': {'idx': subM.group(1), 'username': el ? 'eluser' : 'snuser77'}},
+          headers: {...h, if (key != null) 'x-company-ref': [_refOf(key, subM.group(1)!)]});
+    }
+    if (RegExp(r'^/api/v2/subscribers/\d+/discount$').hasMatch(path) && o.method.toUpperCase() == 'POST') {
+      return _json(200, {'success': true, 'message': 'تم حفظ الخصم'}, headers: h);
+    }
     if (path == '/api/v2/settlements/current') {
       return _json(200, {
         'success': true,
@@ -119,6 +140,7 @@ class _Srv implements HttpClientAdapter {
         'success': true,
         'data': [
           {'id': el ? 5 : 1, 'subscriber_username': el ? 'eluser' : 'snuser77', 'discount_amount': el ? 3000 : 1000, 'package_name': 'Economy'},
+          if (el && elGhostDiscount) {'id': 6, 'subscriber_username': 'gone.user', 'discount_amount': 2000, 'package_name': 'Economy'},
         ],
       }, headers: h);
     }
@@ -521,6 +543,47 @@ void main() {
     expect(find.text('مشترك ايرث'), findsOneWidget);
     expect(find.textContaining('سوبرنت خطأ'), findsNothing);
     expect(find.text('تطبيق الخصم'), findsNothing);
+    await down(t);
+  });
+
+  // المالك (٢٥ ديسمبر) على المؤجَّل: «سويهن كلهن» — خصم مشترك شركةٍ غير المفتوحة يُعدَّل أو يُزال من قسم الخصومات نفسه
+  testWidgets('١٤ب الخصومات لشركةٍ غير المفتوحة: صفّ الخصم يُنقر ⇒ ورقة الخصم لمشترك شركته — الكتابة بمفتاحها ومرجع نافذته، والسطر يقول ما يُفعل', (t) async {
+    await up(t);
+    srv.elGhostDiscount = true;
+    final screen = MergedSection(
+        readOnly: true, prefixes: const ['/api/discounts', '/api/v2/discounts'], routedLine: DiscountsScreen.routedLine, child: const DiscountsScreen());
+    MergedMode.focus.value = _kEl;
+    await pumpVisual(t, const VisualDevice('', Size(390, 1400), 1), home: (_) => screen);
+    await settleReal(t);
+    expect(t.takeException(), isNull);
+    expect(find.textContaining('انقر خصماً لتعديله أو إزالته'), findsOneWidget, reason: 'السطر يقول ما يُفعل من هنا');
+    expect(find.textContaining('للعرض هنا'), findsNothing);
+    expect(find.text('تطبيق الخصم'), findsNothing, reason: 'لا تطبيق جماعيّ من الوضع');
+
+    // صفٌّ صاحبه ليس في قائمة شركته الآن ⇒ لا ورقة ولا كتابة
+    await t.tap(find.byKey(const ValueKey('discount-view-tap-6')));
+    await settleReal(t);
+    expect(find.textContaining('ليس في قائمة شركته الآن'), findsOneWidget);
+    expect(find.text('حفظ الخصم'), findsNothing);
+    expect(srv.writes, isEmpty);
+
+    // صفّ مشتركها: الورقة له باسم شركته، والحفظ كتابته المفردة الموجَّهة
+    await t.tap(find.byKey(const ValueKey('discount-view-tap-5')));
+    await settleReal(t);
+    expect(find.byType(TextField), findsOneWidget, reason: 'ورقة الخصم مفتوحة');
+    await t.enterText(find.byType(TextField), '5000');
+    await settleReal(t);
+    await t.tap(find.text('حفظ الخصم'));
+    await settleReal(t);
+    expect(t.takeException(), isNull);
+    expect(srv.writes.length, 1, reason: '${srv.writes}');
+    final w = srv.writes.single;
+    expect(w.$1, '/api/v2/subscribers/77/discount');
+    expect(w.$2, _kEl, reason: 'لشركة الصفّ لا المفتوحة');
+    expect(w.$3['amount'], 5000);
+    expect(w.$4, _refOf(_kEl, '77'), reason: 'بمرجع نافذة المشترك في شركته');
+    expect(srv.asked.where((a) => a == 'GET /api/discounts $_kEl').length, greaterThanOrEqualTo(2), reason: 'القائمة تُقرأ من جديد بعد الحفظ');
+    expect(srv.asked.where((a) => a.contains('/discount') && a.endsWith(' -') && a.startsWith('POST')), isEmpty, reason: 'لا كتابة للمفتوحة');
     await down(t);
   });
 
