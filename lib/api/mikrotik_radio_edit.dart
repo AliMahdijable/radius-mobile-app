@@ -21,12 +21,27 @@ class RadioLinkLost implements Exception {
 /// جلسة SSH كما يحتاجها المحرّك: سكربتٌ ⇒ مخرجه الخامّ، وإغلاق. تُستبدل في الاختبار وفي التجربة الحيّة.
 typedef RosSshShell = ({Future<String> Function(String script) run, Future<void> Function() close});
 
-/// الطريق إلى الجهاز: أمرٌ بكلمات الـAPI ⇒ صفوفه، وهل انكسر (مآل آخر أمرٍ مجهول).
-abstract class _Link {
+/// الطريق إلى الراوتر كما تحتاجه العمليّات الأخرى (نسخة احتياطيّة، منافذ، جلسات — ٢٦ ديسمبر): الـAPI بكلماته، أو SSH بسكربتٍ
+/// خامّ. هو الطريق نفسه الذي جُرّب لإعدادات الراديو ([MikrotikRadioEdit.openLink]): المسجَّل للجهاز أوّلاً ثمّ الآخر حين لا يُفتح منفذه.
+abstract class RosLink {
+  /// «API» أو «SSH».
   String get via;
-  Future<List<Map<String, String>>> q(List<String> words);
+  bool get isSsh;
+
+  /// أمرٌ بكلمات الـAPI ⇒ صفوفه. على SSH يرمي — لكلّ عمليّةٍ سكربتها.
+  Future<List<Map<String, String>>> api(List<String> words);
+
+  /// سكربتٌ على طرفيّة SSH ⇒ مخرجه الخامّ. على الـAPI يرمي.
+  Future<String> ssh(String script);
+
+  /// الاتّصال انكسر: مآل آخر أمرٍ مجهول.
   bool get broken;
   Future<void> close();
+}
+
+/// الطريق إلى الجهاز: أمرٌ بكلمات الـAPI ⇒ صفوفه، وهل انكسر (مآل آخر أمرٍ مجهول).
+abstract class _Link implements RosLink {
+  Future<List<Map<String, String>>> q(List<String> words);
 }
 
 class _ApiLink implements _Link {
@@ -35,7 +50,13 @@ class _ApiLink implements _Link {
   @override
   String get via => 'API';
   @override
+  bool get isSsh => false;
+  @override
   Future<List<Map<String, String>>> q(List<String> words) => c.query(words);
+  @override
+  Future<List<Map<String, String>>> api(List<String> words) => c.query(words);
+  @override
+  Future<String> ssh(String script) => throw StateError('طريق الـAPI لا ينفّذ سكربتاً');
   @override
   bool get broken => c.isBroken;
   @override
@@ -60,9 +81,15 @@ class _SshLink implements _Link {
   @override
   String get via => 'SSH';
   @override
+  bool get isSsh => true;
+  @override
   bool get broken => _broken;
   @override
   Future<void> close() => _sh.close();
+  @override
+  Future<List<Map<String, String>>> api(List<String> words) => throw StateError('طريق SSH لا يحمل كلمات الـAPI');
+  @override
+  Future<String> ssh(String script) => _raw(script);
 
   Future<String> _raw(String script) async {
     if (_broken) throw MikrotikBinaryException('انقطعت جلسة SSH — يُعاد الاتّصال في القراءة التالية');
@@ -340,6 +367,25 @@ class MikrotikRadioEdit {
     required Map<String, dynamic> creds,
     String? iface,
     Duration timeout = const Duration(seconds: 8),
+  }) async =>
+      MikrotikRadioEdit._(await _openLink(ip: ip, protocol: protocol, apiPort: apiPort, creds: creds, timeout: timeout), iface);
+
+  /// الطريق نفسه لعمليّةٍ أخرى على الراوتر (نسخة احتياطيّة، منافذ، جلسات) — بالحساب نفسه وبالترتيب نفسه.
+  static Future<RosLink> openLink({
+    required String ip,
+    String? protocol,
+    int? apiPort,
+    required Map<String, dynamic> creds,
+    Duration timeout = const Duration(seconds: 8),
+  }) =>
+      _openLink(ip: ip, protocol: protocol, apiPort: apiPort, creds: creds, timeout: timeout);
+
+  static Future<_Link> _openLink({
+    required String ip,
+    String? protocol,
+    int? apiPort,
+    required Map<String, dynamic> creds,
+    required Duration timeout,
   }) async {
     if (protocol == 'snmp') throw RadioEditException('التعديل يحتاج الـAPI أو SSH — SNMP للقراءة فقط', code: 'unsupported');
     final user = (creds['user'] ?? '').toString();
@@ -390,7 +436,7 @@ class MikrotikRadioEdit {
               : 'تعذّر الوصول إلى الجهاز عبر الـAPI ($apiAt) وSSH — تأكّد أنّك على شبكته',
           code: 'net');
     }
-    return MikrotikRadioEdit._(link, iface);
+    return link;
   }
 
   Future<void> close() async {
