@@ -253,7 +253,11 @@ class UbiquitiStatus {
     this.wanLinkMbps,
     this.apIp,
     this.apName,
+    this.recipeKind = '',
   });
+
+  /// نوع الجهاز حين قُرئ بـ«وصفة» الكاشف (router/radio/ont) — يقود العرض بلا قائمة مورّدين مكتّبة بالكود، فنوعٌ جديد لا يحتاج تحديث تطبيق.
+  final String recipeKind;
 
   /// السكتر الذي يتّصل به النانو (١٦ ديسمبر — المالك: «اي بي السكتر المتصل عليه، والسيستم ايدنتيتي او الديفايس نيم مالته بين
   /// قوسين»): آيبيه واسمه كما يعرفهما النانو نفسه (airOS: ‎`sta.cgi` ‏— ‎`lastip` و‎`remote.hostname`). null = لا يعرفه الجهاز.
@@ -306,7 +310,10 @@ class UbiquitiStatus {
   bool get isReyee => vendor == 'reyee';
 
   /// جهاز المشترك راوترٌ منزليّ (لا راديو) — ما يُعرض له يختلف: المتّصلون ومدّة الاتصال لا الإشارة والمنافذ.
-  bool get isRouter => isTpClassic || isTpAgile || isTenda || isTendaWm || isTpCgi || isTpMer || isTpCgiPlain || isMtRouter || isReyee;
+  bool get isRouter => isTpClassic || isTpAgile || isTenda || isTendaWm || isTpCgi || isTpMer || isTpCgiPlain || isMtRouter || isReyee || recipeKind == 'router';
+
+  /// جهازٌ قُرئ بوصفة الكاشف (أيّ نوع) — المورّد نصٌّ حرٌّ من الوصفة، والعرض من [recipeKind].
+  bool get isRecipe => recipeKind.isNotEmpty;
 
   /// سرعة ربط منفذ الإنترنت (WAN) بالميغابت كما يقولها الراوتر («100») — null حين لا يصدّرها (TP-Link الكلاسيكيّ وAgile).
   final int? wanLinkMbps;
