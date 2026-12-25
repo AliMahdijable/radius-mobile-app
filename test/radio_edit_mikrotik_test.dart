@@ -191,6 +191,11 @@ void main() {
     await ros.start();
     dev = RosRadio(ros);
     MikrotikRadioEdit.clock = () => t0;
+    // لا SSH في هذا الملفّ: الرجوع إليه «لا يُوصَل» — ولا اتّصال حقيقيّ بمنفذ 22 على جهاز الاختبار
+    MikrotikRadioEdit.sshConnect = ({required ip, required port, required user, required pass, required timeout, required onFail}) async {
+      onFail(false, false);
+      return null;
+    };
   });
   tearDown(() async {
     MikrotikRadioEdit.resetForTest();

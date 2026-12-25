@@ -281,6 +281,14 @@ class SshRouterOsChannel implements QuietCpuChannel {
     }
   }
 
+  /// سكربتٌ كما هو ومخرجه الخامّ — لمن يبني سكربتاته ويقرأ علامتها بنفسه («إعدادات الراديو»: كتابةٌ بعلامة نجاحٍ صريحة،
+  /// وقراءاتٌ بترتيب حقولٍ يحفظ القيم التي فيها «|»). [query] وصيغه لا تتغيّر.
+  Future<String> runRaw(String script, {Duration? wait}) async {
+    final c = _client;
+    if (c == null) throw MikrotikBinaryException('القناة مغلقة');
+    return utf8.decode(await c.run(script).timeout(wait ?? timeout * 2), allowMalformed: true);
+  }
+
   static String _menu(String apiPath) => '/${apiPath.split('/').where((s) => s.isNotEmpty).join(' ')}';
 
   static String _quote(String s) => '"${s.replaceAll(r'\', r'\\').replaceAll('"', r'\"').replaceAll(r'$', r'\$')}"';

@@ -7,6 +7,7 @@ import '../models/radio_edit.dart';
 import 'mikrotik_air_scan.dart' show MikrotikAirScan;
 import 'mikrotik_api.dart';
 import 'mikrotik_binary_api.dart';
+import 'routeros_channel.dart';
 
 /// انقطع الاتّصال بالجهاز **بعد** تسليح التراجع (أثناء التطبيق أو بعده): لا يُعرف هل طُبّق — والجهاز يرجع وحده عند
 /// [pending] ما لم يُثبَّت. ليس فشلاً: المنادي يعرض العدّ ويحاول الاتّصال من جديد.
@@ -17,7 +18,165 @@ class RadioLinkLost implements Exception {
   String toString() => 'انقطع الاتّصال بالجهاز بعد تسليح التراجع';
 }
 
-/// «تعديل إعدادات الراديو» على ميكروتك (RouterOS، حزمة wireless) عبر الـAPI الثنائيّ — المرحلة الثالثة (٢٥ ديسمبر).
+/// جلسة SSH كما يحتاجها المحرّك: سكربتٌ ⇒ مخرجه الخامّ، وإغلاق. تُستبدل في الاختبار وفي التجربة الحيّة.
+typedef RosSshShell = ({Future<String> Function(String script) run, Future<void> Function() close});
+
+/// الطريق إلى الجهاز: أمرٌ بكلمات الـAPI ⇒ صفوفه، وهل انكسر (مآل آخر أمرٍ مجهول).
+abstract class _Link {
+  String get via;
+  Future<List<Map<String, String>>> q(List<String> words);
+  bool get broken;
+  Future<void> close();
+}
+
+class _ApiLink implements _Link {
+  _ApiLink(this.c);
+  final MikrotikBinaryClient c;
+  @override
+  String get via => 'API';
+  @override
+  Future<List<Map<String, String>>> q(List<String> words) => c.query(words);
+  @override
+  bool get broken => c.isBroken;
+  @override
+  Future<void> close() => c.close();
+}
+
+/// ✅ جُرّب حيّاً (٢٥ ديسمبر، على سكترَي المالك الفارغين BaseBox 5 · 6.49.19 — هذا الكود عبر وسيطٍ): القراءة طابقت قراءة الـAPI
+/// حرفاً؛ التسليح يردّ `START|ret=*0` والمهمّة تُقرأ بسكربتها كما هو؛ `set` بالمعرّف الداخليّ؛ يرجع وحده، ثبّت، ارجع الآن،
+/// انقطاع التطبيق، تغييرٌ مجمّع بقائمة مسحٍ بمديين (الطرفيّة تكتبها «;»)، واسم شبكةٍ بحروفٍ خاصّة — كلّها نجحت، وكلّ قراءةٍ ~ربع ثانية.
+///
+/// SSH (أجهزةٌ أقفلت الـAPI — ٢٥ ديسمبر، «كلّ الممكن» من جدول المرحلة الثالثة): كلمات الأمر نفسها تُترجَم هنا إلى سكربتات
+/// RouterOS **بحروفها** ([MikrotikRadioEdit.sshWlanScript] وأخواتها — تُطابَق في الاختبار وفي وسيط التجربة الحيّة).
+/// - القراءات بترتيب حقولٍ يجعل ما قد يحوي «|» (اسم الشبكة، نصّ السكربت) **آخر** السطر، وتنتهي بسطر `END|…`: مخرجٌ بلا
+///   هذه النهاية = جلسةٌ انقطعت لا «لا صفوف».
+/// - كلّ كتابةٍ بعلامة نجاحٍ صريحة (`START|ok=1` أو `START|ret=`): غيابها مع نصّ خطأٍ من الجهاز = رفضٌ والاتّصال سليم،
+///   وغيابها بلا نصّ، أو مهلةٌ، أو انقطاع = مآلٌ مجهول ([broken]).
+class _SshLink implements _Link {
+  _SshLink(this._sh);
+  final RosSshShell _sh;
+  bool _broken = false;
+
+  @override
+  String get via => 'SSH';
+  @override
+  bool get broken => _broken;
+  @override
+  Future<void> close() => _sh.close();
+
+  Future<String> _raw(String script) async {
+    if (_broken) throw MikrotikBinaryException('انقطعت جلسة SSH — يُعاد الاتّصال في القراءة التالية');
+    try {
+      return await _sh.run(script);
+    } catch (e) {
+      _broken = true;
+      throw MikrotikBinaryException('انقطعت جلسة SSH ($e)');
+    }
+  }
+
+  /// سطور `START|k=v|…|<last>=…` ⇒ صفوف؛ [last] يأخذ بقيّة السطر كما هي. بلا سطر [end] ⇒ الجلسة انقطعت.
+  List<Map<String, String>> _rows(String out, {required String last, required String end}) {
+    final lines = out.split(RegExp(r'\r?\n')).map((l) => l.trimRight()).toList();
+    if (!lines.contains('END|$end')) {
+      final err = lines.map((l) => l.trim()).firstWhere((l) => l.isNotEmpty && !l.startsWith('START|'), orElse: () => '');
+      if (err.isNotEmpty && RegExp(r'(no such command|bad command name|syntax error|expected end of command|not enough permissions)', caseSensitive: false).hasMatch(err)) {
+        throw MikrotikBinaryException(err.toLowerCase().contains('permission') ? err : 'no such command ($err)');
+      }
+      _broken = true;
+      throw MikrotikBinaryException('لم يكتمل ردّ الجهاز عبر SSH');
+    }
+    final rows = <Map<String, String>>[];
+    for (final line in lines) {
+      if (!line.startsWith('START|')) continue;
+      final cut = line.indexOf('|$last=');
+      final head = cut < 0 ? line : line.substring(0, cut);
+      final row = <String, String>{};
+      for (final piece in head.split('|').skip(1)) {
+        final eq = piece.indexOf('=');
+        if (eq > 0) row[piece.substring(0, eq)] = piece.substring(eq + 1);
+      }
+      if (cut >= 0) row[last] = line.substring(cut + last.length + 2);
+      rows.add(row);
+    }
+    return rows;
+  }
+
+  /// نتيجة كتابة: صفّ العلامة، أو خطأ الجهاز بنصّه، أو مآلٌ مجهول.
+  List<Map<String, String>> _written(String out) {
+    final m = RegExp(r'^START\|(ok|ret)=(.*)$', multiLine: true).firstMatch(out);
+    if (m != null) {
+      return [
+        {m.group(1)!: m.group(2)!.trim()},
+      ];
+    }
+    final err = out.split(RegExp(r'\r?\n')).map((l) => l.trim()).firstWhere((l) => l.isNotEmpty, orElse: () => '');
+    if (err.isEmpty) {
+      _broken = true;
+      throw MikrotikBinaryException('لم يردّ الجهاز بنتيجة الأمر عبر SSH');
+    }
+    throw MikrotikBinaryException(err.length > 160 ? err.substring(0, 160) : err);
+  }
+
+  static MikrotikBinaryException _untranslatable(String cmd) => MikrotikBinaryException('no such command (SSH: $cmd)');
+
+  @override
+  Future<List<Map<String, String>>> q(List<String> words) async {
+    final cmd = words.first;
+    final p = routerOsParams(words);
+    switch (cmd) {
+      case '/interface/wireless/print':
+        final rows = _rows(await _raw(MikrotikRadioEdit.sshWlanScript), last: 'ssid', end: 'wlan');
+        for (final r in rows) {
+          // قائمةٌ في السكربت تُكتب بـ«;» والـAPI بفاصلة — وبها تُعاد كتابتها
+          r['scan-list'] = (r['scan-list'] ?? '').replaceAll(';', ',');
+          // ما لا قيمة له لا يظهر في صفّ الـAPI أصلاً
+          for (final k in const ['tx-power', 'master-interface', 'running', 'wireless-protocol']) {
+            if ((r[k] ?? '').isEmpty) r.remove(k);
+          }
+        }
+        return rows;
+      case '/interface/wireless/monitor':
+        final script = MikrotikRadioEdit.sshMonitorScript(p['numbers'] ?? '');
+        if (script == null) throw _untranslatable(cmd);
+        // مخرج الطرفيّة «مفتاح: قيمة» سطراً سطراً
+        final row = <String, String>{};
+        final kv = RegExp(r'^\s*([a-z0-9][a-z0-9.\-]*):\s?(.*)$');
+        for (final line in (await _raw(script)).split(RegExp(r'\r?\n'))) {
+          final m = kv.firstMatch(line.trimRight());
+          if (m != null) row.putIfAbsent(m.group(1)!, () => m.group(2)!.trim());
+        }
+        if (row.isEmpty) return const [];
+        final keep = (p['.proplist'] ?? '').split(',').where((k) => k.isNotEmpty).toSet();
+        return [
+          keep.isEmpty ? row : {for (final e in row.entries) if (keep.contains(e.key)) e.key: e.value},
+        ];
+      case '/system/scheduler/print':
+        return _rows(await _raw(MikrotikRadioEdit.sshSchedScript), last: 'on-event', end: 'sched');
+      case '/system/clock/print':
+        return _rows(await _raw(MikrotikRadioEdit.sshClockScript), last: 'time', end: 'clock');
+      case MikrotikRadioEdit.cmdArm:
+        final script = MikrotikRadioEdit.sshArmScript(interval: p['interval'] ?? '', script: p['on-event'] ?? '', comment: p['comment'] ?? '');
+        if (script == null || p['name'] != MikrotikRadioEdit.undoName) throw _untranslatable(cmd);
+        return _written(await _raw(script));
+      case MikrotikRadioEdit.cmdDisarm:
+        final script = MikrotikRadioEdit.sshDisarmScript(p['.id'] ?? '');
+        if (script == null) throw _untranslatable(cmd);
+        return _written(await _raw(script));
+      case MikrotikRadioEdit.cmdSet:
+        final script = MikrotikRadioEdit.sshSetScript(p['.id'] ?? '', {
+          for (final e in p.entries)
+            if (e.key != '.id') e.key: e.value,
+        });
+        if (script == null) throw _untranslatable(cmd);
+        return _written(await _raw(script));
+    }
+    // قائمة التردّدات المسموحة أمرٌ لا مصفوفة له في السكربت: الجهاز يحكم عند الكتابة
+    throw _untranslatable(cmd);
+  }
+}
+
+/// «تعديل إعدادات الراديو» على ميكروتك (RouterOS، حزمة wireless) عبر الـAPI الثنائيّ — أو SSH لمن أقفل الـAPI — المرحلة الثالثة
+/// (٢٥ ديسمبر).
 ///
 /// الترتيب الذي لا يُخالَف ([apply]):
 /// 1. تُضاف مهمّةٌ مجدولة باسم [undoName] تعيد القيم القديمة ثمّ تحذف نفسها.
@@ -37,8 +196,11 @@ class RadioLinkLost implements Exception {
 class MikrotikRadioEdit {
   MikrotikRadioEdit._(this._api, this._wanted);
 
-  final MikrotikBinaryClient _api;
+  final _Link _api;
   final String? _wanted;
+
+  /// الطريق الذي فُتحت به الجلسة: «API» أو «SSH».
+  String get via => _api.via;
   String? _id;
   String _name = '';
   bool _closed = false;
@@ -59,6 +221,91 @@ class MikrotikRadioEdit {
   static const _monProps = 'status,channel,registered-clients,wireless-protocol';
   static const _schedProps = '.id,name,next-run,interval,disabled,on-event,run-count';
 
+  // ─────────────── سكربتات SSH (بحروفها — تُطابَق في الاختبار وفي وسيط التجربة الحيّة) ───────────────
+
+  /// واجهات الوايرلس: الحقول التي يقرؤها المحرّك، واسم الشبكة **آخرها** (قد يحوي «|»)، ثمّ سطر النهاية.
+  static const sshWlanScript = r':foreach i in=[/interface wireless find] do={:local r [/interface wireless get $i]; '
+      r':put ("START|.id=" . $i . "|name=" . ($r->"name") . "|mode=" . ($r->"mode") . "|disabled=" . ($r->"disabled") . '
+      r'"|running=" . ($r->"running") . "|frequency=" . ($r->"frequency") . "|channel-width=" . ($r->"channel-width") . '
+      r'"|band=" . ($r->"band") . "|scan-list=" . [:tostr ($r->"scan-list")] . "|tx-power=" . ($r->"tx-power") . '
+      r'"|tx-power-mode=" . ($r->"tx-power-mode") . "|wireless-protocol=" . ($r->"wireless-protocol") . '
+      r'"|master-interface=" . ($r->"master-interface") . "|ssid=" . ($r->"ssid"))}; :put "END|wlan"';
+
+  /// مهمّة التراجع (باسمها وحده) وسكربتها آخر السطر، ثمّ سطر النهاية.
+  static const sshSchedScript = r':foreach i in=[/system scheduler find name="' '$undoName' r'"] do={:local r [/system scheduler get $i]; '
+      r':put ("START|.id=" . $i . "|name=" . ($r->"name") . "|next-run=" . ($r->"next-run") . "|interval=" . ($r->"interval") . '
+      r'"|disabled=" . ($r->"disabled") . "|run-count=" . ($r->"run-count") . "|on-event=" . ($r->"on-event"))}; :put "END|sched"';
+
+  static const sshClockScript = ':put ("START|time=" . [/system clock get time]); :put "END|clock"';
+
+  /// حال الراديو كما تطبعه الطرفيّة («مفتاح: قيمة»). null لاسم واجهةٍ لا يُكتب بأمان.
+  @visibleForTesting
+  static String? sshMonitorScript(String iface) =>
+      RegExp(r'^[A-Za-z0-9_.\-]{1,40}$').hasMatch(iface) ? '/interface wireless monitor "$iface" once' : null;
+
+  static String _rq(String v) => '"${v.replaceAll(r'\', r'\\').replaceAll('"', r'\"').replaceAll(r'$', r'\$')}"';
+
+  /// إضافة مهمّة التراجع ثمّ معرّفها. null لما لا يُكتب بأمان.
+  @visibleForTesting
+  static String? sshArmScript({required String interval, required String script, required String comment}) {
+    if (!RegExp(r'^\d{2}:\d{2}:\d{2}$').hasMatch(interval)) return null;
+    if (script.isEmpty || !RegExp(r'^[\x20-\x7E]*$').hasMatch(script) || !RegExp(r'^[\x20-\x7E]*$').hasMatch(comment)) return null;
+    return '/system scheduler add name="$undoName" interval=$interval on-event=${_rq(script)} policy=read,write comment=${_rq(comment)}; '
+        ':put ("START|ret=" . [/system scheduler find name="$undoName"])';
+  }
+
+  @visibleForTesting
+  static String? sshDisarmScript(String id) =>
+      RegExp(r'^\*[0-9A-Fa-f]{1,8}$').hasMatch(id) ? '/system scheduler remove $id; :put "START|ok=1"' : null;
+
+  /// `set` على الواجهة بمعرّفها الداخليّ ثمّ علامة النجاح — الخطأ يوقف السكربت قبل العلامة ويُطبع نصّه.
+  @visibleForTesting
+  static String? sshSetScript(String id, Map<String, String> kv) {
+    if (!RegExp(r'^\*[0-9A-Fa-f]{1,8}$').hasMatch(id) || kv.isEmpty) return null;
+    final parts = <String>[];
+    for (final e in kv.entries) {
+      if (!RegExp(r'^[a-z][a-z\-]{1,30}$').hasMatch(e.key)) return null;
+      final q = quote(e.value);
+      if (q == null) return null;
+      parts.add('${e.key}=$q');
+    }
+    return '/interface wireless set $id ${parts.join(' ')}; :put "START|ok=1"';
+  }
+
+  /// يفتح جلسة SSH على الجهاز — يُستبدل في الاختبار وفي التجربة الحيّة. null = لم يصل ([reached] false) أو رُفض الدخول.
+  @visibleForTesting
+  static Future<RosSshShell?> Function({
+    required String ip,
+    required int port,
+    required String user,
+    required String pass,
+    required Duration timeout,
+    required void Function(bool reached, bool auth) onFail,
+  }) sshConnect = _sshConnect;
+
+  static Future<RosSshShell?> _sshConnect({
+    required String ip,
+    required int port,
+    required String user,
+    required String pass,
+    required Duration timeout,
+    required void Function(bool reached, bool auth) onFail,
+  }) async {
+    final ch = SshRouterOsChannel(host: ip, port: port, user: user, pass: pass, timeout: timeout);
+    try {
+      await ch.open();
+      return (run: (String script) => ch.runRaw(script), close: ch.close);
+    } on MikrotikBinaryException catch (e) {
+      await ch.close();
+      onFail(true, e.code == 'auth');
+      return null;
+    } catch (e) {
+      await ch.close();
+      onFail(!'$e'.contains('refused') && !'$e'.contains('timed out') && !'$e'.contains('No route'), false);
+      return null;
+    }
+  }
+
   /// المهلة الافتراضيّة قبل أن يرجع الجهاز وحده.
   static const undoAfterDefault = Duration(seconds: 90);
 
@@ -78,10 +325,14 @@ class MikrotikRadioEdit {
   @visibleForTesting
   static void resetForTest() {
     clientFactory = _client;
+    sshConnect = _sshConnect;
     clock = DateTime.now;
   }
 
   /// يفتح جلسةً على الجهاز. [iface] الراديو المطلوب (وإلّا أوّل نقطة وصولٍ غير افتراضيّة، ثمّ أوّل راديو).
+  ///
+  /// الطريق: المسجَّل للجهاز أوّلاً (الـAPI، أو SSH لجهازٍ سُجّل به)، وحين **لا يُفتح منفذه** (مقفلٌ أو لا يردّ) يُجرَّب الآخر
+  /// بالحساب نفسه — كما تفعل قراءة الجهاز. رفض الدخول لا يُتبَع بطريقٍ آخر (كلمة السرّ واحدة).
   static Future<MikrotikRadioEdit> open({
     required String ip,
     String? protocol,
@@ -90,34 +341,56 @@ class MikrotikRadioEdit {
     String? iface,
     Duration timeout = const Duration(seconds: 8),
   }) async {
-    if (protocol == 'snmp') throw RadioEditException('التعديل يحتاج الـAPI — SNMP للقراءة فقط', code: 'unsupported');
+    if (protocol == 'snmp') throw RadioEditException('التعديل يحتاج الـAPI أو SSH — SNMP للقراءة فقط', code: 'unsupported');
     final user = (creds['user'] ?? '').toString();
+    final pass = (creds['pass'] ?? '').toString();
     if (user.isEmpty) throw RadioEditException('لم يتم إعداد بيانات الدخول للجهاز', code: 'auth');
-    final port = MikrotikAirScan.apiPortOf(protocol: protocol, apiPort: apiPort);
-    final api = clientFactory(ip, port, user, (creds['pass'] ?? '').toString(), timeout);
-    try {
+    final ssh = protocol == 'ssh';
+    final apiAt = MikrotikAirScan.apiPortOf(protocol: protocol, apiPort: apiPort);
+    final sshAt = ssh ? (apiPort ?? 22) : 22;
+
+    Future<_Link?> viaApi({required void Function(bool refused) onDown}) async {
+      final api = clientFactory(ip, apiAt, user, pass, timeout);
       try {
-        await api.connect();
-      } catch (e) {
-        final refused = e.toString().contains('refused');
-        throw RadioEditException(
-            refused
-                ? 'التعديل يحتاج منفذ الـAPI ($port) مفتوحاً على الجهاز (IP ← Services ← api)'
-                : 'تعذّر الوصول لمنفذ الـAPI ($port) — تأكّد أنّك على شبكة الجهاز',
-            code: 'net');
+        try {
+          await api.connect();
+        } catch (e) {
+          onDown(e.toString().contains('refused'));
+          await api.close();
+          return null;
+        }
+        try {
+          await api.login();
+        } on MikrotikBinaryException catch (e) {
+          throw RadioEditException(e.code == 'auth' ? 'اسم المستخدم أو كلمة المرور خاطئة' : e.message, code: e.code == 'auth' ? 'auth' : 'net');
+        }
+        return _ApiLink(api);
+      } on RadioEditException {
+        try {
+          await api.close();
+        } catch (_) {}
+        rethrow;
       }
-      try {
-        await api.login();
-      } on MikrotikBinaryException catch (e) {
-        throw RadioEditException(e.code == 'auth' ? 'اسم المستخدم أو كلمة المرور خاطئة' : e.message, code: e.code == 'auth' ? 'auth' : 'net');
-      }
-      return MikrotikRadioEdit._(api, iface);
-    } catch (_) {
-      try {
-        await api.close();
-      } catch (_) {}
-      rethrow;
     }
+
+    Future<_Link?> viaSsh() async {
+      var auth = false;
+      final sh = await sshConnect(ip: ip, port: sshAt, user: user, pass: pass, timeout: timeout, onFail: (reached, a) => auth = a);
+      if (sh != null) return _SshLink(sh);
+      if (auth) throw RadioEditException('اسم المستخدم أو كلمة المرور خاطئة', code: 'auth');
+      return null;
+    }
+
+    var refused = false;
+    final link = ssh ? (await viaSsh() ?? await viaApi(onDown: (r) => refused = r)) : (await viaApi(onDown: (r) => refused = r) ?? await viaSsh());
+    if (link == null) {
+      throw RadioEditException(
+          refused
+              ? 'التعديل يحتاج منفذ الـAPI ($apiAt) أو SSH مفتوحاً على الجهاز (IP ← Services)'
+              : 'تعذّر الوصول إلى الجهاز عبر الـAPI ($apiAt) وSSH — تأكّد أنّك على شبكته',
+          code: 'net');
+    }
+    return MikrotikRadioEdit._(link, iface);
   }
 
   Future<void> close() async {
@@ -186,7 +459,7 @@ class MikrotikRadioEdit {
     return out;
   }
 
-  Future<List<Map<String, String>>> _q(List<String> words) => _api.query(words);
+  Future<List<Map<String, String>>> _q(List<String> words) => _api.q(words);
 
   /// يقرأ إعداد الراديو وحاله. [full] يضيف ما لا يلزم كلّ نبضة: التردّدات المسموحة.
   Future<RadioEditState> read({bool full = true}) async {
@@ -365,7 +638,7 @@ class MikrotikRadioEdit {
       await _q([cmdSet, '=.id=$_id', for (final e in plan.set.entries) '=${e.key}=${e.value}']);
     } on MikrotikBinaryException catch (e) {
       // اتّصالٌ انكسر (مهلةٌ أو انقطاع): لا يُعرف هل طُبّق — التراجع مسلَّحٌ والجهاز يرجع وحده
-      if (_api.isBroken) throw RadioLinkLost(armed);
+      if (_api.broken) throw RadioLinkLost(armed);
       // `!trap` والاتّصال سليم: الجهاز رفض القيمة ولم يغيّر شيئاً ⇒ يُلغى التسليح
       await _disarmQuietly();
       if (_isPerm(e.message)) throw _permError();
