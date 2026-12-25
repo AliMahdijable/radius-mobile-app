@@ -21,6 +21,7 @@ import 'package:rad_mysvcs/services/merged_mode.dart';
 import 'package:rad_mysvcs/services/transfer_pay.dart';
 import 'package:rad_mysvcs/widgets/merged_section.dart';
 
+import 'salary_due_test.dart' show dueJson;
 import 'visual_perm/visual_perm_harness.dart';
 
 /// «الحوالات» من «كل الشركات» (١١ ديسمبر — المالك: «شوف شنو تسوي الاكثر احترافي سوي»): صفّ شركةٍ معروضة **غير المفتوحة** يعرض
@@ -84,6 +85,9 @@ class _Srv implements HttpClientAdapter {
 
   /// تأخيرٌ (بوقت الاختبار) لجواب القراءة الموجَّهة.
   Duration infoDelay = Duration.zero;
+
+  /// «رواتب مستحقّة» لكلّ شركةٍ بمفتاحها ('-' = المفتوحة) — غياب المفتاح = بلا بطاقة.
+  final Map<String, Map<String, dynamic>> due = {};
 
   int count(String path, String? key) => asked.where((a) => a == 'GET $path ${key ?? '-'}').length;
 
@@ -170,6 +174,10 @@ class _Srv implements HttpClientAdapter {
     }
     if (path == '/api/v2/settlements/movements') return _json(200, {'success': true, 'data': {'items': <Object>[], 'has_more': false}}, headers: h);
     if (path == '/api/v2/settlements') return _json(200, {'success': true, 'data': {'items': <Object>[], 'total': 0}}, headers: h);
+    if (path == '/api/v2/employee-ledger/salary-due' && get) {
+      final d = due[key ?? '-'];
+      return _json(200, d == null ? {'success': false} : {'success': true, 'data': d}, headers: h);
+    }
     return _json(404, {'success': false, 'message': 'غير موجود'}, headers: h);
   }
 
@@ -728,6 +736,44 @@ void main() {
     await settleReal(t);
     expect(srv.count(_pots, _kSas), 1, reason: '${srv.asked}');
     expect(card, findsNothing);
+    expect(t.takeException(), isNull);
+    await down(t);
+  });
+
+  // المالك (٢٥ ديسمبر) على المؤجَّل: «سويهن كلهن» — «رواتب مستحقّة» بصندوق الشركة المعروضة في «كل الشركات»، للعرض (الصرف من صفحتها)
+  testWidgets('١٢ «تسوية الحساب» بمكانها: «رواتب مستحقّة» للشركة المعروضة بمفتاحها للعرض بلا «صرف» — والمفتوحة كما كانت بزرّها', (t) async {
+    const duePath = '/api/v2/employee-ledger/salary-due';
+    await up(t, focus: _kSas);
+    srv.due[_kSas] = dueJson();
+    srv.due['-'] = dueJson()..['count'] = 9;
+    const screen = MergedSection(prefixes: ['/api/v2/settlements'], child: SettlementsScreen());
+    await pumpVisual(t, const VisualDevice('', Size(390, 2400), 1), home: (_) => screen);
+    await settleReal(t);
+    expect(t.takeException(), isNull);
+    expect(srv.count(duePath, _kSas), 1, reason: '${srv.asked}');
+    expect(srv.count(duePath, null), 0, reason: 'لا مستحقّات المفتوحة تحت اسم نبتل');
+    final card = find.byKey(const ValueKey('salary-due-card'));
+    expect(card, findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('رواتب مستحقّة (2)')), findsOneWidget);
+    expect(find.byKey(const ValueKey('salary-due-pay-7')), findsNothing, reason: 'للعرض: الصرف من صفحة الشركة');
+    expect(find.descendant(of: card, matching: find.text('صرف')), findsNothing);
+    expect(find.descendant(of: card, matching: find.text('صرف الرواتب من صفحة الشركة — افتح الشركة وحدها.')), findsOneWidget);
+    expect(srv.writes, isEmpty);
+
+    // شركةٌ بلا مستحقّ: لا بطاقة
+    srv.asked.clear();
+    MergedMode.focus.value = _kEl;
+    await settleReal(t);
+    expect(srv.count(duePath, _kEl), 1, reason: '${srv.asked}');
+    expect(card, findsNothing);
+
+    // «الكل» = المفتوحة: بطاقتها هي بزرّ «صرف» كما كانت
+    srv.asked.clear();
+    MergedMode.focus.value = null;
+    await settleReal(t);
+    expect(srv.count(duePath, null), 1, reason: '${srv.asked}');
+    expect(find.descendant(of: card, matching: find.text('رواتب مستحقّة (9)')), findsOneWidget);
+    expect(find.byKey(const ValueKey('salary-due-pay-7')), findsOneWidget);
     expect(t.takeException(), isNull);
     await down(t);
   });

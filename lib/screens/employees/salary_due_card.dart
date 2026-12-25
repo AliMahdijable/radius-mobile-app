@@ -22,7 +22,7 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// الشاشة تقرأ [SalaryDue] بنفسها ([EmployeeLedgerApi.salaryDue]) وتضيف البطاقة حين [SalaryDue.any] وحده — فلا فراغ حين لا مستحقّ،
 /// ولا بطاقة بلا ميزة أو بلا صلاحيّة الرواتب (الخادم يردّ 403 ⇒ null). للصفحة المفتوحة وحدها (المسار لا يُوجَّه في «كل الشركات»).
 class SalaryDueCard extends StatelessWidget {
-  const SalaryDueCard({super.key, required this.due, this.note, this.onPaid});
+  const SalaryDueCard({super.key, required this.due, this.note, this.onPaid, this.payable = true});
 
   final SalaryDue due;
 
@@ -31,6 +31,9 @@ class SalaryDueCard extends StatelessWidget {
 
   /// صُرف كشفٌ من البطاقة ⇒ الشاشة تعيد أرقامها والمستحقّات (الصرف صرفيّةٌ تدخل الصندوق يومها).
   final VoidCallback? onPaid;
+
+  /// false ⇒ للعرض: بلا زرّ «صرف» («كل الشركات» لشركةٍ غير المفتوحة — كشف الراتب وصرفه من صفحتها، و[note] يقول ذلك).
+  final bool payable;
 
   Future<void> _pay(BuildContext context, SalaryDueRow r) async {
     final done = await showEmployeePayslipSheet(context, employeeId: r.employeeId, name: r.name);
@@ -108,8 +111,8 @@ class SalaryDueCard extends StatelessWidget {
                   key: ValueKey('salary-due-amount-${r.employeeId}'),
                   style: AppType.bodyBold(color: AppColors.warning),
                 ),
-                const SizedBox(height: 4),
-                SizedBox(
+                if (payable) const SizedBox(height: 4),
+                if (payable) SizedBox(
                   height: 34,
                   child: OutlinedButton(
                     key: ValueKey('salary-due-pay-${r.employeeId}'),

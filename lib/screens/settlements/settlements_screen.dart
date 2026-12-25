@@ -175,7 +175,8 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
         : potsRouted
             ? TransferPayApi.pots(companyKey: key)
             : Future<TransferPotsData?>.value(null);
-    final dueF = key == null ? EmployeeLedgerApi.salaryDue() : Future<SalaryDue?>.value(null);
+    // «كل الشركات» (٢٥ ديسمبر): مستحقّات شركة الشريط أيضاً — للعرض (الصرف من صفحتها)
+    final dueF = EmployeeLedgerApi.salaryDue(companyKey: key);
     final r = await CompanyRoute.pin(key, SettlementsApi.current);
     if (!mounted) return;
     final cur = r.data;
@@ -211,7 +212,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
     if (!mounted) return;
     setState(() {
       _cur = cur;
-      _due = key != null ? null : due;
+      _due = due;
       // تعذّرت قراءته هذه المرّة ⇒ يبقى ما كان (لا تختفي البطاقة لحظةً)؛ شركةٌ لا يعرف خادمها «الحوالات» ⇒ لا بطاقة
       _pots = key != null && !potsRouted ? null : (pots ?? _pots);
       _error = null;
@@ -593,12 +594,23 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
             ),
         ],
         // «رواتب مستحقّة» (٢٦ نوفمبر): «صرف» صرفيّةٌ تدخل الصندوق فوراً ⇒ الصندوق يُقرأ من جديد
-        if (_companyKey == null && (_due?.any ?? false)) ...[
+        if (_due?.any ?? false) ...[
           const SizedBox(height: Sp.lg),
-          SalaryDueCard(
-            due: _due!,
-            onPaid: _load,
-          ),
+          if (_companyKey == null)
+            SalaryDueCard(
+              due: _due!,
+              onPaid: _load,
+            )
+          else
+            // «كل الشركات»: مستحقّات الشركة المعروضة للعرض — كشف الراتب وصرفه من صفحتها
+            SalaryDueCard(
+              due: _due!,
+              payable: false,
+              note: mergedWord(
+                tl('صرف الرواتب من صفحة الشركة — افتح الشركة وحدها.'),
+                tl('صرف الرواتب من الصفحة نفسها — انتقل إليها من «صفحاتي».'),
+              ),
+            ),
         ],
         if (cur.hasEmployees) ...[
           const SizedBox(height: Sp.lg),
