@@ -71,8 +71,15 @@ class RosRadio {
       wlan[kv.group(1)!] = kv.group(2)!.replaceAllMapped(RegExp(r'\\(.)'), (x) => x.group(1)!);
     }
     if (wlan['tx-power-mode'] == 'default') wlan.remove('tx-power');
-    if (m.group(3) == s['name']) sched = null;
+    // [selfRemoves] false: راوترٌ يرفض حذف المهمّة من سكربتها (صلاحيّات) — تبقى وعدّادها يزيد
+    if (m.group(3) == s['name'] && selfRemoves) {
+      sched = null;
+    } else {
+      s['run-count'] = '${(int.tryParse(s['run-count'] ?? '0') ?? 0) + 1}';
+    }
   }
+
+  bool selfRemoves = true;
 
   List<List<String>> _rows(Iterable<Map<String, String>> rows) => [
         for (final r in rows) ['!re', for (final e in r.entries) '=${e.key}=${e.value}'],
@@ -130,6 +137,7 @@ class RosRadio {
           'interval': p['interval']!,
           'on-event': p['on-event']!,
           'disabled': 'false',
+          'run-count': '0',
           'start-time': nextRun == 'startup' ? 'startup' : _hms(clock),
           if (next.isNotEmpty) 'next-run': next,
         };
@@ -288,6 +296,22 @@ void main() {
       expect((dev.wlan['frequency'], dev.wlan['channel-width'], dev.wlan['scan-list']), ('5385', '20mhz', '5200-5400'));
       expect(dev.sched, isNull);
       await expectLater(s.confirm(p), fails('انتهت المهلة', code: 'expired'));
+      await s.close();
+    });
+    test('🚨 مهمّةٌ عملت ولم تحذف نفسها: أوّل قراءةٍ تحذفها — لا تبقى تعيد الإعداد القديم فوق كلّ تغييرٍ لاحق', () async {
+      dev.selfRemoves = false;
+      final s = await open();
+      final st = await s.read();
+      await s.apply(RadioEditPlanner.plan(st, const RadioTarget(freqMhz: 5700)));
+      dev.fire();
+      expect((dev.wlan['frequency'], dev.sched != null), ('5385', true), reason: 'رجع، والمهمّة عالقة');
+      final after = await s.read(full: false);
+      expect(after.pending, isNull, reason: 'ليست تغييراً معلّقاً: عملت وانتهت');
+      expect(dev.sched, isNull, reason: 'حُذفت');
+      // وتغييرٌ جديد يمضي
+      final p = await s.apply(RadioEditPlanner.plan(after, const RadioTarget(freqMhz: 5600)));
+      await s.confirm(p);
+      expect((dev.wlan['frequency'], dev.sched), ('5600', null));
       await s.close();
     });
     test('«ارجع الآن»: القديم يُكتب والمهمّة تُحذف', () async {

@@ -51,7 +51,7 @@ class MikrotikRadioEdit {
   static const _props =
       '.id,name,mode,disabled,running,frequency,channel-width,band,scan-list,tx-power,tx-power-mode,ssid,wireless-protocol,master-interface';
   static const _monProps = 'status,channel,registered-clients,wireless-protocol';
-  static const _schedProps = '.id,name,next-run,interval,disabled,on-event';
+  static const _schedProps = '.id,name,next-run,interval,disabled,on-event,run-count';
 
   /// المهلة الافتراضيّة قبل أن يرجع الجهاز وحده.
   static const undoAfterDefault = Duration(seconds: 90);
@@ -283,6 +283,11 @@ class MikrotikRadioEdit {
     }
     if (rows.isEmpty || (rows.first['.id'] ?? '').isEmpty) return null;
     final r = rows.first;
+    // مهمّةٌ عملت وبقيت (لم تحذف نفسها): أعادت الإعداد القديم، وبقاؤها يعيده كلّ مهلة فوق أيّ تغييرٍ لاحق ⇒ تُحذف ولا تُعدّ معلّقة
+    if ((int.tryParse((r['run-count'] ?? '').trim()) ?? 0) > 0) {
+      await _disarmQuietly();
+      return null;
+    }
     return RadioPending(token: r['.id']!, deadline: await _deadline(r['next-run']), undo: parseUndoScript(r['on-event'] ?? ''));
   }
 
