@@ -35,7 +35,7 @@ abstract class RadioEditSession {
 class RadioEditSessions {
   RadioEditSessions._();
 
-  /// هل يُعدَّل راديو هذا الجهاز من هنا؟ ميكروتك (بطريقٍ يصل الـAPI) ويوبيكويتي airOS 6 — و[firmware] حين عُرف يستثني ما لم
+  /// هل يُعدَّل راديو هذا الجهاز من هنا؟ ميكروتك (عبر الـAPI، أو SSH لمن أقفله) ويوبيكويتي airOS 6 — و[firmware] حين عُرف يستثني ما لم
   /// تُقرأ صفحته (airOS 5 · 8 · UISP).
   static bool supports(NetworkDevice d, {String? firmware}) {
     if (d.protocol == 'snmp' || d.protocol == 'telnet') return false;
