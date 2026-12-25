@@ -32,6 +32,11 @@ class FakeRouterOs {
   /// أمرٌ مؤقّت يرفضه الجهاز: المفتاح نفسه ← رسالته.
   final timedTraps = <String, String>{};
 
+  /// معالجٌ اختياريّ يسبق القواعد (جهازٌ بحالٍ تتغيّر: كتابةٌ ومهامّ مجدولة): يعيد جمل الردّ كاملةً — آخرها `!done` — أو null
+  /// ليمضي الجهاز بقواعده. `closeAfter` يقطع الاتّصال بعد الردّ (جهازٌ انقطع طريقه بتغييرٍ طبّقه).
+  FutureOr<List<List<String>>?> Function(String cmd, Map<String, String> params, List<String> sentence)? onCommand;
+  bool closeAfter = false;
+
   /// الأوامر كما وصلت (بعد الدخول)، والجمل كاملة، وعدد الدخولات والاتّصالات.
   final asked = <String>[];
   final sentences = <List<String>>[];
@@ -112,6 +117,18 @@ class FakeRouterOs {
           }
           asked.add(cmd);
           sentences.add(sentence);
+          final custom = await onCommand?.call(cmd, p, sentence);
+          if (custom != null) {
+            for (final x in custom) {
+              s.add(_enc(x));
+            }
+            if (closeAfter) {
+              closeAfter = false;
+              await s.flush();
+              s.destroy();
+            }
+            return;
+          }
           if (cmd.endsWith('/monitor') || cmd.endsWith('/monitor-traffic')) {
             final key = '$cmd|${p['numbers'] ?? p['interface'] ?? ''}';
             final m = monitors[key];

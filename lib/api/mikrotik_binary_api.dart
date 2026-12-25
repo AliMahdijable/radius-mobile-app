@@ -121,6 +121,10 @@ class MikrotikBinaryClient {
   /// بقايا أمرٍ سابق على أنّها ردّه.
   String? _broken;
 
+  /// هل انكسر هذا الاتّصال (مهلةٌ أو انقطاعٌ وسط ردّ)؟ — به يفرّق المنادي بين «الجهاز رفض الأمر» (`!trap`: الاتّصال سليم)
+  /// و«لا يُعرف هل نُفِّذ» (الاتّصال انكسر).
+  bool get isBroken => _broken != null;
+
   /// إرسال command واستقبال كل الـreplies حتى !done
   ///
   /// [debugLog]: إذا true (kDebugMode + للـqueries المشتبه بها)، يطبع
