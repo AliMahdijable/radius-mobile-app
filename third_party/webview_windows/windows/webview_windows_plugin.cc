@@ -101,6 +101,11 @@ WebviewWindowsPlugin::WebviewWindowsPlugin(flutter::TextureRegistrar* textures,
 }
 
 WebviewWindowsPlugin::~WebviewWindowsPlugin() {
+  // The plugin is destroyed during engine shutdown, after the messenger lost
+  // its engine: bridges must not touch their channel handlers any more.
+  for (auto& instance : instances_) {
+    instance.second->EngineGone();
+  }
   instances_.clear();
   UnregisterClass(window_class_.lpszClassName, nullptr);
 }
