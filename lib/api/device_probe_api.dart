@@ -1041,7 +1041,7 @@ class DeviceProbeApi {
     // راوتر Tenda (١٢ نوفمبر) — كذلك فرعه وحده (كلمة سرٍّ وحدها).
     if (_radioVendorByKey[kindKey] == 'tenda') return _probeTendaAny(ip, c.tprouter, kindKey);
     // راوترا TP-Link: CGI+GDPR (Archer C50) بيوزر وباسورد، و$.su/MER (Archer C64) بكلمة سرٍّ وحدها (١٢ نوفمبر).
-    if (_radioVendorByKey[kindKey] == 'tpcgi') return _probeTpCgiAny(ip, c.tplink, kindKey);
+    if (_radioVendorByKey[kindKey] == 'tpcgi') return _probeTpCgiAny(ip, [...c.tplink, ...c.tprouter], kindKey);
     if (_radioVendorByKey[kindKey] == 'tpmer') return _probeTpMerAny(ip, c.tprouter, kindKey);
     // WR840N v6 / WR845N (واجهة «$.act» القديمة بكوكي خام، ١٥ نوفمبر) — فرعه وحده بيوزر وباسورد قائمة TP-Link.
     if (_radioVendorByKey[kindKey] == 'tp845') return _probeTp845Any(ip, c.tplink, kindKey);
@@ -1165,7 +1165,7 @@ class DeviceProbeApi {
       cgiDone = true;
       if (done.isCompleted) return;
       if (yes) {
-        done.complete(viaRouter(() => _probeTpCgiAny(ip, c.tplink, kindKey)));
+        done.complete(viaRouter(() => _probeTpCgiAny(ip, [...c.tplink, ...c.tprouter], kindKey)));
       } else {
         noneYet();
       }
@@ -1336,6 +1336,7 @@ class DeviceProbeApi {
           CgiIssue.locked => ProbeIssue.locked,
           CgiIssue.busy => ProbeIssue.busy,
           CgiIssue.readFailed => ProbeIssue.readFailed,
+          CgiIssue.needsUser => ProbeIssue.needsCredentials,
           _ => ProbeIssue.unreachable,
         },
         'cgi ${why?.trace ?? '?'}',
@@ -1344,7 +1345,8 @@ class DeviceProbeApi {
         _radioVendorByKey.remove(kindKey);
         break;
       }
-      if (why?.issue != CgiIssue.rejected) break;
+      // المرفوض يُجرَّب بعده التالي؛ وكلمة «باسورد فقط» على صفحةٍ تسأل يوزراً لم تُرسَل أصلاً ⇒ التالي كذلك
+      if (why?.issue != CgiIssue.rejected && why?.issue != CgiIssue.needsUser) break;
     }
     return null;
   }
@@ -1757,7 +1759,7 @@ class DeviceProbeApi {
     // راوترات «كلمة السرّ وحدها» بقائمتها (كانت Agile هنا تأخذ قائمة اليوزر+الباسورد).
     if (known == 'tpagile') return _probeTpAgileAny(ip, tprouter, kindKey);
     if (known == 'tenda') return _probeTendaAny(ip, tprouter, kindKey);
-    if (known == 'tpcgi') return _probeTpCgiAny(ip, tplink, kindKey);
+    if (known == 'tpcgi') return _probeTpCgiAny(ip, [...tplink, ...tprouter], kindKey);
     if (known == 'tpmer') return _probeTpMerAny(ip, tprouter, kindKey);
     if (known == 'tp845') return _probeTp845Any(ip, tplink, kindKey);
     if (known == ReyeeService.vendor) return _probeReyeeAny(ip, ruijie, kindKey);

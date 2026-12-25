@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart' as crypto;
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show immutable, visibleForTesting;
 
 import '../../models/device_health.dart';
 import 'tplink_agile_service.dart' show AgileCrypto;
@@ -21,7 +21,8 @@ import 'device_net.dart';
 ///   الردّ أسطر `[مكدّس]فهرس` ثمّ `اسم=قيمة`، و`[error]رمز` آخراً (0 نجاح).
 /// * الدخول `[/cgi/login…]` بـusername/password، والخروج `[/cgi/logout…]`. عشر محاولاتٍ غلط ⇒ قفلٌ ساعتين (صفحة الجهاز).
 
-enum CgiIssue { rejected, locked, busy, unreachable, readFailed }
+/// needsUser: صفحة الجهاز تسأل يوزراً وكلمة مرور والمرشَّح كلمة مرورٍ وحدها — لم يُرسَل شيء (لا محاولة تُحسب).
+enum CgiIssue { rejected, locked, busy, unreachable, readFailed, needsUser }
 
 /// اتّصال HTTP/1.1 محفوظ (keep-alive) لجلسةٍ كاملة — كالمتصفّح: المعاملات والدخول والقراءات والخروج على المقبس نفسه. يقرأ الردّ
 /// بطوله أو بقطعه، وتقطيعٌ معطوب (الجهاز يعلنه ويرسل صفحةً خاماً) يُقرأ حتى يسكت المقبس ثمّ يُغلق. انقطع ⇒ يُفتح غيره للطلب التالي.
@@ -277,6 +278,26 @@ class CgiParse {
   }
 }
 
+/// ما تقوله ملفّات الفرموير العامّة عن دخوله (٢٥ ديسمبر — قِيس على ٣٨ راوتراً من هذه العائلة عند ١١ وكيلاً، أغلبها Archer C20):
+///  * [passwordOnly]: `INCLUDE_FORBIDDEN_OLD_PWD=1` في `/js/oid_str.js` — صفحة الدخول تسأل **كلمة المرور وحدها** واليوزر ثابت `admin`
+///    (`PCSubWin`: `userName = "admin"`)؛ ٢٥ من ٣٨. كنّا نهاش يوزر الوكيل المحفوظ فلا يطابق الجهاز.
+///  * [rsaPkcs1]: `/js/tpEncrypt.js` الأحدث ينادي `rsaEncrypt(…, 512, 1)` — توقيع الدخول بحشوة PKCS#1 (قطعٌ ٥٣ حرفاً)، والأقدم
+///    (C50 v4 190125 الذي بُني عليه القارئ) `…, 512, 0)` بلا حشو (٦٤). كنّا نرسل بلا حشوٍ دائماً فلا يفكّ الأحدث التوقيع ولا يردّ.
+@immutable
+class CgiFirmware {
+  const CgiFirmware({this.passwordOnly = false, this.rsaPkcs1 = false});
+  final bool passwordOnly;
+  final bool rsaPkcs1;
+
+  static const legacy = CgiFirmware();
+
+  /// من نصَّي الملفّين (null = لم يصل الملفّ ⇒ كما كان القارئ قبلها).
+  static CgiFirmware parse({String? oidJs, String? encryptJs}) => CgiFirmware(
+        passwordOnly: oidJs != null && RegExp(r'INCLUDE_FORBIDDEN_OLD_PWD\s*=\s*1\b').hasMatch(oidJs),
+        rsaPkcs1: encryptJs != null && RegExp(r'rsaEncrypt\([^()]*,\s*512\s*,\s*1\s*\)').hasMatch(encryptJs),
+      );
+}
+
 class TplinkCgiService {
   TplinkCgiService._();
 
@@ -290,6 +311,25 @@ class TplinkCgiService {
   static final _rejected = <String, Set<String>>{};
   static final _rnd = Random.secure();
 
+  /// ما قاله فرموير كلّ عنوان (مرّةً بالجلسة — ملفّان عامّان صغيران).
+  static final _fw = <String, CgiFirmware>{};
+
+  /// ما عُرف عن فرموير العنوان، أو null إن لم يُسأل بعد.
+  static CgiFirmware? firmwareOf(String host) => _fw[host.trim()];
+
+  /// عدّاد المحاولات الغلط (`authTimes`) كما قالته صفحة الدخول آخر مرّة — يُقارَن به بعد دخولٍ لم يردّ عليه الجهاز.
+  static final _authSeen = <String, int>{};
+
+  /// `var authTimes=N` من صفحة الدخول، أو null.
+  @visibleForTesting
+  static int? authTimesOf(String html) => int.tryParse(RegExp(r'var\s+authTimes\s*=\s*"?(\d+)').firstMatch(html)?.group(1) ?? '');
+
+  /// صفحة الدخول الآن على اتّصالٍ جديد (بلا اعتماد — لا تُحسب محاولة) ⇒ عدّادها، أو null إن لم تصل.
+  static Future<int?> _authTimesNow(String h) async {
+    final r = await _post(h, '/', '', method: 'GET');
+    return r == null || r.status != 200 ? null : authTimesOf(r.body);
+  }
+
   static ({CgiIssue issue, String trace})? lastIssue(String host) {
     final i = _issues[host.trim()];
     return i == null ? null : (issue: i.issue, trace: i.trace);
@@ -298,11 +338,15 @@ class TplinkCgiService {
   static void forget(String host) {
     _issues.remove(host.trim());
     _rejected.remove(host.trim());
+    _fw.remove(host.trim());
+    _authSeen.remove(host.trim());
   }
 
   static void reset() {
     _issues.clear();
     _rejected.clear();
+    _fw.clear();
+    _authSeen.clear();
   }
 
   static void _note(String host, CgiIssue issue, String trace) => _issues[host] = (issue: issue, trace: trace, at: DateTime.now());
@@ -321,6 +365,34 @@ class TplinkCgiService {
     for (var i = 0; i < text.length; i += chunk) {
       final part = utf8.encode(text.substring(i, min(i + chunk, text.length)));
       final bytes = List<int>.filled(keyLen, 0)..setRange(0, min(part.length, keyLen), part);
+      var m = BigInt.zero;
+      for (final b in bytes) {
+        m = (m << 8) | BigInt.from(b);
+      }
+      sb.write(m.modPow(e, n).toRadixString(16).padLeft(keyLen * 2, '0'));
+    }
+    return sb.toString();
+  }
+
+  /// RSA بحشوة PKCS#1 v1.5 (النوع ٢) كصفحة الجهاز الأحدث (`pkcs1pad2` + `sEncrypt` بعلم الحشو): قطعٌ بطول المفتاح − ١١ (٥٣ لمفتاح ٥١٢)،
+  /// كلٌّ `00 02 <عشوائيّ غير صفريّ> 00 <النصّ>`، وناتج كلّ قطعة هكسٌ بطول المفتاح.
+  @visibleForTesting
+  static String rsaPkcs1(String text, String nHex, String eHex, {Random? random}) {
+    final n = BigInt.parse(nHex, radix: 16);
+    final e = BigInt.parse(eHex, radix: 16);
+    final keyLen = (n.bitLength + 7) >> 3;
+    final chunk = keyLen - 11;
+    final rnd = random ?? _rnd;
+    final sb = StringBuffer();
+    for (var i = 0; i < text.length; i += chunk) {
+      final part = utf8.encode(text.substring(i, min(i + chunk, text.length)));
+      final bytes = List<int>.filled(keyLen, 0);
+      bytes[1] = 2;
+      final pad = keyLen - 3 - part.length;
+      for (var j = 0; j < pad; j++) {
+        bytes[2 + j] = 1 + rnd.nextInt(255);
+      }
+      bytes.setRange(keyLen - part.length, keyLen, part);
       var m = BigInt.zero;
       for (final b in bytes) {
         m = (m << 8) | BigInt.from(b);
@@ -376,7 +448,10 @@ class TplinkCgiService {
       req.followRedirects = false;
       final res = await req.close().timeout(_read);
       final body = utf8.decode(await res.fold<List<int>>(<int>[], (a, b) => a..addAll(b)).timeout(_read), allowMalformed: true);
-      return res.statusCode == 200 && body.contains('INCLUDE_LOGIN_GDPR_ENCRYPT') && body.contains('/cgi/getParm');
+      final yes = res.statusCode == 200 && body.contains('INCLUDE_LOGIN_GDPR_ENCRYPT') && body.contains('/cgi/getParm');
+      final n = yes ? authTimesOf(body) : null;
+      if (n != null) _authSeen[host.trim()] = n;
+      return yes;
     } catch (_) {
       return false;
     } finally {
@@ -386,10 +461,10 @@ class TplinkCgiService {
 
   /// طلبٌ واحد معمّى ⇒ النصّ المفكوك، وإلّا null.
   static Future<({String text, String cookie})?> _gdpr(
-      String host, String plain, ({String nn, String ee, int seq, String key, String iv, String hash}) k, {required bool login, String cookie = '', _KaConn? conn}) async {
+      String host, String plain, ({String nn, String ee, int seq, String key, String iv, String hash, bool pkcs1}) k, {required bool login, String cookie = '', _KaConn? conn}) async {
     final data = AgileCrypto.aesEncrypt(plain, k.key, k.iv);
     final sigPlain = login ? 'key=${k.key}&iv=${k.iv}&h=${k.hash}&s=${k.seq + data.length}' : 'h=${k.hash}&s=${k.seq + data.length}';
-    final sign = rsaNoPad(sigPlain, k.nn, k.ee);
+    final sign = k.pkcs1 ? rsaPkcs1(sigPlain, k.nn, k.ee) : rsaNoPad(sigPlain, k.nn, k.ee);
     final r = await _post(host, '/cgi_gdpr', 'sign=$sign\r\ndata=$data\r\n', cookie: cookie, conn: conn);
     trace?.add('gdpr login=$login http=${r?.status} len=${r?.body.length} setCookie=${r?.headers['set-cookie']?.length ?? 0} sentCookie=${cookie.isNotEmpty}');
     if (r == null) return null;
@@ -464,6 +539,21 @@ class TplinkCgiService {
 
   static Future<T?> _session<T>(String h, String user, String pass, String remembered, _KaConn conn,
       Future<T?> Function(Future<String?> Function(String plain) send) fn) async {
+    // ما يحمّله المتصفّح قبل الدخول: علامات الفرموير (كلمة المرور وحدها؟ حشوة التوقيع؟) — على اتّصال الجلسة نفسه، مرّةً لكلّ عنوان
+    final fw = await _firmware(h, conn);
+    final loginUser = fw.passwordOnly ? 'admin' : user;
+    if (!fw.passwordOnly && user.isEmpty) {
+      // صفحةٌ تسأل يوزراً وكلمة مرور، والمرشَّح من قائمة «باسورد فقط»: لا يُرسَل (كان يُحسب محاولةً غلطاً على الجهاز)
+      _note(h, CgiIssue.needsUser, 'needs username');
+      return null;
+    }
+    // فرموير كلمة المرور وحدها: اليوزر لا يدخل الحساب — كلمةٌ رُفضت لا تُعاد بيوزرٍ آخر
+    final key = fw.passwordOnly ? 'admin:${pass.hashCode}' : remembered;
+    if (_rejected[h]?.contains(key) ?? false) {
+      _note(h, CgiIssue.rejected, 'remembered');
+      return null;
+    }
+    final seenBefore = _authSeen[h] ?? await _authTimesNow(h);
     final p = await _post(h, '/cgi?8', '[/cgi/getParm#0,0,0,0,0,0#0,0,0,0,0,0]0,0\r\n', conn: conn);
     if (p == null) {
       _note(h, CgiIssue.unreachable, 'getParm no-reply');
@@ -475,27 +565,45 @@ class TplinkCgiService {
       _note(h, CgiIssue.readFailed, 'getParm without key');
       return null;
     }
-    final k = (nn: v['nn']!, ee: v['ee']!, seq: seq, key: _k16(), iv: _k16(), hash: crypto.md5.convert(utf8.encode('$user$pass')).toString());
-    final login = await _gdpr(h, _act('8', [block('/cgi/login', 0, ['username=$user', 'password=$pass'])]), k, login: true, conn: conn);
-    if (login == null) {
-      _note(h, CgiIssue.unreachable, 'login no-reply');
-      return null;
-    }
-    final err = CgiParse.errorCode(login.text);
-    trace?.add('login err=$err textLen=${login.text.length} head=${login.text.length > 12 ? login.text.substring(0, 12) : login.text}');
-    if (err != 0) {
-      if (err == null) {
-        _note(h, CgiIssue.readFailed, 'login reply unreadable');
+    final k = (
+      nn: v['nn']!,
+      ee: v['ee']!,
+      seq: seq,
+      key: _k16(),
+      iv: _k16(),
+      hash: crypto.md5.convert(utf8.encode('$loginUser$pass')).toString(),
+      pkcs1: fw.rsaPkcs1,
+    );
+    final login = await _gdpr(h, _act('8', [block('/cgi/login', 0, ['username=$loginUser', 'password=$pass'])]), k, login: true, conn: conn);
+    final err = login == null ? null : CgiParse.errorCode(login.text);
+    trace?.add('login pwOnly=${fw.passwordOnly} pkcs1=${fw.rsaPkcs1} err=$err textLen=${login?.text.length} '
+        'head=${login == null ? '-' : (login.text.length > 12 ? login.text.substring(0, 12) : login.text)}');
+    if (login == null || err == null) {
+      // حيّاً (TL-WR840N/845N بفرموير GDPR): كلمة مرورٍ غلط ⇒ الجهاز يقطع الاتّصال بلا ردّ ويزيد عدّاده. العدّاد زاد ⇒ رفضٌ صريح
+      // (فيُجرَّب المرشَّح التالي ولا يُقال «دخلنا ولم تصل قراءاته»)؛ لم يزد أو لم يُعرف ⇒ كما كان: لا ردّ، أو ردٌّ غير مفهوم.
+      final after = await _authTimesNow(h);
+      if (after != null) _authSeen[h] = after;
+      if (seenBefore != null && after != null && after > seenBefore) {
+        (_rejected[h] ??= <String>{}).add(key);
+        _note(h, CgiIssue.rejected, 'login no-reply authTimes $seenBefore>$after');
+      } else if (login == null) {
+        _note(h, CgiIssue.unreachable, 'login no-reply');
       } else {
-        (_rejected[h] ??= <String>{}).add(remembered);
-        _note(h, CgiIssue.rejected, 'login error $err');
+        _note(h, CgiIssue.readFailed, 'login reply unreadable');
       }
       return null;
     }
+    if (err != 0) {
+      (_rejected[h] ??= <String>{}).add(key);
+      _authSeen.remove(h);
+      _note(h, CgiIssue.rejected, 'login error $err');
+      return null;
+    }
+    _authSeen[h] = 0; // دخولٌ ناجح يصفّر عدّاد الجهاز (قِيس: 2 ⇒ 0)
     var cookie = login.cookie;
     // المتصفّح بعد الدخول يفتح «/» بالكوكي قبل أيّ قراءة (حيّاً: القراءة بدونه 500) — كذلك نحن.
     final landing = await _post(h, '/', '', cookie: cookie, method: 'GET', conn: conn);
-    trace?.add('landing http=${landing?.status} len=${landing?.body.length}');
+    trace?.add('landing http=${landing?.status} len=${landing?.body.length} loginPage=${landing?.body.contains('pcPassword')}');
     Future<String?> send(String plain) async {
       final r = await _gdpr(h, plain, k, login: false, cookie: cookie, conn: conn);
       if (r == null) return null;
@@ -512,6 +620,21 @@ class TplinkCgiService {
         // أفضل جهد
       }
     }
+  }
+
+  /// علامات فرموير العنوان من ملفَّيه العامَّين (بلا اعتماد، كما يحمّلهما المتصفّح مع صفحة الدخول). ملفٌّ لم يصل ⇒ يُعامل كالأقدم ولا يُحفظ
+  /// (يُسأل من جديد بالقراءة التالية).
+  static Future<CgiFirmware> _firmware(String h, _KaConn conn) async {
+    final known = _fw[h];
+    if (known != null) return known;
+    final oid = await _post(h, '/js/oid_str.js', '', method: 'GET', conn: conn);
+    final enc = await _post(h, '/js/tpEncrypt.js', '', method: 'GET', conn: conn);
+    final gotOid = oid != null && oid.status == 200 && oid.body.isNotEmpty;
+    final gotEnc = enc != null && enc.status == 200 && enc.body.isNotEmpty;
+    final fw = CgiFirmware.parse(oidJs: gotOid ? oid.body : null, encryptJs: gotEnc ? enc.body : null);
+    trace?.add('firmware oid=${oid?.status}/${oid?.body.length} enc=${enc?.status}/${enc?.body.length} pwOnly=${fw.passwordOnly} pkcs1=${fw.rsaPkcs1}');
+    if (gotOid && gotEnc) _fw[h] = fw;
+    return fw;
   }
 
   @visibleForTesting

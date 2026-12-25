@@ -46,6 +46,26 @@ class _Rsa {
     }
     return out.toString();
   }
+
+  /// فكّ RSA بحشوة PKCS#1 v1.5 (النوع ٢): `00 02 <عشوائيّ غير صفريّ> 00 <النصّ>` — غيرها ⇒ null (الجهاز لا يفكّ التوقيع).
+  String? decryptPkcs1(String hex) {
+    final keyLen = (n.bitLength + 7) >> 3;
+    final out = StringBuffer();
+    if (hex.isEmpty || hex.length % (keyLen * 2) != 0) return null;
+    for (var i = 0; i + keyLen * 2 <= hex.length; i += keyLen * 2) {
+      var m = BigInt.parse(hex.substring(i, i + keyLen * 2), radix: 16).modPow(d, n);
+      final bytes = List<int>.filled(keyLen, 0);
+      for (var j = keyLen - 1; j >= 0; j--) {
+        bytes[j] = (m & BigInt.from(0xff)).toInt();
+        m = m >> 8;
+      }
+      if (bytes[0] != 0 || bytes[1] != 2) return null;
+      final z = bytes.indexOf(0, 2);
+      if (z < 10) return null; // ثمانية بايتات حشوٍ على الأقلّ
+      out.write(utf8.decode(bytes.sublist(z + 1)));
+    }
+    return out.toString();
+  }
 }
 
 /// راوترٌ وهميّ بقواعد Archer C50 v4 المقيسة.
@@ -62,6 +82,20 @@ class _FakeC50 {
   int logins = 0, wrong = 0, logouts = 0, reads = 0, rejectedConn = 0;
   final ports = <int>{};
 
+  /// فرموير أحدث (قِيس ٢٥ ديسمبر): كلمة المرور وحدها واليوزر ثابت admin (`INCLUDE_FORBIDDEN_OLD_PWD=1` في oid_str.js)
+  bool passwordOnly = false;
+
+  /// توقيعٌ بحشوة PKCS#1 (`rsaEncrypt(…,512,1)` في tpEncrypt.js) — غيره لا يُفكّ
+  bool pkcs1 = false;
+
+  /// كلمة مرورٍ غلط ⇒ يقطع الاتّصال بلا ردّ ويزيد عدّاده (TL-WR840N/845N بهذا الفرموير)
+  bool silentWrong = false;
+
+  /// ملفّا الفرموير لا يُخدمان (الأقدم الذي بُني عليه القارئ يخدمهما؛ هنا 404 = قارئٌ يعمل كما كان)
+  bool serveFlags = false;
+  int authTimes = 0;
+  final sigs = <String>[];
+
   String get host => '127.0.0.1:${server.port}';
   String get _hash => crypto.md5.convert(utf8.encode('$user$pass')).toString();
 
@@ -73,7 +107,12 @@ class _FakeC50 {
       final port = req.connectionInfo!.remotePort;
       String reply = '';
       if (req.method == 'GET' && req.uri.path == '/') {
-        reply = '<html><script>var INCLUDE_LOGIN_GDPR_ENCRYPT=1;function PCSubWin(){\$.act(ACT_CGI,"/cgi/getParm");}</script></html>';
+        reply = '<html><script>var INCLUDE_LOGIN_GDPR_ENCRYPT=1;function PCSubWin(){\$.act(ACT_CGI,"/cgi/getParm");}</script>'
+            '<script type="text/javascript"> var authTimes=$authTimes; var forbidTime=0;</script></html>';
+      } else if (serveFlags && req.method == 'GET' && req.uri.path == '/js/oid_str.js') {
+        reply = 'var INCLUDE_LOGIN_GDPR_ENCRYPT=1;${passwordOnly ? 'var INCLUDE_FORBIDDEN_OLD_PWD=1;' : ''}var INCLUDE_X=0;';
+      } else if (serveFlags && req.method == 'GET' && req.uri.path == '/js/tpEncrypt.js') {
+        reply = 'RSA.prototype.encrypt=function(plaintText,nn,ee){return rsaEncrypt(plaintText,this.nn||nn,this.ee||ee,512,${pkcs1 ? 1 : 0})};';
       } else if (req.uri.path == '/cgi' && body.contains('/cgi/getParm')) {
         reply = '[cgi]0\nvar ee="${rsa.eHex}";\nvar nn="${rsa.nHex}";\nvar seq="$seq";\n\$.ret=0;\n[error]0';
       } else if (req.uri.path == '/cgi_gdpr') {
@@ -81,9 +120,10 @@ class _FakeC50 {
         if (m == null) {
           res.statusCode = 500;
         } else {
-          final sig = rsa.decryptNoPad(m.group(1)!);
+          final sig = (pkcs1 ? rsa.decryptPkcs1(m.group(1)!) : rsa.decryptNoPad(m.group(1)!)) ?? '';
+          sigs.add(sig);
           final data = m.group(2)!;
-          final sp = Uri.splitQueryString(sig);
+          final sp = sig.contains('=') ? Uri.splitQueryString(sig) : const <String, String>{};
           if (sp.containsKey('key')) {
             // دخول
             logins++;
@@ -91,6 +131,7 @@ class _FakeC50 {
             final plain = AgileCrypto.aesDecrypt(data, k, v);
             final ok = sp['h'] == _hash && sp['s'] == '${seq + data.length}' && plain.contains('[/cgi/login#') && plain.contains('username=$user\r\npassword=$pass\r\n');
             if (ok) {
+              authTimes = 0;
               key = k;
               iv = v;
               session = 'S${Random().nextInt(1 << 30)}';
@@ -100,6 +141,13 @@ class _FakeC50 {
               reply = AgileCrypto.aesEncrypt('[cgi]0\n\$.ret=0;\n[error]0', k, v);
             } else {
               wrong++;
+              authTimes++;
+              if (silentWrong) {
+                // كالجهاز: لا ردّ — يُقطع الاتّصال
+                final sock = await res.detachSocket(writeHeaders: false);
+                sock.destroy();
+                return;
+              }
               reply = AgileCrypto.aesEncrypt('[cgi]0\n\$.ret=71233;\n[error]71233', k, v);
             }
           } else {
@@ -212,6 +260,111 @@ void main() {
       await d.stop();
       expect(await TplinkCgiService.readOnce(host, 'admin', 'admin'), isNull);
       expect(TplinkCgiService.lastIssue(host)?.issue, CgiIssue.unreachable);
+    });
+  });
+
+  // ٢٥ ديسمبر — ٣٨ راوتراً من هذه العائلة عند ١١ وكيلاً (أغلبها Archer C20): ٢٥ منها بكلمة المرور وحدها، ونصفها بتوقيع PKCS#1. قيمٌ وهميّة.
+  test('RSA بحشوة PKCS#1 كصفحة الجهاز الأحدث: قطعٌ ٥٣ حرفاً، كلٌّ هكسٌ بطول المفتاح، والفكّ يعيد النصّ — وبلا حشوٍ لا يُفكّ', () {
+    final text = 'key=1794444076123456&iv=1794444076654321&h=${'a' * 32}&s=761012140';
+    final hex = TplinkCgiService.rsaPkcs1(text, rsa.nHex, rsa.eHex);
+    expect(hex.length, 2 * 128, reason: 'قطعتان (٥٣ + ٣٧) × ١٢٨ هكس');
+    expect(rsa.decryptPkcs1(hex), text);
+    expect(TplinkCgiService.rsaPkcs1(text, rsa.nHex, rsa.eHex), isNot(hex), reason: 'الحشو عشوائيّ');
+    expect(rsa.decryptPkcs1(TplinkCgiService.rsaNoPad(text, rsa.nHex, rsa.eHex)), isNull);
+    final one = TplinkCgiService.rsaPkcs1('h=${'b' * 32}&s=761012140', rsa.nHex, rsa.eHex);
+    expect(one.length, 128, reason: 'توقيع القراءة قطعةٌ واحدة');
+  });
+
+  test('علامات الفرموير من ملفَّيه العامَّين', () {
+    const oid = 'var INCLUDE_LOGIN_GDPR_ENCRYPT=1;var INCLUDE_FORBIDDEN_OLD_PWD=1;';
+    const encNew = 'RSA.prototype.encrypt=function(plaintText,nn,ee){return rsaEncrypt(plaintText,this.nn||nn,this.ee||ee,512,1)};';
+    const encOld = 'RSA.prototype.encrypt=function(plaintText,nn,ee){return rsaEncrypt(plaintText,this.nn||nn,this.ee||ee,512,0)};';
+    final a = CgiFirmware.parse(oidJs: oid, encryptJs: encNew);
+    expect([a.passwordOnly, a.rsaPkcs1], [true, true]);
+    final b = CgiFirmware.parse(oidJs: 'var INCLUDE_LOGIN_GDPR_ENCRYPT=1;var INCLUDE_FORBIDDEN_OLD_PWD=10;', encryptJs: encOld);
+    expect([b.passwordOnly, b.rsaPkcs1], [false, false]);
+    final c = CgiFirmware.parse();
+    expect([c.passwordOnly, c.rsaPkcs1], [false, false], reason: 'ملفٌّ لم يصل ⇒ كالأقدم');
+    expect(TplinkCgiService.authTimesOf('<script> var authTimes=3; var forbidTime=0;</script>'), 3);
+    expect(TplinkCgiService.authTimesOf('<html></html>'), isNull);
+  });
+
+  group('فرموير أحدث (كلمة المرور وحدها · توقيع PKCS#1 · رفضٌ بلا ردّ)', () {
+    late _FakeC50 d;
+    setUp(() async {
+      TplinkCgiService.reset();
+      d = _FakeC50(rsa)
+        ..serveFlags = true
+        ..pass = 'router-pass';
+      await d.start();
+    });
+    tearDown(() => d.stop());
+
+    test('كلمة المرور وحدها: اليوزر ثابت admin مهما كان يوزر المرشَّح (فارغاً من قائمة «باسورد فقط» أو يوزر الوكيل)', () async {
+      d.passwordOnly = true;
+      final u = await TplinkCgiService.readOnce(d.host, '', 'router-pass');
+      expect(u?.model, 'Archer C50 v4');
+      expect(TplinkCgiService.firmwareOf(d.host)?.passwordOnly, isTrue);
+      expect([d.logins, d.wrong, d.reads, d.logouts], [1, 0, 1, 1]);
+      expect(Uri.splitQueryString(d.sigs.first)['h'], crypto.md5.convert(utf8.encode('adminrouter-pass')).toString());
+      // ويوزرٌ آخر محفوظ عند الوكيل لا يدخل الحساب
+      expect(await TplinkCgiService.readOnce(d.host, 'agent-user', 'router-pass'), isNotNull);
+      expect(d.wrong, 0);
+    });
+
+    test('كلمة المرور وحدها وكلمةٌ رُفضت: لا تُعاد بيوزرٍ آخر (محاولةٌ غلط واحدة على الجهاز)', () async {
+      d.passwordOnly = true;
+      expect(await TplinkCgiService.readOnce(d.host, '', 'bad'), isNull);
+      expect(TplinkCgiService.lastIssue(d.host)?.issue, CgiIssue.rejected);
+      expect(await TplinkCgiService.readOnce(d.host, 'agent-user', 'bad'), isNull);
+      expect(TplinkCgiService.lastIssue(d.host)?.trace, 'remembered');
+      expect(d.wrong, 1);
+    });
+
+    test('توقيع PKCS#1: يدخل ويقرأ — والتوقيع بلا حشوٍ (القارئ قبل الإصلاح) لا يفكّه هذا الفرموير', () async {
+      d.pkcs1 = true;
+      final u = await TplinkCgiService.readOnce(d.host, 'admin', 'router-pass');
+      expect(u?.model, 'Archer C50 v4');
+      expect(TplinkCgiService.firmwareOf(d.host)?.rsaPkcs1, isTrue);
+      expect([d.logins, d.reads, d.logouts, d.rejectedConn], [1, 1, 1, 0]);
+      // الملفّان لا يصلان ⇒ يُرسل بلا حشو كما كان ⇒ الجهاز لا يفهم
+      TplinkCgiService.reset();
+      d.serveFlags = false;
+      expect(await TplinkCgiService.readOnce(d.host, 'admin', 'router-pass'), isNull);
+      expect(TplinkCgiService.firmwareOf(d.host), isNull, reason: 'قراءةٌ ناقصة لا تُحفظ');
+    });
+
+    test('صفحةٌ تسأل يوزراً وكلمة مرور ومرشَّحٌ بلا يوزر ⇒ لا يُرسَل شيء (needsUser) والتالي يُجرَّب', () async {
+      expect(await TplinkCgiService.readOnce(d.host, '', 'router-pass'), isNull);
+      expect(TplinkCgiService.lastIssue(d.host)?.issue, CgiIssue.needsUser);
+      expect([d.logins, d.wrong], [0, 0]);
+      expect(await TplinkCgiService.readOnce(d.host, 'admin', 'router-pass'), isNotNull);
+    });
+
+    test('كلمة مرورٍ غلط والجهاز يقطع بلا ردّ: عدّاده زاد ⇒ «مرفوض» يُحفظ (فيُجرَّب التالي) لا «تعذّرت القراءة»', () async {
+      d
+        ..passwordOnly = true
+        ..silentWrong = true;
+      expect(await TplinkCgiService.detect(d.host), isTrue);
+      expect(await TplinkCgiService.readOnce(d.host, '', 'first-wrong'), isNull);
+      final why = TplinkCgiService.lastIssue(d.host);
+      expect(why?.issue, CgiIssue.rejected);
+      expect(why?.trace, 'login no-reply authTimes 0>1');
+      // الكلمة التالية من قائمة الوكيل تدخل، والجهاز يصفّر عدّاده
+      final u = await TplinkCgiService.readOnce(d.host, '', 'router-pass');
+      expect(u, isNotNull);
+      expect([d.wrong, d.authTimes], [1, 0]);
+      // والمرفوضة لا تُعاد
+      expect(await TplinkCgiService.readOnce(d.host, '', 'first-wrong'), isNull);
+      expect(d.wrong, 1);
+    });
+
+    test('ردٌّ غير مفهوم والعدّاد لم يزد ⇒ «تعذّرت القراءة» كما كان (لا رفض مخترع)', () async {
+      d.pkcs1 = true; // الجهاز لا يفكّ توقيعنا إن أرسلناه بلا حشو — نُجبره بإخفاء ملفّ التعمية
+      d.serveFlags = false;
+      expect(await TplinkCgiService.detect(d.host), isTrue);
+      expect(await TplinkCgiService.readOnce(d.host, 'admin', 'router-pass'), isNull);
+      expect(TplinkCgiService.lastIssue(d.host)?.issue, CgiIssue.readFailed);
     });
   });
 }
