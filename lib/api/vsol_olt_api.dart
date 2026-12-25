@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'bdcom_epon.dart';
 import 'bridge_fdb.dart';
+import 'hsgq_olt.dart';
 import 'olt_get_tables.dart';
 import 'huawei_olt.dart';
 import 'olt_profile.dart';
@@ -454,6 +455,12 @@ class VsolOltApi {
       community: community,
       timeout: timeout,
     );
+    // HSGQ بتخطيط GPON (٢٥ ديسمبر): IF-MIB لا يُجيب GET هناك — عدّادات المنافذ من جدول المصنّع ([HsgqOlt.refreshPortCounters])،
+    // و`null` لأولت EPON فيُكمل من IF-MIB كما كان.
+    if (previous.profile.readsHsgqTables) {
+      final viaVendor = await HsgqOlt.refreshPortCounters(snmp.get, previous);
+      if (viaVendor != null) return viaVendor;
+    }
     Future<Map<int, int>> col(String base) async {
       final out = <int, int>{};
       try {
