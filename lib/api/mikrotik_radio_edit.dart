@@ -287,8 +287,10 @@ class MikrotikRadioEdit {
     } on MikrotikBinaryException {
       return null;
     }
-    if (rows.isEmpty || (rows.first['.id'] ?? '').isEmpty) return null;
-    final r = rows.first;
+    // الاسم يُفحص هنا أيضاً: طريقٌ يتجاهل فلتر «?name=» يعيد مهامّ الراوتر كلّها — ومهامّ المالك ليست تراجعنا
+    final mine = [for (final x in rows) if (x['name'] == undoName && (x['.id'] ?? '').isNotEmpty) x];
+    if (mine.isEmpty) return null;
+    final r = mine.first;
     // مهمّةٌ عملت وبقيت (لم تحذف نفسها): أعادت الإعداد القديم، وبقاؤها يعيده كلّ مهلة فوق أيّ تغييرٍ لاحق ⇒ تُحذف ولا تُعدّ معلّقة
     if ((int.tryParse((r['run-count'] ?? '').trim()) ?? 0) > 0) {
       await _disarmQuietly();
@@ -340,7 +342,8 @@ class MikrotikRadioEdit {
     RadioPending? armed;
     try {
       final rows = await _q(['/system/scheduler/print', '?name=$undoName', '=.proplist=$_schedProps']);
-      final r = rows.length == 1 ? rows.first : null;
+      final mine = [for (final x in rows) if (x['name'] == undoName) x];
+      final r = mine.length == 1 ? mine.first : null;
       final deadline = r == null ? null : await _deadline(r['next-run']);
       final left = deadline?.difference(clock());
       final ok = r != null &&
@@ -375,9 +378,10 @@ class MikrotikRadioEdit {
 
   Future<void> _disarmQuietly() async {
     try {
-      final rows = await _q(['/system/scheduler/print', '?name=$undoName', '=.proplist=.id']);
+      final rows = await _q(['/system/scheduler/print', '?name=$undoName', '=.proplist=.id,name']);
       for (final r in rows) {
-        if ((r['.id'] ?? '').isNotEmpty) await _q([cmdDisarm, '=.id=${r['.id']}']);
+        // ⛔ لا يُحذف إلّا ما اسمه اسم مهمّتنا — صفٌّ بلا اسم (أو باسمٍ آخر) ليس لنا ولو أعاده الجهاز
+        if (r['name'] == undoName && (r['.id'] ?? '').isNotEmpty) await _q([cmdDisarm, '=.id=${r['.id']}']);
       }
     } catch (_) {}
   }

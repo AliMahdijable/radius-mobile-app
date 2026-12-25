@@ -510,6 +510,35 @@ void main() {
     });
   });
 
+  group('مهامّ الراوتر الأخرى', () {
+    test('🚨 جهازٌ يتجاهل فلتر الاسم ويعيد كلّ مهامّه: مهمّة المالك لا تُعدّ تراجعاً معلّقاً ولا تُحذف أبداً', () async {
+      const foreign = ['!re', '=.id=*A', '=name=backup-nightly', '=next-run=03:00:00', '=interval=1d', '=disabled=false', '=on-event=/system backup save', '=run-count=7'];
+      final base = ros.onCommand!;
+      final removed = <String>[];
+      ros.onCommand = (cmd, p, sentence) async {
+        if (cmd == '/system/scheduler/remove') removed.add(p['.id'] ?? '');
+        final out = await base(cmd, p, sentence);
+        if (cmd == '/system/scheduler/print' && out != null) return [foreign, ...out];
+        return out;
+      };
+      final s = await open();
+      final st = await s.read();
+      expect(st.pending, isNull, reason: 'مهمّة المالك ليست تراجعنا');
+      // التسليح يتحقّق من مهمّتنا وحدها بين الصفوف
+      final p = await s.apply(RadioEditPlanner.plan(st, const RadioTarget(freqMhz: 5700)));
+      expect(p.token, '*1F');
+      await s.revert(p);
+      expect(removed, ['*1F']);
+      // جهازٌ يرفض القيمة ⇒ يُلغى التسليح: مهمّتنا وحدها
+      dev.refuseSet = 'invalid value for argument frequency';
+      final again = await s.read();
+      await expectLater(s.apply(RadioEditPlanner.plan(again, const RadioTarget(freqMhz: 5705))), fails('رفض الجهاز'));
+      expect(removed, ['*1F', '*1F'], reason: 'لم يُحذف «*A» (مهمّة المالك) في أيّ طريق');
+      expect((await s.read(full: false)).pending, isNull);
+      await s.close();
+    });
+  });
+
   group('ردود جهازٍ حقيقيّ — BaseBox 5 · RouterOS 6.49.19 (جملٌ التُقطت بالتجربة الحيّة ٢٥ ديسمبر؛ اسم الشبكة وحده مبدَّل)', () {
     // كلّ جملةٍ هنا كما وصلت من سكتر المالك الفارغ حرفاً — لا كما نتوقّعها
     const wl5420 = '=.id=*2|=name=wlan1|=mode=ap-bridge|=disabled=false|=running=false|=frequency=5420|=channel-width=20mhz|=band=5ghz-a/n|'
