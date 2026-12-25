@@ -9,6 +9,7 @@ import '../../api/subscribers_api.dart';
 import '../../core/util/amount_input.dart';
 import '../../core/util/format.dart';
 import '../../core/util/order_rules.dart';
+import '../../models/merged_company.dart';
 import '../../models/subscriber.dart';
 import '../../services/permissions_service.dart';
 import '../../services/subscriber_events.dart';
@@ -17,6 +18,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'sheets/existing_discounts_sheet.dart';
+import '../subscribers/sheets/quick_discount_sheet.dart';
 import '../desktop/desk_widgets.dart';
 import '../../core/platform/desktop_layout.dart';
 import '../desktop/desk_bulk_picker.dart';
@@ -37,6 +39,20 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// المنطق نُقل من bulk_apply_sheet.dart (المرشّح للحذف بعد التحقّق).
 class DiscountsScreen extends StatefulWidget {
   const DiscountsScreen({super.key});
+
+  /// «كل الشركات» (٢٥ ديسمبر): خصم مشترك شركةٍ معروضة غير المفتوحة يُكتب من هنا؟ — مزوّدٌ يقبل الخادم كتابته الموجَّهة
+  /// (companyRoutingAllow discount: الساس وايرث لنك والمُضافة)، والصفحة غير مقفلة الكتابة ([MergedMode.writeLockFor]: فايبر اكس،
+  /// وصفحةٌ غير الحاليّة للموظّف)، ولمن يدير خصوماتها.
+  static bool routedWritable(MergedCompany? c) =>
+      c != null &&
+      (c.provider == MergedProvider.sas4 || c.provider == MergedProvider.earthlink || c.provider == MergedProvider.kit) &&
+      MergedMode.writeLockFor(c.key) == null &&
+      MergedMode.can(c.key, 'discounts.manage');
+
+  /// سطر الشريط لتلك الشركة بدل «للعرض هنا» — null لغيرها (السطر الافتراضيّ كما كان).
+  static String? routedLine(MergedCompany c) => routedWritable(c)
+      ? tl('«{0}» — انقر خصماً لتعديله أو إزالته؛ وخصمٌ جديد من صفحة المشترك، و«حذف الكل» من صفحتها', [c.name])
+      : null;
 
   @override
   State<DiscountsScreen> createState() => _DiscountsScreenState();
@@ -73,6 +89,30 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
   bool get _viewOnly => MergedSection.viewOnlyNow(context);
   List<Discount> _viewRows = const [];
   Map<String, String> _viewNames = const {};
+
+  /// صفوف شركة القسم بمفتاحها (يوزر صغير ⇒ صفّه في قائمتها الآن) — لتعديل خصم الصفّ أو إزالته بورقة الخصم نفسها (٢٥ ديسمبر).
+  Map<String, Subscriber> _viewSubs = const {};
+
+  /// صفّ الخصم يُنقر لشركة القسم: لمن يدير الخصومات، ومزوّدٌ يقبل الخادم كتابة خصم مشتركه الموجَّهة.
+  bool get _viewEditable => DiscountsScreen.routedWritable(MergedMode.companyOf(MergedSection.routeKeyOf(context)));
+
+  Future<void> _editViewRow(Discount d) async {
+    final sub = _viewSubs[d.subscriberUsername.toLowerCase()];
+    if (sub == null) {
+      // صاحب الخصم ليس في قائمة شركته الآن (حُذف أو تغيّر اسمه) ⇒ لا كتابة من هنا: الرقم يُؤخذ من قائمتها الحيّة وحدها
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tl('المشترك ليس في قائمة شركته الآن — عدّل خصمه من صفحة الشركة')),
+        backgroundColor: AppColors.warning,
+        behavior: SnackBarBehavior.floating,
+      ));
+      return;
+    }
+    final changed = await showQuickDiscountSheet(context, sub);
+    if (changed == true && mounted) {
+      SubscriberEvents.notifyChange();
+      _load();
+    }
+  }
 
   @override
   void initState() {
@@ -144,6 +184,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
           for (final s in rows)
             if (s.fullName.trim().isNotEmpty && s.fullName.trim() != s.username) s.username.toLowerCase(): s.fullName.trim(),
         };
+        _viewSubs = {for (final s in rows) s.username.toLowerCase(): s};
         _loading = false;
       });
       return;
@@ -854,13 +895,20 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
               Container(
                 key: ValueKey('discount-view-${d.id}'),
                 margin: const EdgeInsets.only(bottom: Sp.sm),
-                padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 10),
+                clipBehavior: Clip.antiAlias,
                 decoration: Look.decor(BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(R.md),
                   border: Border.all(color: AppColors.border),
                 )),
-                child: Row(children: [
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: ValueKey('discount-view-tap-${d.id}'),
+                    onTap: _viewEditable ? () => _editViewRow(d) : null,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 10),
+                      child: Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(_viewNames[d.subscriberUsername.toLowerCase()] ?? d.subscriberUsername,
@@ -878,7 +926,14 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                   ),
                   const SizedBox(width: Sp.sm),
                   Text('−${_fmt(d.discountAmount.round())}', style: AppType.bodyBold(color: accent)),
-                ]),
+                  if (_viewEditable) ...[
+                    const SizedBox(width: Sp.x6),
+                    Icon(LucideIcons.pencil300, size: 16, color: AppColors.textLow),
+                  ],
+                      ]),
+                    ),
+                  ),
+                ),
               ),
         ],
       ),
