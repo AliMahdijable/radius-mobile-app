@@ -6843,6 +6843,8 @@ const Map<String, String> kTlEn = <String, String>{
   'صدر الوصل {0} وحُفظ في الأرشيف': 'Receipt {0} was issued and saved in the archive',
   'صدر من الأرشيف': 'Issued from the archive',
   'صرف': 'Pay out',
+  'صرف الرواتب من الصفحة نفسها — انتقل إليها من «صفحاتي».': 'Salaries are paid from the page itself — switch to it from “My pages”.',
+  'صرف الرواتب من صفحة الشركة — افتح الشركة وحدها.': 'Salaries are paid from the company’s own page — open the company on its own.',
   'صرف الكشف': 'Pay out the statement',
   'صرف — يستلم {0}': 'Pay out — receives {0}',
   'صرفيّات': 'Expenses',
