@@ -141,11 +141,62 @@ String radioConfirmText(RadioEditState s, RadioTarget t, RadioPlan p, Duration u
   }
   if (radioAutoBackRestarts(s.kind)) {
     b.writeln(tl('يُطبَّق التغيير تجربةً: إن لم تثبّته خلال {0} يعيد الجهاز تشغيل نفسه ويعود لإعداده الحاليّ.', [radioUndoText(undoAfter)]));
-    b.write(tl('الرجوع من زرّه قبل انتهاء المهلة يعيد الإعداد بلا إعادة تشغيل.'));
+    b.write(tl('وزرّ «أرجِع الإعداد السابق الآن» يعيده قبل انتهاء المهلة بلا إعادة تشغيل.'));
   } else {
     b.write(tl('يُطبَّق التغيير تجربةً: إن لم تثبّته خلال {0} يعود الجهاز وحده لإعداده الحاليّ.', [radioUndoText(undoAfter)]));
   }
   return b.toString();
+}
+
+/// مآل التعديل كما يُقرأ في «سجلّ التعديلات».
+String radioOutcomeLabel(String outcome) => switch (outcome) {
+      'confirmed' => tl('ثُبّت'),
+      'reverted' => tl('أُرجع الإعداد السابق'),
+      'auto_reverted' => tl('لم يُثبَّت — عاد الجهاز وحده'),
+      'left' => tl('أُغلقت الشاشة قبل التثبيت'),
+      'failed' => tl('لم يُغيَّر شيء'),
+      'lost' || 'unknown' => tl('لم يُعرف المآل'),
+      _ => tl('قيد التجربة'),
+    };
+
+/// بنود سطرٍ من السجلّ: الحقل بعنوانه، والقيمتان كما سجّلهما التطبيق لحظة التغيير (والفارغ بما يعنيه).
+List<({String label, String from, String to})> radioJournalLines(List<({String what, String from, String to})> lines) {
+  RadioField? field(String w) => switch (w) {
+        'freq' => RadioField.freq,
+        'width' => RadioField.width,
+        'tx_power' => RadioField.txPower,
+        'ssid' => RadioField.ssid,
+        'scan_list' => RadioField.scanList,
+        _ => null,
+      };
+  String val(RadioField? f, String v) {
+    final t = v.trim();
+    if (f == RadioField.txPower) return t.isEmpty ? tl('افتراضيّ الجهاز') : iso('$t dBm');
+    if (f == RadioField.scanList) return t.isEmpty ? tl('كلّ التردّدات') : iso(t);
+    return t.isEmpty ? '—' : iso(t);
+  }
+
+  return [
+    for (final l in lines)
+      (label: field(l.what) == null ? iso(l.what) : radioFieldLabel(field(l.what)!), from: val(field(l.what), l.from), to: val(field(l.what), l.to)),
+  ];
+}
+
+/// «قبل 5 د» لما دون أسبوع، وبعده التاريخ والساعة.
+String radioChangeWhen(DateTime at, DateTime now) {
+  final d = now.difference(at);
+  if (d.isNegative) return humanMinutesAgo(0);
+  if (d.inDays < 7) return humanMinutesAgo(d.inMinutes);
+  String two(int n) => n.toString().padLeft(2, '0');
+  return iso('${at.year}-${two(at.month)}-${two(at.day)} ${two(at.hour)}:${two(at.minute)}');
+}
+
+/// «بواسطة أحمد (موظّف) · wlan1» — من غيّر، وعلى أيّ واجهة.
+String radioChangeBy({required String actor, required bool byEmployee, required String iface}) {
+  final name = actor.trim();
+  final who = name.isEmpty ? (byEmployee ? tl('موظّف') : tl('صاحب الحساب')) : (byEmployee ? tl('{0} (موظّف)', [iso(name)]) : iso(name));
+  final by = tl('بواسطة {0}', [who]);
+  return iface.trim().isEmpty ? by : '$by · ${iso(iface.trim())}';
 }
 
 /// «الراديو على 5700 / 40» حين انتقل، وإلّا ما هو عليه الآن.

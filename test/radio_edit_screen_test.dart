@@ -573,7 +573,7 @@ void main() {
       final msg = _plain(t.widgetList<Text>(find.byType(Text)).map((x) => x.data ?? '').firstWhere((x) => x.contains('إن لم تثبّته خلال')));
       expect(msg, contains('التردّد: 5810 ← 5790'));
       expect(msg, contains('إن لم تثبّته خلال 3 دقائق يعيد الجهاز تشغيل نفسه ويعود لإعداده الحاليّ.'));
-      expect(msg, contains('الرجوع من زرّه قبل انتهاء المهلة يعيد الإعداد بلا إعادة تشغيل.'));
+      expect(msg, contains('وزرّ «أرجِع الإعداد السابق الآن» يعيده قبل انتهاء المهلة بلا إعادة تشغيل.'));
       await t.tap(find.text('طبّق'));
       await t.pump(const Duration(milliseconds: 300));
       await t.pump(const Duration(milliseconds: 300));

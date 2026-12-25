@@ -30,9 +30,13 @@ class DeviceChangesApi {
   static Future<void> Function(int id, Map<String, dynamic> body) finishCall = _finish;
 
   @visibleForTesting
+  static Future<List<DeviceChange>> Function({int? deviceId, required int limit}) listCall = _list;
+
+  @visibleForTesting
   static void resetForTest() {
     startCall = _start;
     finishCall = _finish;
+    listCall = _list;
   }
 
   static String _fieldName(RadioField f) => switch (f) {
@@ -98,8 +102,10 @@ class DeviceChangesApi {
     if (r.data?['success'] != true) throw Exception(r.data?['message'] ?? 'تعذّر تحديث السجلّ');
   }
 
-  /// آخر التعديلات (لجهازٍ أو للكلّ).
-  static Future<List<DeviceChange>> list({int? deviceId, int limit = 50}) async {
+  /// آخر التعديلات (لجهازٍ أو للكلّ)، الأحدث أوّلاً.
+  static Future<List<DeviceChange>> list({int? deviceId, int limit = 50}) => listCall(deviceId: deviceId, limit: limit);
+
+  static Future<List<DeviceChange>> _list({int? deviceId, required int limit}) async {
     final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/admin/devices/config-changes',
         queryParameters: {if (deviceId != null) 'device_id': deviceId, 'limit': limit});
     if (r.data?['success'] != true || r.data?['data'] is! List) throw Exception(r.data?['message'] ?? 'تعذّر جلب سجلّ التعديلات');
@@ -133,6 +139,7 @@ class DeviceChange {
     required this.byEmployee,
     required this.at,
     this.finishedAt,
+    this.note,
   });
 
   final int id;
@@ -143,12 +150,15 @@ class DeviceChange {
   /// «ماذا»: الحقل ومن وإلى.
   final List<({String what, String from, String to})> lines;
 
-  /// [DeviceChangesApi.confirmed]… أو فارغ = لم يُعرف مآله بعد.
+  /// [DeviceChangesApi.confirmed]… · «unknown» (سطرٌ مفتوح فات وقته — يحسبه الخادم) · أو فارغ = ما زال قيد التجربة.
   final String outcome;
   final String actor;
   final bool byEmployee;
   final DateTime? at;
   final DateTime? finishedAt;
+
+  /// ما قاله الجهاز حين رفض، أو سبب عدم معرفة المآل — إن سُجّل.
+  final String? note;
 
   factory DeviceChange.fromJson(Map<String, dynamic> j) {
     DateTime? t(Object? v) => v == null ? null : DateTime.tryParse(v.toString())?.toLocal();
@@ -166,6 +176,7 @@ class DeviceChange {
       byEmployee: j['actor_is_employee'] == true || j['actor_is_employee'] == 1,
       at: t(j['created_at']),
       finishedAt: t(j['finished_at']),
+      note: (j['note'] ?? '').toString().trim().isEmpty ? null : j['note'].toString().trim(),
     );
   }
 }

@@ -21,6 +21,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../device_vitals.dart';
 import '../spectrum/spectrum_widgets.dart';
+import 'device_changes_screen.dart';
 import 'radio_edit_text.dart';
 
 /// «إعدادات الراديو» — المرحلة الثالثة من «تشابك التردّدات» (٢٥ ديسمبر؛ المالك: «تبدي بالمرحلة الثالثة وتتوسع اكثر شنو متاحه
@@ -477,6 +478,14 @@ class _RadioEditScreenState extends State<RadioEditScreen> {
           title: FitTitle(tl('إعدادات الراديو')),
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
+          actions: [
+            IconButton(
+              key: const ValueKey('radio-history'),
+              tooltip: tl('سجلّ التعديلات'),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DeviceChangesScreen(device: widget.device))),
+              icon: const Icon(LucideIcons.history300, size: 20),
+            ),
+          ],
         ),
         body: _body(context),
       ),

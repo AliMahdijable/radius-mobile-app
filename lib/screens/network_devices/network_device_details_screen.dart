@@ -41,6 +41,7 @@ import 'device_web_logins.dart';
 import 'widgets/device_ip_link.dart';
 import '../../services/device_stats_cache.dart';
 import '../dashboard/widgets/pill_tabs.dart';
+import 'radio_edit/device_changes_screen.dart';
 import 'radio_edit/radio_edit_screen.dart';
 import 'sector_flow/sector_flow_view.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -729,6 +730,15 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
           if (_radioEditAvailable()) ...[
             const SizedBox(height: Sp.md),
             _radioEditTile(),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const ValueKey('device-changes-log'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DeviceChangesScreen(device: _d))),
+                icon: const Icon(LucideIcons.history300, size: 16),
+                label: Text(tl('سجلّ التعديلات')),
+              ),
+            ),
           ],
           // معلومات الجهاز + protocol انتقلا للـhero card (2026-08-12)
           if (_d.notes != null && _d.notes!.isNotEmpty) ...[
