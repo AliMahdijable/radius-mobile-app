@@ -93,12 +93,27 @@ class FakeAirCfg {
     return (run: _run, close: () {});
   }
 
-  /// عدّ الجهاز انتهى بلا تثبيت: يعود وحده لإعداده المحفوظ.
-  void expire() {
+  /// عدّ الجهاز انتهى بلا تثبيت: **يعيد تشغيل نفسه** ويحمّل إعداده المحفوظ — كما فعل PowerBeam M5 للمالك حيّاً (٢٥ ديسمبر:
+  /// uptime رجع صفراً وغاب ٤٥ ثانية): الجلسة تسقط و`/tmp` يُمسح (نسختنا الاحتياطيّة معه). [boot] false = ما زال يقلع (لا يُوصَل)
+  /// حتى [booted].
+  void expire({bool boot = true}) {
     if (lock == null) return;
     lock = null;
     cfg = List.of(flash);
     running = List.of(flash);
+    bak = null;
+    reboots++;
+    _dead = true;
+    unreachable = !boot;
+  }
+
+  void booted() => unreachable = false;
+  int reboots = 0;
+
+  /// عدّ الجهاز ينقص: القفل يحمل **ما بقي** (الجهاز يكتبه كلّ ثانيتين — التُقط حيّاً: 180 ثمّ 176 ثمّ 174…).
+  void tick(int seconds) {
+    final l = lock;
+    if (l != null) lock = l - seconds < 0 ? 0 : l - seconds;
   }
 
   String _status() {

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/mikrotik_radio_edit.dart' show RadioLinkLost;
 import 'package:rad_mysvcs/api/ubnt_radio_edit.dart';
@@ -154,13 +156,38 @@ void main() {
       expect(UbntRadioEdit.cmdRevert.contains('default.cfg'), isFalse);
       s.close();
     });
-    test('لم يُثبَّت: الجهاز يعود وحده، و«ثبّت» بعدها يقول انتهت المهلة', () async {
+    test('لم يُثبَّت: الجهاز يعيد تشغيل نفسه ويعود لإعداده المحفوظ — الجلسة تسقط، وبعد قيامه «ثبّت» يقول انتهت المهلة', () async {
       final s = await open();
       final st = await s.read();
       final p = await s.apply(RadioEditPlanner.plan(st, const RadioTarget(freqMhz: 5700)), now: st);
-      dev.expire();
-      expect((dev.applied('radio.1.freq'), dev.saved('radio.1.freq')), ('5810', '5810'));
+      dev.expire(boot: false);
+      expect((dev.applied('radio.1.freq'), dev.saved('radio.1.freq'), dev.bak, dev.reboots), ('5810', '5810', null, 1));
+      await expectLater(s.read(full: false), fails('انقطعت الجلسة', code: 'net'));
+      await expectLater(s.confirm(p), fails('انقطعت الجلسة قبل التثبيت', code: 'net'));
+      expect(await s.reconnect(), isFalse, reason: 'ما زال يقلع');
+      dev.booted();
+      expect(await s.reconnect(), isTrue);
       await expectLater(s.confirm(p), fails('انتهت المهلة', code: 'expired'));
+      final after = await s.read();
+      expect((after.pending, after.freqMhz, after.liveBand!.controlMhz), (null, 5810, 5810));
+      // والجهاز جاهزٌ لتغييرٍ جديد: لا أثر باقٍ يمنعه
+      final again = await s.apply(RadioEditPlanner.plan(after, const RadioTarget(freqMhz: 5700)), now: after);
+      expect((again.token, dev.lock), ('testmode', 180));
+      s.close();
+    });
+    test('الموعد من عدّ الجهاز نفسه: القفل يحمل ما بقي، وعدّه يبدأ بعد أن يطبّق لا لحظة أرسلنا', () async {
+      final s = await open();
+      final st = await s.read();
+      final p = await s.apply(RadioEditPlanner.plan(st, const RadioTarget(widthMhz: 20, txPower: 20)), now: st);
+      expect(p.deadline, t0.add(const Duration(seconds: 180)));
+      // طبّق بإعادة تشغيل خدماته (~٣٠ ث) ثمّ بدأ عدّه: بعد ٣٥ ث من إرسالنا في قفله 175 (كما التُقط حيّاً)
+      UbntRadioEdit.clock = () => t0.add(const Duration(seconds: 35));
+      dev.tick(5);
+      final after = await s.read(full: false);
+      expect(after.pending!.deadline, t0.add(const Duration(seconds: 35 + 175)));
+      expect(after.pending!.undo, p.undo, reason: 'ما يعيده التراجع يبقى معروفاً');
+      // قفلٌ لا يُقرأ رقمه: يبقى موعدنا
+      dev.lock = null;
       expect((await s.read(full: false)).pending, isNull);
       s.close();
     });
@@ -305,6 +332,57 @@ void main() {
     test('sections: أقسام المخرج بعلاماتها', () {
       expect(UbntRadioEdit.sections('@@a\nx\ny\n@@b\n\n@@end\n'), {'a': 'x\ny\n', 'b': '\n'});
       expect(UbntRadioEdit.sections('noise\n@@a\n1\n'), {'a': '1\n\n'});
+    });
+  });
+
+  group('ردود جهازٍ حقيقيّ — PowerBeam M5 · XW v6.3.11 (التُقطت بالتجربة الحيّة ٢٥ ديسمبر، الأسماء والعناوين مقنَّعة)', () {
+    String fx(String name) => File('test/fixtures/radio_edit/$name').readAsStringSync();
+    late Map<String, String> said;
+
+    setUp(() {
+      said = {UbntRadioEdit.cmdRead: fx('airos6_xw_read.txt')};
+      UbntRadioEdit.connect = ({required ip, required port, required user, required pass, required onFail}) async =>
+          (run: (String cmd) async => said[cmd] ?? (throw StateError('أمرٌ لم يُتوقَّع: $cmd')), close: () {});
+    });
+
+    test('القراءة الكاملة: كلّ حقلٍ كما هو على الجهاز، وحدوده من لوحته', () async {
+      final s = await open();
+      final st = await s.read();
+      expect((st.kind, st.isAp, st.freqMhz, st.widthMhz, st.blocksBelow, st.txPower, st.scanList), (RadioEditKind.airOs, true, 5810, 40, 0, 26, ''));
+      expect((st.clients, st.running, st.pending, st.firmware), (0, true, null, 'XW.ar934x.v6.3.11.33396.230425.1644'));
+      expect('${st.liveBand}', '5810/40 [5800–5840]');
+      expect(st.widths, [5, 8, 10, 20, 30, 40]);
+      expect((st.txMin, st.txMax), (-4, 26));
+      expect((st.allowedFreqs.length, st.allowedFreqs.first, st.allowedFreqs.last), (237, 4920, 6100));
+      expect((st.raw['radio.1.dfs.status'], st.raw['radio.1.ieee_mode'], st.raw['radio.1.cwm.mode']), ('enabled', '11naht40plus', '2'));
+      // والخطّة عليه كما طُبّقت حيّاً: التردّد وحده، ومهلة الجهاز 180 (DFS مفعّل والتردّد خارج 5600–5650)
+      final plan = RadioEditPlanner.plan(st, const RadioTarget(freqMhz: 5790));
+      expect(plan.set, {'radio.1.freq': '5790'});
+      expect(plan.undo, {'radio.1.freq': '5810'});
+      expect(RadioEditPlanner.airTestSeconds({...st.raw, ...plan.set}), 180);
+      // وتغيير العرض والباور كما كتبته التجربة (وأعاد الجهاز خدماته ثمّ ثُبّت)
+      final wide = RadioEditPlanner.plan(st, const RadioTarget(widthMhz: 20, txPower: 20));
+      expect(wide.set, {'radio.1.chanbw': '20', 'radio.1.ieee_mode': '11naht20', 'radio.1.cwm.mode': '0', 'radio.1.txpower': '20'});
+      s.close();
+    });
+
+    test('نبضةٌ أثناء وضع التجربة: الراديو على الجديد، القفل 644 ويعدّ — الموعد ممّا بقي فيه (176)', () async {
+      said[UbntRadioEdit.cmdProbe] = fx('airos6_xw_probe_armed.txt');
+      final s = await open();
+      await s.read();
+      final st = await s.read(full: false);
+      expect((st.freqMhz, '${st.liveBand}', st.clients), (5790, '5790/40 [5780–5820]', 0));
+      expect((st.pending!.token, st.pending!.deadline), ('testmode', t0.add(const Duration(seconds: 176))));
+      s.close();
+    });
+
+    test('«هل حُفظ؟»: الحفظ جارٍ (save_rc=1 والفلاش على القديم) ⇒ لم يُعرف؛ انتهى والبصمتان واحدة ⇒ نعم', () async {
+      final s = await open();
+      said[UbntRadioEdit.cmdSaved] = fx('airos6_xw_saved_busy.txt');
+      expect(await s.saved(), isNull);
+      said[UbntRadioEdit.cmdSaved] = fx('airos6_xw_saved_done.txt');
+      expect(await s.saved(), isTrue);
+      s.close();
     });
   });
 }

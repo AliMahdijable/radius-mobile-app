@@ -23,7 +23,16 @@ import 'ubnt_api.dart';
 /// ⛔ أوامر الكتابة أربعة قوالب وحدها ([editCommand] · [armCommand] · [cmdConfirm] · [cmdRevert]) + تنظيف ملفَّينا المؤقّتَين —
 ///    لا `iwconfig`/`iwpriv` ولا `reboot` ولا إعداد المصنع. الاختبار يثبّت أنّ ما يُرسل منها وحدها.
 /// ⛔ airOS 5 وairOS 8 (AC) وUISP وairFiber تُرفض باسم إصدارها — صفحتها لم تُقرأ.
-/// ⚠️ لم يُجرَّب كتابةً على جهازٍ حقيقيّ بعد (بكلمة المالك): أنّ القفل المكتوب عبر SSH يشغّل عدّ الجهاز، وزمن عودة الراديو.
+/// ✅ جُرّب حيّاً (٢٥ ديسمبر، بكلمة المالك، على PowerBeam M5 الفارغ · XW v6.3.11 — هذا الكود نفسه عبر وسيطٍ)، وما ثبت:
+/// - القفل المكتوب عبر SSH **يشغّل عدّ الجهاز نفسه**: الجهاز يكتب فيه ما بقي كلّ ثانيتين (180 · 176 · 174…) وصلاحيّته تصير 644.
+///   عدّه يبدأ بعد أن يطبّق — فالموعد يؤخذ من القفل ([_state]) لا من لحظة أرسلنا.
+/// - ⚠️ **عند انتهاء العدّ يعيد الجهاز تشغيل نفسه** (uptime رجع صفراً، غاب 45 ثانية) ويحمّل إعداده المحفوظ — لا «رجوعٌ هادئ».
+///   «ارجع الآن» ([cmdRevert]) يعيد الإعداد خلال ثوانٍ **بلا** إعادة تشغيل، فهو ما يُنصح به قبل انتهاء المهلة.
+/// - التردّد واسم الشبكة يُطبَّقان خلال أربع ثوانٍ والجلسة باقية (fast restart)؛ العرض والباور يعيدان تشغيل خدمات الجهاز:
+///   SSH يغيب نحو 30 ثانية ثمّ يعود والعدّ قائم ([reconnect]).
+/// - «ثبّت» يحفظ في الفلاش خلال ~3 ثوانٍ ([saved]: `save_rc=1` والفلاش على القديم أثناء الحفظ، ثمّ البصمتان واحدة)، وبقي بعده.
+/// - اسم شبكةٍ بـ`' " \ $ ; [ ] { } ( ) ? # & | %` بثّه الراديو حرفاً، وحُفظ، وبقي بعد إعادة تشغيل الجهاز.
+/// - بعد كلّ التجارب عادت بصمة الإعداد المحفوظ لما كانت قبل أيّ تغيير. الردود الملتقَطة في radio_edit_ubnt_test.
 class UbntRadioEdit {
   UbntRadioEdit._(this._ip, this._port, this._user, this._pass, this._shell);
 
@@ -260,12 +269,16 @@ class UbntRadioEdit {
         if ((int.tryParse(t) ?? 0) > 2000 && (int.tryParse(t) ?? 0) < 8000) int.parse(t),
     }.toList()
       ..sort();
-    RadioPending? pending = keep;
-    if (lock != null && pending == null) {
-      // قفلٌ لم نضعه في هذه الجلسة (تجربةٌ من صفحة الجهاز أو محاولةٌ سابقة): الموعد ممّا بقي فيه إن عُرف
-      pending = RadioPending(token: 'testmode', deadline: lock.seconds == null ? null : clock().add(Duration(seconds: lock.seconds!)));
-    } else if (lock == null) {
-      pending = null;
+    // القفل يحمل **ما بقي** من عدّ الجهاز نفسه (يُنقصه كلّ ثانيتين — قيس حيّاً ٢٥ ديسمبر: 180 ثمّ 176 ثمّ 174…): الموعد منه
+    // أصدق من ساعتنا (عدّه يبدأ بعد أن يطبّق، لا لحظة أرسلنا)، ولقفلٍ لم نضعه في هذه الجلسة (تجربةٌ من صفحة الجهاز) هو كلّ ما نعرف.
+    RadioPending? pending;
+    if (lock != null) {
+      final left = lock.seconds;
+      pending = RadioPending(
+        token: 'testmode',
+        deadline: left != null && left >= 0 ? clock().add(Duration(seconds: left)) : keep?.deadline,
+        undo: keep?.undo ?? const {},
+      );
     }
     return RadioEditState(
       kind: RadioEditKind.airOs,

@@ -39,8 +39,16 @@ class RosRadio {
   bool canWrite = true;
   String? refuseSet;
 
-  /// `next-run` كما يكتبه هذا الجهاز: 'ok' (الوقت + المدّة) · 'empty' · 'startup'.
+  /// `next-run` كما يكتبه هذا الجهاز: 'ok' (وقتٌ فقط «06:07:00» — كما ردّ BaseBox 5 / 6.49.19 حيّاً) · 'dated' (تاريخٌ ووقت) ·
+  /// 'empty' · 'startup'.
   String nextRun = 'ok';
+
+  /// «00:01:30» ⇒ «1m30s» — صيغة المدّة في ردّ الجهاز الحقيقيّ.
+  static String _span(String hms) {
+    final s = _secs(hms);
+    final h = s ~/ 3600, m = (s % 3600) ~/ 60, x = s % 60;
+    return '${h > 0 ? '${h}h' : ''}${m > 0 ? '${m}m' : ''}${x > 0 || s == 0 ? '${x}s' : ''}';
+  }
 
   /// يقطع الاتّصال عند `set` (بعد أن يطبّقه).
   bool dropOnSet = false;
@@ -129,12 +137,13 @@ class RosRadio {
         final next = switch (nextRun) {
           'empty' => '',
           'startup' => '',
-          _ => 'dec/25/2026 ${_hms(clock + _secs(p['interval']!))}',
+          'dated' => 'dec/25/2026 ${_hms(clock + _secs(p['interval']!))}',
+          _ => _hms(clock + _secs(p['interval']!)),
         };
         sched = {
           '.id': '*1F',
           'name': p['name']!,
-          'interval': p['interval']!,
+          'interval': _span(p['interval']!),
           'on-event': p['on-event']!,
           'disabled': 'false',
           'run-count': '0',
@@ -497,6 +506,90 @@ void main() {
       final st = await s.read();
       final p = await s.apply(RadioEditPlanner.plan(st, const RadioTarget(freqMhz: 5700)));
       expect(p.deadline, t0.add(const Duration(seconds: 90)));
+      await s.close();
+    });
+  });
+
+  group('ردود جهازٍ حقيقيّ — BaseBox 5 · RouterOS 6.49.19 (جملٌ التُقطت بالتجربة الحيّة ٢٥ ديسمبر؛ اسم الشبكة وحده مبدَّل)', () {
+    // كلّ جملةٍ هنا كما وصلت من سكتر المالك الفارغ حرفاً — لا كما نتوقّعها
+    const wl5420 = '=.id=*2|=name=wlan1|=mode=ap-bridge|=disabled=false|=running=false|=frequency=5420|=channel-width=20mhz|=band=5ghz-a/n|'
+        '=scan-list=5200-5300|=tx-power-mode=default|=ssid=Sector-N|=wireless-protocol=any';
+    const wlFixed = '=.id=*2|=name=wlan1|=mode=ap-bridge|=disabled=false|=running=false|=frequency=5460|=channel-width=10mhz|=band=5ghz-a/n|'
+        '=scan-list=5200-5500|=tx-power=15|=tx-power-mode=all-rates-fixed|=ssid=Sector-N|=wireless-protocol=any';
+    const wl40 = '=.id=*2|=name=wlan1|=mode=ap-bridge|=disabled=false|=running=false|=frequency=5440|=channel-width=20/40mhz-Ce|=band=5ghz-a/n|'
+        '=scan-list=5200-5300|=tx-power-mode=default|=ssid=Sector-N|=wireless-protocol=any';
+    const undo = '/interface wireless set [find where name="wlan1"] frequency="5420"; /system scheduler remove [find where name="ms-radio-undo"]';
+    late Map<String, List<List<String>>> said;
+    List<String> re(String row) => ['!re', ...row.split('|')];
+    const done = ['!done'];
+
+    setUp(() {
+      said = {
+        '/interface/wireless/print': [re(wl5420), done],
+        '/interface/wireless/monitor': [re('=status=running-ap|=channel=5420/20/an|=registered-clients=0|=wireless-protocol=802.11'), done],
+        '/interface/wireless/info/allowed-channels': [
+          ['!re', '=channels=${[for (var f = 4920; f <= 6100; f += 5) '$f/20/an'].join(',')}'],
+          done,
+        ],
+        '/system/scheduler/print': [done],
+        '/system/clock/print': [re('=time=06:05:30'), done],
+      };
+      ros.onCommand = (cmd, p, sentence) => said[cmd];
+    });
+
+    test('القراءة: نقطة وصولٍ بلا متّصلين خاصيّتها running=false — والحال من monitor (تعمل)', () async {
+      final s = await open();
+      final st = await s.read();
+      expect((st.iface, st.isAp, st.freqMhz, st.widthMhz, st.blocksBelow, st.txPower, st.scanList, st.clients, st.protocol),
+          ('wlan1', true, 5420, 20, 0, null, '5200-5300', 0, '802.11'));
+      expect(st.running, isTrue, reason: 'status=running-ap يحكم، لا خاصيّة running');
+      expect('${st.liveBand}', '5420/20 [5410–5430]');
+      expect((st.allowedFreqs.length, st.allowedFreqs.first, st.allowedFreqs.last), (237, 4920, 6100));
+      expect(st.pending, isNull);
+      await s.close();
+    });
+
+    test('التسليح: المهمّة تُقرأ «next-run=06:07:00» و«interval=1m30s» وساعة الراوتر 06:05:30 ⇒ الموعد بعد 90 ثانية بالضبط', () async {
+      final s = await open();
+      final st = await s.read();
+      final plan = RadioEditPlanner.plan(st, const RadioTarget(freqMhz: 5440));
+      expect(MikrotikRadioEdit.undoScript('wlan1', plan.undo), undo, reason: 'السكربت الذي نفّذه الجهاز الحقيقيّ وحذف مهمّته');
+      said['/system/scheduler/add'] = [
+        ['!done', '=ret=*0'],
+      ];
+      said['/interface/wireless/set'] = [done];
+      // بعد الإضافة يردّ الجهاز بصفّها
+      final armed = re('=.id=*0|=name=ms-radio-undo|=next-run=06:07:00|=interval=1m30s|=disabled=false|=on-event=$undo|=run-count=0');
+      var added = false;
+      ros.onCommand = (cmd, p, sentence) {
+        if (cmd == '/system/scheduler/add') added = true;
+        if (cmd == '/system/scheduler/print') return added ? [armed, done] : [done];
+        return said[cmd];
+      };
+      final p = await s.apply(plan);
+      expect((p.token, p.deadline), ('*0', t0.add(const Duration(seconds: 90))));
+      expect(p.undo, {'frequency': '5420'});
+      expect(cmds().where((c) => c == '/interface/wireless/set').length, 1);
+      // ثمّ عمل السكربت: أعاد التردّد وحذف مهمّته بنفسه ⇒ لا صفّ، ولا حذف منّا
+      added = false;
+      final after = await s.read(full: false);
+      expect(after.pending, isNull);
+      expect(cmds().where((c) => c == '/system/scheduler/remove'), isEmpty);
+      await s.close();
+    });
+
+    test('الحال الحيّة كما يكتبها الجهاز: «5440/20-Ce/an» = 40 لأعلى، «5460/10/an» = 10، والباور الثابت بقيمته', () async {
+      said['/interface/wireless/print'] = [re(wl40), done];
+      said['/interface/wireless/monitor'] = [re('=status=running-ap|=channel=5440/20-Ce/an|=registered-clients=0|=wireless-protocol=802.11'), done];
+      var s = await open();
+      var st = await s.read(full: false);
+      expect((st.freqMhz, st.widthMhz, st.blocksBelow, '${st.liveBand}'), (5440, 40, 0, '5440/40 [5430–5470]'));
+      await s.close();
+      said['/interface/wireless/print'] = [re(wlFixed), done];
+      said['/interface/wireless/monitor'] = [re('=status=running-ap|=channel=5460/10/an|=registered-clients=0|=wireless-protocol=802.11'), done];
+      s = await open();
+      st = await s.read(full: false);
+      expect((st.freqMhz, st.widthMhz, st.txPower, st.scanList, '${st.liveBand}'), (5460, 10, 15, '5200-5500', '5460/10 [5455–5465]'));
       await s.close();
     });
   });

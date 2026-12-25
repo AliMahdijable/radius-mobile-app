@@ -51,6 +51,45 @@ String radioUndoText(Duration d) {
   return iso('${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}');
 }
 
+/// هل رجوع هذا النوع وحده (حين لا يُثبَّت) يكون **بإعادة تشغيل الجهاز**؟ يوبيكويتي airOS 6: نعم — عند انتهاء عدّ «وضع التجربة»
+/// يعيد الجهاز تشغيل نفسه ويحمّل إعداده المحفوظ (قيس حيّاً ٢٥ ديسمبر على PowerBeam M5: غاب ٤٥ ثانية وعاد بإعداده حرفاً).
+/// ميكروتك يعيد القيم وحدها بلا انقطاعٍ آخر. «أرجِع الإعداد السابق الآن» لا يعيد تشغيل أيٍّ منهما.
+bool radioAutoBackRestarts(RadioEditKind k) => k == RadioEditKind.airOs;
+
+/// سطر العدّ في بطاقة «التغيير مطبَّق»: ما بقي، وماذا يفعل الجهاز عند انتهائه.
+String radioArmedLine(RadioEditKind k, Duration? left) {
+  final restarts = radioAutoBackRestarts(k);
+  if (left == null) {
+    return restarts ? tl('يعيد الجهاز تشغيل نفسه ويعود لإعداده السابق ما لم تثبّته.') : tl('يعود الجهاز وحده لإعداده السابق ما لم تثبّته.');
+  }
+  if (left == Duration.zero) {
+    return restarts ? tl('انتهت المهلة — الجهاز يعيد تشغيل نفسه الآن ويعود لإعداده السابق.') : tl('انتهت المهلة — الجهاز يعود الآن لإعداده السابق.');
+  }
+  return restarts
+      ? tl('يعيد الجهاز تشغيل نفسه بعد {0} ما لم تثبّته.', [radioCountdownText(left)])
+      : tl('يعود الجهاز وحده بعد {0} ما لم تثبّته.', [radioCountdownText(left)]);
+}
+
+/// تلميح زرّ «طبّق تجربةً».
+String radioTrialHint(RadioEditKind k) => radioAutoBackRestarts(k)
+    ? tl('يُطبَّق التغيير تجربةً، وإن لم تثبّته يعيد الجهاز تشغيل نفسه ويعود لإعداده الحاليّ.')
+    : tl('يُطبَّق التغيير تجربةً، وإن لم تثبّته يعود الجهاز وحده لإعداده الحاليّ.');
+
+/// تحت أزرار «ثبّت» و«أرجِع».
+String radioKeepOpenText(RadioEditKind k) => radioAutoBackRestarts(k)
+    ? tl('أبقِ الشاشة مفتوحة؛ إن أُغلقت أو انقطع الاتّصال يعيد الجهاز تشغيل نفسه عند انتهاء المهلة ويعود لإعداده السابق.')
+    : tl('أبقِ الشاشة مفتوحة؛ إن أُغلقت أو انقطع الاتّصال يعود الجهاز وحده.');
+
+/// سؤال الخروج والتغيير لم يُثبَّت.
+String radioLeaveText(RadioEditKind k) => radioAutoBackRestarts(k)
+    ? tl('إن خرجت الآن يعيد الجهاز تشغيل نفسه عند انتهاء المهلة ويعود لإعداده السابق.')
+    : tl('إن خرجت الآن يعود الجهاز وحده لإعداده السابق عند انتهاء المهلة.');
+
+/// تفصيل «انتهت المهلة — عاد الجهاز لإعداده السابق».
+String radioTimedOutDetail(RadioEditKind k) => radioAutoBackRestarts(k)
+    ? tl('لم يُثبَّت التغيير في وقته فأعاد الجهاز تشغيل نفسه وعاد لإعداده المحفوظ.')
+    : tl('لم يُثبَّت التغيير في وقته فأعاد الجهاز إعداده وحده.');
+
 /// «1:12» — ما بقي قبل أن يعود الجهاز وحده.
 String radioCountdownText(Duration left) {
   final s = left.inSeconds < 0 ? 0 : left.inSeconds;
@@ -100,7 +139,12 @@ String radioConfirmText(RadioEditState s, RadioTarget t, RadioPlan p, Duration u
   } else {
     b.writeln(tl('هذا الراديو محطّة: إن كنت تصل الجهاز عبر وصلته فقد ينقطع اتّصالك به بعد التطبيق.'));
   }
-  b.write(tl('يُطبَّق التغيير تجربةً: إن لم تثبّته خلال {0} يعود الجهاز وحده لإعداده الحاليّ.', [radioUndoText(undoAfter)]));
+  if (radioAutoBackRestarts(s.kind)) {
+    b.writeln(tl('يُطبَّق التغيير تجربةً: إن لم تثبّته خلال {0} يعيد الجهاز تشغيل نفسه ويعود لإعداده الحاليّ.', [radioUndoText(undoAfter)]));
+    b.write(tl('الرجوع من زرّه قبل انتهاء المهلة يعيد الإعداد بلا إعادة تشغيل.'));
+  } else {
+    b.write(tl('يُطبَّق التغيير تجربةً: إن لم تثبّته خلال {0} يعود الجهاز وحده لإعداده الحاليّ.', [radioUndoText(undoAfter)]));
+  }
   return b.toString();
 }
 

@@ -53,6 +53,11 @@ class RadioEditScreen extends StatefulWidget {
   static Duration pollEvery = const Duration(seconds: 3);
   @visibleForTesting
   static Duration graceAfterDeadline = const Duration(seconds: 75);
+
+  /// هامش الجهاز الذي يرجع **بإعادة تشغيل نفسه** (يوبيكويتي airOS — قيس حيّاً ٢٥ ديسمبر: PowerBeam M5 غاب ٤٥ ثانية بعد انتهاء
+  /// عدّه، وعدّه يبدأ بعد أن يطبّق لا لحظة أرسلنا): لا يُعدّ المآل مجهولاً قبل أن يقوم الجهاز ويُقرأ.
+  @visibleForTesting
+  static Duration graceAfterRestart = const Duration(seconds: 150);
   @visibleForTesting
   static DateTime Function() clock = DateTime.now;
 
@@ -60,6 +65,7 @@ class RadioEditScreen extends StatefulWidget {
   static void resetForTest() {
     pollEvery = const Duration(seconds: 3);
     graceAfterDeadline = const Duration(seconds: 75);
+    graceAfterRestart = const Duration(seconds: 150);
     clock = DateTime.now;
   }
 
@@ -268,6 +274,7 @@ class _RadioEditScreenState extends State<RadioEditScreen> {
       _live = live;
       _linkDown = linkDown;
       _settling = null;
+      _armedAt = plan == null ? null : RadioEditScreen.clock();
     });
     _poll?.cancel();
     _tick?.cancel();
@@ -278,6 +285,16 @@ class _RadioEditScreenState extends State<RadioEditScreen> {
   }
 
   Duration? get _left => _pending?.remaining(RadioEditScreen.clock());
+
+  /// متى طُبّق التغيير في هذه الشاشة (null لتغييرٍ وُجد معلّقاً عند الفتح).
+  DateTime? _armedAt;
+
+  /// يوبيكويتي يطبّق العرض والباور بإعادة تشغيل خدماته (قيس حيّاً ٢٥ ديسمبر: SSH يغيب ~٣٠ ثانية ثمّ يعود والعدّ قائم) — انقطاعٌ
+  /// في الدقيقة الأولى بعد التطبيق يُسمّى باسمه، لا «انقطع الاتّصال».
+  bool get _restartingServices {
+    final at = _armedAt, kind = _session?.kind;
+    return at != null && kind != null && radioAutoBackRestarts(kind) && RadioEditScreen.clock().difference(at) < const Duration(seconds: 60);
+  }
 
   Future<void> _probe() async {
     final session = _session, p = _pending;
@@ -290,7 +307,7 @@ class _RadioEditScreenState extends State<RadioEditScreen> {
         // لا تراجع مسلَّح على الجهاز ولم نثبّت نحن: انتهت المهلة وعاد وحده
         _finish(DeviceChangesApi.autoReverted, (
           title: tl('انتهت المهلة — عاد الجهاز لإعداده السابق'),
-          detail: tl('لم يُثبَّت التغيير في وقته فأعاد الجهاز إعداده وحده.'),
+          detail: radioTimedOutDetail(session.kind),
           tone: AppTone.warning,
         ), state: st);
         return;
@@ -298,12 +315,19 @@ class _RadioEditScreenState extends State<RadioEditScreen> {
       setState(() {
         _live = st;
         _linkDown = false;
+        // الموعد كما يقوله الجهاز الآن (يوبيكويتي يعدّ بنفسه ويبدأ عدّه بعد أن يطبّق لا لحظة أرسلنا) — يُعتمد حين يبتعد عن
+        // عدّنا أكثر من ثلاث ثوانٍ (دون ذلك تقريب ثواني الساعة، ولا يُقفَّز العدّ المعروض لأجله)
+        final theirs = st.pending?.deadline, ours = _pending?.deadline;
+        if (theirs != null && (ours == null || theirs.difference(ours).inSeconds.abs() > 3)) {
+          _pending = RadioPending(token: p.token, deadline: theirs, undo: p.undo);
+        }
       });
     } catch (_) {
       if (!mounted || _phase != _Phase.armed) return;
       setState(() => _linkDown = true);
       final left = _left;
-      if (left != null && left == Duration.zero && p.deadline != null && RadioEditScreen.clock().difference(p.deadline!) > RadioEditScreen.graceAfterDeadline) {
+      final grace = radioAutoBackRestarts(session.kind) ? RadioEditScreen.graceAfterRestart : RadioEditScreen.graceAfterDeadline;
+      if (left != null && left == Duration.zero && p.deadline != null && RadioEditScreen.clock().difference(p.deadline!) > grace) {
         _finish(DeviceChangesApi.lost, (
           title: tl('انقطع الاتّصال بالجهاز ولم يُعرف مآل التغيير'),
           detail: tl('مهلة التجربة انتهت: الجهاز يعود وحده لإعداده السابق. افتح الشاشة من جديد حين يعود الاتّصال به.'),
@@ -428,7 +452,7 @@ class _RadioEditScreenState extends State<RadioEditScreen> {
     final ok = await showConfirmSheet(
       context,
       title: tl('التغيير لم يُثبَّت'),
-      message: tl('إن خرجت الآن يعود الجهاز وحده لإعداده السابق عند انتهاء المهلة.'),
+      message: radioLeaveText(_session?.kind ?? RadioEditKind.routerOs),
       confirmLabel: tl('اخرج'),
       cancelLabel: tl('ابقَ'),
       icon: LucideIcons.timer300,
@@ -685,9 +709,7 @@ class _RadioEditScreenState extends State<RadioEditScreen> {
           ),
           const SizedBox(height: Sp.xs),
           Text(
-            can
-                ? tl('يُطبَّق التغيير تجربةً، وإن لم تثبّته يعود الجهاز وحده لإعداده الحاليّ.')
-                : tl('تعديل إعدادات الأجهزة يحتاج صلاحيّة «تعديل الأجهزة»'),
+            can ? radioTrialHint(s.kind) : tl('تعديل إعدادات الأجهزة يحتاج صلاحيّة «تعديل الأجهزة»'),
             key: ValueKey(can ? 'radio-apply-hint' : 'radio-locked'),
             style: AppType.micro(color: AppColors.textMid),
           ),
@@ -721,17 +743,14 @@ class _RadioEditScreenState extends State<RadioEditScreen> {
       title: _plan == null ? tl('تغييرٌ لم يُثبَّت على هذا الجهاز') : tl('التغيير مطبَّق — لم يُثبَّت'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         Text(
-          left == null
-              ? tl('يعود الجهاز وحده لإعداده السابق ما لم تثبّته.')
-              : left == Duration.zero
-                  ? tl('انتهت المهلة — الجهاز يعود الآن لإعداده السابق.')
-                  : tl('يعود الجهاز وحده بعد {0} ما لم تثبّته.', [radioCountdownText(left)]),
+          radioArmedLine(_session?.kind ?? RadioEditKind.routerOs, left),
           key: const ValueKey('radio-countdown'),
           style: AppType.bodyStrong(color: AppTone.warning.onSoft).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
         ),
         const SizedBox(height: Sp.sm),
         if (_linkDown)
-          line(tl('انقطع الاتّصال بالجهاز — يُعاد الاتّصال…'), false, 'radio-link-down')
+          line(_restartingServices ? tl('الجهاز يطبّق الإعداد ويعيد تشغيل خدماته — يعود خلال نحو نصف دقيقة…') : tl('انقطع الاتّصال بالجهاز — يُعاد الاتّصال…'), false,
+              'radio-link-down')
         else if (live == null)
           line(tl('ينتظر عودة الراديو…'), false, 'radio-waiting')
         else ...[
@@ -766,7 +785,7 @@ class _RadioEditScreenState extends State<RadioEditScreen> {
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
           ),
           const SizedBox(height: Sp.xs),
-          Text(tl('أبقِ الشاشة مفتوحة؛ إن أُغلقت أو انقطع الاتّصال يعود الجهاز وحده.'), style: AppType.micro(color: AppColors.textLow)),
+          Text(radioKeepOpenText(_session?.kind ?? RadioEditKind.routerOs), style: AppType.micro(color: AppColors.textLow)),
         ],
       ]),
     );

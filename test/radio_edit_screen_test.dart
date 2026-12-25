@@ -32,7 +32,25 @@ NetworkDevice _dev({String brand = 'mikrotik', String status = 'online', String 
 
 /// جلسةٌ وهميّة بحالٍ تتغيّر — الخطّة تحسبها [RadioEditPlanner] الحقيقيّة، والشاشة لا تعرف الفرق.
 class FakeSession implements RadioEditSession {
-  FakeSession({this.isAp = true, this.clients = 12, this.kind = RadioEditKind.routerOs});
+  FakeSession({this.isAp = true, this.clients = 12, this.kind = RadioEditKind.routerOs}) {
+    if (kind == RadioEditKind.airOs) {
+      // مفاتيح `system.cfg` كما قُرئت من PowerBeam M5 للمالك
+      raw = {
+        'radio.1.freq': '5810',
+        'radio.1.chanbw': '40',
+        'radio.1.ieee_mode': '11naht40plus',
+        'radio.1.cwm.mode': '2',
+        'radio.1.cwm.enable': '0',
+        'radio.1.forbiasauto': '0',
+        'radio.1.txpower': '26',
+        'radio.1.dfs.status': 'enabled',
+        'wireless.1.ssid': 'PB5',
+        'wireless.1.scan_list.status': 'disabled',
+        'wireless.1.scan_list.channels': '',
+      };
+      undo = const Duration(seconds: 180);
+    }
+  }
 
   @override
   final RadioEditKind kind;
@@ -60,6 +78,29 @@ class FakeSession implements RadioEditSession {
   DateTime Function() clock = DateTime.now;
 
   RadioEditState _state({required bool full}) {
+    if (kind == RadioEditKind.airOs) {
+      final f = int.parse(raw['radio.1.freq']!), w = int.parse(raw['radio.1.chanbw']!);
+      final below = (raw['radio.1.ieee_mode'] ?? '').endsWith('minus') ? 1 : 0;
+      return RadioEditState(
+        kind: kind,
+        iface: 'ath0',
+        isAp: isAp,
+        raw: Map.of(raw),
+        freqMhz: f,
+        widthMhz: w,
+        blocksBelow: below,
+        txPower: int.tryParse(raw['radio.1.txpower']!),
+        ssid: raw['wireless.1.ssid']!,
+        clients: isAp ? clients : null,
+        liveBand: RadioBand.control(f, w, blocksBelow: w > 20 ? below : 0),
+        allowedFreqs: full ? [for (var x = 5180; x <= 5825; x += 5) x] : const [],
+        widths: const [5, 8, 10, 20, 30, 40],
+        txMin: -4,
+        txMax: 26,
+        firmware: 'XW.ar934x.v6.3.11',
+        pending: pending,
+      );
+    }
     final freq = int.tryParse(raw['frequency']!);
     final w = raw['channel-width']!;
     final band = RadioBand.fromMikrotikConfig(freq ?? 0, w);
@@ -106,12 +147,13 @@ class FakeSession implements RadioEditSession {
     return pending!;
   }
 
-  /// المهلة انتهت: الجهاز يعيد إعداده وحده.
-  void expire() {
+  /// المهلة انتهت: الجهاز يعيد إعداده وحده. [reboot]: يوبيكويتي يفعلها بإعادة تشغيل نفسه — لا يُوصَل حتى [dead] = false.
+  void expire({bool reboot = false}) {
     final p = pending;
     if (p == null) return;
     raw = {...raw, ...p.undo};
     pending = null;
+    if (reboot) dead = true;
   }
 
   @override
@@ -514,6 +556,99 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
       await t.pump(const Duration(milliseconds: 400));
       expect(has('radio-armed'), isTrue);
+      await close(t);
+    });
+  });
+
+  group('يوبيكويتي: الرجوع وحده بإعادة تشغيل الجهاز (قيس حيّاً ٢٥ ديسمبر)', () {
+    setUp(() {
+      dev = FakeSession(kind: RadioEditKind.airOs)..clock = () => now;
+    });
+
+    testWidgets('🚨 يُقال قبل التطبيق وأثناء العدّ وعند الخروج: «يعيد الجهاز تشغيل نفسه»', (t) async {
+      await open(t, d: _dev(brand: 'ubnt'), suggest: 5790);
+      expect(textOf(t, 'radio-apply-hint'), 'يُطبَّق التغيير تجربةً، وإن لم تثبّته يعيد الجهاز تشغيل نفسه ويعود لإعداده الحاليّ.');
+      await t.tap(find.byKey(const ValueKey('radio-apply')));
+      await t.pumpAndSettle();
+      final msg = _plain(t.widgetList<Text>(find.byType(Text)).map((x) => x.data ?? '').firstWhere((x) => x.contains('إن لم تثبّته خلال')));
+      expect(msg, contains('التردّد: 5810 ← 5790'));
+      expect(msg, contains('إن لم تثبّته خلال 3 دقائق يعيد الجهاز تشغيل نفسه ويعود لإعداده الحاليّ.'));
+      expect(msg, contains('الرجوع من زرّه قبل انتهاء المهلة يعيد الإعداد بلا إعادة تشغيل.'));
+      await t.tap(find.text('طبّق'));
+      await t.pump(const Duration(milliseconds: 300));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(journal, ['start 17013 {radio.1.freq: 5790} undo=180 lines=1']);
+      expect(textOf(t, 'radio-countdown'), 'يعيد الجهاز تشغيل نفسه بعد 3:00 ما لم تثبّته.');
+      expect(find.textContaining('يعيد الجهاز تشغيل نفسه عند انتهاء المهلة ويعود لإعداده السابق'), findsOneWidget);
+      final nav = t.state<NavigatorState>(find.byType(Navigator).first);
+      await nav.maybePop();
+      await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 2));
+      expect(find.text('إن خرجت الآن يعيد الجهاز تشغيل نفسه عند انتهاء المهلة ويعود لإعداده السابق.'), findsOneWidget);
+      await t.tap(find.text('ابقَ'));
+      await t.pump(const Duration(milliseconds: 400));
+      await t.pump(const Duration(milliseconds: 400));
+      await close(t);
+    });
+
+    testWidgets('تغيير العرض يعيد تشغيل خدمات الجهاز: الانقطاع يُسمّى باسمه، ثمّ العدّ يتبع عدّ الجهاز نفسه', (t) async {
+      await open(t, d: _dev(brand: 'ubnt'));
+      await t.tap(find.byKey(const ValueKey('radio-width-20-0')));
+      await t.pump(const Duration(milliseconds: 200));
+      await apply(t);
+      expect(has('radio-armed'), isTrue);
+      dev.dead = true; // SSH سقط: الجهاز يعيد تشغيل خدماته
+      await beat(t);
+      expect(textOf(t, 'radio-link-down'), 'الجهاز يطبّق الإعداد ويعيد تشغيل خدماته — يعود خلال نحو نصف دقيقة…');
+      expect(filled(t, 'radio-confirm').onPressed, isNull);
+      await beat(t, seconds: 30);
+      // عاد، وعدّه بدأ بعد أن طبّق: في قفله 175 ونحن عند الثانية 36
+      dev.dead = false;
+      dev.pending = RadioPending(token: 'testmode', deadline: now.add(const Duration(seconds: 3 + 175)), undo: dev.pending!.undo);
+      await beat(t);
+      expect(has('radio-link-down'), isFalse);
+      expect(textOf(t, 'radio-countdown'), 'يعيد الجهاز تشغيل نفسه بعد 2:55 ما لم تثبّته.', reason: 'عدّ الجهاز لا عدّنا (كان سيقول 2:24)');
+      expect(textOf(t, 'radio-band'), 'الراديو انتقل إلى 5810 / 20');
+      expect(filled(t, 'radio-confirm').onPressed, isNotNull);
+      // انقطاعٌ بعد الدقيقة الأولى ليس إعادة تشغيل خدمات
+      await beat(t, seconds: 40);
+      dev.dead = true;
+      await beat(t);
+      expect(textOf(t, 'radio-link-down'), 'انقطع الاتّصال بالجهاز — يُعاد الاتّصال…');
+      dev.dead = false;
+      await beat(t);
+      await close(t);
+    });
+
+    testWidgets('🚨 لم يُثبَّت: الجهاز يعيد تشغيل نفسه (يغيب بعد المهلة) — لا «لم يُعرف المآل» قبل أن يقوم، ثمّ «عاد لإعداده»', (t) async {
+      await open(t, d: _dev(brand: 'ubnt'), suggest: 5790);
+      await apply(t);
+      await beat(t);
+      await beat(t, seconds: 177);
+      expect(textOf(t, 'radio-countdown'), 'انتهت المهلة — الجهاز يعيد تشغيل نفسه الآن ويعود لإعداده السابق.');
+      dev.expire(reboot: true);
+      await beat(t);
+      await beat(t, seconds: 80);
+      expect(has('radio-outcome'), isFalse, reason: 'جهازٌ يقلع بعد المهلة ليس مآلاً مجهولاً (هامش ميكروتك 75 ث كان سيُنهيها هنا)');
+      dev.dead = false; // قام الجهاز
+      await beat(t);
+      await beat(t);
+      expect(textOf(t, 'radio-outcome-title'), 'انتهت المهلة — عاد الجهاز لإعداده السابق');
+      expect(textOf(t, 'radio-outcome-detail'), 'لم يُثبَّت التغيير في وقته فأعاد الجهاز تشغيل نفسه وعاد لإعداده المحفوظ.');
+      expect(textOf(t, 'radio-now-band'), '5810 / 40 · بثّ');
+      expect(journal.last, 'finish 77 auto_reverted');
+      await close(t);
+    });
+
+    testWidgets('جهازٌ لم يقم بعد المهلة وهامش إعادة التشغيل: المآل «لم يُعرف»', (t) async {
+      await open(t, d: _dev(brand: 'ubnt'), suggest: 5790);
+      await apply(t);
+      await beat(t);
+      dev.expire(reboot: true);
+      await beat(t, seconds: 180);
+      await beat(t, seconds: 155);
+      await beat(t);
+      expect(textOf(t, 'radio-outcome-title'), 'انقطع الاتّصال بالجهاز ولم يُعرف مآل التغيير');
+      expect(journal.last, 'finish 77 lost');
       await close(t);
     });
   });
