@@ -464,7 +464,8 @@ class _MyServicesAppState extends State<MyServicesApp>
           ],
           // الحاسبة: الواجهة كلّها بحجمٍ يناسب الشاشة (DeskUiScaleScope) — فوق الـNavigator فتصغر النوافذ معها.
           // النقرة المزدوجة لا تفتح الصفحة مرّتين (DeskNavGuard): النقر يُمتصّ أثناء فتح صفحةٍ أو نافذة.
-          navigatorObservers: AppPlatform.isDesktop ? [_deskRootGuard] : const <NavigatorObserver>[],
+          // الهاتف (٢٥ ديسمبر): حارس القوائم وحده — ضغطة عنصر قائمةٍ أُغلقت أو أُزيلت لا تسدّ ما تحتها (DeskNavGuard.isMenuRoute).
+          navigatorObservers: AppPlatform.isDesktop ? [_deskRootGuard] : [_menuRootGuard],
           // الهاتف: «حجم العرض» (DisplaySizeScope) يكبّر الواجهة كلّها بالاختيار، ولا ينزل العرض المنطقيّ تحت 320.
           builder: (context, child) => AppLookScope(child: DeskUiScaleScope(child: DisplaySizeScope(child: DeskNavGuardScope(child: MediaQuery.withClampedTextScaling(
             minScaleFactor: 0.9,
@@ -629,6 +630,7 @@ class _MyServicesAppState extends State<MyServicesApp>
 
 /// مراقب الـNavigator الجذريّ للحاسبة ([DeskNavGuard]) — نسخةٌ واحدة تبقى عبر إعادة بناء MaterialApp.
 final NavigatorObserver _deskRootGuard = DeskNavGuard.observer();
+final NavigatorObserver _menuRootGuard = DeskNavGuard.menuObserver();
 
 class _DesktopScrollBehavior extends MaterialScrollBehavior {
   const _DesktopScrollBehavior();
