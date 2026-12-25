@@ -7,6 +7,7 @@ import '../../api/main_traffic_api.dart';
 import '../../api/network_devices_api.dart';
 import '../../services/active_company.dart';
 import '../../services/main_traffic_installer.dart';
+import '../../services/main_traffic_live.dart';
 
 /// حال «حركة المرور» للجلسة: الحال من الخادم (يُعاد كلّ دقيقة والبطاقة ظاهرة)، وإخفاء البطاقة محلّيّاً لكلّ صفحة، وقراءة «من التطبيق».
 class MainTrafficStore {
@@ -64,6 +65,7 @@ class MainTrafficStore {
     status.value = null;
     hidden.value = false;
     _prev = null;
+    MainTrafficLive.reset();
   }
 
   static ({int rx, int tx, int at, int deviceId, String iface})? _prev;

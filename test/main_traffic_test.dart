@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/main_traffic_api.dart';
+import 'package:rad_mysvcs/api/mikrotik_api.dart' show MikrotikException;
 import 'package:rad_mysvcs/api/routeros_channel.dart';
 import 'package:rad_mysvcs/screens/main_traffic/main_traffic_card.dart';
 import 'package:rad_mysvcs/screens/main_traffic/main_traffic_chart.dart';
 import 'package:rad_mysvcs/screens/main_traffic/main_traffic_store.dart';
 import 'package:rad_mysvcs/screens/main_traffic/main_traffic_text.dart';
 import 'package:rad_mysvcs/services/main_traffic_installer.dart';
+import 'package:rad_mysvcs/services/main_traffic_live.dart';
 import 'package:rad_mysvcs/services/mt_watch_installer.dart' show MtInstallException;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -149,6 +151,12 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     MainTrafficStore.reset();
     MtTrafficPanel.nowMs = () => _m(1381);
+    // القراءة اللحظيّة هنا «لا تصل» (التطبيق خارج شبكة السيرفر) — حالاتها الحيّة في main_traffic_live_test.dart
+    MainTrafficLive.debugReset();
+    MainTrafficLive.nowMs = () => _m(1381);
+    MainTrafficLive.credsOf = (id) async => const {'user': 'u', 'pass': 'p'};
+    MainTrafficLive.openChannel = ({required ip, protocol, apiPort, required creds}) async => throw MikrotikException('لا طريق');
+    MainTrafficLive.vpnOffer = () async => false;
   });
 
   group('النماذج', () {
@@ -386,10 +394,15 @@ void main() {
       await done(t);
     });
 
-    testWidgets('مباشر: الآن والرسمة والأعلى والمتوسّط والأدنى والاستهلاك', (t) async {
+    testWidgets('بلا قراءةٍ لحظيّة: معدّل آخر دقيقة (لا «مباشر») والرسمة والأعلى والمتوسّط والأدنى والاستهلاك — وسبب غياب اللحظيّ', (t) async {
       await pumpCard(t, MainTrafficStatus.fromJson(statusJson(config: cfgJson())));
       expect(find.text('حركة المرور'), findsOneWidget);
-      expect(find.text('مباشر'), findsOneWidget);
+      // «مباشر» للقراءة اللحظيّة وحدها — بلاغ الدقيقة يُقال بعمره
+      expect(find.text('مباشر'), findsNothing);
+      expect(find.text('قبل دقيقة'), findsOneWidget);
+      expect(find.byKey(const ValueKey('mt-live-hint')), findsOneWidget);
+      expect(find.textContaining('المعروض معدّل آخر دقيقة.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('mt-live-vpn')), findsNothing);
       expect(find.text('268'), findsOneWidget);
       expect(find.text('38.0'), findsOneWidget);
       expect(find.byType(MtChart), findsOneWidget);

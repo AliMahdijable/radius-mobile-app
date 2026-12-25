@@ -126,12 +126,13 @@ class MainTrafficInstaller {
   @visibleForTesting
   static MtIfaceScan build(List<Map<String, String>> a, List<Map<String, String>> b, double dtS, List<Map<String, String>> routes, String ros) {
     final before = {for (final x in a) if ((x['name'] ?? '').isNotEmpty) x['name']!: x};
-    final names = {for (final x in b) if ((x['name'] ?? '').isNotEmpty) x['name']!};
+    // منافذ جلسات المشتركين (dynamic) لا تصلح خطَّ مزوّد — تُترك حتى حين تعيدها القناة (الويب لا يعرف الاستعلام)
+    final names = {for (final x in b) if ((x['name'] ?? '').isNotEmpty && x['dynamic'] != 'true') x['name']!};
     final dr = defaultRouteIface(routes, names);
     final list = <MtIface>[];
     for (final x in b) {
       final n = x['name'] ?? '';
-      if (n.isEmpty) continue;
+      if (n.isEmpty || x['dynamic'] == 'true') continue;
       final p = before[n];
       int? rate(String k) {
         final c1 = _int(x[k]);
@@ -167,23 +168,39 @@ class MainTrafficInstaller {
     return MtIfaceScan(ros: ros, ifaces: list, suggested: suggested);
   }
 
-  static const _ifProp = '=.proplist=name,type,running,disabled,rx-byte,tx-byte';
+  static const _ifProp = '=.proplist=name,type,running,disabled,dynamic,rx-byte,tx-byte';
 
-  /// منافذ السيرفر بقراءتين بينهما [sampleGap] + منفذ المسار الافتراضيّ + الإصدار.
-  static Future<MtIfaceScan> scan({required String ip, String? protocol, int? apiPort, required Map<String, dynamic> creds}) async {
+  /// ٢٥ ديسمبر (المالك: «تتاخر كلش من يحدده… ينقر اكثر من مره»): مركّز PPPoE يحمل آلاف منافذ جلسات المشتركين (dynamic) وآلاف مساراتها —
+  /// طباعتها كلّها مرّتين كانت تؤخّر الورقة. بالـAPI يُطلب غير الديناميكيّ وحده (`?dynamic=true` ثمّ `?#!` = ما ليس كذلك، فيبقى ما لا
+  /// يحمل الخاصّيّة) والمسار الافتراضيّ وحده؛ الويب لا يعرف الاستعلام فيعيد الكلّ ويُصفّى هنا كما كان.
+  static const _ifQuery = ['?dynamic=true', '?#!'];
+  static const _routeQuery = '?dst-address=0.0.0.0/0';
+
+  /// منافذ السيرفر بقراءتين بينهما [sampleGap] + منفذ المسار الافتراضيّ + الإصدار. [onFirst]: القائمة بعد القراءة الأولى (أسماءٌ
+  /// والمقترح، بلا معدّلات بعد) — فيختار الوكيل ويفعّل دون انتظار القراءة الثانية.
+  static Future<MtIfaceScan> scan({
+    required String ip,
+    String? protocol,
+    int? apiPort,
+    required Map<String, dynamic> creds,
+    void Function(MtIfaceScan first)? onFirst,
+  }) async {
     final ch = await _open(ip: ip, protocol: protocol, apiPort: apiPort, creds: creds);
     try {
       final res = await ch.query(['/system/resource/print', '=.proplist=version']);
       final ros = res.isEmpty ? '' : (res.first['version'] ?? '');
-      final a = await ch.query(['/interface/print', _ifProp]);
+      final a = await ch.query(['/interface/print', _ifProp, ..._ifQuery]);
       final t0 = DateTime.now();
-      await Future<void>.delayed(sampleGap);
-      final b = await ch.query(['/interface/print', _ifProp]);
-      final dt = DateTime.now().difference(t0).inMilliseconds / 1000.0;
       var routes = const <Map<String, String>>[];
       try {
-        routes = await ch.query(['/ip/route/print', '=.proplist=dst-address,gateway,immediate-gw,gateway-status,active,disabled']);
+        routes = await ch.query(
+            ['/ip/route/print', '=.proplist=dst-address,gateway,immediate-gw,gateway-status,active,disabled', _routeQuery]);
       } catch (_) {}
+      if (onFirst != null) onFirst(build(a, a, 0, routes, ros));
+      final left = sampleGap - DateTime.now().difference(t0);
+      if (left > Duration.zero) await Future<void>.delayed(left);
+      final b = await ch.query(['/interface/print', _ifProp, ..._ifQuery]);
+      final dt = DateTime.now().difference(t0).inMilliseconds / 1000.0;
       return build(a, b, dt, routes, ros);
     } finally {
       await ch.close();
@@ -195,7 +212,8 @@ class MainTrafficInstaller {
       {required String ip, String? protocol, int? apiPort, required Map<String, dynamic> creds, required String iface}) async {
     final ch = await _open(ip: ip, protocol: protocol, apiPort: apiPort, creds: creds);
     try {
-      for (final x in await ch.query(['/interface/print', '=.proplist=name,rx-byte,tx-byte'])) {
+      // بالـAPI: هذا المنفذ وحده (لا آلاف منافذ المركّز كلّ دقيقة)؛ الويب يعيد الكلّ ويُصفّى بالاسم كما كان
+      for (final x in await ch.query(['/interface/print', '=.proplist=name,rx-byte,tx-byte', '?name=$iface'])) {
         if (x['name'] == iface) {
           final rx = _int(x['rx-byte']);
           final tx = _int(x['tx-byte']);

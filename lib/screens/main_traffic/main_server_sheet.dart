@@ -7,6 +7,7 @@ import '../../core/util/bidi.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../services/main_traffic_installer.dart';
+import '../../services/main_traffic_live.dart';
 import '../../services/mt_watch_installer.dart' show MtInstallException, MtWatchInstaller;
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
@@ -50,6 +51,15 @@ class _MainServerSheetState extends State<MainServerSheet> {
   bool _done = false;
   bool _reached = true;
 
+  /// كلّ قراءة منافذ برقمها: نتيجة قراءةٍ أقدم (جهازٌ آخر، أو إعادة) لا تُكتب فوق الأحدث
+  int _scanGen = 0;
+
+  /// تعذّرت القراءة والتطبيق خارج شبكة السيرفر ولصفحته طريق VPN ⇒ «اقرأ عبر VPN»
+  bool _vpnOffer = false;
+
+  /// المنافذ تُقرأ ولم يُعرف منفذٌ بعد ⇒ زرّ التفعيل يقول ذلك (لا زرّ مقفلٌ بلا سبب)
+  bool get _waitingPorts => _scanning && _iface == null && !_busy && !_done;
+
   @override
   void initState() {
     super.initState();
@@ -75,29 +85,63 @@ class _MainServerSheetState extends State<MainServerSheet> {
     return null;
   }
 
+  /// المنفذ المختار لقراءة: منفذ الإعداد الحاليّ إن كان على هذا الجهاز وما زال موجوداً، وإلّا المقترح.
+  String? _pick(MtIfaceScan r, MtServerCandidate d) {
+    final cfgIface = widget.status.config?.deviceId == d.id ? widget.status.config?.iface : null;
+    return cfgIface != null && r.ifaces.any((i) => i.name == cfgIface) ? cfgIface : r.suggested;
+  }
+
   Future<void> _readIfaces() async {
     final d = _device;
     if (d == null) return;
+    final g = ++_scanGen;
     setState(() {
       _scanning = true;
       _scanErr = null;
+      _vpnOffer = false;
       _scan = null;
       _iface = null;
     });
     try {
       final creds = await MainServerSheet.credsOf(d.id);
-      final r = await MainTrafficInstaller.scan(ip: d.ip, protocol: d.protocol, apiPort: d.apiPort, creds: creds);
-      if (!mounted || _dev != d.id) return;
-      final cfgIface = widget.status.config?.deviceId == d.id ? widget.status.config?.iface : null;
+      final r = await MainTrafficInstaller.scan(
+        ip: d.ip,
+        protocol: d.protocol,
+        apiPort: d.apiPort,
+        creds: creds,
+        // القراءة الأولى: الأسماء والمقترح ⇒ يُختار ويُفعَّل فوراً؛ المعدّلات تلحق بعد ثانيتين
+        onFirst: (first) {
+          if (!mounted || g != _scanGen) return;
+          setState(() {
+            _scan = first;
+            _iface ??= _pick(first, d);
+          });
+        },
+      );
+      if (!mounted || g != _scanGen) return;
       setState(() {
         _scan = r;
-        _iface = cfgIface != null && r.ifaces.any((i) => i.name == cfgIface) ? cfgIface : r.suggested;
+        // ما اختاره الوكيل أثناء القراءة يبقى
+        if (_iface == null || !r.ifaces.any((i) => i.name == _iface)) _iface = _pick(r, d);
       });
     } catch (e) {
-      if (mounted && _dev == d.id) setState(() => _scanErr = MainTrafficInstaller.why(e));
+      if (!mounted || g != _scanGen) return;
+      // القراءة الأولى وصلت (القائمة معروضة والمنفذ مختار) ثمّ انقطعت الثانية: القائمة تبقى بلا معدّلات — لا خطأ يمسحها
+      if (_scan != null) return;
+      setState(() => _scanErr = MainTrafficInstaller.why(e));
+      var offer = false;
+      try {
+        offer = await MainTrafficLive.vpnOffer();
+      } catch (_) {}
+      if (mounted && g == _scanGen && offer) setState(() => _vpnOffer = true);
     } finally {
-      if (mounted && _dev == d.id) setState(() => _scanning = false);
+      if (mounted && g == _scanGen) setState(() => _scanning = false);
     }
+  }
+
+  Future<void> _viaVpn() async {
+    await MainTrafficLive.enterVpn();
+    if (mounted) await _readIfaces();
   }
 
   Future<void> _go() async {
@@ -171,9 +215,9 @@ class _MainServerSheetState extends State<MainServerSheet> {
       footer: _done
           ? SheetFooterBar(label: tl('تمّ'), icon: LucideIcons.check300, onPressed: () => Navigator.of(context).pop(true))
           : SheetFooterBar(
-              label: tl('فعّل حركة المرور'),
+              label: _waitingPorts ? tl('يقرأ منافذ السيرفر…') : tl('فعّل حركة المرور'),
               icon: LucideIcons.activity300,
-              busy: _busy,
+              busy: _busy || _waitingPorts,
               enabled: canGo,
               onPressed: canGo ? _go : null,
             ),
@@ -193,7 +237,7 @@ class _MainServerSheetState extends State<MainServerSheet> {
             : (ok ? tl('تمّ — السيرفر يرسل قراءته كلّ دقيقة') : tl('ثُبّت على السيرفر، ولم يصلنا منه شيءٌ بعد')),
         body: _method == 'app'
             ? tl('تبقى رسمة اليوم ناقصةً ما دام التطبيق مغلقاً.')
-            : (ok ? tl('أوّل رقمٍ يظهر خلال دقيقتين، ورسمة اليوم تكتمل وحدها.') : (_reachWhy ?? tl('السيرفر لا يصل خادمنا بعد — جرّب «افحص الربط» من البطاقة بعد دقيقة.'))),
+            : (ok ? tl('الأرقام اللحظيّة تظهر بالبطاقة الآن، ورسمة اليوم تكتمل وحدها.') : (_reachWhy ?? tl('السيرفر لا يصل خادمنا بعد — جرّب «افحص الربط» من البطاقة بعد دقيقة.'))),
       ),
     ]);
   }
@@ -220,6 +264,8 @@ class _MainServerSheetState extends State<MainServerSheet> {
               sub: d.hasCreds ? isoJoin([if ((d.model ?? '').isNotEmpty) d.model!, if (d.ip.isNotEmpty) d.ip], ' · ') : tl('بلا بيانات دخول — أضِفها من «الأجهزة»'),
               chip: d.id == widget.status.suggested?.id ? tl('مقترح') : null,
               onTap: () {
+                // المختار يُقرأ الآن أو قُرئ: النقرة لا تعيد القراءة من الصفر (كانت كلّ نقرةٍ تمسح المنافذ وتقفل زرّ التفعيل من جديد)
+                if (_dev == d.id && (_scanning || _scan != null)) return;
                 setState(() => _dev = d.id);
                 _readIfaces();
               },
@@ -227,7 +273,8 @@ class _MainServerSheetState extends State<MainServerSheet> {
         ]),
       if (_dev != null) ...[
         _sec(tl('منفذ خطّ المزوّد — القراءة الآن')),
-        if (_scanning)
+        // القائمة تُعرض فور وصول القراءة الأولى — المعدّلات تلحق بها
+        if (_scanning && _scan == null)
           _note(icon: LucideIcons.loaderCircle300, color: AppColors.textMid, bg: AppColors.surfaceInput, title: tl('يقرأ منافذ السيرفر…'))
         else if (_scanErr != null)
           _note(
@@ -236,8 +283,8 @@ class _MainServerSheetState extends State<MainServerSheet> {
             bg: AppColors.warningSoftBg,
             title: tl('تعذّر قراءة السيرفر'),
             body: _scanErr,
-            action: tl('أعد المحاولة'),
-            onAction: _readIfaces,
+            action: _vpnOffer ? tl('اقرأ عبر VPN') : tl('أعد المحاولة'),
+            onAction: _vpnOffer ? _viaVpn : _readIfaces,
           )
         else if (_scan != null)
           _list([

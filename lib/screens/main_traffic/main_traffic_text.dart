@@ -63,4 +63,20 @@ abstract final class MtText {
 
   /// نسبة التغطية «80٪» (للسطر الصادق حين لم تُقرأ دقائق كثيرة).
   static String pct(double v) => '${(v * 100).round()}٪';
+
+  /// السطر الصادق بجانب «استهلاك اليوم»: قراءات اليوم بدأت بعد منتصف الليل بأكثر من ساعة (سيرفرٌ أُضيف اليوم) ⇒ «القراءة منذ 16:05»
+  /// — لا «قُرئ 1٪ من اليوم» كأنّ خللاً وقع — وما فات بعدها يُقال بنسبته؛ وإلّا «قُرئ 80٪ من اليوم» حين تنقص عن 95٪. null: لا شيء يُقال.
+  /// [firstEverMs] قبل اليوم = سيرفرٌ قديم انقطع صباحاً ⇒ نسبته من اليوم كما هي (انقطاعٌ يُقال، لا «منذ»).
+  static String? coverage(MtToday t, int nowMs, {int? firstEverMs}) {
+    if (t.series.isNotEmpty && !(firstEverMs != null && firstEverMs < t.fromMs)) {
+      final first = t.series.first.tMs;
+      if (first - t.fromMs > 3600000) {
+        final mins = ((nowMs - first) / 60000).floor() + 1;
+        // أوّل خانةٍ قد تسبق أوّل قراءةٍ بدقائق (الخانة خمس دقائق)، وآخر دقيقةٍ قد لا تكون وصلت
+        if (mins - t.samples <= 6 || t.samples / mins >= 0.95) return tl('القراءة منذ {0}', [hhmm(first)]);
+        return tl('قُرئ {0} منذ {1}', [pct(t.samples / mins), hhmm(first)]);
+      }
+    }
+    return t.coverage < 0.95 ? tl('قُرئ {0} من اليوم', [pct(t.coverage)]) : null;
+  }
 }
