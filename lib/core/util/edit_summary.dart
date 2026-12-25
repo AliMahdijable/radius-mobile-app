@@ -6,7 +6,8 @@ library;
 
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
-final _fields = <String, String>{
+Map<String, String> get _fields => _fieldsTl.value;
+final _fieldsTl = TlMemo(() => <String, String>{
   'username': tl('اسم المستخدم'),
   'profile': tl('الباقة'),
   'firstname': tl('الاسم الأوّل'),
@@ -28,10 +29,11 @@ final _fields = <String, String>{
   'second_user': tl('اسم مستخدم الجهاز الثاني'),
   'second_pass': tl('كلمة مرور الجهاز الثاني'),
   'location': tl('الموقع'),
-};
+});
 const _secret = {'password', 'device_pass', 'second_pass'};
 const _device = {'device_type', 'device_ip', 'device_user', 'device_pass', 'device_note', 'second_address', 'second_user', 'second_pass'};
-final _noteWords = {'added': tl('أُضيفت'), 'edited': tl('عُدّلت'), 'removed': tl('حُذفت')};
+Map<String, String> get _noteWords => _noteWordsTl.value;
+final _noteWordsTl = TlMemo(() => {'added': tl('أُضيفت'), 'edited': tl('عُدّلت'), 'removed': tl('حُذفت')});
 
 final _dateRe = RegExp(r'^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::\d{2})?)?$');
 final _arabic = RegExp(r'[\u0600-\u06FF]');

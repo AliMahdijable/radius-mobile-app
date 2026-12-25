@@ -14,7 +14,8 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// مشاكل مشتركٍ من قراءته عبر الـVPN بحدود الوكيل (كالخادم: الكيبل، الإشارة وCCQ من جهازه أو سكتره، الضوئيّ والحرارة من الأولت).
 /// أين صار المشترك بـ«تنبيهات المشتركين» — بأسماء تبويباتها (الخادم agentRoutes.STATE_WORDS بالصيغ نفسها).
-final vpnCaseWords = <String, (String, String)>{
+Map<String, (String, String)> get vpnCaseWords => _vpnCaseWordsTl.value;
+final _vpnCaseWordsTl = TlMemo(() => <String, (String, String)>{
   'pending': (tl('بانتظار موافقتك'), tl('بانتظار موافقتك')),
   'queued': (tl('بالطابور'), tl('بالطابور')),
   'watching': (tl('تحت المراقبة'), tl('تحت المراقبة')),
@@ -22,7 +23,7 @@ final vpnCaseWords = <String, (String, String)>{
   'skipped': (tl('تجاهلته'), tl('تجاهلتهم')),
   'muted': (tl('أوقفت تنبيهه'), tl('أوقفت تنبيههم')),
   'other': (tl('خارج المتابعة'), tl('خارج المتابعة')),
-};
+});
 
 /// «3 تحت المراقبة · 3 وصلهم التنبيه» من وسوم الصفوف؛ null بلا وسوم (خادمٌ أقدم أو ظلّ).
 String? vpnCasesText(Iterable<String?> states) {

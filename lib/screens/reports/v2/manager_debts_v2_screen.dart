@@ -58,7 +58,10 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
   static const _id = 'manager_debts';
   static const _perm = 'reports.manager_debts';
   static const _page = 40;
-  static final _noSubAdmins = tl('بلا مدراء فرعيّين');
+  static String get _noSubAdmins => tl('بلا مدراء فرعيّين');
+
+  /// السبب المحفوظ في حالة الشاشة قد كُتب قبل تبديل لغة التطبيق — يُعرف بأيّ اللغتين ([tlSame]).
+  static bool _isNoSub(String? reason) => tlSame(reason, 'بلا مدراء فرعيّين');
   static const _open = '·open';
 
   RpFilterValue? _f;
@@ -71,12 +74,13 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
   int _visible = _page;
 
   /// «رتّب حسب» فوق الحركات (المالك ٢٣ نوفمبر) — القواعد كالموقع حرفاً (core/util/order_rules.dart)، والمفتاح نفسه.
-  static final _rowFields = [
+  static List<OrderField> get _rowFields => _rowFieldsTl.value;
+  static final _rowFieldsTl = TlMemo(() => [
     rpDateField,
     OrderField('amount', tl('المبلغ'), OrderKind.number),
     OrderField('manager', tl('المدير'), OrderKind.text),
     OrderField('type', tl('النوع'), OrderKind.text),
-  ];
+  ]);
   OrderValue _rowSort = rpDateDesc;
 
   bool get _merged => MergedMode.active.value;
@@ -248,7 +252,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
   bool get _hasSas => _inc.any((co) => co.data!.sasDebt);
   bool get _someNoSas => _inc.any((co) => !co.data!.sasDebt);
   double get _sas => _inc.fold<double>(0, (a, co) => co.data!.sasDebt ? a + ManagerDebtsView.sasOf(co.data!.managers, _q) : a);
-  static final _noSasNote = tl('ايرث لنك لا تعطي أرصدة التوابع');
+  static String get _noSasNote => tl('ايرث لنك لا تعطي أرصدة التوابع');
   double get _custom => _inc.fold<double>(0, (a, co) => a + ManagerDebtsView.customOf(co.data!.summary, _q));
   int get _debtors => _inc.fold<int>(0, (a, co) => a + ManagerDebtsView.debtorsOf(co.data!.managers, co.data!.summary, _q));
 
@@ -257,7 +261,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
     final out = <String>[];
     final failed = [
       for (final co in _cos.values)
-        if (!co.loading && co.reason != null && co.reason != _noSubAdmins && co.c != null) '«${co.c!.name}»',
+        if (!co.loading && co.reason != null && !_isNoSub(co.reason) && co.c != null) '«${co.c!.name}»',
     ];
     if (failed.isNotEmpty) out.add('merged.not_in_sum'.trm(args: [failed.join(tl('، '))]));
     for (final co in _inc) {
@@ -552,7 +556,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
       parts.add(_companyTable());
       final none = [
         for (final co in _cos.values)
-          if (co.c != null && !co.loading && (co.reason == _noSubAdmins || co.data?.noSubAdmins == true)) '«${co.c!.name}»',
+          if (co.c != null && !co.loading && (_isNoSub(co.reason) || co.data?.noSubAdmins == true)) '«${co.c!.name}»',
       ];
       if (none.isNotEmpty) {
         parts.add(Text(tl('بلا مدراء فرعيّين: {0}', [none.join(tl('، '))]), style: AppType.micro(color: AppColors.textLow)));
@@ -566,7 +570,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
       final single = _cos[_open];
       final reason = single != null
           ? (single.data?.noSubAdmins == true ? _noSubAdmins : (single.reason ?? tl('تعذّر جلب ديون المدراء الآن')))
-          : (_cos.values.any((c) => c.reason != null && c.reason != _noSubAdmins)
+          : (_cos.values.any((c) => c.reason != null && !_isNoSub(c.reason))
               ? tl('تعذّر جلب ديون المدراء الآن')
               : mergedWord(tl('لا مدراء فرعيّين في شركاتك'), tl('لا مدراء فرعيّين في صفحاتك')));
       parts.add(RpCard(
@@ -574,7 +578,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
           Icon(LucideIcons.userCog300, size: 28, color: AppColors.textLow),
           const SizedBox(height: Sp.sm),
           Text(reason, textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
-          if (reason != _noSubAdmins) ...[
+          if (!_isNoSub(reason)) ...[
             const SizedBox(height: Sp.md),
             OutlinedButton.icon(onPressed: _load, icon: const Icon(LucideIcons.refreshCw300, size: 16), label: Text('common.retry'.tr())),
           ],
@@ -671,7 +675,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
       if (co.loading) {
         lines.add(RpCompanyLine(company: _rp(c), state: RpCompanyState.loading));
         outside.add(tl('{0} (تُقرأ)', [c.name]));
-      } else if (co.reason == _noSubAdmins || co.data?.noSubAdmins == true) {
+      } else if (_isNoSub(co.reason) || co.data?.noSubAdmins == true) {
         continue; // بلا مدراء فرعيّين — لا سطر ولا «تعذّرت»
       } else if (!co.included) {
         lines.add(RpCompanyLine(company: _rp(c, note: co.reason), state: RpCompanyState.failed));

@@ -259,8 +259,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   /// أو العودة للتطبيق، أو عمليّةٌ أخرى). null = الأرقام من آخر تحديثٍ ناجح.
   String? _staleLock;
 
-  static final _staleText = tl('تعذّر تحديث بيانات المشترك — الأرقام قد تكون قديمة');
-  static final _staleLockText = tl('{0}. اسحب الصفحة للتحديث', [_staleText]);
+  static String get _staleText => tl('تعذّر تحديث بيانات المشترك — الأرقام قد تكون قديمة');
+  static String get _staleLockText => tl('{0}. اسحب الصفحة للتحديث', [_staleText]);
 
   /// Currently in-flight template send, or null. Drives the tile
   /// 'جاري...' label so the admin sees activity for the right chip

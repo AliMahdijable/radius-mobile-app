@@ -869,7 +869,8 @@ class _BulkActivateSheetState extends State<_BulkActivateSheet> {
   }
 
   /// رسائلُ لا تقول سبباً — مكانها جملتنا بحسب نوع التوقّف.
-  static final _genericFailures = {tl('فشل التفعيل'), tl('تعذّر التفعيل')};
+  static Set<String> get _genericFailures => _genericFailuresTl.value;
+  static final _genericFailuresTl = TlMemo(() => {tl('فشل التفعيل'), tl('تعذّر التفعيل')});
 
   void _requestStop() {
     if (!_submitting || _stopRequested) return;

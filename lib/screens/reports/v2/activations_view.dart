@@ -37,8 +37,8 @@ class ActivationsView {
 
   static const types = ['SUBSCRIBER_ACTIVATE', 'SUBSCRIBER_EXTEND', 'SUBSCRIBER_ADD'];
 
-  static final noPackage = tl('بلا باقة');
-  static final noPackageExtend = tl('تمديد (بلا باقة)');
+  static String get noPackage => tl('بلا باقة');
+  static String get noPackageExtend => tl('تمديد (بلا باقة)');
 
   /// اسم الباقة كما في «قسّم حسب الباقة» وفلترها — action_data.package_name مشذّباً، وما بلا باقةٍ اسمٌ صريح يُختار أيضاً. القاعدة
   /// نفسها في فلتر الماليّ (الخادم يطابقها حرفاً: FinanceReportController PKG_NAME_SQL).
@@ -46,7 +46,9 @@ class ActivationsView {
       (r.packageName ?? '').isNotEmpty ? r.packageName! : (kindOf(r) == ActKind.extend ? noPackageExtend : noPackage);
 
   /// الاسم كما يطلبه الخادم في فلتر الماليّ الصارم (packages): ما بلا باقة برمزَيه (d9 ٢٢ نوفمبر — fintyped1122).
-  static String serverPackage(String name) => name == noPackage ? ':none:activate' : (name == noPackageExtend ? ':none:extend' : name);
+  /// والاسم المختار في الفلتر قد حُفظ قبل تبديل لغة التطبيق ⇒ يُعرف بأيّ اللغتين ([tlSame]).
+  static String serverPackage(String name) =>
+      tlSame(name, 'بلا باقة') ? ':none:activate' : (tlSame(name, 'تمديد (بلا باقة)') ? ':none:extend' : name);
 
   /// تفعيلٌ (ومنه «إضافة مشترك» بتفعيل) أو تمديد — غيرهما لا يدخل التقرير.
   static bool relevant(ActivityRow r) {

@@ -68,7 +68,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
   // «توزيع الباقات» بمفتاحه منذ ٢٥ أكتوبر (كان «تقرير مالي») — الخادم يفرضه (54b6dba).
   static const _perm = 'reports.packages';
   static const _open = RpPrefs.openGroup;
-  static final _unsupported = tl('لا تقرير باقاتٍ لنوعها');
+  static String get _unsupported => tl('لا تقرير باقاتٍ لنوعها');
   static const _hintsKey = 'pkg_report_dismissed_hints';
   static const _cap = 8;
 

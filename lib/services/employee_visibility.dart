@@ -43,7 +43,7 @@ abstract final class Sees {
 }
 
 /// ما يُكتب بمكان صنفٍ أخفاه المدير.
-final kHiddenWord = tl('مخفي');
+String get kHiddenWord => tl('مخفي');
 
 /// مشتركٌ بلا اسمٍ واليوزر مخفيّ.
-final kNoNameWord = tl('بلا اسم');
+String get kNoNameWord => tl('بلا اسم');

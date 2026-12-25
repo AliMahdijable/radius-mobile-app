@@ -65,12 +65,13 @@ class _DebtFilterPanelState extends State<DebtFilterPanel> {
   /// آخر ما أُرسل للشاشة — نقرتان قبل إعادة البناء تبنيان على الأحدث لا على القديم.
   late DebtFilter _cur;
 
-  static final _ranges = <(String, int?, int?)>[
+  static List<(String, int?, int?)> get _ranges => _rangesTl.value;
+  static final _rangesTl = TlMemo(() => <(String, int?, int?)>[
     (tl('حتى 25 ألف'), null, 25000),
     (tl('25 إلى 50 ألف'), 25000, 50000),
     (tl('50 إلى 100 ألف'), 50000, 100000),
     (tl('100 ألف فأكثر'), 100000, null),
-  ];
+  ]);
 
   @override
   void initState() {

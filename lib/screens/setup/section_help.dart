@@ -56,7 +56,8 @@ class HelpSectionInfo {
   HelpEntry get entry => HelpEntry(title: title, videoTitle: video, faq: faq);
 }
 
-final Map<HelpSection, HelpSectionInfo> kHelpSections = {
+Map<HelpSection, HelpSectionInfo> get kHelpSections => _kHelpSectionsTl.value;
+final _kHelpSectionsTl = TlMemo<Map<HelpSection, HelpSectionInfo>>(() => {
   HelpSection.home: HelpSectionInfo(
     title: tl('الرئيسية'),
     icon: LucideIcons.house300,
@@ -160,7 +161,7 @@ final Map<HelpSection, HelpSectionInfo> kHelpSections = {
       HelpQa(tl('أين أتواصل مع الدعم؟'), tl('«المساعدة والدعم».')),
     ],
   ),
-};
+});
 
 /// «N أسئلة» بعددها العربيّ.
 String helpQuestionsText(int n) => n == 1

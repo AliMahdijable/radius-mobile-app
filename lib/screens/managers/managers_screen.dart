@@ -72,7 +72,8 @@ class _ManagersScreenState extends State<ManagersScreen> {
 
   /// «الترتيب بالنقر» (المرحلة ٣ — المالك ٢٣ نوفمبر): «رتّب حسب» بحقول البطاقة نفسها وكالموقع (lib/list-sorts.ts MGR_SORT) —
   /// أوّل نقرة الأنفع (الأسماء أ ← ي، الأرقام الأكبر)، الثانية تقلب، الثالثة ترجع ترتيب الساس (اليوزر) كما وصل؛ يُحفظ على الجهاز.
-  static final _sortFields = [
+  static List<OrderField> get _sortFields => _sortFieldsTl.value;
+  static final _sortFieldsTl = TlMemo(() => [
     OrderField('username', tl('المدير'), OrderKind.text),
     OrderField('name', tl('الاسم'), OrderKind.text),
     OrderField('balance', tl('الرصيد'), OrderKind.number),
@@ -81,7 +82,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
     OrderField('users', tl('المشتركون'), OrderKind.number),
     OrderField('acl', tl('الصلاحية'), OrderKind.text),
     OrderField('status', tl('الحالة'), OrderKind.number),
-  ];
+  ]);
   OrderValue? _sort;
 
   /// مطلب 2026-06-11 (مطابق v1 managers_screen.dart:1167): الديون

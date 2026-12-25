@@ -31,13 +31,15 @@ class ElRequiredCardsScreen extends StatefulWidget {
 
 class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
   static const List<int> _days = [1, 3, 7, 30];
-  static final List<String> _labels = [tl('يوم'), tl('٣ أيام'), tl('أسبوع'), tl('شهر')];
-  static final List<String> _periodText = [
+  static List<String> get _labels => _labelsTl.value;
+  static final _labelsTl = TlMemo<List<String>>(() => [tl('يوم'), tl('٣ أيام'), tl('أسبوع'), tl('شهر')]);
+  static List<String> get _periodText => _periodTextTl.value;
+  static final _periodTextTl = TlMemo<List<String>>(() => [
     tl('ليوم واحد'),
     tl('لـ٣ أيام'),
     tl('لأسبوع'),
     tl('لشهر'),
-  ];
+  ]);
 
   int _index = 0;
   final Map<int, List<ElNeededCard>> _cache = {};

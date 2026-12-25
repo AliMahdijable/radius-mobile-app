@@ -259,7 +259,8 @@ class _CurrencyPicker extends StatefulWidget {
 }
 
 class _CurrencyPickerState extends State<_CurrencyPicker> {
-  static final _presets = {'د.ع': tl('د.ع'), 'دينار': tl('دينار'), 'IQD': 'IQD', '': tl('بلا')};
+  static Map<String, String> get _presets => _presetsTl.value;
+  static final _presetsTl = TlMemo(() => {'د.ع': tl('د.ع'), 'دينار': tl('دينار'), 'IQD': 'IQD', '': tl('بلا')});
   bool _custom = false;
 
   String get _currency {

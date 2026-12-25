@@ -193,7 +193,7 @@ class DesktopBrowserLogin {
   static String _challengeOf(String verifier) =>
       base64Url.encode(sha256.convert(utf8.encode(verifier)).bytes).replaceAll('=', '');
 
-  static final _donePage = tl('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+  static String get _donePage => tl('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
       '<title>MyServices Pro</title><style>body{font-family:system-ui,Segoe UI,Tahoma,sans-serif;'
       'background:#F4F5F2;color:#121614;display:flex;align-items:center;justify-content:center;'
       'height:100vh;margin:0}div{background:#fff;border-radius:20px;padding:32px 40px;'
@@ -202,7 +202,7 @@ class DesktopBrowserLogin {
       '<h1>تمّ تسجيل الدخول ✓</h1><p>ارجع إلى برنامج MyServices Pro — يمكنك إغلاق هذه الصفحة.</p>'
       '<p class="en">Signed in ✓ — return to the MyServices Pro app. You can close this page.</p></div></body></html>');
 
-  static final _badPage = tl('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+  static String get _badPage => tl('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
       '<title>MyServices Pro</title></head><body style="font-family:system-ui,Segoe UI,Tahoma,sans-serif">'
       '<p>رابطٌ غير صالح — ابدأ الدخول من البرنامج مرّةً أخرى.</p>'
       '<p dir="ltr">Invalid link — start signing in from the app again.</p></body></html>');

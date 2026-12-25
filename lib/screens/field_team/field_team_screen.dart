@@ -50,7 +50,7 @@ class FieldTeamScreen extends StatefulWidget {
   State<FieldTeamScreen> createState() => _FieldTeamScreenState();
 }
 
-final kFieldTeamTitle = tl('الصيانة والمبيعات');
+String get kFieldTeamTitle => tl('الصيانة والمبيعات');
 
 enum _Tab { tasks, staff, types }
 

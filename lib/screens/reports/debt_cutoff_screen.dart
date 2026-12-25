@@ -44,7 +44,7 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 class DebtCutoffScreen extends StatefulWidget {
   const DebtCutoffScreen({super.key});
 
-  static final title = tl('إيقاف المدينين');
+  static String get title => tl('إيقاف المدينين');
 
   /// «كل الشركات» (١٧ ديسمبر — المالك: «اكو هواي ميزات ما مفتوحة بالشركتين… حتى تعممها»): الصفحة نفسها للشركة المختارة بمكانها
   /// (قراءاتها بمفتاحها — companyRoutingAllow dc-*)، وقرار مشتركٍ واحد بنافذته في شركته (الإيقاف والتشغيل والتأجيل و«لا يُوقَف»)،

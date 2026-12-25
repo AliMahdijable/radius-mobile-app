@@ -62,12 +62,13 @@ class TowerBuilderScreen extends StatefulWidget {
 }
 
 class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
-  static final _steps = [
+  static List<String> get _steps => _stepsTl.value;
+  static final _stepsTl = TlMemo(() => [
     tl('يقرأ طرز الأجهزة ويعرف شكل كلّ جهاز'),
     tl('يحدّد الدور من الوضع اللاسلكيّ وعدد المتّصلين'),
     tl('يوزّع المستويات: اللنكات فوق والسكترات حلقتين'),
     tl('يضع الاتّجاهات المعروفة ويُعلّم الباقي تقريبيّاً'),
-  ];
+  ]);
 
   late TowerSettings _settings = widget.settings;
   late Map<int, TowerPlacement> _saved = Map.of(widget.saved);

@@ -643,8 +643,7 @@ class _EditSheetState extends State<_EditSheet> {
   /// لا تغيير باقةٍ على صفٍّ قد يكون قديماً، ولا على خادمٍ مجهول.
   bool get _pkgWaiting => _sasRules && (!_detailsLoaded || _detailsFailed);
 
-  static final _detailsFailedNote =
-      tl('تعذّر قراءة حال اشتراك المشترك، فتغيير الباقة متوقّفٌ الآن (بقيّة الحقول تُحفظ)');
+  static String get _detailsFailedNote => tl('تعذّر قراءة حال اشتراك المشترك، فتغيير الباقة متوقّفٌ الآن (بقيّة الحقول تُحفظ)');
 
   /// تاريخ الانتهاء الأصليّ — للعرض ولتقدير «فعّال؟» (لا قيمة المنتقي المعدَّلة).
   DateTime? get _activeUntil => _loadedExpiration ?? widget.sub.parsedExpiration;
@@ -755,8 +754,7 @@ class _EditSheetState extends State<_EditSheet> {
       _timing == PackageChangeTiming.schedule &&
       _expirationEdited;
 
-  static final _scheduleDateEditNote =
-      tl('لتغيير الباقة «عند انتهاء الاشتراك» احفظ تعديل التاريخ وحده أوّلاً، '
+  static String get _scheduleDateEditNote => tl('لتغيير الباقة «عند انتهاء الاشتراك» احفظ تعديل التاريخ وحده أوّلاً، '
       'أو اختر «حالاً»');
 
   static String _day(DateTime? d) {

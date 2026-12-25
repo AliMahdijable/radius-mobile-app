@@ -36,7 +36,7 @@ class DebtCutoffRulesScreen extends StatefulWidget {
   /// «إيقاف المدينين» مشغّلة؟ القواعد لا تشتغل وهي مطفأة.
   final bool masterEnabled;
 
-  static final title = tl('الإيقاف المجدول');
+  static String get title => tl('الإيقاف المجدول');
 
   @override
   State<DebtCutoffRulesScreen> createState() => _DebtCutoffRulesScreenState();

@@ -39,6 +39,23 @@ String tl(String ar, [List<Object?> args = const []]) {
   return args.isEmpty ? s : _fill(s, args);
 }
 
+/// قيمةٌ ثابتة فيها نصوصٌ مترجَمة (قائمة فلاتر، خريطة أسماء…) تتبع لغة التطبيق **وهو مفتوح**: تُبنى مرّةً لكلّ لغة.
+///
+/// 🐛 ٢٦ ديسمبر: `static final _x = [tl('…')]` تُحسب مرّةً واحدة عند أوّل قراءة — فمن بدّل اللغة والتطبيق مفتوح رأى ١٨٧ موضعاً
+/// بلغةٍ قديمة وسط واجهةٍ بالجديدة حتى يغلقه ويفتحه. والكائن **نفسه** ما دامت اللغة نفسها (لا يُبنى بكلّ قراءة ولا تنكسر مقارنةٌ
+/// بالهويّة)، والعودة إلى لغةٍ سابقة تعيد كائنها الأوّل. الاستعمال: `static List<T> get x => _xTl.value;` فوق
+/// `static final _xTl = TlMemo(() => […]);` — ونصٌّ واحد يكفيه getter: `static String get x => tl('…');`.
+class TlMemo<T> {
+  TlMemo(this._build);
+  final T Function() _build;
+  final Map<String, T> _byLang = {};
+
+  T get value => _byLang[AppLang.code] ??= _build();
+}
+
+/// هل [v] هو نصّ الواجهة [ar] **بأيّ اللغتين كُتب**؟ لمقارنة نصٍّ حُفظ في حالة شاشةٍ قد تكون قبل تبديل اللغة.
+bool tlSame(String? v, String ar) => v != null && (v == ar || v == kTlEn[ar]);
+
 String _fill(String s, List<Object?> args) {
   final n = s.length;
   final b = StringBuffer();

@@ -11,10 +11,10 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 const int kManagerMovementsCap = 300;
 
 /// ايرث لنك على خادمٍ لا يعرف ديون حساباتها التابعة بعد (لا علامة `sas_debt`).
-final String kElManagerDebtsNotYet = tl('ديون مدراء ايرث لنك لم تُفتح بعد');
+String get kElManagerDebtsNotYet => tl('ديون مدراء ايرث لنك لم تُفتح بعد');
 
 /// الخادم لم يقرأ الحسابات التابعة الآن (access `unavailable: true`).
-final String kSubAdminsUnavailable = tl('تعذّر جلب الحسابات التابعة الآن');
+String get kSubAdminsUnavailable => tl('تعذّر جلب الحسابات التابعة الآن');
 
 /// حركات كلّ مدير: أقصى ما يعطيه الخادم (500 — `/api/admin/managers/:id/movements`)؛ مديرٌ بلغه قد تنقص أقدم حركاته فيُسمّى.
 const int kManagerMovementsLimit = 500;

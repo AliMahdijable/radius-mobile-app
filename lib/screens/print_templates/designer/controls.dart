@@ -10,26 +10,31 @@ import '../../../theme/typography.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// أسماء أنواع الوصل في الشرائح.
-final Map<String, String> designerKindChips = {
+Map<String, String> get designerKindChips => _designerKindChipsTl.value;
+final _designerKindChipsTl = TlMemo<Map<String, String>>(() => {
   'activation': tl('تفعيل'),
   'extension': tl('تمديد'),
   'payment': tl('تسديد'),
   'info': tl('بطاقة'),
   'sale': tl('فاتورة'),
-};
+});
 
 /// «لا يظهر في …» بكلمات الوكيل.
-final Map<String, String> designerKindPhrase = {
+Map<String, String> get designerKindPhrase => _designerKindPhraseTl.value;
+final _designerKindPhraseTl = TlMemo<Map<String, String>>(() => {
   'activation': tl('وصل التفعيل'),
   'extension': tl('وصل التمديد'),
   'payment': tl('وصل التسديد'),
   'info': tl('بطاقة المعلومات'),
   'sale': tl('فاتورة البيع'),
-};
+});
 
-final Map<String, String> designerAlignLabels = {'right': tl('يمين'), 'center': tl('وسط'), 'left': tl('يسار')};
-final Map<String, String> designerRowModeLabels = {'line': tl('بسطر واحد'), 'stack': tl('تحت بعض'), 'value': tl('القيمة فقط')};
-final Map<String, String> designerSepLabels = {'none': tl('بلا'), 'dotted': tl('نقاط'), 'dashed': tl('متقطّع'), 'solid': tl('متّصل')};
+Map<String, String> get designerAlignLabels => _designerAlignLabelsTl.value;
+final _designerAlignLabelsTl = TlMemo<Map<String, String>>(() => {'right': tl('يمين'), 'center': tl('وسط'), 'left': tl('يسار')});
+Map<String, String> get designerRowModeLabels => _designerRowModeLabelsTl.value;
+final _designerRowModeLabelsTl = TlMemo<Map<String, String>>(() => {'line': tl('بسطر واحد'), 'stack': tl('تحت بعض'), 'value': tl('القيمة فقط')});
+Map<String, String> get designerSepLabels => _designerSepLabelsTl.value;
+final _designerSepLabelsTl = TlMemo<Map<String, String>>(() => {'none': tl('بلا'), 'dotted': tl('نقاط'), 'dashed': tl('متقطّع'), 'solid': tl('متّصل')});
 
 /// العنصر بلا صلاحيّة تعديل: يُرى كما هو، والنقر رسالة القفل ([showNoPermission]) لا تعديل.
 class DesignerLockScope extends InheritedWidget {

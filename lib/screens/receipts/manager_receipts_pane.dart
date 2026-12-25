@@ -5,22 +5,24 @@ part of 'receipts_archive_screen.dart';
 /// عدّاد الصفحة (تسلسل وصولات المشتركين نفسه)، وما طُبع يُعاد «نسخة»، والملغاة لا تُطبع. الشركة المفتوحة وحدها. الشكل كالموقع
 /// (`client-v2/src/components/receipts/ManagerReceiptsTab.tsx`): لا نصّ يُقصّ — الاسم والملاحظة يلتفّان والمبلغ لا ينكسر.
 
-final _mgrSpans = <(int, String)>[
+List<(int, String)> get _mgrSpans => _mgrSpansTl.value;
+final _mgrSpansTl = TlMemo(() => <(int, String)>[
   (7, tl('آخر ٧ أيّام')),
   (30, tl('آخر ٣٠ يوماً')),
   (90, tl('آخر ٩٠ يوماً')),
   (180, tl('آخر ٦ أشهر')),
   (365, tl('آخر سنة')),
-];
+]);
 
-final _mgrTypes = <(ManagerReceiptType?, String)>[
+List<(ManagerReceiptType?, String)> get _mgrTypes => _mgrTypesTl.value;
+final _mgrTypesTl = TlMemo(() => <(ManagerReceiptType?, String)>[
   (null, tl('كلّ الأنواع')),
   (ManagerReceiptType.deposit, tl('إيداع وشحن')),
   (ManagerReceiptType.withdraw, tl('سحب')),
   (ManagerReceiptType.points, tl('نقاط')),
   (ManagerReceiptType.payDebt, tl('تسديد دين')),
   (ManagerReceiptType.otherDebt, tl('ديون أخرى')),
-];
+]);
 
 IconData _mgrIcon(String kind) => switch (kind) {
       'withdraw' => LucideIcons.arrowUpFromLine300,

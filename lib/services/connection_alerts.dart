@@ -385,8 +385,8 @@ class ConnectionAlerts {
   }
 
   /// قيمتا `{lan_state}` — عربيّتان لأنّهما في رسالة المشترك.
-  static final lanUnplugged = tl('غير مربوط');
-  static final lan10 = tl('يقرأ 10 ميغا');
+  static String get lanUnplugged => tl('غير مربوط');
+  static String get lan10 => tl('يقرأ 10 ميغا');
 
   /// حالة كيبل LAN إن كانت عطلاً: [lanUnplugged] أو [lan10].
   /// `null` = سليم أو مجهول. (يقرؤها أيضاً رافع القراءات للإرسال التلقائيّ.)
@@ -467,14 +467,15 @@ class ConnectionAlertTemplates {
         ConnectionProblemKind.fiberTemp => 'conn_alert_fiber_temp',
       };
 
-  static final labels = <String, String>{
+  static Map<String, String> get labels => _labelsTl.value;
+  static final _labelsTl = TlMemo(() => <String, String>{
     'connection_alert': tl('تنبيه مشكلة الاتصال'),
     'conn_alert_cable': tl('سطر: خلل الكيبل'),
     'conn_alert_signal': tl('سطر: إشارة ضعيفة'),
     'conn_alert_ccq': tl('سطر: جودة ربط منخفضة'),
     'conn_alert_fiber_rx': tl('سطر: إشارة ضوئيّة ضعيفة'),
     'conn_alert_fiber_temp': tl('سطر: حرارة جهاز الفايبر'),
-  };
+  });
 
   /// المتغيّر الخاصّ بكلّ سطر — يُعرض للمدير تحت حقله.
   static const lineVariable = <String, String>{
@@ -487,7 +488,8 @@ class ConnectionAlertTemplates {
 
   static String defaultFor(String type) => _defaults[type] ?? '';
 
-  static final _defaults = <String, String>{
+  static Map<String, String> get _defaults => _defaultsTl.value;
+  static final _defaultsTl = TlMemo(() => <String, String>{
     'connection_alert': '''
 مرحباً {subscriber_name} 👋
 
@@ -504,5 +506,5 @@ class ConnectionAlertTemplates {
         tl('• الإشارة الضوئيّة ضعيفة ({rx_power})، يرجى التأكّد من كيبل الفايبر وعدم ثنيه أو كسره.'),
     'conn_alert_fiber_temp':
         tl('• حرارة جهاز الفايبر مرتفعة ({temperature})، يرجى وضعه بمكان مهوّى بعيداً عن الحرارة.'),
-  };
+  });
 }

@@ -630,7 +630,8 @@ class TowerAttention {
 class TowerText {
   TowerText._();
 
-  static final _dirs = [tl('شمال'), tl('شمال شرق'), tl('شرق'), tl('جنوب شرق'), tl('جنوب'), tl('جنوب غرب'), tl('غرب'), tl('شمال غرب')];
+  static List<String> get _dirs => _dirsTl.value;
+  static final _dirsTl = TlMemo(() => [tl('شمال'), tl('شمال شرق'), tl('شرق'), tl('جنوب شرق'), tl('جنوب'), tl('جنوب غرب'), tl('غرب'), tl('شمال غرب')]);
 
   static String dir(int az) => _dirs[(normDeg(az) / 45).round() % 8];
 

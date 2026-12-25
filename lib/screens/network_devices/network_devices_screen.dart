@@ -2520,7 +2520,8 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
   }
 
   /// أعمدة الجدول: المفتاح، التسمية، حصّة العرض الافتراضيّة، وأضيق ما يُسحب إليه.
-  static final _deskCols = <(String, String, int, double)>[
+  static List<(String, String, int, double)> get _deskCols => _deskColsTl.value;
+  static final _deskColsTl = TlMemo(() => <(String, String, int, double)>[
     ('status', tl('الحالة'), 15, 96),
     ('device', tl('الجهاز'), 30, 180),
     ('model', tl('الطراز'), 18, 96),
@@ -2530,7 +2531,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     // ١٥ ديسمبر (المالك: «ضيفه بالبطاقات الكبيرة وجدول الحاسبة»): للسكتر وحده، من آخر قراءةٍ (خفيفةٍ أو كاملة)
     ('ccq', tl('معدّل CCQ'), 9, 84),
     ('probed', tl('آخر فحص'), 9, 76),
-  ];
+  ]);
 
   // ── عروض الأعمدة (المالك ٢٤ أكتوبر: «الجدول بيه صلاحيّة يلگص ويزيد حجم الأعمدة» و«يمرر ويسحب») ──
   // افتراضيّاً كما كانت: الأعمدة تملأ العرض بحصصها. أوّل سحبٍ لحافّة عمودٍ يثبّت العروض كلّها على ما تظهر

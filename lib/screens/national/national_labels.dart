@@ -6,7 +6,8 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 typedef NationalLabel = ({String label, AppTone tone});
 
-final Map<String, NationalLabel> _ticketStatuses = {
+Map<String, NationalLabel> get _ticketStatuses => _ticketStatusesTl.value;
+final _ticketStatusesTl = TlMemo<Map<String, NationalLabel>>(() => {
   'new': (label: tl('جديدة'), tone: AppTone.info),
   'in progress': (label: tl('قيد المعالجة'), tone: AppTone.warning),
   'resolved': (label: tl('محلولة'), tone: AppTone.success),
@@ -18,11 +19,12 @@ final Map<String, NationalLabel> _ticketStatuses = {
   'reopened': (label: tl('أُعيد فتحها'), tone: AppTone.warning),
   'on hold': (label: tl('معلّقة'), tone: AppTone.neutral),
   'waiting for response': (label: tl('بانتظار الردّ'), tone: AppTone.info),
-};
+});
 NationalLabel nationalTicketStatus(String s) =>
     _ticketStatuses[s.trim().toLowerCase()] ?? (label: s.isEmpty ? '—' : s, tone: AppTone.neutral);
 
-final Map<String, NationalLabel> _requestStatuses = {
+Map<String, NationalLabel> get _requestStatuses => _requestStatusesTl.value;
+final _requestStatusesTl = TlMemo<Map<String, NationalLabel>>(() => {
   'done': (label: tl('منجز'), tone: AppTone.success),
   'new': (label: tl('جديد'), tone: AppTone.info),
   'open': (label: tl('مفتوح'), tone: AppTone.info),
@@ -31,22 +33,24 @@ final Map<String, NationalLabel> _requestStatuses = {
   'error': (label: tl('خطأ'), tone: AppTone.danger),
   'canceled': (label: tl('ملغى'), tone: AppTone.neutral),
   'cancelled': (label: tl('ملغى'), tone: AppTone.neutral),
-};
+});
 NationalLabel nationalRequestStatus(String s) =>
     _requestStatuses[s.trim().toLowerCase()] ?? (label: s.isEmpty ? '—' : s, tone: AppTone.neutral);
 
-final Map<String, String> _requestTypes = {
+Map<String, String> get _requestTypes => _requestTypesTl.value;
+final _requestTypesTl = TlMemo<Map<String, String>>(() => {
   'CustomerOnboardingRequest': tl('تسجيل زبون جديد'),
   'NewAddressRequest': tl('عنوان جديد'),
   'SubscriptionTransferRequest': tl('نقل ملكيّة اشتراك'),
   'SubscriptionTransferRequestNewCustomer': tl('نقل ملكيّة لزبون جديد'),
   'ChangeAccountInformationRequest': tl('تغيير معلومات الحساب'),
   'LegacySubscriptionMigrationRequest': tl('ترحيل من النظام القديم'),
-};
+});
 String nationalRequestType(String type) => _requestTypes[type] ?? (type.isEmpty ? '—' : tl('طلب آخر'));
 
 /// أسماء أنواع الطلبات كما تعطيها قائمة الأنواع (إنكليزيّة) ⇒ عربيّة — لفلتر النوع.
-final Map<String, String> _requestTypeNames = {
+Map<String, String> get _requestTypeNames => _requestTypeNamesTl.value;
+final _requestTypeNamesTl = TlMemo<Map<String, String>>(() => {
   'customer onboarding request': tl('تسجيل زبون جديد'),
   'new address onboarding request': tl('عنوان جديد'),
   'wireless customer onboarding request': tl('تسجيل زبون لاسلكيّ'),
@@ -55,10 +59,11 @@ final Map<String, String> _requestTypeNames = {
   'subscription transfer request': tl('نقل ملكيّة اشتراك'),
   'subscription transfer request new customer': tl('نقل ملكيّة لزبون جديد'),
   'subscription migration request': tl('ترحيل من النظام القديم'),
-};
+});
 String nationalRequestTypeName(String name) => _requestTypeNames[name.trim().toLowerCase()] ?? name;
 
-final Map<String, NationalLabel> _taskStatuses = {
+Map<String, NationalLabel> get _taskStatuses => _taskStatusesTl.value;
+final _taskStatusesTl = TlMemo<Map<String, NationalLabel>>(() => {
   'completed': (label: tl('مكتملة'), tone: AppTone.success),
   'not started': (label: tl('لم تبدأ'), tone: AppTone.info),
   'open': (label: tl('مفتوحة'), tone: AppTone.info),
@@ -67,19 +72,21 @@ final Map<String, NationalLabel> _taskStatuses = {
   'inprogress': (label: tl('قيد التنفيذ'), tone: AppTone.warning),
   'canceled': (label: tl('ملغاة'), tone: AppTone.neutral),
   'cancelled': (label: tl('ملغاة'), tone: AppTone.neutral),
-};
+});
 NationalLabel nationalTaskStatus(String s) =>
     _taskStatuses[s.trim().toLowerCase()] ?? (label: s.isEmpty ? '—' : s, tone: AppTone.neutral);
 
-final Map<String, String> _taskTitles = {
+Map<String, String> get _taskTitles => _taskTitlesTl.value;
+final _taskTitlesTl = TlMemo<Map<String, String>>(() => {
   'connect customer': tl('توصيل زبون'),
   'sign contract': tl('توقيع عقد'),
   'maintenance': tl('صيانة'),
-};
+});
 String nationalTaskTitle(String t) => _taskTitles[t.trim().toLowerCase()] ?? (t.isEmpty ? '—' : t);
 
 /// أنواع الحركات الماليّة (transactions/types — ٤٥ نوعاً، حيّاً ٣١ أكتوبر).
-final Map<String, String> nationalTxTypes = {
+Map<String, String> get nationalTxTypes => _nationalTxTypesTl.value;
+final _nationalTxTypesTl = TlMemo<Map<String, String>>(() => {
   'PLAN_RENEW': tl('تجديد'),
   'PLAN_PURCHASE': tl('اشتراك جديد'),
   'PLAN_CHANGE': tl('تغيير باقة'),
@@ -138,7 +145,7 @@ final Map<String, String> nationalTxTypes = {
   'RESUME': tl('استئناف'),
   'REFILL_BALANCE': tl('تعبئة رصيد'),
   'TEAM_MEMBER_BALANCE': tl('رصيد عضو الفريق'),
-};
+});
 String nationalTxType(String t) => nationalTxTypes[t.trim().toUpperCase()] ?? (t.isEmpty ? '—' : tl('حركة أخرى'));
 
 /// أصناف التذاكر الثلاثة (support/tickets/categories — ٣١ أكتوبر).

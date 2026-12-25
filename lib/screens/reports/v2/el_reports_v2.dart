@@ -286,11 +286,12 @@ class _ElTestUsageV2State extends State<ElTestUsageV2Screen> with _ElLoad<ElTest
   int _visible = _pageSize;
 
   /// «رتّب حسب» فوق المشتركين (المالك ٢٣ نوفمبر): التاريخ (الأحدث أوّلاً كما كانت) والاستهلاك والاسم — كالموقع.
-  static final _rowFields = [
+  static List<OrderField> get _rowFields => _rowFieldsTl.value;
+  static final _rowFieldsTl = TlMemo(() => [
     OrderField('date', tl('التاريخ'), OrderKind.date),
     OrderField('usage', tl('الاستهلاك'), OrderKind.number),
     OrderField('name', tl('الاسم'), OrderKind.text),
-  ];
+  ]);
   OrderValue _rowSort = rpDateDesc;
 
   @override

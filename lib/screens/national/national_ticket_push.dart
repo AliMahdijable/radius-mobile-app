@@ -35,7 +35,7 @@ String? nationalPushTicketId(Map<String, String> data) {
   return _uuid.hasMatch(id) ? id : null;
 }
 
-final nationalPushOtherAccount = tl('هذا التنبيه لحسابك في المشروع الوطني — افتحه من «شركاتي» لترى التذكرة');
+String get nationalPushOtherAccount => tl('هذا التنبيه لحسابك في المشروع الوطني — افتحه من «شركاتي» لترى التذكرة');
 
 /// `false` = ليس تنبيه تذكرة، فيكمل الموجِّه طريقه.
 Future<bool> openNationalTicketPush(NavigatorState nav, Map<String, String> data) async {

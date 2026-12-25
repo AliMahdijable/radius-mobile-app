@@ -15,14 +15,15 @@ part of 'sales_screen.dart';
 @visibleForTesting
 PackageImagePicker? storeImagePickerForTest;
 
-final _kStoreOrderStatus = <String, ({String label, AppTone tone, RpTone icon})>{
+Map<String, ({RpTone icon, String label, AppTone tone})> get _kStoreOrderStatus => _kStoreOrderStatusTl.value;
+final _kStoreOrderStatusTl = TlMemo(() => <String, ({String label, AppTone tone, RpTone icon})>{
   'pending': (label: tl('جديد'), tone: AppTone.warning, icon: RpTone.debt),
   'accepted': (label: tl('مقبول'), tone: AppTone.info, icon: RpTone.info),
   'done': (label: tl('تمّ'), tone: AppTone.success, icon: RpTone.money),
   'rejected': (label: tl('مرفوض'), tone: AppTone.danger, icon: RpTone.loss),
   'cancelled': (label: tl('ألغاه المشترك'), tone: AppTone.brand, icon: RpTone.neutral),
   'expired': (label: tl('انتهى'), tone: AppTone.brand, icon: RpTone.neutral),
-};
+});
 
 ({String label, AppTone tone}) _listingLabel(StoreItem it) => switch (storeListingState(it)) {
       StoreListingState.notListed => (label: tl('غير معروضة'), tone: AppTone.brand),

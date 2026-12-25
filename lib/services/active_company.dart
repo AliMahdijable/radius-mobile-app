@@ -134,10 +134,11 @@ class ActiveCompany {
   static const homeSasCode = 'supernet';
 
   /// احتياطٌ إن تعذّر الحسم — المرجع دليل الشركات الذي يضبطه المالك.
-  static final _fallbackNames = <String, String>{
+  static Map<String, String> get _fallbackNames => _fallbackNamesTl.value;
+  static final _fallbackNamesTl = TlMemo(() => <String, String>{
     'supernet': tl('سوبرنت'),
     'earthlink': tl('ايرث لنك'),
-  };
+  });
 
   static final ValueNotifier<ActiveCompanyInfo?> _current =
       ValueNotifier<ActiveCompanyInfo?>(null);

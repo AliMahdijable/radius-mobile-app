@@ -30,13 +30,14 @@ abstract final class GridLimits {
 const List<String> _moneyKinds = ['activation', 'extension', 'payment'];
 
 /// متغيّرات الشبكة: متغيّرات الوصل المعتادة + التاريخ والوقت، من أصل، المتبقّي، المبلغ كتابةً.
-final List<ReceiptVarDef> gridVariables = [
+List<ReceiptVarDef> get gridVariables => _gridVariablesTl.value;
+final _gridVariablesTl = TlMemo<List<ReceiptVarDef>>(() => [
   ...receiptVariables,
   ReceiptVarDef('datetime', tl('التاريخ والوقت'), receiptKinds, 'receipt'),
   ReceiptVarDef('total_amount', tl('من أصل (المبلغ الكلّي)'), _moneyKinds, 'money'),
   ReceiptVarDef('remaining_amount', tl('المتبقّي'), _moneyKinds, 'money'),
   ReceiptVarDef('amount_words', tl('المبلغ المستلم كتابةً'), _moneyKinds, 'money'),
-];
+]);
 final Set<String> _gridVarIds = {for (final v in gridVariables) v.id};
 
 String gridVarLabel(String? id) {
@@ -226,18 +227,22 @@ class GridLayout {
 }
 
 // ── التفقيط: «فقط خمسة وثلاثون ألف دينار عراقي لا غير» ──
-final _ones = [
+List<String> get _ones => _onesTl.value;
+final _onesTl = TlMemo(() => [
   '', tl('واحد'), tl('اثنان'), tl('ثلاثة'), tl('أربعة'), tl('خمسة'), tl('ستة'), tl('سبعة'), tl('ثمانية'), tl('تسعة'), tl('عشرة'), tl('أحد عشر'), tl('اثنا عشر'), //
   tl('ثلاثة عشر'), tl('أربعة عشر'), tl('خمسة عشر'), tl('ستة عشر'), tl('سبعة عشر'), tl('ثمانية عشر'), tl('تسعة عشر'),
-];
-final _tens = ['', '', tl('عشرون'), tl('ثلاثون'), tl('أربعون'), tl('خمسون'), tl('ستون'), tl('سبعون'), tl('ثمانون'), tl('تسعون')];
-final _hundreds = ['', tl('مئة'), tl('مئتان'), tl('ثلاثمئة'), tl('أربعمئة'), tl('خمسمئة'), tl('ستمئة'), tl('سبعمئة'), tl('ثمانمئة'), tl('تسعمئة')];
-final _scales = [
+]);
+List<String> get _tens => _tensTl.value;
+final _tensTl = TlMemo(() => ['', '', tl('عشرون'), tl('ثلاثون'), tl('أربعون'), tl('خمسون'), tl('ستون'), tl('سبعون'), tl('ثمانون'), tl('تسعون')]);
+List<String> get _hundreds => _hundredsTl.value;
+final _hundredsTl = TlMemo(() => ['', tl('مئة'), tl('مئتان'), tl('ثلاثمئة'), tl('أربعمئة'), tl('خمسمئة'), tl('ستمئة'), tl('سبعمئة'), tl('ثمانمئة'), tl('تسعمئة')]);
+List<List<String>> get _scales => _scalesTl.value;
+final _scalesTl = TlMemo(() => [
   ['', '', '', ''],
   [tl('ألف'), tl('ألفان'), tl('آلاف'), tl('ألف')],
   [tl('مليون'), tl('مليونان'), tl('ملايين'), tl('مليون')],
   [tl('مليار'), tl('ملياران'), tl('مليارات'), tl('مليار')],
-];
+]);
 
 String _under1000(int n) {
   final h = n ~/ 100;
@@ -341,13 +346,13 @@ Map<String, String> gridVars(ReceiptInput input, [String currency = receiptDefau
 }
 
 /// «الخصم» في وصل الشبكة (٨ ديسمبر — «تسديد بخصم»؛ = GRID_DISCOUNT_LABEL في الموقع).
-final String gridDiscountLabel = tl('الخصم');
+String get gridDiscountLabel => tl('الخصم');
 
 /// «زيادة الآجل» في وصل الشبكة (٩ ديسمبر — بند 35؛ = GRID_CREDIT_FEE_LABEL في الموقع): صفٌّ بطريقة الخصم في وصل التفعيل بالدين.
-final String gridCreditFeeLabel = tl('زيادة الآجل');
+String get gridCreditFeeLabel => tl('زيادة الآجل');
 
 /// «موعد التسديد» في وصل الشبكة (١٤ ديسمبر — بند 36): صفٌّ بالطريقة نفسها بعد «زيادة الآجل» (أو بعد المبلغ) في وصل التفعيل بموعد.
-final String gridDueDateLabel = tl('موعد التسديد');
+String get gridDueDateLabel => tl('موعد التسديد');
 
 /// خانات المبلغ التي يلحقها سطر الخصم، وخانة التفقيط التي تبقى ملاصقةً لمبلغها.
 const Set<String> _discountAnchors = {'paid_amount', 'amount'};

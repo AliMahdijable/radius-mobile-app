@@ -150,7 +150,7 @@ class ReceiptDoc {
   final bool copy;
 
   /// علامة النسخة كما يكتبها الموقع (client-v2 print-receipt: COPY_MARK).
-  static final copyWord = tl('نسخة');
+  static String get copyWord => tl('نسخة');
 
   /// العنوان المطبوع: الفاتورة برقمها.
   String get title => sale != null ? tl('{0} رقم {1}', [kind.title, sale!.id]) : kind.title;

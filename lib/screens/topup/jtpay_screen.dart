@@ -543,10 +543,11 @@ class _JtpayScreenState extends State<JtpayScreen> {
     return card;
   }
 
-  static final _methodHints = {
+  static Map<String, String> get _methodHints => _methodHintsTl.value;
+  static final _methodHintsTl = TlMemo(() => {
     'zaincash': tl('ادفع من محفظة زين كاش — يعود التطبيق تلقائيّاً بعد الدفع'),
     'qi': tl('ماستر كارد أو فيزا أو كي كارد — صفحة الدفع داخل التطبيق'),
-  };
+  });
 
   void _setAmount(int v) {
     HapticFeedback.selectionClick();
@@ -910,7 +911,8 @@ class _SiteHistorySheet extends StatefulWidget {
 }
 
 class _SiteHistorySheetState extends State<_SiteHistorySheet> {
-  static final _tabs = [('recharge', tl('التعبئة')), ('credit', tl('الرصيد')), ('transfer', tl('التحويلات'))];
+  static List<(String, String)> get _tabs => _tabsTl.value;
+  static final _tabsTl = TlMemo(() => [('recharge', tl('التعبئة')), ('credit', tl('الرصيد')), ('transfer', tl('التحويلات'))]);
   String _tab = 'recharge';
   final Map<String, JtpayReply<List<JtpaySiteRow>>> _cache = {};
   bool _loading = false;

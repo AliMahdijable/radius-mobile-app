@@ -81,12 +81,13 @@ class _SessionsV2State extends State<SessionsV2Screen> {
   int _visible = _page;
 
   /// «رتّب حسب» فوق الحركات (المالك ٢٣ نوفمبر) — القواعد كالموقع حرفاً (core/util/order_rules.dart)، والمفتاح نفسه.
-  static final _rowFields = [
+  static List<OrderField> get _rowFields => _rowFieldsTl.value;
+  static final _rowFieldsTl = TlMemo(() => [
     rpDateField,
     OrderField('down', tl('التحميل'), OrderKind.number),
     OrderField('up', tl('الرفع'), OrderKind.number),
     OrderField('name', tl('المشترك'), OrderKind.text),
-  ];
+  ]);
   OrderValue _rowSort = rpDateDesc;
 
   bool get _merged => MergedMode.active.value && widget.initialUsername == null;

@@ -184,12 +184,13 @@ class NationalFilterSection {
 }
 
 /// الفترات الجاهزة لفلترٍ اختياريّ: '' = بلا فترة.
-final List<NationalChoice> nationalPeriods = [
+List<NationalChoice> get nationalPeriods => _nationalPeriodsTl.value;
+final _nationalPeriodsTl = TlMemo<List<NationalChoice>>(() => [
   NationalChoice('today', tl('اليوم')),
   NationalChoice('7d', tl('آخر ٧ أيّام')),
   NationalChoice('30d', tl('آخر ٣٠ يوماً')),
   NationalChoice('month', tl('هذا الشهر')),
-];
+]);
 
 String _day(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 

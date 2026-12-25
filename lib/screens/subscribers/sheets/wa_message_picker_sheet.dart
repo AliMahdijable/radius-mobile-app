@@ -30,14 +30,15 @@ class WaMessageKind {
 /// «إرسال رسالة واتساب» (المالك ٣٠ نوفمبر: «بزر إرسال المعلومات نغيره نسميه مثل إرسال رسالة واتساب. ويختار الوكيل الرسالة اللي يريدها،
 /// مثل رسالة تفعيل، رسالة تذكير دين، رسالة تمديد، رسالة انتهاء… الواتساب ينفصل فيريد… يدز له يدوي»): كلّ رسالةٍ بقالب الوكيل نفسه وأسمائه
 /// في «قوالب الواتساب»، ومعلومات المشترك الحاليّة.
-final kWaMessageKinds = <WaMessageKind>[
+List<WaMessageKind> get kWaMessageKinds => _kWaMessageKindsTl.value;
+final _kWaMessageKindsTl = TlMemo(() => <WaMessageKind>[
   WaMessageKind('subscriber_info', tl('معلومات المشترك'), LucideIcons.info300),
   WaMessageKind('activation_notice', tl('إشعار التفعيل'), LucideIcons.zap300),
   WaMessageKind('renewal', tl('إشعار التمديد'), LucideIcons.calendarPlus300, intent: 'extension_notice'),
   WaMessageKind('debt_reminder', tl('تذكير الدين'), LucideIcons.bellRing300),
   WaMessageKind('expiry_warning', tl('تذكير قرب الانتهاء'), LucideIcons.alarmClock300),
   WaMessageKind('service_end', tl('إشعار الانتهاء'), LucideIcons.calendarX300),
-];
+]);
 
 /// قائمة الرسائل لـ[sub] — المختارة تعود (ثمّ ورقة المعاينة: من واتسابك أو من واتساب الصفحة، و«أرسل إلى»)، أو null.
 Future<WaMessageKind?> showWaMessagePicker(BuildContext context, Subscriber sub) {

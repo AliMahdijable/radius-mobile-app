@@ -26,7 +26,7 @@ class DisableSchedulesScreen extends StatefulWidget {
   /// بديلٌ للاختبار.
   final Future<DsResult<DsList>> Function()? load;
 
-  static final title = tl('التعطيل المجدول');
+  static String get title => tl('التعطيل المجدول');
 
   /// «كل الشركات» (١٣ ديسمبر — المالك: «لازم تشتغل بوضع الشركتين»): جداول الشركة المختارة في الشريط بمكانها — القائمة موجَّهة لها،
   /// والحفظ و«شغّله الآن» والإيقاف من ورقة الصفّ بمرجع نافذة المشترك في شركته (الخادم: disable-schedules · disable-schedule-*).
