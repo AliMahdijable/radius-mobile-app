@@ -45,6 +45,8 @@ class _FakeTenda {
   String? lastNonce;
   int getstokCount = 0;
   String down = '294';
+  // فيرموير يسمّي وحداته بأسماء مختلفة ⇒ TendaParse.status لا يجد systemInfo/deviceStastics (بلاغ الإنتاج «status without data»)
+  bool blankStatus = false;
   final paths = <String>[];
   final modules = <String>[];
   final passwordsSeen = <String>[];
@@ -107,7 +109,13 @@ class _FakeTenda {
           final mods = req.uri.queryParameters['modules'] ?? '';
           modules.add(mods);
           res.headers.contentType = ContentType.json;
-          res.write(jsonEncode(path == '/goform/getStatus' ? _status(down: down) : _qos()));
+          final isStatus = path == '/goform/getStatus';
+          final payload = isStatus
+              ? (blankStatus
+                  ? {'sysStatus': {'runTime': '1', 'cpuUsage': '5'}, 'wanLinkStatus': {'linkType': 'pppoe'}}
+                  : _status(down: down))
+              : _qos();
+          res.write(jsonEncode(payload));
         }
       } else {
         res.statusCode = 404;
@@ -255,6 +263,38 @@ void main() {
       TendaService.forget(d.host);
       expect(await TendaService.readOnce(d.host, 'wrong'), isNull);
       expect(d.wrong, 2);
+    });
+  });
+
+  group('الفيرموير المجهول (status without data) ومنفذ التشخيص', () {
+    late _FakeTenda d;
+    setUp(() async {
+      TendaService.reset();
+      TendaService.baseFor = (h) => 'http://$h';
+      d = _FakeTenda()..blankStatus = true;
+      await d.start();
+    });
+    tearDown(() async {
+      TendaService.baseFor = (h) => 'http://$h'; // الافتراضيّ الحقيقيّ — مجموعة الفحص بعدها لا تضبطه
+      TendaService.debugFieldNames = null;
+      await d.stop();
+    });
+
+    test('دخولٌ ينجح وحقولٌ غير معروفة ⇒ «status without data»، والمنفذ يعطي أسماء الوحدات لا قيمها', () async {
+      final captured = <String, List<String>>{};
+      TendaService.debugFieldNames = (tag, keys) => captured[tag] = keys;
+      final u = await TendaService.readOnce(d.host, '521993');
+      expect(u, isNull);
+      expect(TendaService.lastIssue(d.host)?.trace, 'status without data');
+      expect(d.logins, 1, reason: 'الدخول نجح فعلاً');
+      expect(d.logouts, 1, reason: 'خروجٌ رغم فشل القراءة');
+      expect(captured['getStatus'], contains('sysStatus{}'));
+      expect(captured['getStatus'], contains('sysStatus.runTime'));
+      expect(captured['getStatus'], contains('wanLinkStatus.linkType'));
+      // لا قيمة في المخرَج (أسماءٌ فقط): لا «pppoe» ولا رقم وقت التشغيل
+      final flat = captured.values.expand((x) => x).join(' ');
+      expect(flat.contains('pppoe'), isFalse);
+      expect(flat.contains('onlineList['), isTrue, reason: 'getQos: اسم القائمة وطولها لا محتواها');
     });
   });
 

@@ -255,6 +255,12 @@ class TendaService {
 
   static void _note(String host, TendaIssue issue, String trace) => _issues[host] = (issue: issue, trace: trace, at: DateTime.now());
 
+  /// للاختبار الحيّ وحده: يُستدعى ببنية ردّ getStatus/getQos (أسماء الوحدات والحقول فقط، بلا قيم) حين الدخول ينجح والقراءة لا تُنتج
+  /// لقطةً («status without data») — لتسمية حقول فيرموير لم يُدعم بعد. لا يُطبع أيّ قيمة.
+  @visibleForTesting
+  static void Function(String tag, List<String> keys)? debugFieldNames;
+
+
   static Future<({int status, HttpHeaders headers, String body})?> _send(
     String host,
     String method,
@@ -378,6 +384,25 @@ class TendaService {
 
   static String _r() => _rnd.nextDouble().toString();
 
+  /// أسماء الحقول (مسارات المفاتيح) حتى عمقين — بلا أيّ قيمة. لتشخيص فيرموير «status without data».
+  static List<String> _fieldNames(Map<String, dynamic> m, [String prefix = '', int depth = 0]) {
+    final out = <String>[];
+    for (final e in m.entries) {
+      final k = '$prefix${e.key}';
+      final v = e.value;
+      if (v is Map && depth < 2) {
+        out.add('$k{}');
+        out.addAll(_fieldNames(Map<String, dynamic>.from(v), '$k.', depth + 1));
+      } else if (v is List) {
+        final inner = v.isNotEmpty && v.first is Map && depth < 2 ? ' ${_fieldNames(Map<String, dynamic>.from(v.first as Map), '$k[].', depth + 1).join(',')}' : '';
+        out.add('$k[${v.length}]$inner');
+      } else {
+        out.add(k);
+      }
+    }
+    return out;
+  }
+
   static Future<Map<String, dynamic>?> _json(String h, String path, String cookie) async {
     final r = await _send(h, 'GET', path, cookie: cookie);
     if (r == null || r.status != 200) return null;
@@ -407,6 +432,11 @@ class TendaService {
       final snap = TendaParse.status(status: st, qos: got[1], baseUrl: baseFor(h));
       if (snap == null) {
         _note(h, TendaIssue.readFailed, 'status without data');
+        final cb = debugFieldNames;
+        if (cb != null) {
+          cb('getStatus', _fieldNames(st));
+          if (got[1] != null) cb('getQos', _fieldNames(got[1]!));
+        }
         return null;
       }
       _issues.remove(h);
