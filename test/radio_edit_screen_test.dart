@@ -418,7 +418,7 @@ void main() {
       await t.tap(find.byKey(const ValueKey('radio-confirm')));
       await t.pump(const Duration(milliseconds: 300));
       await t.pump(const Duration(milliseconds: 300));
-      expect(textOf(t, 'radio-outcome-title'), 'ثُبّت التغيير');
+      expect(textOf(t, 'radio-outcome-title'), 'تمّ تثبيت التغيير');
       expect(textOf(t, 'radio-outcome-detail'), 'الإعداد الجديد محفوظٌ على الجهاز.');
       expect(journal.last, 'finish 77 confirmed');
       expect(dev.pending, isNull);
@@ -472,7 +472,7 @@ void main() {
       await t.tap(find.byKey(const ValueKey('radio-confirm')));
       await t.pump(const Duration(milliseconds: 300));
       await t.pump(const Duration(milliseconds: 300));
-      expect(textOf(t, 'radio-outcome-title'), 'ثُبّت التغيير');
+      expect(textOf(t, 'radio-outcome-title'), 'تمّ تثبيت التغيير');
       expect(textOf(t, 'radio-outcome-detail'), contains('لم يتأكّد بعد'));
       await close(t);
     });

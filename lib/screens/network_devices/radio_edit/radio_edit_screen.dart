@@ -384,7 +384,7 @@ class _RadioEditScreenState extends State<RadioEditScreen> {
       _finish(
           DeviceChangesApi.confirmed,
           (
-            title: tl('ثُبّت التغيير'),
+            title: tl('تمّ تثبيت التغيير'),
             detail: saved == true ? tl('الإعداد الجديد محفوظٌ على الجهاز.') : tl('أُلغي التراجع؛ حفظ الجهاز لإعداده لم يتأكّد بعد — افتح الشاشة بعد قليل للتحقّق.'),
             tone: saved == true ? AppTone.success : AppTone.warning,
           ),
