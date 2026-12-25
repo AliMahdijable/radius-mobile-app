@@ -56,6 +56,20 @@ class _FakeAgile {
   bool userConflict = false;
   // الفيرموير الأقدم ($.su، Archer C6): ردّ الدخول الناجح `{"data":"<مُعمّى>"}` بلا `success` (قِيس حيّاً ١٥ نوفمبر).
   bool omitLoginSuccess = false;
+  // الجهاز الحقيقيّ حين يفكّ طلب الدخول المعمّى يردّ مُعمّىً كلَّه — **ومنه الرفض** (`{"data":"<مُعمّى>"}` وداخله success:false ورمز الخطأ
+  // والعدّاد): هكذا تقرؤه واجهته (قُرئت ٢٥ ديسمبر من Archer C6 وAX10 وAX12). الرفض الصريح يبقى لما لم يُفكّ أصلاً.
+  bool encryptedErrors = false;
+  // مصافحة auth: كم مرّةً تُقطع بلا ردّ (رابطٌ بطيء)، أو ترفض برمزٍ (فيرموير بلا هذا المسار)
+  int dropAuth = 0;
+  String? authError;
+  String? keysError; // جهازٌ يردّ على keys برفض (ليس من هذه العائلة)
+  int authAsked = 0;
+  // ردّ دخولٍ معمّى تالف (لا يُفكّ)
+  bool garbleLogin = false;
+  ({String key, String iv})? _lastAes;
+  // جلسةٌ واحدة (Archer AX12 — قِيس حيّاً ٢٥ ديسمبر): دخولٌ وجلسةٌ سابقة لم تخرج ⇒ «user conflict». والخروج يُنهيها.
+  bool singleSession = false;
+  int logouts = 0;
   final sessions = <String, ({String key, String iv, String hash, String cookie})>{};
   final paths = <String>[];
   int loginTries = 0, rejected = 0;
@@ -74,22 +88,32 @@ class _FakeAgile {
       final res = req.response;
       Map<String, Object?> out;
       if (form == 'keys') {
-        out = {
-          'success': true,
-          'data': {
-            'password': [rsa.nHex, rsa.eHex],
-            'mode': 'router',
-            'username': ''
-          }
-        };
+        out = keysError != null
+            ? {'success': false, 'errorcode': keysError}
+            : {
+                'success': true,
+                'data': {
+                  'password': [rsa.nHex, rsa.eHex],
+                  'mode': 'router',
+                  'username': ''
+                }
+              };
       } else if (form == 'auth') {
-        out = {
-          'success': true,
-          'data': {
-            'key': [rsa.nHex, rsa.eHex],
-            'seq': seq
-          }
-        };
+        authAsked++;
+        if (dropAuth > 0) {
+          dropAuth--;
+          (await res.detachSocket(writeHeaders: false)).destroy(); // لا ردّ أصلاً
+          return;
+        }
+        out = authError != null
+            ? {'success': false, 'errorcode': authError}
+            : {
+                'success': true,
+                'data': {
+                  'key': [rsa.nHex, rsa.eHex],
+                  'seq': seq
+                }
+              };
       } else if (form == 'get_deviceInfo') {
         out = {
           'success': true,
@@ -107,10 +131,19 @@ class _FakeAgile {
       } else if (form == 'login') {
         loginTries++;
         lastLoginBody = raw;
+        _lastAes = null;
         out = _login(raw, res);
+        final aes = _lastAes;
+        if (garbleLogin) {
+          out = {'data': base64.encode(List<int>.generate(48, (i) => (i * 37 + 11) & 0xff))};
+        } else if (encryptedErrors && aes != null && out['success'] == false && out['errorcode'] != 'no such callback') {
+          out = {'data': AgileCrypto.aesEncrypt(jsonEncode(out), aes.key, aes.iv)};
+        }
       } else if (req.uri.path.contains('/admin/status')) {
         lastReadBody = raw;
         out = _status(req.uri.path, raw, req.headers.value(HttpHeaders.cookieHeader) ?? '');
+      } else if (req.uri.path.contains('/admin/system') && form == 'logout') {
+        out = _logout(req.uri.path, raw, req.headers.value(HttpHeaders.cookieHeader) ?? '');
       } else {
         out = {'success': false, 'errorcode': 'no such callback'};
       }
@@ -141,7 +174,7 @@ class _FakeAgile {
   }
 
   Map<String, Object?> _login(String raw, HttpResponse res) {
-    if (failureCount >= 10) return {'success': false, 'errorcode': 'exceeded max attempts', 'data': {}};
+    if (failureCount >= 10 && !encryptedErrors) return {'success': false, 'errorcode': 'exceeded max attempts', 'data': {}};
     final b = _form(raw);
     String? pwdEnc;
     ({String key, String iv})? aes;
@@ -164,10 +197,12 @@ class _FakeAgile {
       if (inner['operation'] != 'login') return {'success': false, 'errorcode': 'no such callback'};
       pwdEnc = inner['password'];
       aes = (key: k, iv: i);
+      _lastAes = aes;
+      if (failureCount >= 10) return {'success': false, 'errorcode': 'exceeded max attempts', 'data': <String, Object?>{'failureCount': failureCount, 'attemptsAllowed': 0}};
       if (pwdEnc != null && sp['h'] != _hash(AgileCrypto.rsaDecrypt(pwdEnc, rsa.nHex, rsa.dHex))) return _fail();
     }
     if (pwdEnc == null || AgileCrypto.rsaDecrypt(pwdEnc, rsa.nHex, rsa.dHex) != password) return _fail();
-    if (userConflict) return {'success': false, 'errorcode': 'user conflict', 'data': {}};
+    if (userConflict || (singleSession && sessions.isNotEmpty)) return {'success': false, 'errorcode': 'user conflict', 'data': {}};
     failureCount = 0;
     final stok = 'STOK${sessions.length}ABC';
     final cookie = 'sysauth=SA${sessions.length}';
@@ -181,6 +216,27 @@ class _FakeAgile {
     }
     final enc = AgileCrypto.aesEncrypt(jsonEncode({'stok': stok}), aes!.key, aes.iv);
     return omitLoginSuccess ? {'data': enc} : {'success': true, 'data': enc};
+  }
+
+  /// الخروج بجلسةٍ صحيحة (stok + كوكي + الطلب بطريقة الجلسة: صريحٌ في GDPR عبر HTTPS، ومعمّى موقَّع في غيره) ⇒ تُحذف الجلسة.
+  Map<String, Object?> _logout(String path, String raw, String cookie) {
+    final m = RegExp(r';stok=([^/]+)/').firstMatch(path);
+    final ss = m == null ? null : sessions[m.group(1)];
+    if (ss == null || !cookie.contains(ss.cookie)) return {'success': false, 'errorcode': 'timeout'};
+    final String plain;
+    if (mode == _Mode.strictHttps) {
+      plain = raw;
+    } else {
+      try {
+        plain = AgileCrypto.aesDecrypt(_form(raw)['data'] ?? '', ss.key, ss.iv);
+      } catch (_) {
+        return {'success': false, 'errorcode': 'no such callback'};
+      }
+    }
+    if (plain != 'operation=write') return {'success': false, 'errorcode': 'no such callback'};
+    sessions.remove(m!.group(1));
+    logouts++;
+    return {'success': true, 'data': <String, Object?>{}};
   }
 
   static const _payload = {
@@ -326,6 +382,7 @@ void main() {
     tearDown(() async {
       TplinkAgileService.baseFor = (h) => 'https://$h';
       TplinkAgileService.isHttps = (b) => b.startsWith('https:');
+      TplinkAgileService.altBaseFor = TplinkAgileService.httpInsteadOfHttps;
       TplinkAgileService.clock = DateTime.now;
       await d.stop();
     });
@@ -424,6 +481,157 @@ void main() {
       now = now.add(const Duration(minutes: 31));
       d.failureCount = 0;
       expect(await TplinkAgileService.login(d.host, 'router-pass'), isNotNull);
+    });
+
+    // ── الرفض داخل الردّ المعمّى (٢٥ ديسمبر): كان يُسمّى «login decrypt» فلا يُحفظ ولا يُجرَّب الاعتماد التالي ──
+    for (final mode in [_Mode.legacy, _Mode.strictHttp]) {
+      test('الرفض داخل الردّ المعمّى ($mode): rejected بعدّاد الجهاز، لا يُعاد، والاعتماد التالي يُجرَّب وينجح', () async {
+        await boot(mode);
+        d.encryptedErrors = true;
+        expect(await TplinkAgileService.login(d.host, 'wrong'), isNull);
+        expect(d.lastLoginBody, startsWith('sign='), reason: 'طلبٌ معمّى ⇒ ردٌّ معمّى');
+        expect(TplinkAgileService.lastIssue(d.host)?.issue, AgileIssue.rejected, reason: '${TplinkAgileService.lastIssue(d.host)}');
+        expect(TplinkAgileService.lastIssue(d.host)?.trace, 'login failed 1/10');
+        expect(TplinkAgileService.failsOf(d.host), (failed: 1, left: 9));
+        expect(await TplinkAgileService.login(d.host, 'wrong'), isNull);
+        expect(d.loginTries, 1, reason: 'المرفوض لا يُرسل ثانيةً (كان يُعاد كلّ جولة حتى يقفل الراوتر)');
+        final ss = await TplinkAgileService.login(d.host, 'router-pass');
+        expect(ss, isNotNull, reason: 'اعتمادٌ آخر يُجرَّب: ${TplinkAgileService.lastIssue(d.host)}');
+        expect(TplinkAgileService.failsOf(d.host), isNull, reason: 'النجاح يصفّر العدّاد');
+        _expectSnapshot(await TplinkAgileService.readStatus(ss!));
+      });
+    }
+
+    test('الرفض داخل الردّ المعمّى: حارس العدّاد يعمل منه — عند ٥ لا دخول تلقائيّ بلا طلب', () async {
+      await boot(_Mode.legacy);
+      d.encryptedErrors = true;
+      d.failureCount = 4;
+      expect(await TplinkAgileService.login(d.host, 'wrong1'), isNull); // ⇒ ٥
+      expect(TplinkAgileService.failsOf(d.host)?.failed, 5);
+      final tries = d.loginTries;
+      expect(await TplinkAgileService.login(d.host, 'router-pass'), isNull);
+      expect(TplinkAgileService.lastIssue(d.host)?.issue, AgileIssue.locked);
+      expect(d.loginTries, tries, reason: 'لا طلب دخول — يبقى للإنسان ما يدخل به');
+    });
+
+    test('«exceeded max attempts» داخل الردّ المعمّى ⇒ locked ساعتين بلا أيّ طلب', () async {
+      await boot(_Mode.legacy);
+      d.encryptedErrors = true;
+      var now = DateTime(2026, 12, 25, 22);
+      TplinkAgileService.clock = () => now;
+      d.failureCount = 10;
+      expect(await TplinkAgileService.login(d.host, 'router-pass'), isNull);
+      expect(TplinkAgileService.lastIssue(d.host)?.issue, AgileIssue.locked, reason: '${TplinkAgileService.lastIssue(d.host)}');
+      expect(TplinkAgileService.lastIssue(d.host)?.trace, 'exceeded max attempts');
+      final tries = d.loginTries;
+      now = now.add(const Duration(minutes: 90));
+      expect(await TplinkAgileService.login(d.host, 'router-pass'), isNull);
+      expect(d.loginTries, tries, reason: 'داخل الساعتين لا طلب');
+    });
+
+    test('«user conflict» داخل الردّ المعمّى ⇒ busy، ولا يُحفظ رفضاً', () async {
+      await boot(_Mode.legacy);
+      d.encryptedErrors = true;
+      d.userConflict = true;
+      expect(await TplinkAgileService.login(d.host, 'router-pass'), isNull);
+      expect(TplinkAgileService.lastIssue(d.host)?.issue, AgileIssue.busy);
+      d.userConflict = false;
+      expect(await TplinkAgileService.login(d.host, 'router-pass'), isNotNull, reason: 'لم يُحفظ رفضاً');
+    });
+
+    test('ردٌّ معمّى لا يُفكّ ⇒ يبقى «login decrypt» (تعذّر قراءة) ولا يُحفظ رفضاً', () async {
+      await boot(_Mode.legacy);
+      d.garbleLogin = true;
+      expect(await TplinkAgileService.login(d.host, 'router-pass'), isNull);
+      expect(TplinkAgileService.lastIssue(d.host)?.issue, AgileIssue.readFailed);
+      expect(TplinkAgileService.lastIssue(d.host)?.trace, 'login decrypt');
+      d.garbleLogin = false;
+      expect(await TplinkAgileService.login(d.host, 'router-pass'), isNotNull, reason: 'لم يُحفظ رفضاً');
+    });
+
+    // ── الخروج من الجلسة بعد كلّ عمليّةٍ قصيرة ──
+    for (final mode in _Mode.values) {
+      test('الخروج ($mode): فحصٌ بعد فحص على جهاز الجلسة الواحدة ينجحان — لا «user conflict» من جلستنا السابقة', () async {
+        await boot(mode);
+        d.singleSession = true;
+        _expectSnapshot(await TplinkAgileService.readOnce(d.host, 'router-pass'), realFirmware: mode == _Mode.strictHttps);
+        expect([d.logouts, d.sessions.length], [1, 0], reason: 'خرجنا ولا جلسة باقية');
+        final again = await TplinkAgileService.readOnce(d.host, 'router-pass');
+        expect(again, isNotNull, reason: 'الفحص التالي: ${TplinkAgileService.lastIssue(d.host)}');
+        expect(d.logouts, 2);
+        expect(d.paths.where((p) => p.contains('/admin/system')).every((p) => p.endsWith('form=logout')), isTrue, reason: 'لا form آخر على system');
+      });
+    }
+
+    test('الخروج حتى حين تفشل القراءة — والجلسة لا تبقى', () async {
+      await boot(_Mode.legacy);
+      d.singleSession = true;
+      final ss = await TplinkAgileService.login(d.host, 'router-pass');
+      expect(ss, isNotNull);
+      expect(d.sessions.length, 1);
+      await TplinkAgileService.logout(ss!);
+      expect([d.logouts, d.sessions.length], [1, 0]);
+      await TplinkAgileService.logout(ss); // جلسةٌ انتهت: لا يرمي ولا يُحسب
+      expect(d.logouts, 1);
+    });
+
+    // ── جهازٌ بلا https (Archer C60): الهبوط إلى http ──
+    test('جهازٌ على http وحده: التعرّف والدخول يهبطان إلى http ويُحفظ الأصل (كان «keys no-handshake»)', () async {
+      await boot(_Mode.legacy);
+      TplinkAgileService.baseFor = (h) => 'https://$h'; // الافتراضيّ الحقيقيّ — والجهاز الوهميّ يتكلّم http وحده
+      expect(await TplinkAgileService.detect(d.host), isTrue, reason: 'لا ردّ على https ⇒ مصافحة http');
+      final n = d.paths.length;
+      final ss = await TplinkAgileService.login(d.host, 'router-pass');
+      expect(ss, isNotNull, reason: '${TplinkAgileService.lastIssue(d.host)}');
+      expect(d.lastLoginBody, startsWith('sign='), reason: 'http ⇒ معمّى موقَّع');
+      _expectSnapshot(await TplinkAgileService.readStatus(ss!));
+      expect(d.paths.skip(n).where((p) => p.contains('form=keys')).length, 1, reason: 'الأصل محفوظ: مصافحةٌ واحدة لا اثنتان');
+    });
+
+    test('ردٌّ على الأصل ليس من هذه العائلة ⇒ لا هبوط (لا طلبٌ زائد على جهازٍ ليس لنا)', () async {
+      await boot(_Mode.legacy);
+      d.keysError = 'no such callback'; // الأصل ردّ برفض
+      final other = _FakeAgile(rsa); // جهازٌ من العائلة على أصل الهبوط — لو هبطنا خطأً لتعرّفناه
+      await other.start();
+      addTearDown(other.stop);
+      TplinkAgileService.altBaseFor = (_) => 'http://${other.host}';
+      expect(await TplinkAgileService.detect(d.host), isFalse);
+      expect([d.paths.where((p) => p.contains('form=keys')).length, other.paths.length], [1, 0]);
+      // وأصلٌ لم يردّ أصلاً ⇒ يهبط
+      final gone = d.host;
+      await d.stop();
+      expect(await TplinkAgileService.detect(gone), isTrue, reason: 'لا ردّ ⇒ أصل الهبوط');
+      expect(other.paths.length, 1);
+      d = _FakeAgile(rsa);
+      await d.start();
+    });
+
+    // ── مصافحة auth: «لم تردّ» غير «ردّت بشكلٍ آخر» ──
+    test('مصافحة auth ضاع ردّها مرّة ⇒ تُعاد (عامّة بلا اعتماد) والدخول يكمل', () async {
+      await boot(_Mode.legacy);
+      d.dropAuth = 1;
+      final ss = await TplinkAgileService.login(d.host, 'router-pass');
+      expect(ss, isNotNull, reason: '${TplinkAgileService.lastIssue(d.host)}');
+      expect(d.authAsked, 2);
+      expect(d.loginTries, 1);
+    });
+
+    test('مصافحة auth لا تردّ مرّتين ⇒ unreachable «auth no-reply» بلا طلب دخول', () async {
+      await boot(_Mode.legacy);
+      d.dropAuth = 2;
+      expect(await TplinkAgileService.login(d.host, 'router-pass'), isNull);
+      expect(TplinkAgileService.lastIssue(d.host)?.issue, AgileIssue.unreachable);
+      expect(TplinkAgileService.lastIssue(d.host)?.trace, 'auth no-reply');
+      expect([d.authAsked, d.loginTries], [2, 0]);
+    });
+
+    test('مصافحة auth ترفض (فيرموير بلا هذا المسار) ⇒ readFailed برمز الجهاز، بلا طلب دخول ولا إعادة', () async {
+      await boot(_Mode.legacy);
+      d.authError = 'no such callback';
+      expect(await TplinkAgileService.login(d.host, 'router-pass'), isNull);
+      expect(TplinkAgileService.lastIssue(d.host)?.issue, AgileIssue.readFailed);
+      expect(TplinkAgileService.lastIssue(d.host)?.trace, 'handshake shape (no such callback)');
+      expect([d.authAsked, d.loginTries], [1, 0]);
     });
 
     test('جهازٌ لا يجاوب ⇒ unreachable', () async {

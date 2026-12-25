@@ -428,6 +428,20 @@ class TplinkAgileService {
   static final _manualAt = <String, DateTime>{};
   static final _modelByHost = <String, String>{};
 
+  /// أصل الجهاز حين ليس الافتراضيّ: من لا يردّ على https ويردّ على http (Archer C60 — قِيس حيّاً ٢٥ ديسمبر: واجهته وAPI على 80 وحده،
+  /// فكان «keys no-handshake» ولا يُتعرَّف أصلاً). يُحفظ بعد أوّل مصافحةٍ ناجحة فلا يُسأل https ثانيةً.
+  static final _baseByHost = <String, String>{};
+  static String _base(String h) => _baseByHost[h] ?? baseFor(h);
+
+  /// أصل الهبوط حين لا يردّ الأصل الافتراضيّ أصلاً: http بدل https (null ⇒ لا هبوط). للاختبار: أصلٌ آخر.
+  @visibleForTesting
+  static String? Function(String host) altBaseFor = httpInsteadOfHttps;
+
+  static String? httpInsteadOfHttps(String h) {
+    final b = baseFor(h);
+    return b.startsWith('https://') ? 'http://${b.substring(8)}' : null;
+  }
+
   static ({AgileIssue issue, String trace})? lastIssue(String host) {
     final i = _issues[host.trim()];
     return i == null ? null : (issue: i.issue, trace: i.trace);
@@ -449,6 +463,7 @@ class TplinkAgileService {
     _lockedUntil.clear();
     _manualAt.clear();
     _modelByHost.clear();
+    _baseByHost.clear();
   }
 
   static void _note(String host, AgileIssue issue, String trace) => _issues[host] = (issue: issue, trace: trace, at: DateTime.now());
@@ -494,13 +509,17 @@ class TplinkAgileService {
     }
   }
 
-  /// مصافحةٌ عامّة (بلا اعتماد): form=keys أو form=auth ⇒ data. null ⇒ ليس من هذه العائلة/لا يجاوب.
-  static Future<Map<String, dynamic>?> _handshake(String base, String form) async {
+  /// مصافحةٌ عامّة (بلا اعتماد): form=keys أو form=auth ⇒ data (null ⇒ ليس من هذه العائلة/لا يجاوب)، بتفصيلها: [replied] ردّ الجهاز
+  /// أصلاً (ولو برفض)، و[err] رمز رفضه إن وُجد — «لم يردّ» (رابطٌ بطيء) غير «ردّ بشكلٍ لا نعرفه» (فيرموير بلا هذا المسار)، والتشخيص
+  /// يحتاج الفرق.
+  static Future<({Map<String, dynamic>? data, bool replied, String err})> _handshakeRaw(String base, String form) async {
     final r = await _post(base, '/cgi-bin/luci/;stok=/login?form=$form', 'operation=read', timeout: const Duration(seconds: 6));
-    if (r == null || r.status != 200) return null;
+    if (r == null) return (data: null, replied: false, err: '');
     final j = _json(r.body);
     final d = j?['data'];
-    return (j?['success'] == true && d is Map<String, dynamic>) ? d : null;
+    if (r.status == 200 && j?['success'] == true && d is Map<String, dynamic>) return (data: d, replied: true, err: '');
+    final e = j == null ? 'http ${r.status}' : '${j['errorCode'] ?? j['error'] ?? j['error_code'] ?? j['errorcode'] ?? 'http ${r.status}'}';
+    return (data: null, replied: true, err: e);
   }
 
   /// ميزات الجهاز (مرّةً لكلّ عنوان): قراءةٌ عامّة بلا دخول. لا ردّ أصلاً ⇒ null (لا محاولة دخولٍ بسكيمٍ مخمَّن — العدّاد يُحسب)؛
@@ -534,9 +553,21 @@ class TplinkAgileService {
   /// عدّاد الرفض كما ردّه الجهاز آخر مرّة (للاختبار والتشخيص).
   static ({int failed, int? left})? failsOf(String host) => _fails[host.trim()];
 
+  /// مصافحة keys العامّة على أصل الجهاز؛ ولم يردّ https **أصلاً** (لا اتّصال) ولا أصل محفوظ ⇒ مرّةٌ على http، ومن ردّ منها يُحفظ أصله.
+  /// (ردٌّ ليس من هذه العائلة على https لا يُتبَع بطلب http — لا طلبٌ زائد على جهازٍ ليس لنا.)
+  static Future<Map<String, dynamic>?> _keys(String h) async {
+    final r = await _handshakeRaw(_base(h), 'keys');
+    if (r.data != null || r.replied || _baseByHost.containsKey(h)) return r.data;
+    final alt = altBaseFor(h);
+    if (alt == null) return null;
+    final r2 = await _handshakeRaw(alt, 'keys');
+    if (r2.data != null && r2.data!['password'] is List) _baseByHost[h] = alt;
+    return r2.data;
+  }
+
   /// أهو راوتر TP-Link حديث؟ مصافحة keys العامّة تؤكّده (RSA لكلمة السرّ). null ⇒ لا.
   static Future<bool> detect(String host) async {
-    final d = await _handshake(baseFor(host.trim()), 'keys');
+    final d = await _keys(host.trim());
     return d != null && d['password'] is List;
   }
 
@@ -548,7 +579,6 @@ class TplinkAgileService {
   /// [username] لا يدخل السكيم (واجهة الجهاز تهاش «admin» ثابتاً) — يبقى مفتاحاً لذاكرة الرفض وحدها.
   static Future<AgileSession?> login(String host, String password, {String username = ''}) async {
     final h = host.trim();
-    final base = baseFor(h);
     final tag = _basic(username, password);
     if (_rejected[h]?.contains(tag) ?? false) {
       _note(h, AgileIssue.rejected, 'remembered');
@@ -566,22 +596,30 @@ class TplinkAgileService {
       _note(h, AgileIssue.locked, 'guard failed=${f.failed}${f.left == null ? '' : ' left=${f.left}'}');
       return null;
     }
-    final keys = await _handshake(base, 'keys');
+    final keys = await _keys(h);
     if (keys == null) {
       _note(h, AgileIssue.unreachable, 'keys no-handshake');
       return null;
     }
+    final base = _base(h); // بعد المصافحة: قد يكون http (جهازٌ بلا https)
     final flags = await _flagsFor(h, base);
     if (flags == null) {
       _note(h, AgileIssue.unreachable, 'device_config no-reply');
       return null;
     }
-    final auth = await _handshake(base, 'auth');
+    // مصافحة التوقيع عامّة بلا اعتماد ولا أثر ⇒ تُعاد مرّةً إن ضاع ردّها (رابطٌ بطيء/عبر VPN) — كانت تُسمّى «handshake shape» وهي لم تردّ أصلاً
+    var ah = await _handshakeRaw(base, 'auth');
+    if (!ah.replied) ah = await _handshakeRaw(base, 'auth');
+    if (!ah.replied) {
+      _note(h, AgileIssue.unreachable, 'auth no-reply');
+      return null;
+    }
+    final auth = ah.data;
     final pwdKey = keys['password'];
     final signKey = auth?['key'];
     final seq = TpAgileParse._int(auth?['seq']);
     if (pwdKey is! List || pwdKey.length < 2 || signKey is! List || signKey.length < 2 || seq == null) {
-      _note(h, AgileIssue.readFailed, 'handshake shape');
+      _note(h, AgileIssue.readFailed, ah.err.isEmpty ? 'handshake shape' : 'handshake shape (${ah.err})');
       return null;
     }
     final aesKey = AgileCrypto.digits(16);
@@ -611,40 +649,54 @@ class TplinkAgileService {
     final data = j?['data'];
     // رمز الخطأ كما تطبّعه الواجهة (`Yl`): errorCode || error || error_code || errorcode، أو داخل data.
     String code(Object? m) => m is Map ? '${m['errorCode'] ?? m['error'] ?? m['error_code'] ?? m['errorcode'] ?? ''}' : '';
-    final err = code(j).isNotEmpty ? code(j) : code(data);
+    var err = code(j).isNotEmpty ? code(j) : code(data);
+    Object? errData = data; // حيث يضع الجهاز failureCount/attemptsAllowed
     final hasEnc = plain ? data is Map : data is String;
     // النجاح: `success==true` (فيرموير Vite، Archer AX…) — أو، بالفيرموير الأقدم ($.su، Archer C6)، حمولةٌ مُعمّاة بلا `success`
     // وبلا رمز خطأ (الجهاز يردّ `{"data":"<مُعمّى>"}` وحدها عند النجاح — قِيس حيّاً ١٥ نوفمبر على C6). فكُّ الحمولة إلى stok
     // يحسم النجاح لا وجود `success`؛ فشلُ الفكّ أو غياب stok ⇒ أسفل (رمز الخطأ إن وُجد، وإلّا readFailed).
     if (hasEnc && (j?['success'] == true || err.isEmpty)) {
+      Map<String, dynamic>? dec;
       try {
-        final dec = plain ? <String, dynamic>{'stok': (data as Map)['stok']} : _json(AgileCrypto.aesDecrypt(data as String, aesKey, aesIv));
-        final stok = dec?['stok'] ?? (dec?['data'] is Map ? (dec!['data'] as Map)['stok'] : null);
-        if (stok is String && stok.isNotEmpty) {
-          _rejected[h]?.remove(tag);
-          _issues.remove(h);
-          _fails.remove(h);
-          _lockedUntil.remove(h);
-          return AgileSession(
-            host: h,
-            stok: stok,
-            aesKey: aesKey,
-            aesIv: aesIv,
-            seq: seq,
-            hash: hash,
-            flags: flags,
-            signN: signN,
-            signE: signE,
-            cookie: r.cookie,
-            plain: plain,
-            model: await _modelFor(h, base),
-          );
-        }
-      } catch (_) {/* فكّ فاشل ⇒ أسفل */}
-      _note(h, AgileIssue.readFailed, 'login decrypt');
-      return null;
+        dec = plain ? <String, dynamic>{'stok': (data as Map)['stok']} : _json(AgileCrypto.aesDecrypt(data as String, aesKey, aesIv));
+      } catch (_) {
+        dec = null; // فكّ فاشل ⇒ أسفل
+      }
+      final inData = dec?['data'];
+      final stok = dec?['stok'] ?? (inData is Map ? inData['stok'] : null);
+      if (stok is String && stok.isNotEmpty) {
+        _rejected[h]?.remove(tag);
+        _issues.remove(h);
+        _fails.remove(h);
+        _lockedUntil.remove(h);
+        return AgileSession(
+          host: h,
+          stok: stok,
+          aesKey: aesKey,
+          aesIv: aesIv,
+          seq: seq,
+          hash: hash,
+          flags: flags,
+          signN: signN,
+          signE: signE,
+          cookie: r.cookie,
+          plain: plain,
+          model: await _modelFor(h, base),
+        );
+      }
+      // الطلب المعمّى ردُّه مُعمّى كلُّه — **ومنه الرفض**: واجهة الجهاز تفكّه ثمّ تقرأ errorCode (`{success:false, errorCode:"login failed",
+      // data:{failureCount, attemptsAllowed}}` — قُرئت من ملفّات الواجهة العامّة ٢٥ ديسمبر: Archer C6 login.html وAX10 frame.js وAX12
+      // index-*.js). كنّا نسمّيه «login decrypt» (٦٢٦ بلاغاً في ٥ أيّام) فلا يُحفظ الرفض ولا عدّاد الجهاز ⇒ كلمةٌ خاطئة تُعاد كلّ جولة
+      // حتى يقفل الراوتر صفحته (١٠ ثمّ ساعتان). الآن: الرمز المفكوك يسلك طريق الرفض الصريح نفسه.
+      final inner = code(dec).isNotEmpty ? code(dec) : code(inData);
+      if (inner.isEmpty) {
+        _note(h, AgileIssue.readFailed, 'login decrypt');
+        return null;
+      }
+      err = inner;
+      errData = inData;
     }
-    final dd = data is Map ? data : const <String, Object?>{};
+    final dd = errData is Map ? errData : const <String, Object?>{};
     switch (err) {
       case 'login failed':
         (_rejected[h] ??= <String>{}).add(tag);
@@ -666,7 +718,7 @@ class TplinkAgileService {
   /// قراءةٌ مُعمّاة بجلسة كواجهة الجهاز: البيانات `operation=read`، seq ثابت، `h` = هاش الدخول أو SHA256(المعمّى)، والتوقيع RSA أو
   /// HMAC حسب [AgileFlags]، وكوكي الجلسة. ⇒ JSON (المفكوك) أو null.
   static Future<Map<String, dynamic>?> _read(AgileSession ss, String module, String form) async {
-    final base = baseFor(ss.host);
+    final base = _base(ss.host);
     final cookie = ss.cookie.isEmpty ? null : {HttpHeaders.cookieHeader: ss.cookie};
     if (ss.plain) {
       final r = await _post(base, '/cgi-bin/luci/;stok=${ss.stok}/admin/$module?form=$form', 'operation=read', headers: cookie);
@@ -694,11 +746,11 @@ class TplinkAgileService {
 
   /// طلبٌ بجلسةٍ كواجهة الجهاز بنصٍّ صريح [plain] (`operation=read|write&…`) على [path] (`admin/<module>?form=<x>`) — مُعمّىً موقَّعاً
   /// أو صريحاً حسب الجلسة ([_read] نفسه بنصٍّ آخر). ⇒ JSON المفكوك أو null.
-  static Future<Map<String, dynamic>?> _call(AgileSession ss, String path, String plain) async {
-    final base = baseFor(ss.host);
+  static Future<Map<String, dynamic>?> _call(AgileSession ss, String path, String plain, {Duration timeout = const Duration(seconds: 20)}) async {
+    final base = _base(ss.host);
     final headers = ss.cookie.isEmpty ? null : {HttpHeaders.cookieHeader: ss.cookie};
     if (ss.plain) {
-      final r = await _post(base, '/cgi-bin/luci/;stok=${ss.stok}/$path', plain, headers: headers, timeout: const Duration(seconds: 20));
+      final r = await _post(base, '/cgi-bin/luci/;stok=${ss.stok}/$path', plain, headers: headers, timeout: timeout);
       if (r == null || r.status != 200) return null;
       return _json(r.body);
     }
@@ -707,7 +759,7 @@ class TplinkAgileService {
     final sign = AgileCrypto.signature('h=$hash&s=${ss.seq + dataEnc.length}',
         login: false, flags: ss.flags, nHex: ss.signN, eHex: ss.signE, aesKey: ss.aesKey, aesIv: ss.aesIv);
     final r = await _post(base, '/cgi-bin/luci/;stok=${ss.stok}/$path', 'sign=$sign&data=${Uri.encodeQueryComponent(dataEnc)}',
-        headers: headers, timeout: const Duration(seconds: 20));
+        headers: headers, timeout: timeout);
     if (r == null || r.status != 200) return null;
     final j = _json(r.body);
     final data = j?['data'];
@@ -719,6 +771,15 @@ class TplinkAgileService {
       }
     }
     return j;
+  }
+
+  /// خروجٌ من الجلسة كواجهة الجهاز («LOGOUT»: `admin/system?form=logout` بـ`operation=write`) بعد كلّ عمليّةٍ من عمليّاتنا القصيرة —
+  /// جلسةٌ تبقى مفتوحة تحجب صاحب الراوتر وفحصنا التالي نفسه: Archer AX12 ردّ «user conflict» على فحصٍ بعد فحصنا السابق بدقائق (قِيس
+  /// حيّاً ٢٥ ديسمبر). لا يُحسب فشله شيئاً (الجلسة تنتهي وحدها)، ولا يُنتظر طويلاً. ⛔ لا form آخر هنا (reboot/factory بجانبه).
+  static Future<void> logout(AgileSession ss) async {
+    try {
+      await _call(ss, 'admin/system?form=logout', 'operation=write', timeout: const Duration(seconds: 4));
+    } catch (_) {/* لا يُحسب */}
   }
 
   static RouterFail _fail(String h) => switch (_issues[h]?.issue) {
@@ -767,8 +828,12 @@ class TplinkAgileService {
     final h = host.trim();
     final ss = await login(h, password, username: username);
     if (ss == null) return RouterResult.fail(_fail(h), _issues[h]?.trace);
-    final w = await _wifiIn(ss);
-    return w == null ? const RouterResult.fail(RouterFail.failed, 'wifi forms') : RouterResult.ok(w);
+    try {
+      final w = await _wifiIn(ss);
+      return w == null ? const RouterResult.fail(RouterFail.failed, 'wifi forms') : RouterResult.ok(w);
+    } finally {
+      await logout(ss);
+    }
   }
 
   /// كلمة سرٍّ جديدة لكلّ شبكةٍ مفعّلة بـPSK: `operation=write&wireless_2g_psk_key=…` على `admin/wireless?&form=guest&form=wireless_2g`
@@ -777,22 +842,26 @@ class TplinkAgileService {
     final h = host.trim();
     final ss = await login(h, password, username: username);
     if (ss == null) return RouterResult.fail(_fail(h), _issues[h]?.trace);
-    final before = await _wifiIn(ss);
-    if (before == null) return const RouterResult.fail(RouterFail.failed, 'wifi forms');
-    final targets = before.where((w) => w.enabled && w.canChange && w.ref != null).toList();
-    if (targets.isEmpty) return const RouterResult.fail(RouterFail.noPsk);
-    for (final w in targets) {
-      final form = w.ref!;
-      final j = await _call(ss, 'admin/wireless?&form=guest&form=$form', 'operation=write&${form}_psk_key=${Uri.encodeQueryComponent(newPass)}');
-      if (j != null && j['success'] == false) return RouterResult.fail(RouterFail.failed, 'write $form ${j['errorcode']}');
+    try {
+      final before = await _wifiIn(ss);
+      if (before == null) return const RouterResult.fail(RouterFail.failed, 'wifi forms');
+      final targets = before.where((w) => w.enabled && w.canChange && w.ref != null).toList();
+      if (targets.isEmpty) return const RouterResult.fail(RouterFail.noPsk);
+      for (final w in targets) {
+        final form = w.ref!;
+        final j = await _call(ss, 'admin/wireless?&form=guest&form=$form', 'operation=write&${form}_psk_key=${Uri.encodeQueryComponent(newPass)}');
+        if (j != null && j['success'] == false) return RouterResult.fail(RouterFail.failed, 'write $form ${j['errorcode']}');
+      }
+      final after = await _wifiIn(ss);
+      if (after == null) return const RouterResult.fail(RouterFail.failed, 'verify read');
+      for (final w in targets) {
+        final a = after.where((x) => x.ref == w.ref).firstOrNull;
+        if (a == null || a.password != newPass || a.ssid != w.ssid) return RouterResult.fail(RouterFail.failed, 'not saved ${w.ref}');
+      }
+      return RouterResult.ok(after);
+    } finally {
+      await logout(ss);
     }
-    final after = await _wifiIn(ss);
-    if (after == null) return const RouterResult.fail(RouterFail.failed, 'verify read');
-    for (final w in targets) {
-      final a = after.where((x) => x.ref == w.ref).firstOrNull;
-      if (a == null || a.password != newPass || a.ssid != w.ssid) return RouterResult.fail(RouterFail.failed, 'not saved ${w.ref}');
-    }
-    return RouterResult.ok(after);
   }
 
   /// إعادة التشغيل: `admin/system?form=reboot` بـ`operation=write`. ⛔ إعادة ضبط المصنع (form=factory/restore) لا تُطلب أبداً.
@@ -827,6 +896,10 @@ class TplinkAgileService {
   static Future<UbiquitiStatus?> readOnce(String host, String password, {String username = '', String model = ''}) async {
     final ss = await login(host, password, username: username);
     if (ss == null) return null;
-    return readStatus(ss, model: model);
+    try {
+      return await readStatus(ss, model: model);
+    } finally {
+      await logout(ss);
+    }
   }
 }
