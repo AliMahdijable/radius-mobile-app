@@ -10,11 +10,14 @@ import '../../../theme/typography.dart';
 
 /// «رقم الهاتف» على الحاسبة: ما يحتاجه زرّ رأس عمود «الهاتف» — عدد كلّ خيار، والمختار، وما يُستدعى عند التغيير.
 class PhoneColumnFilter {
-  const PhoneColumnFilter({required this.counts, required this.value, required this.onChanged});
+  const PhoneColumnFilter({required this.view, required this.value, required this.onChanged, this.onOpened});
 
-  /// عدد كلّ خيارٍ بين صفوف القائمة — دالّةٌ تُحسب حين تُفتح القائمة وحدها (لا مع كلّ بناءٍ للشاشة). تعيد null ما لم تُعرف الأرقام
-  /// الثانية بعد ([PhoneFilters.ready]): القائمة تقول السبب ولا تعرض خياراً.
-  final Map<PhoneFilter, int>? Function() counts;
+  /// الأعداد وسطرها ([PhoneFilterView]) — دالّةٌ تُحسب حين تُفتح القائمة وحدها (لا مع كلّ بناءٍ للشاشة). أعدادٌ null (الأرقام الثانية
+  /// لم تُعرف بعد، أو عدّادات الحساب الكبير لم تصل أو تعذّرت): القائمة تقول السبب ولا تعرض خياراً.
+  final PhoneFilterView Function() view;
+
+  /// عند فتح القائمة (الحساب الكبير يجدّد عدّاداته من الخادم).
+  final VoidCallback? onOpened;
   final PhoneFilter? value;
   final ValueChanged<PhoneFilter?> onChanged;
 }
@@ -50,12 +53,14 @@ class PhoneFilterHeadButton extends StatelessWidget {
       ),
       // 0 = «كلّ المشتركين»، ثمّ الخيارات بترتيب [PhoneFilter.values]
       onSelected: (i) => filter.onChanged(i == 0 ? null : PhoneFilter.values[i - 1]),
+      onOpened: filter.onOpened,
       itemBuilder: (_) {
-        final counts = filter.counts();
+        final view = filter.view();
+        final counts = view.counts;
         final items = <(PhoneFilter?, String)>[
           (null, tl('كلّ المشتركين')),
           if (counts != null)
-            for (final f in PhoneFilter.values) (f, '${PhoneFilters.label(f)} (${counts[f] ?? 0})'),
+            for (final f in PhoneFilter.values) (f, view.labelOf(f)),
         ];
         return [
           for (var i = 0; i < items.length; i++)
@@ -88,8 +93,8 @@ class PhoneFilterHeadButton extends StatelessWidget {
               enabled: false,
               height: 40,
               child: Text(
-                PhoneFilters.waitingNote,
-                maxLines: 2,
+                view.note,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 13),
               ),

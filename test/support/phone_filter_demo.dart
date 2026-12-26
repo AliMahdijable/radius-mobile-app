@@ -99,6 +99,31 @@ class PfServer implements HttpClientAdapter {
   static List<Map<String, Object?>>? rows;
   static bool appEnabled = true;
 
+  /// الحساب الكبير — فلتر «رقم الهاتف» (٢٥ ديسمبر): ما يضعه الخادم في `summary.phone` لطلبٍ يحمل `phone_tab` (دالّةٌ من استعلامه)؛
+  /// null ⇒ خادمٌ أقدم (ملخّصٌ بلا phone). والصفحة بـ`?phone=` تُرشَّح بتعريف الوكيل التجريبيّ ([pfNone]/[pfSecond]).
+  static Map<String, Object?> Function(Map<String, String> q)? bigPhone;
+
+  /// رمزٌ يُرفض به طلب الصفحة الحامل `phone` (409) — العدّادات سليمة والصفحة ترفض.
+  static String? bigPhoneRefuse;
+
+  /// الملخّص يتعذّر (500) حين يُطلب بـ`phone_tab`.
+  static bool bigPhoneFail = false;
+
+  /// عدد صفحات الكبير (الثانية تعيد صفّاً إضافيّاً لـ«تحميل المزيد»).
+  static int bigPages = 1;
+
+  /// يوزراتٌ لا تعيدها صفحة الكبير (بحث الساس لا يعرف «الرقم الثاني» — صاحبه يُجلب بيوزره ويُقدَّم).
+  static Set<String> bigOmit = const {};
+
+  /// تأخير جواب العدّادات (طلب `phone_tab`) — لحالة «لم تصل بعد».
+  static Duration bigPhoneDelay = Duration.zero;
+
+  /// طلبات القائمة والملخّص بترتيبها (للتحقّق ممّا أُرسل).
+  static final List<Uri> log = [];
+
+  static List<Uri> get pageRequests => [for (final u in log) if (u.path == '/api/v2/subscribers' && u.queryParameters['size'] != '1') u];
+  static List<Uri> get phoneCountRequests => [for (final u in log) if (u.path == '/api/v2/subscribers-summary' && u.queryParameters.containsKey('phone_tab')) u];
+
   ResponseBody _json(Object body) => ResponseBody.fromString(jsonEncode(body), 200, headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
       });
@@ -106,9 +131,47 @@ class PfServer implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? s, Future<void>? c) async {
     final get = o.method.toUpperCase() == 'GET';
+    if (get && (o.uri.path == '/api/v2/subscribers' || o.uri.path == '/api/v2/subscribers-summary')) log.add(o.uri);
+    if (get && o.uri.path == '/api/v2/subscribers-summary' && bigTotal > 0) {
+      final q = o.uri.queryParameters;
+      final asked = q.containsKey('phone_tab');
+      if (asked && bigPhoneFail) return ResponseBody.fromString('{"success":false}', 500, headers: {Headers.contentTypeHeader: [Headers.jsonContentType]});
+      if (asked && bigPhoneDelay > Duration.zero) await Future<void>.delayed(bigPhoneDelay);
+      final ph = asked ? bigPhone?.call(q) : null;
+      return _json({
+        'success': true,
+        'summary': {
+          'app': {'all': bigTotal, 'active': bigTotal - 2, 'expired': 2, 'online': 3, 'offline': 5, 'disabled': 1, 'nearExpiry': 1, 'onlineNoPlan': 0},
+          if (ph != null) 'phone': ph,
+        },
+      });
+    }
     if (get && o.uri.path == '/api/v2/subscribers' && o.uri.queryParameters.containsKey('page') && bigTotal > 0) {
-      final first = (o.uri.queryParameters['page'] ?? '1') == '1';
-      return _json({'success': true, 'paged': true, 'data': first ? pfRows() : const <Object>[], 'total': bigTotal, 'last_page': 1});
+      final q = o.uri.queryParameters;
+      final first = (q['page'] ?? '1') == '1';
+      final phone = q['phone'];
+      if (phone != null && bigPhoneRefuse != null) {
+        return ResponseBody.fromString(jsonEncode({'success': false, 'code': bigPhoneRefuse, 'message': 'تعذّر الآن ترشيح القائمة برقم الهاتف — أزل فلتر «رقم الهاتف» أو حاول بعد قليل'}), 409,
+            headers: {Headers.contentTypeHeader: [Headers.jsonContentType]});
+      }
+      // الصفحة بالفلتر: صفوف الوكيل التجريبيّ بتعريف الخادم (بلا رقم / لديه رقم ثانٍ / البقيّة)
+      bool keep(Map<String, Object?> r) => switch (phone) {
+            'none' => pfNone.contains(r['username']),
+            'second' => pfSecond.contains(r['username']),
+            'has' => !pfNone.contains(r['username']),
+            _ => true,
+          };
+      final data = first
+          ? [for (final r in pfRows()) if (keep(r) && !bigOmit.contains(r['username'])) r]
+          : [if (bigPages > 1 && q['page'] == '2') {...pfRows().first, 'idx': 990, 'username': 'page2.user@demo', 'firstname': 'صفحة', 'lastname': 'ثانية'}];
+      return _json({
+        'success': true,
+        'paged': true,
+        'data': data,
+        'total': phone == null ? bigTotal : data.length + (bigPages > 1 ? 1 : 0),
+        'last_page': bigPages,
+        if (phone != null) 'phone': phone,
+      });
     }
     if (get && o.uri.path == '/api/v2/subscribers' && !o.uri.queryParameters.containsKey('page')) {
       return _json({'success': true, 'data': rows ?? pfRows()});
@@ -159,6 +222,13 @@ void pfTearDown() {
   PfServer.bigTotal = 0;
   PfServer.rows = null;
   PfServer.appEnabled = true;
+  PfServer.bigPhone = null;
+  PfServer.bigPhoneRefuse = null;
+  PfServer.bigPhoneFail = false;
+  PfServer.bigPages = 1;
+  PfServer.bigPhoneDelay = Duration.zero;
+  PfServer.bigOmit = const {};
+  PfServer.log.clear();
   BigSubscribersApi.reset();
   SubscriberContactsIndex.debugFetchAll = null;
   SubscriberContactsIndex.reset();

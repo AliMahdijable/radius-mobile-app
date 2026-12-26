@@ -140,6 +140,7 @@ class BigSubscribersApi {
     String dir = 'asc',
     int? parentId,
     int? profileId,
+    String? phone,
   }) async {
     final token = await AuthStorage.readToken();
     if (token == null || token.isEmpty) throw const BigListException('انتهت الجلسة — سجّل الدخول من جديد');
@@ -155,6 +156,8 @@ class BigSubscribersApi {
           'dir': dir,
           if (parentId != null && parentId > 0) 'parent_id': parentId,
           if (profileId != null && profileId > 0) 'profile_id': profileId,
+          // فلتر «رقم الهاتف» فوق التبويب (has|none|second) — يُرسل حين قالت عدّادات الخادم إنّ التبويب يدعمه ([phoneCounts])
+          if (phone != null && phone.isNotEmpty) 'phone': phone,
         },
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
@@ -267,6 +270,36 @@ class BigSubscribersApi {
     } catch (e) {
       if (kDebugMode) debugPrint('🟡 big summary: $e');
       return null;
+    }
+  }
+
+  /// عدّادات فلتر «رقم الهاتف» لتبويبٍ وبحثه وفلتر مديره/باقته (٢٥ ديسمبر — المالك: «موافق» على تعريف الكبيرة): طلب الملخّص نفسه
+  /// بـ`?phone_tab=`. `null` = الخادم (أو الشركة) بلا هذه العدّادات ⇒ لا قسم للفلتر. تعذّر الطلب ⇒ [BigPhoneCounts.failed] (لا أصفار
+  /// مزعومة، والقسم يقول «تعذّر»). بلا ذاكرة: الخادم يحفظ حدوده دقيقة. لا يرمي.
+  static Future<BigPhoneCounts?> phoneCounts({required String tab, String? query, int? parentId, int? profileId}) async {
+    final token = await AuthStorage.readToken();
+    if (token == null || token.isEmpty) return const BigPhoneCounts.failed();
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>(
+        '/api/v2/subscribers-summary',
+        queryParameters: {
+          'for': 'app',
+          'phone_tab': tab,
+          if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+          if (parentId != null && parentId > 0) 'parent_id': parentId,
+          if (profileId != null && profileId > 0) 'profile_id': profileId,
+        },
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      final b = r.data ?? const {};
+      final s = b['summary'];
+      if (b['success'] != true || s is! Map) return const BigPhoneCounts.failed();
+      final p = s['phone'];
+      if (p is! Map) return null; // خادمٌ أقدم، أو شركةٌ ملخّصها بلا فلتر الهاتف
+      return BigPhoneCounts.fromJson(Map<String, dynamic>.from(p));
+    } catch (e) {
+      if (kDebugMode) debugPrint('🟡 big phone counts: $e');
+      return const BigPhoneCounts.failed();
     }
   }
 
@@ -413,6 +446,46 @@ class BigPage {
   /// [extra] أوّلاً — صفوفٌ من خارج بحث الساس (من يطابقه «الرقم الثاني»، ١ ديسمبر) — والمجموع معها.
   BigPage withLeading(List<Subscriber> extra) =>
       BigPage(rows: [...extra, ...rows], total: total + extra.length, lastPage: lastPage, approx: approx);
+}
+
+/// عدّادات فلتر «رقم الهاتف» لتبويبٍ من الخادم (summary.phone). بالقائمة الكبيرة: «بلا رقم» = حقل الهاتف فارغٌ بالشركة ولا رقم ثانٍ
+/// عندنا. [unsupported]: تبويبٌ لا يرشّحه الساس مباشرةً (قارب الانتهاء، مديون، مهمَل) أو من لا يرى الأرقام؛ [unavailable]: تعذّر الآن
+/// (لا صفر مزعوم)؛ [approx]: تقريبيّ (أصحاب الرقم الثاني كثيرون، أو بحثٌ ومعه أصحاب رقمٍ ثانٍ).
+class BigPhoneCounts {
+  const BigPhoneCounts({required this.none, required this.has, required this.second, this.approx = false, this.unsupported = false, this.unavailable = false})
+      : requestFailed = false;
+
+  /// تعذّر الطلب نفسه (شبكة، جلسة) — يُعرض كـ[unavailable]، ولا يُعدّ جواباً من الخادم ([requestFailed]).
+  const BigPhoneCounts.failed() : none = 0, has = 0, second = 0, approx = false, unsupported = false, unavailable = true, requestFailed = true;
+
+  final int none;
+  final int has;
+  final int second;
+  final bool approx;
+  final bool unsupported;
+  final bool unavailable;
+
+  /// لم يصل جوابٌ من الخادم أصلاً — فلا يُعرف بعدُ إن كان يعدّ لهذا الحساب.
+  final bool requestFailed;
+
+  /// أعدادٌ يُعرض بها الفلتر ويُرسل.
+  bool get usable => !unsupported && !unavailable;
+
+  /// ردٌّ بلا الأعداد الثلاثة وبلا سببٍ مذكور ⇒ «تعذّر» (لا أصفار تُعرض كأنّها عدّ).
+  factory BigPhoneCounts.fromJson(Map<String, dynamic> j) {
+    int? n(Object? v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}');
+    final none = n(j['none']), has = n(j['has']), second = n(j['second']);
+    final unsupported = j['unsupported'] == true;
+    final known = none != null && has != null && second != null && none >= 0 && has >= 0 && second >= 0;
+    return BigPhoneCounts(
+      none: none ?? 0,
+      has: has ?? 0,
+      second: second ?? 0,
+      approx: j['approx'] == true,
+      unsupported: unsupported,
+      unavailable: j['unavailable'] == true || (!unsupported && !known),
+    );
+  }
 }
 
 /// عدّادات summary.app. الدين `null` حين لا يُعرف (شركةٌ دينها على دفترنا، أو قبل أن يكتمل عدّه: [debtorsPending]).

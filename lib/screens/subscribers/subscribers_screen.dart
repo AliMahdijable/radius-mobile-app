@@ -285,6 +285,74 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   int _bigGen = 0;
   int _bigTick = 0;
 
+  // ── «رقم الهاتف» للحساب الكبير (٢٥ ديسمبر — المالك: «موافق» على تعريفه) ──
+  // القائمة صفحةٌ من الساس فلا تُعدّ هنا: الخادم يعدّ لتبويب الشاشة وبحثها وفلتر مديرها/باقتها (`?phone_tab=`) والصفحة بـ`?phone=`.
+  // «بلا رقم» هناك = حقل الهاتف فارغٌ بالشركة ولا رقم ثانٍ عندنا. تبويبٌ لا يرشّحه الساس مباشرةً (قارب الانتهاء، مديون، مهمَل) أو
+  // عدٌّ تعذّر ⇒ الخيارات باهتةٌ بسطرٍ يقول السبب، ولا يُرسل الفلتر. خادمٌ أو شركةٌ بلا العدّادات ⇒ لا قسم أصلاً.
+  BigPhoneCounts? _bigPhone;
+
+  /// لأيّ تبويبٍ وبحثٍ ومديرٍ وباقةٍ هي [_bigPhone] ([_bigPhoneKeyNow] لحظة طلبها).
+  String? _bigPhoneKey;
+
+  /// الخادم (أو شركة الصفحة) بلا هذه العدّادات ⇒ لا قسم للفلتر في هذه الجلسة.
+  bool _bigPhoneAbsent = false;
+
+  /// وصل من الخادم جوابٌ بالعدّادات مرّةً (أيّاً كان) ⇒ يعدّ لهذا الحساب، فيُعرض القسم. قبله لا قسم ولا زرّ (لا شيء يظهر ثمّ يختفي).
+  bool _bigPhoneSeen = false;
+
+  /// الفلتر الذي أُرسل مع الصفحة الأولى — «تحميل المزيد» يكمل به نفسه.
+  String? _bigPhoneSent;
+
+  /// تُعاد ورقة «تصفية القائمة» المفتوحة حين تصل العدّادات.
+  final ValueNotifier<int> _bigPhoneTick = ValueNotifier<int>(0);
+
+  String get _bigPhoneKeyNow => '${_bigTab(_filter)}|${_query.trim()}|${_bigParentId ?? ''}|${_bigProfileId ?? ''}';
+
+  /// تُسأل له العدّادات: حسابٌ كبير (لا المتوسّط قبل قائمته، ولا «كل الشركات»)، يرى الهواتف (وعمودها بجدول الحاسبة)، وخادمٌ لم يقل
+  /// إنّه بلاها.
+  bool get _bigPhoneAsk =>
+      _big &&
+      !_progressive &&
+      !_mergedOn &&
+      !_bigPhoneAbsent &&
+      PhoneFilters.shownFor(
+        big: true,
+        bigServer: true,
+        table: _tableMode,
+        phoneColumn: SubscriberColumnPrefs.layout.value.any((e) => e.$1 == SubCol.phone && e.$2),
+      );
+
+  /// يُعرض له الفلتر: تُسأل له، وقد أجاب الخادم بها مرّة.
+  bool get _bigPhoneEligible => _bigPhoneAsk && _bigPhoneSeen;
+
+  /// عدّادات الشاشة الحاليّة نفسها (لا تبويبٍ سابق) — null قبل وصولها.
+  BigPhoneCounts? get _bigPhoneNow => _bigPhoneKey == _bigPhoneKeyNow ? _bigPhone : null;
+
+  bool get _bigPhoneUsable => _bigPhoneEligible && (_bigPhoneNow?.usable ?? false);
+
+  /// عند فتح الورقة أو قائمة رأس العمود: تُسأل العدّادات إن لم تصل لتبويب الشاشة، أو تعذّر طلبها (محاولةٌ جديدة لا «تعذّر» دائم).
+  void _bigPhoneOnOpen() {
+    if (_bigPhoneAsk && (_bigPhoneNow == null || _bigPhoneNow!.requestFailed)) unawaited(_loadBigPhone());
+  }
+
+  /// عدّادات فلتر الهاتف لتبويب الشاشة وبحثها. ردٌّ وصل بعد تغيير التبويب/البحث لا يُكتب (طلبُ المفتاح الجديد يكتب).
+  Future<void> _loadBigPhone() async {
+    final key = _bigPhoneKeyNow;
+    final c = await BigSubscribersApi.phoneCounts(
+        tab: _bigTab(_filter), query: _query, parentId: _bigParentId, profileId: _bigProfileId);
+    if (!mounted || key != _bigPhoneKeyNow) return;
+    setState(() {
+      _bigPhone = c;
+      _bigPhoneKey = key;
+      if (c == null) {
+        _bigPhoneAbsent = true;
+      } else if (!c.requestFailed) {
+        _bigPhoneSeen = true;
+      }
+    });
+    _bigPhoneTick.value++;
+  }
+
   // ── «كل الشركات» (MergedMode، ٢١ أكتوبر): قوائم شركات الحساب مدموجةً (MergedSubscribers) — كلّ صفٍّ بشركته
   // (Subscriber.companyKey)، والفلاتر والعدّادات والبحث كالوضع العاديّ على الصفوف المدموجة. التحديد الجماعيّ للشركة وحدها.
   MergedListResult? _merged;
@@ -334,11 +402,28 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     final countsF = _progressive
         ? Future<BigCounts?>.value(null)
         : BigSubscribersApi.summary(parentId: _bigParentId, profileId: _bigProfileId, fresh: fresh);
+    // «رقم الهاتف»: عدّاداته لمفتاحٍ جديد (تبويب/بحث/مدير/باقة) ومع التحديث — وحين الفلتر مختارٌ تُنتظر قبل الصفحة (لا صفحة بلا
+    // الفلتر ثمّ تتبدّل)، ويُرسل الفلتر حين قال الخادم إنّ التبويب يدعمه وحده.
+    String? phone;
+    if (_bigPhoneAsk) {
+      if (_bigPhoneKey != _bigPhoneKeyNow || fresh || _phoneFilter != null) {
+        final f = _loadBigPhone();
+        if (_phoneFilter != null) {
+          await f;
+          if (!mounted || gen != _bigGen) return;
+        } else {
+          unawaited(f);
+        }
+      }
+      if (_phoneFilter != null && _bigPhoneUsable) phone = _phoneFilter!.name;
+    }
+    _bigPhoneSent = phone;
     try {
       final p = await BigSubscribersApi.page(
           page: 1, size: _kBigPageSize, tab: tab, query: _query, sort: _bigSort, dir: _bigDir,
-          parentId: _bigParentId, profileId: _bigProfileId);
-      final extra = await _bigWa2Extras(p.rows);
+          parentId: _bigParentId, profileId: _bigProfileId, phone: phone);
+      // من يطابقه «الرقم الثاني» يُقدَّم بلا فلتر الهاتف وحده (لا صفٌّ من خارج ما رشّحه الخادم)
+      final extra = phone == null ? await _bigWa2Extras(p.rows) : const <Subscriber>[];
       final c = await countsF;
       if (!mounted || gen != _bigGen) return;
       setState(() {
@@ -356,6 +441,14 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       _bigSoonIfPending(c);
       _runProbeWave();
     } on BigListException catch (e) {
+      if (phone != null && (e.code == 'PHONE_FILTER_UNSUPPORTED' || e.code == 'PHONE_FILTER_UNAVAILABLE')) {
+        // الخادم رفض الفلتر بعد أن قبلته عدّاداته (تغيّرٌ بينهما): يُرفع ويُقال، وتُعاد القائمة بلاه والعدّادات من جديد
+        if (!mounted || gen != _bigGen) return;
+        _phoneFilter = null;
+        _bigPhoneKey = null;
+        showSheetSnack(context, e.message, isError: true);
+        return _bigReload();
+      }
       final c = await countsF;
       if (!mounted || gen != _bigGen) return;
       // صفوف التبويب السابق لا تبقى تحت رسالة التبويب الجديد
@@ -425,7 +518,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
           sort: _bigSort,
           dir: _bigDir,
           parentId: _bigParentId,
-          profileId: _bigProfileId);
+          profileId: _bigProfileId,
+          phone: _bigPhoneSent);
       if (!mounted || gen != _bigGen) return;
       final seen = _bigRows.map((s) => s.idx ?? s.username).toSet();
       setState(() {
@@ -875,6 +969,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     // «السكتر / PON» التلقائيّ: لا مؤقّتٌ يتيم بعد إغلاق الشاشة.
     PonAutoMap.release(this);
     _waveN.dispose();
+    _bigPhoneTick.dispose();
     AgentNetPresence.state.removeListener(_onPresence);
     VpnNow.mode.removeListener(_onVpnMode);
     if (_vpnAttached) {
@@ -932,6 +1027,11 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       _mergedSideAt = null;
       _big = false;
       _progressive = false;
+      _bigPhone = null;
+      _bigPhoneKey = null;
+      _bigPhoneAbsent = false;
+      _bigPhoneSeen = false;
+      _bigPhoneSent = null;
       _selectionMode = false;
       _selected.clear();
     });
@@ -1562,7 +1662,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
 
   // «رقم الهاتف» (١٢ ديسمبر — المالك: «فلتره معرفة اي مشترك لديه رقم وايهم ما لديه ولاتنسنى الرقم الثاني»): لديه رقم · بلا رقم · لديه
   // رقم ثانٍ — رقم الشركة والرقم الثاني عندنا معاً (lib/services/phone_filter.dart). للقائمة الكاملة للصفحة المفتوحة ولمن يرى الهواتف:
-  // الكبير صفحةٌ من الساس، و«كل الشركات» أرقامها الثانية لا تُجلب لغير المفتوحة — فلا عدّ يُوثق به هناك.
+  // الكبير صفحةٌ من الساس فعدّه وتصفيته من الخادم ([_bigPhone]، ٢٥ ديسمبر)؛ و«كل الشركات» كلّ صفٍّ بأرقام شركته.
   // الهاتف: قسمٌ بورقة «تصفية القائمة». الحاسبة: زرٌّ برأس عمود «الهاتف» نفسه ⇒ يتبع ظهور العمود (من أخفاه من «الأعمدة» لا فلتر له).
   PhoneFilter? _phoneFilter;
 
@@ -1570,12 +1670,20 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   bool _tableMode = false;
   bool get _phoneFilterShown => PhoneFilters.shownFor(
         big: _big,
+        bigServer: _bigPhoneEligible,
         table: _tableMode,
         phoneColumn: SubscriberColumnPrefs.layout.value.any((e) => e.$1 == SubCol.phone && e.$2),
       );
 
-  /// الخيار الفعّال: المختار ما دام الفلتر معروضاً والأرقام الثانية معروفة ([PhoneFilters.ready]) — وإلّا لا تصفية ولا وسم.
-  PhoneFilter? get _phoneOn => _phoneFilterShown && PhoneFilters.ready ? _phoneFilter : null;
+  /// يُعدّ ويُصفّى به الآن: القائمة الكاملة حين تُعرف الأرقام الثانية ([PhoneFilters.ready])، والكبير حين وصلت عدّادات الخادم لتبويبه.
+  bool get _phoneReady => _big ? _bigPhoneUsable : PhoneFilters.ready;
+
+  /// ما تعرضه الورقة ورأس العمود: أعداد القائمة، أو أعداد الخادم للكبير — وسطرها.
+  PhoneFilterView _phoneView() =>
+      _big ? PhoneFilters.bigView(_bigPhoneNow) : PhoneFilters.viewOf(() => _managerScoped.where((s) => !s.isAbandoned));
+
+  /// الخيار الفعّال: المختار ما دام الفلتر معروضاً وأعداده معروفة ([_phoneReady]) — وإلّا لا تصفية ولا وسم.
+  PhoneFilter? get _phoneOn => _phoneFilterShown && _phoneReady ? _phoneFilter : null;
 
   // ───────── filtering / sorting (matches v1 predicates exactly) ─────────
   /// «الفري بكل النظام» (١٦ ديسمبر — المالك: «سوّي عدّادات الفلاتر بتاريخ الفري»): يوزر الفري يُعدّ ويُرشَّح ويُرتَّب بانتهائه كما تعرضه
@@ -2079,6 +2187,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   /// عنوان 16/w700 مع «إعادة تعيين» في الطرف، شرائح، ثمّ زرّ «تطبيق».
   /// يستبدل صفّ `_ManagerFilterBar` المسطّح الذي كان تحت البحث.
   Future<void> _openManagerFilterSheet() async {
+    // الكبير: عدّادات الهاتف تُسأل مع فتح الورقة إن لزم (والورقة تُعاد حين تصل — [_bigPhoneTick])
+    _bigPhoneOnOpen();
     final picked = await showAppSheet<({Set<String> managers, Set<String> packages, FiberFilter? fiber, AppState? app, PhoneFilter? phone})>(
       barrierColor: AppColors.scrim,
       context: context,
@@ -2097,13 +2207,14 @@ class _SubscribersScreenState extends State<SubscribersScreen>
         currentFiber: _fiber,
         appCounts: _appFilterShown ? appStateCountsFor(_managerScoped.where((s) => !s.isAbandoned)) : null,
         currentApp: _appFilter,
-        phoneCounts: _phoneFilterShown ? () => PhoneFilters.counts(_managerScoped.where((s) => !s.isAbandoned)) : null,
+        phoneView: _phoneFilterShown ? _phoneView : null,
+        phoneRefresh: _bigPhoneTick,
         currentPhone: _phoneOn,
       ),
     );
     if (picked == null) return; // أُغلق بلا «تطبيق»
     if (_appFilterShown) _appFilter = picked.app;
-    if (_phoneFilterShown && PhoneFilters.ready) _phoneFilter = picked.phone;
+    if (_phoneFilterShown && _phoneReady) _phoneFilter = picked.phone;
     _applyFilters(picked.managers, picked.packages, fiber: picked.fiber);
   }
 
@@ -2587,11 +2698,15 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                     onTap: _openSortSheet,
                                     // «حالة تطبيق المشترك» (١١ ديسمبر): الفلتر الفعّال بسطر العدد نفسه — × تشيله (بلا سطرٍ جديد)
                                     tag: _resultTag(),
-                                    onClearTag: () => setState(() {
-                                      _appFilter = null;
-                                      _phoneFilter = null;
-                                      _visibleCount = _kPageStep;
-                                    }),
+                                    onClearTag: () {
+                                      setState(() {
+                                        _appFilter = null;
+                                        _phoneFilter = null;
+                                        _visibleCount = _kPageStep;
+                                      });
+                                      // الكبير: الفلتر كان صفحةً من الخادم ⇒ تُعاد بلاه
+                                      if (_big) _bigReload();
+                                    },
                                   ),
                                 // الترتيب بالاستهلاك: التقدّم حتى تكتمل القراءة، ثمّ من بقي بلا قراءة (أسفل القائمة)
                                 if (!_selectionMode && !_big &&
@@ -2698,14 +2813,17 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                       // «رقم الهاتف» برأس عمود «الهاتف»: العدّ بين صفوف القائمة (بفلتر المدير) — وبلا عدٍّ حتى تُعرف الأرقام الثانية
                                       phoneFilter: _phoneFilterShown
                                           ? PhoneColumnFilter(
-                                              counts: () => PhoneFilters.ready
-                                                  ? PhoneFilters.counts(_managerScoped.where((s) => !s.isAbandoned))
-                                                  : null,
+                                              view: _phoneView,
                                               value: _phoneOn,
-                                              onChanged: (v) => setState(() {
-                                                _phoneFilter = v;
-                                                _visibleCount = _kPageStep;
-                                              }),
+                                              // الكبير: العدّادات تُطلب إن لم تصل بعد، والتصفية صفحةٌ جديدة من الخادم
+                                              onOpened: _bigPhoneOnOpen,
+                                              onChanged: (v) {
+                                                setState(() {
+                                                  _phoneFilter = v;
+                                                  _visibleCount = _kPageStep;
+                                                });
+                                                if (_big) _bigReload();
+                                              },
                                             )
                                           : null,
                                     ),
@@ -3665,7 +3783,8 @@ class _ManagerFilterSheet extends StatefulWidget {
     this.currentFiber = FiberFilter.none,
     this.appCounts,
     this.currentApp,
-    this.phoneCounts,
+    this.phoneView,
+    this.phoneRefresh,
     this.currentPhone,
   });
   final Set<String> current;
@@ -3686,9 +3805,10 @@ class _ManagerFilterSheet extends StatefulWidget {
   final Map<AppState, int>? appCounts;
   final AppState? currentApp;
 
-  /// «رقم الهاتف» (١٢ ديسمبر): عدد كلّ خيارٍ بين صفوف القائمة — دالّةٌ تُعاد حين تصل الأرقام الثانية والورقة مفتوحة؛ null ⇒ لا قسم
-  /// (الكبير، «كل الشركات»، من لا يرى الهواتف).
-  final Map<PhoneFilter, int> Function()? phoneCounts;
+  /// «رقم الهاتف» (١٢ ديسمبر): أعداد الخيارات وسطرها ([PhoneFilterView]) — دالّةٌ تُعاد حين تصل الأرقام الثانية (أو عدّادات الحساب
+  /// الكبير — [phoneRefresh]) والورقة مفتوحة؛ null ⇒ لا قسم (من لا يرى الهواتف، وكبيرٌ خادمه بلا العدّادات).
+  final PhoneFilterView Function()? phoneView;
+  final Listenable? phoneRefresh;
   final PhoneFilter? currentPhone;
 
   @override
@@ -3735,7 +3855,7 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
             ..._group(ProviderService.parentIsZone ? tl('الزون') : tl('المدير الفرعي'), widget.managers, _picked),
           if (widget.packages.isNotEmpty) ..._group(tl('الباقة'), widget.packages, _pickedPkg),
           if (widget.fiberRows.isNotEmpty) ..._fiberGroups(),
-          if (widget.phoneCounts != null) ..._phoneGroup(widget.phoneCounts!),
+          if (widget.phoneView != null) ..._phoneGroup(widget.phoneView!),
           if (widget.appCounts != null) ..._appGroup(widget.appCounts!),
         ],
       ),
@@ -3760,13 +3880,13 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
   /// «رقم الهاتف»: «الكل» ثمّ «لديه رقم» · «بلا رقم» · «لديه رقم ثانٍ» بعدد كلٍّ — واحدةٌ أو لا شيء؛ وسطرٌ يقول ما «الرقم».
   /// قبل أن تُعرف الأرقام الثانية ([PhoneFilters.ready]): الخيارات باهتةٌ بلا عدّ ولا تُختار، والسطر يقول السبب — ولا يُعدّ صاحب الرقم
   /// الثاني «بلا رقم». يُعاد حين تصل (والورقة مفتوحة).
-  List<Widget> _phoneGroup(Map<PhoneFilter, int> Function() countsOf) => [
+  List<Widget> _phoneGroup(PhoneFilterView Function() viewOf) => [
         const SizedBox(height: Sp.lg),
-        ValueListenableBuilder<int>(
-          valueListenable: SubscriberContactsIndex.version,
-          builder: (context, _, child) {
-            final ready = PhoneFilters.ready;
-            final counts = ready ? countsOf() : const <PhoneFilter, int>{};
+        ListenableBuilder(
+          listenable: Listenable.merge([SubscriberContactsIndex.version, if (widget.phoneRefresh != null) widget.phoneRefresh!]),
+          builder: (context, child) {
+            final view = viewOf();
+            final ready = view.ready;
             final chips = Wrap(
               spacing: Sp.sm,
               runSpacing: Sp.sm,
@@ -3775,7 +3895,7 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
                 for (final f in PhoneFilter.values)
                   _fiberChip(
                     key: ValueKey('phone-sheet-${f.name}'),
-                    label: ready ? '${PhoneFilters.label(f)} (${counts[f] ?? 0})' : PhoneFilters.label(f),
+                    label: view.labelOf(f),
                     on: ready && _phone == f,
                     onTap: () => setState(() => _phone = _phone == f ? null : f),
                   ),
@@ -3796,7 +3916,7 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
                       Text(tl('رقم الهاتف'), style: AppType.pillLabel()),
                     ]),
                     Text(
-                      ready ? tl('رقم الشركة أو الرقم الثاني') : PhoneFilters.waitingNote,
+                      view.note,
                       key: const ValueKey('phone-sheet-note'),
                       style: AppType.muted(color: AppColors.textLow).copyWith(fontSize: 11.5),
                     ),
