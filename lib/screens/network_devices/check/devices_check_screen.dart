@@ -436,9 +436,9 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.xs + 2),
           decoration: BoxDecoration(
-            color: on ? tone.fill : tone.softBg,
+            color: on ? tone.solid : tone.softBg,
             borderRadius: BorderRadius.circular(R.pill),
-            border: Border.all(color: on ? tone.fill : tone.softBorder),
+            border: Border.all(color: on ? tone.solid : tone.softBorder),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Text('$n', style: AppType.bodyStrong(color: on ? AppColors.onBrand : tone.onSoft)),

@@ -1196,7 +1196,7 @@ Future<bool?> showConfirmSheet(
         AppColors.dangerSoftBg,
         AppColors.errorFill
       ),
-    _ => (tone.fill, tone.softBg, tone.fill),
+    _ => (tone.fill, tone.softBg, tone.solid),
   };
   return showAppSheet<bool>(
     context: context,

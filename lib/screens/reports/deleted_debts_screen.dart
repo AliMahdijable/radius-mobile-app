@@ -1290,7 +1290,7 @@ class _AddSheetState extends State<_AddSheet> {
         icon: LucideIcons.userX300,
         title: 'dd.add_title'.tr(),
         subtitle: 'dd.add_subtitle'.tr(),
-        tint: AppColors.warningFill,
+        tint: AppColors.warning,
         tintBg: AppColors.warningSoftBg,
         onClose: () => Navigator.of(context).pop(),
       ),

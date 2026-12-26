@@ -133,4 +133,59 @@ void main() {
         reason: 'استعمل AppColors.onBrand (أو scrim للطبقة المعتّمة):\n'
             '${offenders.join('\n')}');
   });
+
+  // ٢٦ ديسمبر (المالك على «54%» الباهت بصفّ السكتر ليلاً: «اي صلحه هم للنسخة 223»): لونا الأصفر واحدٌ نهاراً فلا يُرى الفرق، وليلاً
+  // `warningFill` يبقى #97650B على كرتٍ داكن (3.1:1) — بهتت به أرقامٌ وأيقوناتٌ في ثلاثين موضعاً — و`warning` يفتح إلى #E0B457
+  // فلا يُكتب عليه أبيض (1.9:1).
+  test('`warningFill` خلفيّةٌ تحت نصٍّ أبيض أو رسم — لا لون نصٍّ ولا رقمٍ ولا أيقونة', () {
+    // العدد لكلّ ملفّ: زاد؟ إن كان خلفيّةً فوقها أبيض فزِده هنا، وإن كان نصّاً أو رقماً أو أيقونة فهو `AppColors.warning`.
+    const allowed = <String, (int, String)>{
+      'lib/theme/colors.dart': (2, 'تعريفه و`AppTone.solid`'),
+      'lib/screens/sales/sales_screen.dart': (1, 'زرّ البيع بالدين'),
+      'lib/screens/managers/sheets/add_custom_debt_sheet.dart': (1, 'زرّ «إضافة الدين»'),
+      'lib/screens/subscribers/sheets/add_debt_sheet.dart': (1, 'زرّ «إضافة دين»'),
+      'lib/screens/subscribers/sheets/el_add_subscriber_sheet.dart': (1, 'خلفيّة الإشعار السفليّ'),
+      'lib/screens/subscribers/sheets/pay_fix_sheet.dart': (2, 'زرّا «تصحيح الدفع»'),
+      'lib/screens/subscribers/widgets/subscriber_card_v3.dart': (1, 'زرّ «تنبيه المشترك» الممتلئ'),
+      'lib/screens/national/national_map_screen.dart': (2, 'علامة الخريطة المختارة: خلفيّتها وحدّها'),
+      'lib/screens/reports/deleted_debts_screen.dart': (3, 'زرّ الإضافة وزرّ الشيت وزرّ التأكيد'),
+      'lib/screens/network_devices/tower/tower_topology_paint.dart': (1, 'خطّ الوصلة المتوسّطة — رسم'),
+      'lib/screens/network_devices/tower/tower_topology_screen.dart': (1, 'دليل ألوان الخطوط — بلون الخطّ نفسه'),
+    };
+    final word = RegExp(r'\bwarningFill\b');
+    final found = <String, int>{};
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      for (final l in entity.readAsLinesSync()) {
+        if (l.trimLeft().startsWith('//')) continue;
+        final n = word.allMatches(l).length;
+        if (n > 0) found.update(entity.path.replaceAll(r'\', '/'), (v) => v + n, ifAbsent: () => n);
+      }
+    }
+    expect(found, {for (final e in allowed.entries) e.key: e.value.$1},
+        reason: 'نصٌّ أو رقمٌ أو أيقونة؟ ⇒ AppColors.warning (أو AppTone.warning.fill). خلفيّةٌ تحت أبيض؟ ⇒ حدّث العدد بسببه');
+  });
+
+  test('زرّ أسفل النافذة نصّه أبيض ⇒ أصفره `solid`/`warningFill` لا الأصفر الذي يُقرأ به', () {
+    final light = RegExp(r'AppColors\.warning\b|(?<!AppTone\.danger)(?<!AppTone\.success)(?<!AppTone\.brand)(?<!AppTone\.info)\.fill\b');
+    final offenders = <String>[];
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final lines = entity.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (!lines[i].contains('SheetFooterBar(') || lines[i].trimLeft().startsWith('//')) continue;
+        // وسائطه: حتى يُغلق قوسه
+        var depth = 0;
+        for (var j = i; j < lines.length; j++) {
+          final l = lines[j];
+          if (l.trimLeft().startsWith('color:') && light.hasMatch(l)) {
+            offenders.add('${entity.path.replaceAll(r'\', '/')}:${j + 1}  ${l.trim()}');
+          }
+          depth += '('.allMatches(l).length - ')'.allMatches(l).length;
+          if (depth <= 0) break;
+        }
+      }
+    }
+    expect(offenders, isEmpty, reason: 'الأبيض على الأصفر الفاتح ليلاً 1.9:1 — استعمل tone.solid:\n${offenders.join('\n')}');
+  });
 }

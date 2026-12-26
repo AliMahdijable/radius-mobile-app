@@ -1794,7 +1794,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             SheetRowData(
               label: 'sheets.points'.tr(),
               value: formatIQD(_rewardPoints.round()),
-              valueColor: AppColors.warningFill,
+              valueColor: AppColors.warning,
             ),
         ],
       ),
@@ -2501,7 +2501,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                     : tl('تعذّرت قراءة رصيد محفظة المشترك — يُتحقَّق منه عند التفعيل'),
                 if (cw.enough == false) tl('لا يكفي — اضغط «محفظة المشترك» لشحنها'),
               ].join(' · '),
-              style: AppType.muted(color: cw.enough == false ? AppColors.warningFill : AppColors.textMid)
+              style: AppType.muted(color: cw.enough == false ? AppColors.warning : AppColors.textMid)
                   .copyWith(fontSize: 12.5, height: 1.4),
             ),
           ],

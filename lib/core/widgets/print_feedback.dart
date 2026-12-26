@@ -233,7 +233,7 @@ class _ReceiptPrinterProblemSheetState extends State<_ReceiptPrinterProblemSheet
             ? 'receipt_printer.open_settings'.tr()
             : (uncertain ? 'receipt_printer.reprint'.tr() : 'receipt_printer.try_again'.tr()),
         icon: _blocked ? LucideIcons.settings300 : LucideIcons.printer300,
-        color: tone.fill,
+        color: tone.solid,
         busy: _busy,
         onPressed: _act,
         leading: SheetSecondaryButton(label: 'receipt_printer.close'.tr(), onTap: _closeSelf),

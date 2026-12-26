@@ -2320,7 +2320,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             color: s.onusOnline > 0 ? AppColors.success : AppColors.textLow,
             value: DeskBigValue('${s.onusOnline}/${s.onusTotal}', '', color: s.onusOnline > 0 ? AppColors.success : null),
             footer: deskSub(offline == 0 ? tl('كلّهم متّصلون') : tl('غير متّصل {0}', [offline]),
-                color: offline > 0 ? AppColors.warningFill : null),
+                color: offline > 0 ? AppColors.warning : null),
           ),
           DeskMetricTile(
             icon: LucideIcons.splitSquareVertical300,

@@ -65,7 +65,7 @@ class SubAction {
   bool get isLocked => locked || unavailable != null;
 
   /// لون الأيقونة والنصّ. الافتراضي `brandAccent` للإجراءات العاديّة؛
-  /// مرّرْ `AppColors.error` لمجموعة الخطر و`warningFill` للتعطيل.
+  /// مرّرْ `AppColors.error` لمجموعة الخطر و`warning` للتعطيل (لا `warningFill`: تعبئة أزرار، تبهت نصّاً بالداكن).
   final Color? color;
 
   /// نصّ خافت في طرف الصفّ — «١٨ حركة»، «-19.75 dBm»، اسم الباقة.

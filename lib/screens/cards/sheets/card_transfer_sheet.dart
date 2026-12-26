@@ -218,7 +218,7 @@ class _CardTransferSheetState extends State<CardTransferSheet> {
                   ? 'cards.transfer_confirm'.tr(namedArgs: {'cards': cardsCount(context, n)})
                   : 'cards.transfer_submit'.tr(),
               icon: _confirming ? LucideIcons.circleCheck300 : LucideIcons.send300,
-              color: _confirming ? AppTone.warning.fill : null,
+              color: _confirming ? AppTone.warning.solid : null,
               enabled: _valid,
               busy: _busy,
               onPressed: _onFooter,

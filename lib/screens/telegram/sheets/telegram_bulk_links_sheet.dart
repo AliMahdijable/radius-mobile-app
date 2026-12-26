@@ -113,7 +113,7 @@ class _BulkSheetState extends State<_BulkSheet> {
         icon: LucideIcons.megaphone300,
         title: tl('بث روابط جماعي'),
         subtitle: tl('إرسال روابط الربط لكل مَن لم يرتبط بعد'),
-        tint: AppColors.warningFill,
+        tint: AppColors.warning,
         tintBg: AppColors.warningSoftBg,
         onClose: () => Navigator.of(context).pop(),
       ),

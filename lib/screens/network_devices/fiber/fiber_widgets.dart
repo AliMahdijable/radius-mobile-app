@@ -220,7 +220,7 @@ class FiberSlots extends StatelessWidget {
 /// نقطة حالة الجهاز: أخضر متّصل، وأحمر مفصول، وكهرمانيّ لانطفاء الكهرباء.
 Color fiberOnuDot(FiberOnuLive o) {
   if (o.online) return AppColors.successDot;
-  return o.reason == FiberDropReason.power ? AppColors.warningFill : AppColors.errorFill;
+  return o.reason == FiberDropReason.power ? AppColors.warning : AppColors.errorFill;
 }
 
 /// قيمة الضوء بلونه: «‎-21.4».

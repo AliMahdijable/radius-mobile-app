@@ -229,6 +229,32 @@ void main() {
       bg: () => AppColors.successFill,
       min: 4.5
     ),
+    // ── الأصفر: ما يُقرأ به غير ما يُكتب عليه (٢٦ ديسمبر — «54%» الباهت بصفّ السكتر ليلاً) ──
+    (
+      name: 'أصفر النغمة (رقم/أيقونة) على surface',
+      fg: () => AppTone.warning.fill,
+      bg: () => AppColors.surface,
+      min: 4.5
+    ),
+    (
+      name: 'أصفر النغمة على card',
+      fg: () => AppTone.warning.fill,
+      bg: () => AppColors.card,
+      min: 4.5
+    ),
+    (
+      // 4.40 نهاراً كما كان (#97650B على #F8EFDD) — وليلاً 2.62 ⇒ 6.78
+      name: 'أصفر النغمة على warningSoftBg',
+      fg: () => AppTone.warning.fill,
+      bg: () => AppColors.warningSoftBg,
+      min: 4.3
+    ),
+    (
+      name: 'onBrand على AppTone.warning.solid',
+      fg: () => AppColors.onBrand,
+      bg: () => AppTone.warning.solid,
+      min: 4.5
+    ),
     // ── التعبئة نفسها مقابل السطح خلفها (مكوّن غير نصّي) ──
     (
       name: 'brand مقابل surface',
@@ -293,6 +319,15 @@ void main() {
                   'وهي دون العتبة ${p.min}:1');
         });
       }
+
+      test('solid = fill لكلّ نغمةٍ عدا الأصفر، وأصفره تعبئته الثابتة بالوضعين', () {
+        AppColors.setDarkMode(dark);
+        for (final tone in AppTone.values) {
+          expect(tone.solid, tone == AppTone.warning ? const Color(0xFF97650B) : tone.fill, reason: '$mode — ${tone.name}');
+        }
+        // نهاراً لا فرق بينهما ⇒ الشكل الفاتح لم يتغيّر
+        expect(AppTone.warning.fill == AppTone.warning.solid, !dark, reason: mode);
+      });
 
       test('طبقات on-brand مقروءة فوق البطاقة الداكنة', () {
         AppColors.setDarkMode(dark);

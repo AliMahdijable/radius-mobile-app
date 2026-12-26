@@ -1464,8 +1464,8 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(LucideIcons.fileText300,
-                        size: 13, color: AppColors.warningFill),
+                    Icon(LucideIcons.fileText300,
+                        size: 13, color: AppColors.warning),
                     const SizedBox(width: Sp.x6),
                     Expanded(
                       child: Text(_notes!,
@@ -2067,7 +2067,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
               child: _MetricTile(
                 icon: LucideIcons.zap300,
                 field: _ontVoltage(o),
-                color: o.voltageOk ? AppColors.textHi : AppColors.warningFill,
+                color: o.voltageOk ? AppColors.textHi : AppColors.warning,
               ),
             ),
             const SizedBox(width: Sp.sm),
@@ -2075,7 +2075,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
               child: _MetricTile(
                 icon: LucideIcons.thermometer300,
                 field: _ontTemp(o),
-                color: o.tempOk ? AppColors.textHi : AppColors.warningFill,
+                color: o.tempOk ? AppColors.textHi : AppColors.warning,
               ),
             ),
           ],
@@ -2446,7 +2446,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     final m = RegExp(r'(\d+)\s*Mbps').firstMatch(speed);
     final mbps = m == null ? null : int.tryParse(m.group(1)!);
     if (mbps == null) return AppColors.textMid;
-    return mbps >= 100 ? AppColors.brandAccent : AppColors.warningFill;
+    return mbps >= 100 ? AppColors.brandAccent : AppColors.warning;
   }
 
   static Color _healthColor(String h) {
@@ -2454,7 +2454,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
       case 'good':
         return AppColors.brandAccent;
       case 'warn':
-        return AppColors.warningFill;
+        return AppColors.warning;
       case 'bad':
         return AppColors.error;
       default:

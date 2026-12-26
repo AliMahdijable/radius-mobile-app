@@ -261,7 +261,7 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
                   ? 'cards.purchase_confirm'.tr(namedArgs: {'total': cardsMoney(total)})
                   : 'cards.purchase_submit'.tr(),
           icon: _confirming || _repeatPrompt ? LucideIcons.circleCheck300 : LucideIcons.shoppingCart300,
-          color: _confirming || _repeatPrompt ? AppTone.warning.fill : null,
+          color: _confirming || _repeatPrompt ? AppTone.warning.solid : null,
           enabled: _valid,
           busy: _busy,
           onPressed: _onFooter,

@@ -173,8 +173,8 @@ class AppColors {
       _o(_T.successDot) ?? (_isDark ? const Color(0xFF4FD69B) : const Color(0xFF2E9E6B));
 
   // ══════════════════ التحذير ══════════════════
-  // ذهبي داكن لا أصفر مشرق. الـfill ينجو في الوضعين بلا تعديل:
-  // أبيض عليه 5.02:1 وفصله عن السطح الداكن 3.42:1.
+  // ذهبي داكن لا أصفر مشرق. `warningFill` **تعبئةٌ** ثابتة بالوضعين: أبيض عليها 5.02:1 وفصلها عن السطح الداكن 3.42:1.
+  // ⛔ ليست لون نصٍّ ولا رقمٍ ولا أيقونة: بالداكن 3.1:1 على الكرت و2.6:1 على خلفيّتها الخفيفة، فتبهت ⇒ `warning` (بالفاتح هما واحد).
   static Color get warning =>
       _o(_T.warning) ?? (_isDark ? const Color(0xFFE0B457) : const Color(0xFF97650B));
   static const Color warningFill = Color(0xFF97650B);
@@ -420,11 +420,11 @@ enum AppTone {
   telegram,
   neutral;
 
-  /// اللون الصلب — الأيقونة والقيمة والتعبئة.
+  /// لون الأيقونة والرقم والنصّ (والرسوم: خطّ، شريط، نقطة). ما فوقه نصّ أبيض ⇒ [solid].
   Color get fill => switch (this) {
         AppTone.brand => AppColors.brandAccent,
         AppTone.success => AppColors.success,
-        AppTone.warning => AppColors.warningFill,
+        AppTone.warning => AppColors.warning,
         AppTone.danger => AppColors.error,
         AppTone.info => AppColors.info,
         AppTone.anomaly => AppColors.anomaly,
@@ -432,6 +432,10 @@ enum AppTone {
         AppTone.telegram => AppColors.channelTelegram,
         AppTone.neutral => AppColors.textMid,
       };
+
+  /// خلفيّةٌ ممتلئة فوقها نصّ أبيض (`onBrand`): زرّ التأكيد والحبّة الممتلئة. الأصفر وحده يفترق عن [fill]: بالداكن [fill] يفتح
+  /// ليُقرأ رقماً وأيقونة (#E0B457)، والأبيض فوقه 1.9:1 ⇒ تبقى التعبئة #97650B بالوضعين. والبقيّة [fill] نفسه.
+  Color get solid => this == AppTone.warning ? AppColors.warningFill : fill;
 
   /// خلفيّة الحبّة/المربّع الخفيفة.
   Color get softBg => switch (this) {

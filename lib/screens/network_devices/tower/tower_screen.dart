@@ -906,7 +906,9 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
     const base = 40.0;
     final box = DeviceGlyph.boxFor(a.shape, base * scale);
     final selected = a.device.id == _sel;
-    final color = _healthColor(a);
+    // الشارة نصٌّ أبيض فوق لونها ⇒ الأصفر بتعبئته الثابتة؛ و[_healthColor] نفسه يُكتب به الرقم ويُرسم به الجهاز فيفتح بالداكن.
+    final health = _healthColor(a);
+    final color = health == AppColors.warning ? AppTone.warning.solid : health;
     final flip = switch (a.shape) {
       TowerShape.dish => p.sx < 0,
       TowerShape.sector => p.sx > 0,
@@ -959,7 +961,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
                     height: 15,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: alert.tone.fill,
+                      color: alert.tone.solid,
                       shape: BoxShape.circle,
                       border: Border.all(color: AppColors.surface, width: 2),
                     ),
@@ -1553,7 +1555,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           LayoutBuilder(builder: (context, c) {
             final pill = Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-              decoration: BoxDecoration(color: tone.fill, borderRadius: BorderRadius.circular(R.pill)),
+              decoration: BoxDecoration(color: tone.solid, borderRadius: BorderRadius.circular(R.pill)),
               child: Text(healthText, style: AppType.pillBold(color: AppColors.onBrand)),
             );
             double w(String text, TextStyle st) {

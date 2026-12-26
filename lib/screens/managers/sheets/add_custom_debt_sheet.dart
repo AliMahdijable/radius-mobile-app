@@ -128,7 +128,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> with ManagerReceiptPrintMi
         title: tl('إضافة دين'),
         subtitle: widget.manager.username,
         subtitleLtr: true,
-        tint: AppColors.warningFill,
+        tint: AppColors.warning,
         tintBg: AppColors.warningSoftBg,
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
       ),

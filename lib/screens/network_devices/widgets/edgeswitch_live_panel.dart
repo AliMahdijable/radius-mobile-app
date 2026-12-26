@@ -634,10 +634,10 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
           DeskMetricTile(
             icon: LucideIcons.zap300,
             label: tl('طاقة PoE'),
-            color: s.poePorts > 0 ? AppColors.warningFill : AppColors.textLow,
+            color: s.poePorts > 0 ? AppColors.warning : AppColors.textLow,
             // صفر واط ليس «لا يوجد»: السويتش قد يغذّي ولا يبلّغ — نفرّق بالعدد لا بالطاقة وحدها.
             value: DeskBigValue(s.poePorts == 0 ? '—' : s.poeTotalWatts.toStringAsFixed(1), 'W',
-                color: AppColors.warningFill),
+                color: AppColors.warning),
             footer: deskSub(s.poePorts == 0
                 ? tl('لا منفذ يغذّي')
                 : tl('على {0}', [arCount(s.poePorts, one: tl('منفذٍ واحد'), two: tl('منفذين'), few: tl('منافذ'), many: tl('منفذاً'))])),
@@ -729,7 +729,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
                 if (poe)
                   p.poeActive
                       ? Text(iso('${p.poeWatts!.toStringAsFixed(1)} W'),
-                          style: AppType.rowValue(color: AppColors.warningFill))
+                          style: AppType.rowValue(color: AppColors.warning))
                       : deskDash(),
                 DeskRateCell(bps: p.up ? p.rxRate : null, down: true, max: maxRx, live: p.up),
                 DeskRateCell(bps: p.up ? p.txRate : null, down: false, max: maxTx, live: p.up),

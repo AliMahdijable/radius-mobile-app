@@ -241,7 +241,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
         title: tl('إضافة دين'),
         // «كل الشركات»: شركته مع اسمه — المال يُكتب لشركةٍ يراها قبل التأكيد
         subtitle: MergedOps.sheetSubtitle(widget.sub),
-        tint: AppColors.warningFill,
+        tint: AppColors.warning,
         tintBg: AppColors.warningSoftBg,
         onClose: () => Navigator.of(context).pop(),
       ),

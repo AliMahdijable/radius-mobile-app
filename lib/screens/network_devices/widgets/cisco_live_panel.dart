@@ -738,8 +738,8 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
           DeskMetricTile(
             icon: LucideIcons.triangleAlert300,
             label: tl('أخطاء المنافذ'),
-            color: errTotal > 0 ? AppColors.warningFill : AppColors.success,
-            value: DeskBigValue('$errTotal', '', color: errTotal > 0 ? AppColors.warningFill : AppColors.success),
+            color: errTotal > 0 ? AppColors.warning : AppColors.success,
+            value: DeskBigValue('$errTotal', '', color: errTotal > 0 ? AppColors.warning : AppColors.success),
             footer: deskSub(errTotal == 0
                 ? tl('لا أخطاء')
                 : tl('على {0}', [arCount(errPorts, one: tl('منفذٍ واحد'), two: tl('منفذين'), few: tl('منافذ'), many: tl('منفذاً'))])),

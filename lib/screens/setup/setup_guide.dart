@@ -382,7 +382,7 @@ class _SmallButton extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final fg = filled ? AppColors.onBrand : tone.fill;
     return Material(
-      color: filled ? (tone == AppTone.brand ? AppColors.brand : tone.fill) : tone.softBg,
+      color: filled ? (tone == AppTone.brand ? AppColors.brand : tone.solid) : tone.softBg,
       borderRadius: BorderRadius.circular(R.md),
       child: InkWell(
         borderRadius: BorderRadius.circular(R.md),

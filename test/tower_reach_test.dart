@@ -11,14 +11,17 @@ import 'package:rad_mysvcs/api/mikrotik_api.dart';
 import 'package:rad_mysvcs/api/network_devices_api.dart';
 import 'package:rad_mysvcs/core/util/bidi.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
+import 'package:rad_mysvcs/screens/network_devices/device_vitals.dart';
 import 'package:rad_mysvcs/screens/network_devices/tower/tower_logic.dart';
 import 'package:rad_mysvcs/screens/network_devices/tower/tower_screen.dart';
 import 'package:rad_mysvcs/services/deep_probe_scheduler.dart';
 import 'package:rad_mysvcs/services/device_read_health.dart';
 import 'package:rad_mysvcs/services/device_stats_cache.dart';
 import 'package:rad_mysvcs/services/device_sweep_coordinator.dart';
+import 'package:rad_mysvcs/theme/colors.dart';
 import 'package:rad_mysvcs/theme/typography.dart';
 
+import 'support/amber_scan.dart';
 import 'visual_perm/visual_perm_harness.dart';
 
 /// المراجعة (١ نوفمبر): «يردّ» لا يُقال إلّا بحكمٍ حديث. البرج لا يفحص الوصول من نفسه، ولقطة السجلّ من لحظة فتحه — فقراءةٌ
@@ -271,6 +274,72 @@ void main() {
       expect(find.text('تعذّر الاتّصال'), findsNothing);
       expect(find.text('تحقّق من الإعدادات'), findsOneWidget, reason: 'بطاقة الجهاز المختار');
       expect(find.text('يردّ — تأكّد من إعدادات الجهاز'), findsOneWidget, reason: 'صفّ الكابينة');
+      await finish(t);
+    });
+
+    // ٢٦ ديسمبر («54%» الباهت): درجة النغمة صارت تفتح بالداكن ليُقرأ بها — وما فوقه نصّ أبيض يبقى بتعبئته الثابتة، وإلّا 1.9:1.
+    // الخلفيّة التي تحت نصٍّ أبيض: أقرب صندوقٍ ملوّن فوقه.
+    Color under(WidgetTester t, Finder text) => t
+        .widgetList<DecoratedBox>(find.ancestor(of: text, matching: find.byType(DecoratedBox)))
+        .map((b) => b.decoration is BoxDecoration ? (b.decoration as BoxDecoration).color : null)
+        .whereType<Color>()
+        .first;
+
+    testWidgets('ليلاً: «تحقّق من الإعدادات» وشارة جهازه — أبيض على الأصفر الثابت', (t) async {
+      AppColors.setDarkMode(true);
+      addTearDown(() => AppColors.setDarkMode(false));
+      await setUpTower(t);
+      pingable = {'10.0.0.1', '10.0.0.2'};
+      await pumpTower(t, devices);
+      await settle(t);
+      expect(under(t, find.text('تحقّق من الإعدادات')), AppColors.warningFill, reason: 'حبّة البطاقة');
+      expect([whiteOnLightAmber(t), dimAmberInk(t)], [isEmpty, isEmpty]);
+      await finish(t);
+    });
+
+    testWidgets('ليلاً: سكترٌ بمعدّل «متوسّط» — شارته و«!» وحبّته بالأصفر الثابت، ورقمه بالفاتح', (t) async {
+      AppColors.setDarkMode(true);
+      addTearDown(() => AppColors.setDarkMode(false));
+      await setUpTower(t);
+      // قراءةٌ محفوظة تُعرض فوراً، والقراءة الحيّة لا تجيب بعد ⇒ الجهاز «يعمل» بمعدّل 54٪ (وتنبيهه «متوسّطة» يحتاج راديو يبثّ)
+      DeviceStatsCache.instance.putRaw(
+          1,
+          const MikrotikStats(
+            cpuLoad: 5,
+            memUsedPercent: 37,
+            memTotalBytes: 64 << 20,
+            memFreeBytes: 40 << 20,
+            uptime: '1w',
+            version: '6.49.19',
+            boardName: 'BaseBox 5',
+            architectureName: 'mipsbe',
+            cpuCount: 1,
+            cpuFrequencyMhz: 600,
+            interfaces: [],
+            pppActiveCount: 0,
+            wirelessInterfaces: [
+              MikrotikWireless(name: 'wlan1', ssid: 'S', mode: 'ap-bridge', band: '5ghz-a/n', frequency: 5745, channelWidth: 20, txPower: 24, disabled: false, running: true),
+            ],
+            wirelessClients: [],
+          ),
+          detailed: true);
+      DeviceStatsCache.instance.putVitals(
+          1,
+          const [],
+          const DeviceDetail(
+            peers: [PeerLink(name: 'c0', signal: -58, ccq: 54), PeerLink(name: 'c1', signal: -60, ccq: 54)],
+            glance: DeviceGlance(peersKnown: true, isAp: true, sectorCcq: 54),
+          ));
+      MikrotikApi.debugFetch = () => Completer<MikrotikStats>().future;
+      await pumpTower(t, [_dev(1, 'سكتر 1', 'sector', '10.0.0.1', 'online')]);
+      await settle(t);
+      // «متوسّط» مرّتان: بدليل الألوان، وبحبّة البطاقة البيضاء النصّ
+      final pill = find.byWidgetPredicate((w) => w is Text && w.data == 'متوسّط' && w.style?.color == AppColors.onBrand);
+      expect(pill, findsOneWidget);
+      expect(under(t, pill), AppColors.warningFill);
+      expect(find.text('!'), findsWidgets);
+      expect(under(t, find.text('!').first), AppColors.warningFill, reason: 'دائرة التنبيه');
+      expect([whiteOnLightAmber(t), dimAmberInk(t)], [isEmpty, isEmpty]);
       await finish(t);
     });
 

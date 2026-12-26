@@ -454,7 +454,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> with ManagerReceiptPri
       footer: SheetFooterBar(
         label: _submitting ? tl('جارٍ التنفيذ...') : _op.label,
         icon: _op.icon,
-        color: _op.color,
+        color: _op.tone.solid,
         enabled: _amount > 0 && !_submitting && _feeProblem == null,
         busy: _submitting,
         onPressed: _submit,

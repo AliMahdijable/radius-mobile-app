@@ -1885,7 +1885,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
               : sub.isDisabled
                   ? 'subscribers.enable'.tr()
                   : 'subscribers.disable'.tr(),
-          color: sub.isDisabled ? AppColors.success : AppColors.warningFill,
+          color: sub.isDisabled ? AppColors.success : AppColors.warning,
           busy: _toggling,
           locked: _locked('subscribers.toggle'),
           unavailable: _pageLock,
@@ -1930,7 +1930,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           // قصيرة: البلاطات قد تصير ستّاً، وعلى شاشة ٣٢٠ يبقى للتسمية
           // نحو ثلاثين نقطة.
           label: 'conn_alerts.tile'.tr(),
-          color: AppColors.warningFill,
+          color: AppColors.warning,
           busy: _alerting,
           onTap: _isBusy ? null : _alertConnection,
         ),
@@ -2045,7 +2045,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           SubAction(
             icon: LucideIcons.plus300,
             label: 'subscribers.op_add_debt'.tr(),
-            color: AppColors.warningFill,
+            color: AppColors.warning,
             locked: _locked('subscribers.add_debt'),
             unavailable: _debtLock('subscribers.add_debt'),
             onTap: _locked('subscribers.add_debt')
@@ -2089,7 +2089,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
             key: const ValueKey('sub-dc-manual'),
             icon: LucideIcons.timer300,
             label: tl('إيقاف بتاريخ'),
-            color: _dcManual != null ? AppColors.warningFill : null,
+            color: _dcManual != null ? AppColors.warning : null,
             meta: _dcManual == null ? null : DcmTimerPill.textOf(_dcManual!, dense: true), // «تذكير 12/20» لـ«تذكير فقط»
             locked: _locked('subscribers.toggle'),
             unavailable: _pageLock ?? _dcManualLock,
@@ -2212,7 +2212,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           SubAction(
             icon: LucideIcons.bellRing300,
             label: 'subscribers.op_debt_reminder'.tr(),
-            color: AppColors.warningFill,
+            color: AppColors.warning,
             busy: _sendingTemplate == 'debt_reminder',
             locked: _locked('subscribers.send_whatsapp'),
             unavailable: _pageLock,
@@ -2224,7 +2224,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           SubAction(
             icon: LucideIcons.alarmClock300,
             label: 'subscribers.op_expiry_warning'.tr(),
-            color: AppColors.warningFill,
+            color: AppColors.warning,
             busy: _sendingTemplate == 'expiry_warning',
             locked: _locked('subscribers.send_whatsapp'),
             unavailable: _pageLock,
@@ -2341,7 +2341,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
               key: const ValueKey('sub-disable-schedule'),
               icon: LucideIcons.calendarOff300,
               label: tl('التعطيل المجدول'),
-              color: _ds?.disabledNow == true ? AppColors.warningFill : (_ds?.isLive == true ? AppColors.successFill : null),
+              color: _ds?.disabledNow == true ? AppColors.warning : (_ds?.isLive == true ? AppColors.successFill : null),
               meta: dsMeta(_ds),
               locked: _dsLocked,
               unavailable: _pageLock,

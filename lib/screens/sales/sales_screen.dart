@@ -1954,7 +1954,7 @@ class _SaleTile extends StatelessWidget {
                             : 'sales.debt_now_n'.tr(namedArgs: {'amount': _money(debtNow.balance.abs())}),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppType.micro(color: debtNow.isPartial ? AppColors.warningFill : AppColors.textMid),
+                        style: AppType.micro(color: debtNow.isPartial ? AppColors.warning : AppColors.textMid),
                       ),
                     if (sale.isVoid && sale.voidReason != null)
                       Text(
@@ -3853,7 +3853,7 @@ class _ResolveSheetState extends State<_ResolveSheet> {
         icon: LucideIcons.triangleAlert300,
         title: (isVoid ? 'sales.resolve_void_title' : 'sales.resolve_title').tr(namedArgs: {'id': '${s.id}'}),
         subtitle: '${_linesText(s.lines)} — ${_money(s.total)}',
-        tint: AppColors.warningFill,
+        tint: AppColors.warning,
         tintBg: AppColors.warningSoftBg,
         onClose: () => Navigator.of(context).pop(),
       ),

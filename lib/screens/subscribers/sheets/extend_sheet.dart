@@ -488,7 +488,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
             SheetRowData(
               label: 'sheets.points'.tr(),
               value: formatIQD(_pointsBalance.round()),
-              valueColor: AppColors.warningFill,
+              valueColor: AppColors.warning,
             ),
         ],
       ),

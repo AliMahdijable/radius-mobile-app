@@ -14,9 +14,11 @@ import 'package:rad_mysvcs/services/device_stats_cache.dart';
 import 'package:rad_mysvcs/services/device_sweep_coordinator.dart';
 import 'package:rad_mysvcs/services/devices_check.dart';
 import 'package:rad_mysvcs/services/devices_check_runner.dart';
+import 'package:rad_mysvcs/theme/colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'sim_el/sim_harness.dart';
+import 'support/amber_scan.dart';
 
 NetworkDevice _d(int id, String name, String type, {String brand = 'mikrotik', bool creds = true}) => NetworkDevice(
       id: id,
@@ -96,6 +98,20 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
   }
+
+  testWidgets('ليلاً: شريحة «ملاحظات» المختارة بالأصفر الثابت تحت نصّها الأبيض — ولا أصفر باهت بالتقرير (٢٦ ديسمبر)', (t) async {
+    await pumpSim(t, const SimVariant(390, dark: true), settle: false, home: (_) => DevicesCheckScreen(devices: devices, viaVpn: false));
+    await settle(t);
+    final chip = find.byKey(const ValueKey('check-count-warn'));
+    await see(t, chip);
+    await t.tap(chip);
+    await settle(t);
+    final box = t.widget<AnimatedContainer>(find.descendant(of: chip, matching: find.byType(AnimatedContainer))).decoration! as BoxDecoration;
+    expect(box.color, AppColors.warningFill);
+    expect((box.border! as Border).top.color, AppColors.warningFill);
+    expect([whiteOnLightAmber(t), dimAmberInk(t)], [isEmpty, isEmpty]);
+    await t.pumpWidget(const SizedBox());
+  });
 
   testWidgets('تقريرٌ لكلّ جهاز: الطافي أوّلاً، والسكتر بمشتركيه المشكلة، والسويتش بمنفذه — والأعداد تصفية', (t) async {
     await pumpSim(t, const SimVariant(390, dark: false), settle: false,
