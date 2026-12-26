@@ -522,6 +522,36 @@ void main() {
     });
   });
 
+  group('متى يُقرأ', () {
+    testWidgets('٢٢ فتح الوضع يقرأ الشركات الأخرى والجرس معروض وحده — بلا جرسٍ على الشاشة لا طلب في الخلفيّة', (t) async {
+      await up(t, merged: false);
+      await pumpHome(t, sections);
+      expect(srv.asked.where((a) => !a.endsWith(' -')), isEmpty, reason: 'خارج الوضع: ${srv.asked}');
+      expect(find.byKey(const ValueKey('renew-tile-41')), findsNothing);
+
+      // الجرس معروضٌ والوضع يُفتح: طلبات بقيّة الشركات تُقرأ فوراً وتظهر
+      expect(await t.runAsync(() => MergedMode.enter()), isTrue);
+      await settleReal(t);
+      expect(srv.keyed('/renew-settings').toSet(), {'-', _kEl, _kKit, _kFx}, reason: '${srv.asked}');
+      expect(find.byKey(const ValueKey('renew-tile-41')), findsOneWidget);
+
+      // لا جرس على الشاشة: فتح الوضع ثانيةً لا يقرأ أحداً (شاشةٌ أخرى لا يصلها طلبٌ لم تطلبه)
+      await t.pumpWidget(const SizedBox());
+      await t.runAsync(() => MergedMode.exit());
+      await t.pump(const Duration(milliseconds: 200));
+      srv.asked.clear();
+      expect(await t.runAsync(() => MergedMode.enter()), isTrue);
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(srv.asked.where((a) => !a.endsWith(' -')), isEmpty, reason: 'لا مستمع ⇒ لا طلب: ${srv.asked}');
+      // وأوّل جرسٍ يُعرض يقرأ
+      await pumpHome(t, sections);
+      expect(srv.keyed('/renew-settings').toSet().containsAll({_kEl, _kKit, _kFx}), isTrue, reason: '${srv.asked}');
+      expect(find.byKey(const ValueKey('renew-tile-41')), findsOneWidget);
+      await down(t);
+    });
+  });
+
   group('الموظّف والمفتوحة المجهولة', () {
     testWidgets('١٩ موظّفٌ بـ«كل الصفحات»: قسمٌ لا يملكه بصفحةٍ لا يُسأل لها؛ وصفحةٌ ليست صفحته الحاليّة للعرض ولا تُرسل لها الضغطة', (t) async {
       await up(t, merged: false);

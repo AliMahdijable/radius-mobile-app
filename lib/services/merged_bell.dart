@@ -67,7 +67,8 @@ class MergedBell {
   MergedBell._();
 
   /// يتقدّم مع كلّ تغيّر — الجرس وصندوقه يستمعان له، والاستماع نفسه يقرأ (كحال المفتوحة).
-  static final ValueNotifier<int> tick = _MergedBellTick();
+  static final ValueNotifier<int> tick = _tick;
+  static final _MergedBellTick _tick = _MergedBellTick();
 
   static const ttl = Duration(minutes: 2);
   static const _cooldown = Duration(seconds: 20);
@@ -323,15 +324,16 @@ class MergedBell {
     unawaited(ensureFresh(force: true));
   }
 
-  /// الوضع فُتح ⇒ يُقرأ؛ أُغلق ⇒ لا شيء يبقى.
+  /// الوضع فُتح وجرسٌ معروضٌ يستمع ⇒ يُقرأ (بلا مستمعٍ لا طلب: لا قراءة في الخلفيّة لشاشةٍ لا جرس فيها — أوّل مستمعٍ يقرأ)؛
+  /// أُغلق ⇒ لا شيء يبقى.
   static void _watchMode() {
     if (_watching) return;
     _watching = true;
     MergedMode.active.addListener(() {
-      if (on) {
-        unawaited(ensureFresh(force: true));
-      } else {
+      if (!on) {
         _drop();
+      } else if (_tick.watched) {
+        unawaited(ensureFresh(force: true));
       }
     });
   }
@@ -376,6 +378,9 @@ class MergedBell {
 
 class _MergedBellTick extends ValueNotifier<int> {
   _MergedBellTick() : super(0);
+
+  /// جرسٌ معروضٌ يستمع الآن.
+  bool get watched => hasListeners;
 
   @override
   void addListener(VoidCallback listener) {
