@@ -492,6 +492,7 @@ class _EditSheetState extends State<_EditSheet> {
               style: AppType.body(color: AppColors.textHi),
               decoration: InputDecoration(
                 hintText: tl('مثلاً: حي الجامعة قرب جامع النور'),
+                counterText: '', // كبقيّة حقول التطبيق — الحدّ يمنع الزيادة بنفسه
                 hintStyle: TextStyle(fontFamily: AppType.family, fontSize: 11.5, height: 1.35, color: AppColors.textLow),
                 filled: true,
                 fillColor: AppColors.surfaceInput,
