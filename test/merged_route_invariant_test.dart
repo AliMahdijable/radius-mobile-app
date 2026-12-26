@@ -8,8 +8,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/account_api.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
+import 'package:rad_mysvcs/api/cards_api.dart';
 import 'package:rad_mysvcs/api/company_route.dart';
 import 'package:rad_mysvcs/api/expenses_api.dart';
+import 'package:rad_mysvcs/api/portal_store_api.dart';
 import 'package:rad_mysvcs/api/recurring_expenses_api.dart';
 import 'package:rad_mysvcs/api/sales_api.dart';
 import 'package:rad_mysvcs/api/settlements_api.dart';
@@ -40,10 +42,14 @@ RequestOptions _req(String method, String path, {Map<String, dynamic>? extra}) =
 class _Srv implements HttpClientAdapter {
   final asked = <String>[];
 
+  /// آخر جسمٍ لكلّ كتابة (`POST /path`).
+  final bodies = <String, Object?>{};
+
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? rs, Future<void>? cf) async {
     final key = o.headers['x-company-key'] as String?;
     asked.add('${o.method.toUpperCase()} ${o.uri.path} ${key ?? '-'}');
+    if (o.method.toUpperCase() != 'GET') bodies['${o.method.toUpperCase()} ${o.uri.path}'] = o.data;
     return ResponseBody.fromString(jsonEncode({'success': true, 'data': {}}), 200, headers: {
       Headers.contentTypeHeader: [Headers.jsonContentType],
       if (key != null) 'x-company-key': [key],
@@ -265,10 +271,11 @@ void main() {
       expect(srv.asked, ['POST /api/admin/expenses $_kB', 'POST /api/admin/expenses -']);
     });
 
-    test('كتابات المال كلّها بشركتها الصريحة — لا تأخذ قسماً ظاهراً ولا تُرفض (المبيعات، التسويات، الصرفيات، الثابتة)', () async {
+    test('كتابات المال كلّها بشركتها الصريحة — لا تأخذ قسماً ظاهراً ولا تُرفض (المبيعات، التسويات، الصرفيات، الثابتة، متجر الوكيل)', () async {
       // كلّ أقسام المال ظاهرةٌ لشركةٍ أخرى (C): لا شيء منها يُكتب لها إلّا صراحةً
       final s = Object();
-      CompanyRoute.enterSection(s, _kC, const ['/api/v2/sales', '/api/v2/settlements', '/api/admin/expenses', '/api/v2/expenses']);
+      CompanyRoute.enterSection(s, _kC,
+          const ['/api/v2/sales', '/api/v2/settlements', '/api/admin/expenses', '/api/v2/expenses', '/api/v2/portal/store']);
       const lines = [SaleLineInput(itemId: 1, qty: 1, unitPrice: 1000)];
       const cut = SettlementCut(1, 2, 3);
       Future<void> all(String? key) async {
@@ -300,17 +307,108 @@ void main() {
         await SalesApi.createCategory(name: 'x', companyKey: key);
         await SalesApi.updateCategory(1, const {'name': 'y'}, companyKey: key);
         await SalesApi.deleteCategory(1, companyKey: key);
+        // «متجر الوكيل»: قرارات الطلب (١١ ديسمبر) والمعروضات وصورها (٢٦ ديسمبر)
+        await PortalStoreApi.accept(1, companyKey: key);
+        await PortalStoreApi.reject(1, 'سبب', companyKey: key);
+        await PortalStoreApi.done(1, companyKey: key);
+        await PortalStoreApi.saveItem(1, visible: true, companyKey: key);
+        await PortalStoreApi.addImage(1, 'data:image/png;base64,AA==', companyKey: key);
+        await PortalStoreApi.removeImage(1, companyKey: key);
       }
 
       await all(null);
       final open = srv.asked.where((a) => !a.startsWith('GET ')).toList();
-      expect(open.length, 26);
+      expect(open.length, 32);
       expect(open.every((a) => a.endsWith(' -')), isTrue, reason: 'null = المفتوحة صراحةً: $open');
       srv.asked.clear();
       await all(_kB);
       final routed = srv.asked.where((a) => !a.startsWith('GET ')).toList();
-      expect(routed.length, 26);
+      expect(routed.length, 32);
       expect(routed.every((a) => a.endsWith(' $_kB')), isTrue, reason: 'المفتاح الصريح: $routed');
+      // مفتاحٌ ليس مفتاح شركة: المتجر لا يرسل به شيئاً (explicit يحوّله «المفتوحة» — فتُحفظ معروضاتها باسم غيرها)
+      srv.asked.clear();
+      for (final w in [
+        await PortalStoreApi.saveItem(1, visible: true, companyKey: 'jtshop'),
+        await PortalStoreApi.addImage(1, 'data:image/png;base64,AA==', companyKey: 'jtshop'),
+        await PortalStoreApi.removeImage(1, companyKey: 'jtshop'),
+      ]) {
+        expect(w.ok, isFalse);
+        expect(w.message, contains('تعذّر تحديد الشركة'));
+      }
+      expect(srv.asked, isEmpty, reason: 'لا شيء وصل الخادم');
+    });
+
+    test('الكارتات (٢٦ ديسمبر): شراؤها ونقلها بمفتاح شركة النافذة ومعرّفها في الجسم؛ بلا مفتاح تحت قسمٍ موجَّه لا تُرسل (لا تُخصم من '
+        'رصيد المفتوحة)، وبلا قسمٍ للمفتوحة كما كانت؛ ومفتاحٌ ليس مفتاح شركة لا يُرسل به شيء', () async {
+      const buy = 'POST /api/v2/cards/purchase';
+      const move = 'POST /api/v2/cards/series/2026-1/transfer';
+      Future<void> both(String? key, {String? admin}) async {
+        await CardsApi.purchase(cardValue: 5000, quantity: 2, requestId: 'r1', companyKey: key, routeAdmin: admin);
+        await CardsApi.transfer('2026-1',
+            mode: CardTransferMode.count, to: '7', count: 3, requestId: 'r2', companyKey: key, routeAdmin: admin);
+      }
+
+      // ١. بمفتاحها: تصل لها ومعرّفها في الجسم — ولو كان قسم الكارتات الظاهر لشركةٍ أخرى (C)
+      final s = Object();
+      CompanyRoute.enterSection(s, _kC, const ['/api/v2/cards']);
+      await both(_kB, admin: 'jt:6836');
+      expect(srv.asked, ['$buy $_kB', '$move $_kB']);
+      expect((srv.bodies[buy]! as Map)['route_admin'], 'jt:6836');
+      expect((srv.bodies[move]! as Map)['route_admin'], 'jt:6836');
+      // معرّفٌ لم تعلنه القراءة ⇒ يُرسل فارغاً (الخادم يرفضه) ولا يُحذف — لا كتابة موجَّهة بلا مطابقة
+      srv.asked.clear();
+      await both(_kB);
+      expect(srv.asked, ['$buy $_kB', '$move $_kB']);
+      expect((srv.bodies[buy]! as Map)['route_admin'], '');
+      expect((srv.bodies[move]! as Map)['route_admin'], '');
+
+      // ٢. بلا مفتاح والقسم الظاهر لشركةٍ أخرى ⇒ لا تُرسل، والحكم نهائيّ برسالته
+      srv.asked.clear();
+      final p = await CardsApi.purchase(cardValue: 5000, quantity: 2, requestId: 'r3', companyKey: null);
+      final t = await CardsApi.transfer('2026-1', mode: CardTransferMode.all, to: '7', requestId: 'r4', companyKey: null);
+      expect(srv.asked, isEmpty, reason: 'شراءٌ بلا شركةٍ والشاشة تعرض غير المفتوحة لا يُخصم من المفتوحة');
+      for (final r in [(p.data == null, p.code, p.answered, p.message), (t.data == null, t.code, t.answered, t.message)]) {
+        expect(r.$1, isTrue);
+        expect(r.$2, CompanyRouteCodes.ambiguous);
+        expect(r.$3, isTrue);
+        expect(r.$4, contains('لم يُنفَّذ شيء'));
+      }
+
+      // ٣. بلا قسمٍ موجَّه ⇒ المفتوحة كما كانت حرفاً، وبلا route_admin
+      CompanyRoute.leaveSection(s);
+      await both(null, admin: 'jt:6836');
+      expect(srv.asked, ['$buy -', '$move -']);
+      expect((srv.bodies[buy]! as Map).containsKey('route_admin'), isFalse);
+      expect((srv.bodies[move]! as Map).containsKey('route_admin'), isFalse);
+
+      // ٤. مفتاحٌ ليس مفتاح شركة ⇒ لا يُرسل شيء (كتابةً وقراءة)
+      srv.asked.clear();
+      final bp = await CardsApi.purchase(cardValue: 5000, quantity: 1, requestId: 'r5', companyKey: 'jtshop', routeAdmin: 'jt:6836');
+      final bt = await CardsApi.transfer('2026-1',
+          mode: CardTransferMode.all, to: '7', requestId: 'r6', companyKey: 'C0000000000B2', routeAdmin: 'jt:6836');
+      expect(bp.data, isNull);
+      expect(bp.answered, isTrue);
+      expect(bp.message, contains('تعذّر تحديد الشركة'));
+      expect(bt.data, isNull);
+      expect(bt.answered, isTrue);
+      expect((await CardsApi.transferTargets(companyKey: 'jtshop')).data, isNull);
+      expect((await CardsApi.seriesRange('2026-1', companyKey: 'jtshop')).data, isNull);
+      expect((await CardsApi.purchaseOptions(companyKey: 'jtshop')).visible, isFalse);
+      expect((await CardsApi.purchaseHistory(companyKey: 'jtshop')).rows, isNull);
+      expect(srv.asked, isEmpty, reason: 'لا شيء وصل الخادم');
+
+      // ٥. قراءات النافذة بمفتاحها تصل لها — ولو كان القسم الظاهر لشركةٍ أخرى
+      CompanyRoute.enterSection(s, _kC, const ['/api/v2/cards']);
+      await CardsApi.transferTargets(companyKey: _kB);
+      await CardsApi.seriesRange('2026-1', companyKey: _kB);
+      await CardsApi.purchaseOptions(companyKey: _kB);
+      await CardsApi.purchaseHistory(companyKey: _kB);
+      expect(srv.asked, [
+        'GET /api/v2/cards/transfer-targets $_kB',
+        'GET /api/v2/cards/series/2026-1/range $_kB',
+        'GET /api/v2/cards/purchase/options $_kB',
+        'GET /api/v2/cards/purchase/history $_kB',
+      ]);
     });
   });
 

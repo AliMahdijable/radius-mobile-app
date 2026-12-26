@@ -208,8 +208,11 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
             onTap: () async {
               // شركة القائمة لحظة الفتح — الطلب (صورته وقراراته) لها صراحةً، وللعرض بسببها حين لا يقبلها الخادم
               final key = MergedSection.routeKeyOf(context);
+              // «تفعيل الآن» لطلب شركة الشريط (٢٦ ديسمبر): بإعلان إعدادها هي (القراءة الموجَّهة) — لا بإعداد المفتوحة
               await showRenewRequestSheet(context, r,
-                  readOnlyCompany: _viewOnly ? (_section?.company?.name ?? '—') : null, companyKey: key);
+                  readOnlyCompany: _viewOnly ? (_section?.company?.name ?? '—') : null,
+                  companyKey: key,
+                  routedExec: key != null && !_viewOnly && _access?.exec == true);
               if (mounted) await _load();
             },
           ),

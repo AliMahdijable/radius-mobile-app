@@ -112,6 +112,9 @@ class _Co {
 
   /// ما تعلنه قائمتها الموجَّهة: true/false، أو null = بلا الحقل (خادمٌ أقدم).
   bool? renewRouted = true;
+
+  /// «تفعيل الآن» بإعدادها الموجَّه (٢٦ ديسمبر — exec ⇐ renew_routed ثمّ rx_routed): true ⇒ `exec: true`، وإلّا بلا الحقل.
+  bool exec = false;
   List<Map<String, dynamic>> requests = [];
   bool ticketsOn = true;
   bool? ticketsRouted = true;
@@ -171,6 +174,7 @@ class _Srv implements HttpClientAdapter {
       return _json(200, {
         'success': true, 'available': co.renewOn, 'can_use': co.renewOn, 'can_edit': true,
         'enabled': true, 'zaincash': '07801234567', 'master': null, 'note': null,
+        if (co.exec) 'exec': true,
       }, headers: h);
     }
     if (path == _renew && m == 'GET') {
@@ -186,7 +190,7 @@ class _Srv implements HttpClientAdapter {
         if (key != null && co.renewRouted != null) 'routed_writes': co.renewRouted,
       }, headers: h);
     }
-    final one = RegExp(r'^/api/v2/portal/renew-requests/(\d+)/(image|accept|reject|done)$').firstMatch(path);
+    final one = RegExp(r'^/api/v2/portal/renew-requests/(\d+)/(image|accept|reject|done|precheck|execute)$').firstMatch(path);
     if (one != null) {
       final id = int.parse(one.group(1)!);
       final act = one.group(2)!;
@@ -201,6 +205,34 @@ class _Srv implements HttpClientAdapter {
       }
       if (key != null && co.renewRouted != true) {
         return _json(409, {'success': false, 'code': 'RENEW_ROUTED_OFF', 'message': 'من صفحتها'}, headers: h);
+      }
+      // «تفعيل الآن»: الفحص ثمّ التنفيذ — لشركةٍ أعلن إعدادها وحدها
+      if (act == 'precheck' || act == 'execute') {
+        if (!co.exec) return _json(409, {'success': false, 'code': 'RX_ROUTED_OFF', 'message': 'من صفحتها'}, headers: h);
+        const expectBody = {'method': 'credit', 'remaining': 1, 'price': 35000, 'force': false, 'pay_type': 'cash', 'via': 'zaincash', 'fee': 0};
+        if (act == 'precheck') {
+          return _json(200, {
+            'success': true,
+            'check': {
+              'kind': 'renew', 'ok': true, 'force': false, 'blocked': null, 'method': 'credit',
+              'months': 1, 'remaining': 1, 'done': 0, 'price': 35000, 'need': 30000, 'balance': 1750000,
+              'cards': {'enabled': false, 'available': null},
+              'pay': {'type': 'cash', 'via': 'zaincash', 'credit_fee': 0},
+              'lines': [
+                {'level': 'ok', 'text': 'الرصيد يكفي'},
+              ],
+              'expect': expectBody,
+            },
+            'request': co.requests[i],
+          }, headers: h);
+        }
+        co.requests[i] = {...co.requests[i], 'status': 'done', 'done_source': 'executed', 'done_at': _iso(Duration.zero)};
+        return _json(200, {
+          'success': true,
+          'message': 'فُعّل وأُبلغ المشترك',
+          'result': {'status': 'applied', 'done': 1, 'months': 1, 'message': 'فُعّل وأُبلغ المشترك'},
+          'request': co.requests[i],
+        }, headers: h);
       }
       final to = switch (act) { 'accept' => 'accepted', 'reject' => 'rejected', _ => 'done' };
       co.requests[i] = {...co.requests[i], 'status': to, 'decided_by': 'owner'};
@@ -738,6 +770,57 @@ void main() {
       expect(srv.el.requests.first['status'], 'accepted');
       expect(srv.open.requests.single['status'], 'pending', reason: 'لا شيء للمفتوحة');
       expect(MergedBell.renewPending, 1, reason: 'قُرئ جرس الشركات بعد القرار: نبض وحدها تنتظر');
+      expect(srv.keyed('/precheck'), isEmpty, reason: 'خادمها لم يعلن «تفعيل الآن» ⇒ لا فحص ولا زرّه: ${srv.asked}');
+      await down(t);
+    });
+
+    testWidgets('٩ب خادم شركتها يعلن «تفعيل الآن» (٢٦ ديسمبر): الفحص والتنفيذ من الجرس بمفتاحها، والتأكيد يسمّيها، ثمّ ينقص العدد', (t) async {
+      await up(t);
+      srv.el.exec = true;
+      await pumpHome(t, sections);
+      expect(MergedBell.renew.firstWhere((p) => p.company.key == _kEl).exec, isTrue, reason: 'إعلانها قُرئ بمفتاحها');
+      expect(MergedBell.renew.firstWhere((p) => p.company.key == _kKit).exec, isFalse, reason: 'ما لم تعلنه شركةٌ لا يُنسب لها');
+      final before = MergedBell.renewPending;
+      await t.tap(find.byKey(const ValueKey('renew-tile-41')));
+      await settleReal(t, 10);
+      expect(srv.keyed('$_renew/41/precheck'), [_kEl], reason: 'الفحص بمفتاح شركة الطلب: ${srv.asked}');
+      expect(find.byKey(const ValueKey('renew-accept')), findsNothing, reason: '«تفعيل الآن» مكان «قبول»');
+      await t.ensureVisible(find.byKey(const ValueKey('renew-exec')));
+      await t.tap(find.byKey(const ValueKey('renew-exec')));
+      await settleReal(t, 4);
+      final confirm = find.byKey(const ValueKey('renew-exec-confirm'));
+      expect(find.descendant(of: confirm, matching: find.text('ايرث لنك')), findsOneWidget, reason: 'تأكيد المال يسمّي شركة الطلب');
+      expect(srv.writes, isEmpty, reason: 'لا شيء قبل «نعم»');
+      await t.tap(find.byKey(const ValueKey('renew-exec-yes')));
+      await settleReal(t, 12);
+      expect(srv.writes.length, 1, reason: '${srv.writes}');
+      expect((srv.writes.single.$2, srv.writes.single.$3), ('$_renew/41/execute', _kEl));
+      expect(find.byKey(const ValueKey('renew-exec-done')), findsOneWidget);
+      expect(srv.el.requests.first['status'], 'done');
+      expect(srv.open.requests.single['status'], 'pending', reason: 'لا شيء للمفتوحة');
+      expect(MergedBell.renewPending, before - 1, reason: 'قُرئ جرس الشركات بعد التنفيذ');
+      await settleReal(t, 10);
+      expect(t.takeException(), isNull);
+      await down(t);
+    });
+
+    testWidgets('٩ج أعلنت التنفيذ وقراراتها للعرض (renew_routed مطفأ، أو فايبر اكس): لا «تفعيل الآن» ولا فحص — للعرض بسببها', (t) async {
+      await up(t);
+      srv.el.exec = true;
+      srv.el.renewRouted = false;
+      srv.fx.exec = true;
+      await pumpHome(t, sections);
+      for (final id in [41, 70]) {
+        await t.ensureVisible(find.byKey(ValueKey('renew-tile-$id')));
+        await t.tap(find.byKey(ValueKey('renew-tile-$id')));
+        await settleReal(t, 8);
+        expect(find.byKey(const ValueKey('renew-exec')), findsNothing, reason: '$id');
+        expect(find.byKey(const ValueKey('renew-accept')), findsNothing, reason: '$id');
+        Navigator.of(t.element(find.textContaining('للعرض هنا — القبول والرفض'))).pop();
+        await settleReal(t, 4);
+      }
+      expect(srv.keyed('/precheck'), isEmpty, reason: 'لا فحص لنافذةٍ للعرض: ${srv.asked}');
+      expect(srv.writes, isEmpty, reason: '${srv.writes}');
       await down(t);
     });
 

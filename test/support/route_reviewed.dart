@@ -241,6 +241,12 @@ const expectedMoneyWriters = {
   'RecurringExpensesApi.confirm', 'RecurringExpensesApi.skip',
   // «الأفرع» والكود (١٩ ديسمبر): كتاباتٌ تحت /api/v2/sales بلا مال (فروعٌ وكود) — بشركتها الصريحة كبقيّة القسم
   'SalesApi.generateCode', 'SalesApi.createCategory', 'SalesApi.updateCategory', 'SalesApi.deleteCategory',
+  // الكارتات في «كل الشركات» (٢٦ ديسمبر — المالك: «تمام سويهن كلهن»): الشراء من رصيد شركة النافذة ونقل كارتاتها — بمفتاحها الصريح
+  // ومعرّفها (route_admin) في الجسم؛ بلا مفتاح كما كانت (المفتوحة، وتُرفض محلّيّاً تحت قسمٍ موجَّه)
+  'CardsApi.transfer', 'CardsApi.purchase',
+  // «متجر الوكيل»: قرارات الطلب (١١ ديسمبر — الدفعة د) وإدارة المعروضات وصورها (٢٦ ديسمبر) — بشركة التبويب الصريحة
+  'PortalStoreApi.accept', 'PortalStoreApi.reject', 'PortalStoreApi.done',
+  'PortalStoreApi.saveItem', 'PortalStoreApi.addImage', 'PortalStoreApi.removeImage',
 };
 
 const expectedMoneySheets = {
@@ -257,6 +263,10 @@ const expectedMoneySheets = {
   // «متجر الوكيل» لشركةٍ معروضة في «كل الشركات» (١١ ديسمبر — الدفعة د): التبويب وبطاقة الطلب وورقة الرفض تحمل شركة التبويب — لا مال
   // منها (قبول الطلب ورفضه و«تمّ» وصورة الحوالة قراءةً)؛ والتبويب مفتاحه شركته (store-of-<المفتاح>) فتبدّل الشريط يركّبه من جديد.
   '_StoreTab', '_StoreOrderTile', '_StoreRejectSheet',
+  // معروضات المتجر لشركةٍ معروضة (٢٦ ديسمبر): ورقة المادّة (وصفها وسعر عرضها وصورها) تحمل شركة التبويب لحظة فتحها
+  '_StoreItemSheet',
+  // الكارتات (٢٦ ديسمبر): نافذتا الشراء والنقل تحملان شركة القسم لحظة فتحهما (شجرته) — خياراتها/مداها وشراؤها/نقلها بمفتاحها
+  'showCardPurchaseSheet', 'CardPurchaseSheet', 'showCardTransferSheet', 'CardTransferSheet',
 };
 
 /// مصدرٌ غير المعتاد في موضعٍ مراجَعٍ وحده.
@@ -332,6 +342,25 @@ const reviewedMoneyKeys = <String, int>{
   // بطاقة الطلب (صورة الحوالة) وورقة الرفض: ما حمله التبويب لحظة بنائهما/فتحها
   'lib/screens/sales/store_tab.dart _StoreOrderTile companyKey: widget.companyKey': 1,
   'lib/screens/sales/store_tab.dart _StoreRejectSheet companyKey: widget.companyKey': 1,
+  // «متجر الوكيل» — كتاباته بشركة التبويب: قبول/تمّ (محلّيٌّ نُسخ من ما حمله التبويب قبل أيّ انتظار)، رفضٌ من ورقته، و«تمّ» بعد البيع
+  // من الشاشة بشركتها المعروضة (_co)
+  'lib/screens/sales/store_tab.dart PortalStoreApi.accept companyKey: key': 1,
+  'lib/screens/sales/store_tab.dart PortalStoreApi.done companyKey: key': 1,
+  'lib/screens/sales/store_tab.dart PortalStoreApi.reject companyKey: widget.companyKey': 1,
+  'lib/screens/sales/sales_screen.dart PortalStoreApi.done companyKey: _co': 1,
+  // معروضات المتجر (٢٦ ديسمبر): مفتاح «إظهار/إخفاء» من التبويب، والحفظ والصور من ورقة المادّة — كلّها بما حمله التبويب/الورقة
+  'lib/screens/sales/store_tab.dart PortalStoreApi.saveItem companyKey: widget.companyKey': 2,
+  'lib/screens/sales/store_tab.dart PortalStoreApi.addImage companyKey: widget.companyKey': 1,
+  'lib/screens/sales/store_tab.dart PortalStoreApi.removeImage companyKey: widget.companyKey': 1,
+  'lib/screens/sales/store_tab.dart _StoreItemSheet companyKey: widget.companyKey': 1,
+  // الكارتات (٢٦ ديسمبر): الشاشة تمرّر شركة شجرة القسم لحظة الفتح (_companyKey؛ النقل: محلّيٌّ نُسخ منها قبل ورقة السلسلة)، ودالّة
+  // العرض تمرّر معاملها، والنافذة تكتب بما حملته
+  'lib/screens/cards/cards_screen.dart showCardPurchaseSheet companyKey: _companyKey': 1,
+  'lib/screens/cards/cards_screen.dart showCardTransferSheet companyKey: key': 1,
+  'lib/screens/cards/sheets/card_purchase_sheet.dart CardPurchaseSheet companyKey: companyKey': 1,
+  'lib/screens/cards/sheets/card_purchase_sheet.dart CardsApi.purchase companyKey: widget.companyKey': 1,
+  'lib/screens/cards/sheets/card_transfer_sheet.dart CardTransferSheet companyKey: companyKey': 1,
+  'lib/screens/cards/sheets/card_transfer_sheet.dart CardsApi.transfer companyKey: widget.companyKey': 1,
   'lib/screens/settlements/settlements_screen.dart SettlementsApi.open companyKey: _companyKey': 1,
   'lib/screens/settlements/settlements_screen.dart showSettleSheet companyKey: _companyKey': 1,
   'lib/screens/settlements/settlements_screen.dart showSettlementDetailSheet companyKey: _companyKey': 1,

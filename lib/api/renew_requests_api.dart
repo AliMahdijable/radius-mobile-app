@@ -658,6 +658,11 @@ class RenewRequestsApi {
       if (d == null || (status != null && status >= 500)) {
         return (ok: false, code: 'EXEC_UNSURE', message: _unsureText, result: const RenewExecResult(status: 'unknown', code: 'EXEC_UNSURE', message: _unsureText), check: null, request: null);
       }
+      // «كل الشركات» (٢٦ ديسمبر): الطبقة الموجَّهة لا تعرف أثر الكتابة (انتهت جلسة الشركة أو لم يردّ خادمها أثناءها، أو ردٌّ بلا صدى
+      // المفتاح) ⇒ «لم يتأكّد» كذلك — لا رسالةٌ عابرة تُبقي الزرّ.
+      if (result == null && CompanyRouteCodes.writeOutcomeUnknown(_str(d['code']))) {
+        return (ok: false, code: 'EXEC_UNSURE', message: _unsureText, result: const RenewExecResult(status: 'unknown', code: 'EXEC_UNSURE', message: _unsureText), check: null, request: null);
+      }
       return (ok: ok, code: _str(d['code']), message: _msg(d) ?? result?.message, result: result, check: check, request: req);
     }
 

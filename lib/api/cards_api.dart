@@ -435,6 +435,23 @@ class CardsPage {
   }
 }
 
+/// «كل الشركات» (٢٦ ديسمبر — المالك: «تمام سويهن كلهن»): ما تعلنه قراءة الكارتات **الموجَّهة** (الملخّص، المدى، خيارات الشراء) —
+/// هل يقبل خادم الشركة شراء كارتاتها ونقلها من هنا الآن (`routed_writes` ⇐ مفتاحه cards_routed)، ومعرّفها (`route_admin`) الذي يعود
+/// حرفاً في جسم الكتابة (نافذةٌ قُرئت لشركةٍ لا تكتب على أخرى — الخادم يرفض ما لا يطابق شركة الطلب). الوضع العاديّ وخادمٌ أقدم بلاهما.
+@immutable
+class CardsRouted {
+  const CardsRouted({this.writes = false, this.admin});
+  static const none = CardsRouted();
+
+  final bool writes;
+  final String? admin;
+
+  /// الكتابة مفتوحةٌ من هنا: الخادم يقبلها **ومعه** معرّف الشركة.
+  bool get open => writes && (admin?.isNotEmpty ?? false);
+
+  static CardsRouted fromJson(Map<String, dynamic> j) => CardsRouted(writes: j['routed_writes'] == true, admin: _str(j['route_admin']));
+}
+
 /// ملخّص المخزون — /api/v2/cards/summary (كارتات التعبئة ملك المدير الفعّال).
 class CardsSummary {
   const CardsSummary({
@@ -449,7 +466,11 @@ class CardsSummary {
     this.transferEnabled = false,
     this.validOnly = false,
     this.usedDays = 30,
+    this.routed = CardsRouted.none,
   });
+
+  /// «كل الشركات»: إعلان خادم شركة القسم عن نقل كارتاتها من هنا ([CardsRouted]).
+  final CardsRouted routed;
 
   /// ايرث لنك (٨ نوفمبر — المالك: «اقرة بس الصالحات» ثمّ «اظهر بس اخر شهر»): الملخّص من «المتوفّر» — الكارتات الصالحة وحدها،
   /// و[CardsTotals.used] المستعمل آخر [usedDays] يوماً لا السجلّ كلّه (`valid_only` · `used_days`). خادمٌ أقدم ⇒ false.
@@ -498,6 +519,7 @@ class CardsSummary {
         transferEnabled: _bool(body['transfer_enabled']),
         validOnly: _bool(body['valid_only']),
         usedDays: int.tryParse('${body['used_days'] ?? ''}') ?? 30,
+        routed: CardsRouted.fromJson(body),
       );
 }
 
@@ -522,20 +544,24 @@ class CardTransferTarget {
 /// ما بقي للنقل في سلسلة (`GET …/series/:series/range`): أرقام الكارتات من [start] إلى [end].
 /// [length] صفر = لا شيء يُنقل (والطرفان `null`).
 class CardSeriesRange {
-  const CardSeriesRange({required this.start, required this.end, required this.length});
+  const CardSeriesRange({required this.start, required this.end, required this.length, this.routed = CardsRouted.none});
 
   final int? start;
   final int? end;
   final int length;
 
+  /// «كل الشركات»: إعلان هذه القراءة نفسها ([CardsRouted]) — معرّف الشركة فيها هو ما يعود في جسم النقل.
+  final CardsRouted routed;
+
   static CardSeriesRange fromJson(Map<String, dynamic> j) {
     final start = _intOrNull(j['start']);
     final end = _intOrNull(j['end']);
     final length = _countOrNull(j['length']) ?? 0;
+    final routed = CardsRouted.fromJson(j);
     if (start == null || end == null || end < start || length == 0) {
-      return const CardSeriesRange(start: null, end: null, length: 0);
+      return CardSeriesRange(start: null, end: null, length: 0, routed: routed);
     }
-    return CardSeriesRange(start: start, end: end, length: length);
+    return CardSeriesRange(start: start, end: end, length: length, routed: routed);
   }
 }
 
@@ -587,9 +613,13 @@ class CardPurchaseOptions {
     this.balance,
     this.maxQty = 0,
     this.maxTotal = 0,
+    this.routed = CardsRouted.none,
   });
 
   static const hidden = CardPurchaseOptions(enabled: false);
+
+  /// «كل الشركات»: إعلان هذه القراءة نفسها ([CardsRouted]) — معرّف الشركة فيها هو ما يعود في جسم الشراء.
+  final CardsRouted routed;
 
   final bool enabled;
   final bool locked;
@@ -619,6 +649,7 @@ class CardPurchaseOptions {
       balance: (b == null || _bool(j['balance_unavailable'])) ? null : _num(b),
       maxQty: maxQty,
       maxTotal: _countOrNull(j['max_total']) ?? 0,
+      routed: CardsRouted.fromJson(j),
     );
   }
 }
@@ -876,6 +907,16 @@ class CardsState {
 class CardsApi {
   CardsApi._();
 
+  /// «كل الشركات» (٢٦ ديسمبر): نداء نافذةٍ فُتحت لشركةٍ بعينها يذهب لها صراحةً بمفتاحها ([CompanyRoute.explicit] — يغلب كلّ نطاق)
+  /// فلا يحوّله شريطٌ تبدّل تحتها؛ وبلا مفتاح **بلا خيارات** — كما كان حرفاً: المفتوحة، أو شركة القسم لقراءاته، والكتابة بلا شركةٍ
+  /// تحت قسمٍ موجَّه لا تُرسل أصلاً (المعترض يرفضها محلّيّاً). ليست «المفتوحة صراحةً» عن قصد: شراءٌ بلا مفتاح والشاشة تعرض شركةً
+  /// أخرى يُرفض ولا يُخصم من رصيد المفتوحة.
+  static Options? _keyed(String? companyKey) => companyKey == null ? null : CompanyRoute.explicit(companyKey);
+
+  /// مفتاحٌ ليس مفتاح شركة: لا يُرسل به شيء — [CompanyRoute.explicit] يحوّله «المفتوحة صراحةً»، فيُشترى أو يُنقل منها باسم غيرها.
+  static bool _badKey(String? companyKey) => companyKey != null && !CompanyRoute.keyRe.hasMatch(companyKey);
+  static const _badKeyText = 'تعذّر تحديد الشركة — أغلق القسم وافتحه من جديد';
+
   /// رفض التفعيل بالكارت (409): لا كارت غير مستعمل لباقة المشترك.
   static const codeNoCards = 'NO_CARDS';
 
@@ -956,9 +997,10 @@ class CardsApi {
   // ── نقل الكارتات لمديرٍ فرعيّ (٢٧ أكتوبر — صاحب الحساب وحده، خلف مفتاح الخادم cards_transfer) ──
 
   /// GET /api/v2/cards/transfer-targets — مدراؤك الفرعيّون كما يراهم الساس.
-  static Future<({List<CardTransferTarget>? data, String? message, String? code})> transferTargets() async {
+  static Future<({List<CardTransferTarget>? data, String? message, String? code})> transferTargets({String? companyKey}) async {
+    if (_badKey(companyKey)) return (data: null, message: _badKeyText, code: null);
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/cards/transfer-targets');
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/cards/transfer-targets', options: _keyed(companyKey));
       final body = r.data ?? const {};
       if (body['success'] != true) {
         return (
@@ -975,10 +1017,12 @@ class CardsApi {
   }
 
   /// GET /api/v2/cards/series/:series/range — ما بقي للنقل في السلسلة الآن.
-  static Future<({CardSeriesRange? data, String? message, String? code})> seriesRange(String series) async {
+  static Future<({CardSeriesRange? data, String? message, String? code})> seriesRange(String series, {String? companyKey}) async {
+    if (_badKey(companyKey)) return (data: null, message: _badKeyText, code: null);
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/v2/cards/series/${Uri.encodeComponent(series)}/range',
+        options: _keyed(companyKey),
       );
       final body = r.data ?? const {};
       if (body['success'] != true) {
@@ -998,6 +1042,8 @@ class CardsApi {
   /// POST /api/v2/cards/series/:series/transfer — [requestId] ثابتٌ للنيّة الواحدة: إعادةٌ بعد انقطاعٍ (أو نقرةٌ
   /// مكرّرة) بالمعرّف نفسه تأخذ النتيجة نفسها بلا نقلٍ ثانٍ. [answered] = ردّ الخادم فعلاً (حكمه نهائيّ)؛ `false` =
   /// انقطاعٌ قبل الردّ — يُعاد بالمعرّف نفسه.
+  /// [companyKey] («كل الشركات»، ٢٦ ديسمبر): شركة النافذة صراحةً (null = المفتوحة)، ومعها [routeAdmin] = معرّفها كما أعلنته قراءة
+  /// المدى ([CardSeriesRange.routed]) يعود في الجسم — الخادم يرفض النقل إن لم يطابق شركة الطلب.
   static Future<({CardTransferResult? data, String? message, String? code, bool answered})> transfer(
     String series, {
     required CardTransferMode mode,
@@ -1005,7 +1051,11 @@ class CardsApi {
     int? count,
     int? toCard,
     required String requestId,
+    required String? companyKey,
+    String? routeAdmin,
   }) async {
+    // لم يُرسل شيء ⇒ حكمٌ نهائيّ (answered): لا نقل ولا معرّفٌ يُعاد به
+    if (_badKey(companyKey)) return (data: null, message: _badKeyText, code: null, answered: true);
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
         '/api/v2/cards/series/${Uri.encodeComponent(series)}/transfer',
@@ -1015,7 +1065,9 @@ class CardsApi {
           if (mode == CardTransferMode.count) 'count': count,
           if (mode == CardTransferMode.range) 'to_card': toCard,
           'request_id': requestId,
+          if (companyKey != null) 'route_admin': routeAdmin ?? '',
         },
+        options: _keyed(companyKey),
       );
       final body = r.data ?? const {};
       if (body['success'] != true) {
@@ -1026,8 +1078,8 @@ class CardsApi {
           answered: true,
         );
       }
-      // نُقل شيءٌ أو لم يُنقل: الشارة والملخّص يُقرآن طازجين.
-      CardsState.invalidate();
+      // نُقل شيءٌ أو لم يُنقل: الشارة والملخّص يُقرآن طازجين — شارة الجلسة المفتوحة وحدها (نقل شركةٍ أخرى لا يمسّها).
+      if (companyKey == null) CardsState.invalidate();
       return (
         data: CardTransferResult(
           moved: _int(body['moved']),
@@ -1059,9 +1111,10 @@ class CardsApi {
 
   /// GET /api/v2/cards/purchase/options — هل يظهر «شراء كارتات» وفئاته ورصيد الوكيل. أيّ تعذّر ⇒ لا يظهر (لا خطأ في
   /// شاشة الكارتات بسبب ميزةٍ إضافيّة).
-  static Future<CardPurchaseOptions> purchaseOptions() async {
+  static Future<CardPurchaseOptions> purchaseOptions({String? companyKey}) async {
+    if (_badKey(companyKey)) return CardPurchaseOptions.hidden;
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/cards/purchase/options');
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/cards/purchase/options', options: _keyed(companyKey));
       final body = r.data ?? const {};
       if (body['success'] != true) return CardPurchaseOptions.hidden;
       return CardPurchaseOptions.fromJson(body);
@@ -1072,9 +1125,10 @@ class CardsApi {
   }
 
   /// GET /api/v2/cards/purchase/history — سجلّ الشراء كما يحفظه الساس (الأحدث أوّلاً) + طلباتٌ لم تُحسم.
-  static Future<({List<CardPurchaseRow>? rows, List<CardPurchasePending> pending, String? message})> purchaseHistory() async {
+  static Future<({List<CardPurchaseRow>? rows, List<CardPurchasePending> pending, String? message})> purchaseHistory({String? companyKey}) async {
+    if (_badKey(companyKey)) return (rows: null, pending: const <CardPurchasePending>[], message: _badKeyText);
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/cards/purchase/history');
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/cards/purchase/history', options: _keyed(companyKey));
       final body = r.data ?? const {};
       if (body['success'] != true) {
         return (rows: null, pending: const <CardPurchasePending>[], message: _str(body['message']) ?? 'تعذّرت قراءة سجلّ الشراء');
@@ -1092,12 +1146,18 @@ class CardsApi {
 
   /// POST /api/v2/cards/purchase — [requestId] ثابتٌ للنيّة الواحدة (كالنقل): الملتبس يُعاد بالمعرّف نفسه فلا يُشترى
   /// مرّتين، والحكم النهائيّ يجدّده. [confirmRepeat] بعد [codeRecentDuplicate] وحده. [answered] = حكم الخادم.
+  /// [companyKey] («كل الشركات»، ٢٦ ديسمبر): شركة النافذة صراحةً (null = المفتوحة)، ومعها [routeAdmin] = معرّفها كما أعلنته خيارات
+  /// الشراء ([CardPurchaseOptions.routed]) يعود في الجسم — الخادم يرفض الشراء إن لم يطابق شركة الطلب.
   static Future<({CardPurchaseResult? data, String? message, String? code, bool answered})> purchase({
     required int cardValue,
     required int quantity,
     required String requestId,
     bool confirmRepeat = false,
+    required String? companyKey,
+    String? routeAdmin,
   }) async {
+    // لم يُرسل شيء ⇒ حكمٌ نهائيّ (answered): لا شراء ولا معرّفٌ يُعاد به
+    if (_badKey(companyKey)) return (data: null, message: _badKeyText, code: null, answered: true);
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
         '/api/v2/cards/purchase',
@@ -1106,7 +1166,9 @@ class CardsApi {
           'quantity': quantity,
           'request_id': requestId,
           if (confirmRepeat) 'confirm_repeat': true,
+          if (companyKey != null) 'route_admin': routeAdmin ?? '',
         },
+        options: _keyed(companyKey),
       );
       final body = r.data ?? const {};
       if (body['success'] != true) {
@@ -1117,8 +1179,8 @@ class CardsApi {
           answered: true,
         );
       }
-      // سلسلةٌ جديدة تُولَّد خلال ثوانٍ: الشارة والملخّص يُقرآن طازجين.
-      CardsState.invalidate();
+      // سلسلةٌ جديدة تُولَّد خلال ثوانٍ: الشارة والملخّص يُقرآن طازجين — شارة الجلسة المفتوحة وحدها (شراء شركةٍ أخرى لا يمسّها).
+      if (companyKey == null) CardsState.invalidate();
       return (
         data: CardPurchaseResult(
           message: _str(body['message']),

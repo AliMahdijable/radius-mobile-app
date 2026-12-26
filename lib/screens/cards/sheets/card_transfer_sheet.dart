@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../api/cards_api.dart';
+import '../../../api/company_route.dart';
+import '../../../services/merged_mode.dart';
 import '../../../core/util/bidi.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/design_sheet.dart';
@@ -20,14 +22,16 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// المستلمون والمدى يُقرآن من الساس الآن لا من الملخّص، والتأكيد قبل النقل — الكارتات لا ترجع من حساب المرسِل. معرّف
 /// الطلب ثابتٌ للنيّة الواحدة: نقرةٌ مكرّرة أو إعادةٌ بعد انقطاعٍ لا تنقل مرّتين، ويتجدّد بتغيّر أيّ حقل.
 /// يعيد `true` حين نُقل شيء (فتُحدَّث الشاشة).
-Future<bool?> showCardTransferSheet(BuildContext context, CardSeries series) {
+/// [companyKey] («كل الشركات»، ٢٦ ديسمبر): شركة القسم لحظة الفتح (null = المفتوحة) — مداها ومستلموها ونقلها لها صراحةً بمفتاحها،
+/// واسمها في رأس النافذة، ومعرّفها الذي أعلنته قراءة المدى يعود في جسم النقل.
+Future<bool?> showCardTransferSheet(BuildContext context, CardSeries series, {String? companyKey}) {
   return showAppSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.scrim,
-    builder: (_) => CardTransferSheet(series: series),
+    builder: (_) => CardTransferSheet(series: series, companyKey: companyKey),
   );
 }
 
@@ -51,8 +55,11 @@ String cardsCount(BuildContext context, int n) {
 }
 
 class CardTransferSheet extends StatefulWidget {
-  const CardTransferSheet({super.key, required this.series});
+  const CardTransferSheet({super.key, required this.series, this.companyKey});
   final CardSeries series;
+
+  /// «كل الشركات»: شركة النافذة (null = المفتوحة).
+  final String? companyKey;
 
   @override
   State<CardTransferSheet> createState() => _CardTransferSheetState();
@@ -98,8 +105,8 @@ class _CardTransferSheetState extends State<CardTransferSheet> {
       });
     }
     // معاً: المستلمون والمدى (قراءتا ساسٍ مستقلّتان).
-    final tf = CardsApi.transferTargets();
-    final rf = CardsApi.seriesRange(widget.series.series);
+    final tf = CardsApi.transferTargets(companyKey: widget.companyKey);
+    final rf = CardsApi.seriesRange(widget.series.series, companyKey: widget.companyKey);
     final t = await tf;
     final r = await rf;
     if (!mounted) return;
@@ -109,6 +116,11 @@ class _CardTransferSheetState extends State<CardTransferSheet> {
       final range = r.data;
       if (targets == null || range == null) {
         _error = t.message ?? r.message ?? 'common.load_failed'.tr();
+        return;
+      }
+      // «كل الشركات»: خادم الشركة لا يعلن قبول النقل من هنا (المفتاح أُطفئ بعد فتح القائمة) ⇒ سببه، ولا زرّ
+      if (widget.companyKey != null && !range.routed.open) {
+        _error = tl('نقل كارتات هذه الشركة من صفحتها الآن — افتحها وحدها من «شركاتي»');
         return;
       }
       _targets = targets;
@@ -172,6 +184,8 @@ class _CardTransferSheetState extends State<CardTransferSheet> {
       count: _mode == CardTransferMode.count ? n : null,
       toCard: _mode == CardTransferMode.range ? parseCardNumber(_lastCtrl.text) : null,
       requestId: _requestId!,
+      companyKey: widget.companyKey,
+      routeAdmin: _range.routed.admin,
     );
     if (!mounted) return;
     final done = r.data;
@@ -185,14 +199,16 @@ class _CardTransferSheetState extends State<CardTransferSheet> {
       return;
     }
     // حكمٌ نهائيّ من الخادم ⇒ نيّةٌ جديدة للمحاولة التالية؛ والملتبس/قيد التنفيذ/الانقطاع ⇒ المعرّف نفسه (لا نقل مرّتين).
-    if (r.answered && r.code != 'OUTCOME_UNKNOWN' && r.code != 'IN_PROGRESS') _requestId = null;
+    // «كل الشركات»: كتابةٌ موجَّهة لا يُعرف أثرها (انتهت جلسة الشركة أو لم يردّ خادمها أثناءها) ملتبسةٌ كذلك — المعرّف يبقى
+    if (r.answered && r.code != 'OUTCOME_UNKNOWN' && r.code != 'IN_PROGRESS' && !CompanyRouteCodes.writeOutcomeUnknown(r.code)) _requestId = null;
     setState(() {
       _busy = false;
       _confirming = false;
     });
     showSheetSnack(context, r.message ?? 'common.load_failed'.tr(), isError: true);
-    final fresh = await CardsApi.seriesRange(widget.series.series);
-    if (mounted && fresh.data != null) setState(() => _range = fresh.data!);
+    final fresh = await CardsApi.seriesRange(widget.series.series, companyKey: widget.companyKey);
+    // المدى الطازج بلا إعلان القبول (الموجَّه) لا يُستبدل به المعروض — النقل يردّه الخادم برسالته
+    if (mounted && fresh.data != null && (widget.companyKey == null || fresh.data!.routed.open)) setState(() => _range = fresh.data!);
   }
 
   @override
@@ -205,11 +221,14 @@ class _CardTransferSheetState extends State<CardTransferSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.send300,
         title: 'cards.transfer_title'.tr(),
+        // «كل الشركات»: الكارتات تخرج من مخزون شركة النافذة ⇒ اسمها أوّل السطر (حتى ٣ سطور — لا يُقصّ خلف الوصف)
         subtitle: isoJoin([
+          if (widget.companyKey != null) tl('من «{0}»', [MergedMode.rowCompanyName(widget.companyKey) ?? '—']),
           iso(s.series),
           seriesProfile(s),
           'cards.per_card'.tr(namedArgs: {'value': cardsMoney(s.value)}),
         ], ' · '),
+        subtitleMaxLines: widget.companyKey == null ? 1 : 3,
         onClose: _busy ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: ready
@@ -384,12 +403,15 @@ class _CardTransferSheetState extends State<CardTransferSheet> {
             borderRadius: BorderRadius.circular(R.md),
             border: Border.all(color: selected ? tone.fill : AppColors.border, width: selected ? 1.5 : 1),
           )),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.bodyBold(color: selected ? tone.fill : AppColors.textMid),
+          // شاشةٌ ضيّقة بخطٍّ مكبَّر (٣٢٠ × ١٫٢): الاسم يصغر قليلاً ولا يُقصّ («حتى رقم كارت» كانت تُقطع)
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: AppType.bodyBold(color: selected ? tone.fill : AppColors.textMid),
+            ),
           ),
         ),
       ),

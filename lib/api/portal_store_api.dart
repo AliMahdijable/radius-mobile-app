@@ -146,7 +146,12 @@ class StoreView {
     required this.counts,
     this.imagesMax = 3,
     this.descMax = 500,
+    this.routedItems,
   });
+
+  /// «كل الشركات» (٢٦ ديسمبر): ما تعلنه قراءة المتجر **الموجَّهة** — هل يقبل الخادم إدارة معروضات هذه الشركة من هنا الآن (مفتاحه
+  /// store_items_routed فوق store_routed)؟ null في الوضع العاديّ (وخادمٌ أقدم) ⇒ لا إدارة موجَّهة.
+  final bool? routedItems;
 
   /// المفتاح `portal_store` مفتوحٌ لهذه الصفحة والمبيعات مفعّلة — وإلّا ما يُرى للعرض.
   final bool available;
@@ -168,6 +173,7 @@ class StoreView {
       counts: StoreCounts.fromJson(j['counts']),
       imagesMax: (_int(lim['images']) ?? 3).clamp(1, 10),
       descMax: (_int(lim['desc']) ?? 500).clamp(1, 5000),
+      routedItems: j['routed_items'] is bool ? j['routed_items'] as bool : null,
     );
   }
 
@@ -177,6 +183,7 @@ class StoreView {
         counts: counts,
         imagesMax: imagesMax,
         descMax: descMax,
+        routedItems: routedItems,
       );
 }
 
@@ -293,9 +300,6 @@ class PortalStoreApi {
   static const _base = '/api/v2/portal/store';
   static const _fallback = 'تعذّر الاتّصال — أعد المحاولة';
 
-  /// الصفحة المفتوحة وحدها (إدارة المعروضات وصورها — غير موجَّهة).
-  static Options get _open => CompanyRoute.explicit(null);
-
   /// شركة التبويب صراحةً («كل الشركات»، ١١ ديسمبر — الدفعة د): مفتاحها لشركةٍ معروضة غير المفتوحة، وnull = المفتوحة.
   static Options _at(String? companyKey) => CompanyRoute.explicit(companyKey);
 
@@ -371,24 +375,31 @@ class PortalStoreApi {
     return (bytes: null, gone: false);
   }
 
+  /// قرارات الطلب (قبول · رفض · تمّ) وإدارة المعروضات لشركة التبويب صراحةً ([companyKey]؛ null = المفتوحة).
+  static const StoreWrite _badKeyWrite = (ok: false, message: _badKeyText, code: null, item: null, order: null);
+
   /// عرض المادّة/إخفاؤها ووصفها وسعر عرضها ([price] null = سعر البيع). الحقل الغائب لا يتغيّر.
-  static Future<StoreWrite> saveItem(int itemId, {bool? visible, String? description, bool setPrice = false, int? price}) =>
-      _write(() => ApiClient.dio.put<Object?>('$_base/items/$itemId', data: {
-            if (visible != null) 'visible': visible,
-            if (description != null) 'description': description,
-            if (setPrice) 'price': price,
-          }, options: _open));
+  /// [companyKey] («كل الشركات»، ٢٦ ديسمبر): شركة التبويب صراحةً حين يعلن خادمها إدارة معروضاتها من هنا ([StoreView.routedItems])؛
+  /// null = المفتوحة (كما كان).
+  static Future<StoreWrite> saveItem(int itemId,
+          {bool? visible, String? description, bool setPrice = false, int? price, required String? companyKey}) =>
+      _badKey(companyKey)
+          ? Future.value(_badKeyWrite)
+          : _write(() => ApiClient.dio.put<Object?>('$_base/items/$itemId', data: {
+                if (visible != null) 'visible': visible,
+                if (description != null) 'description': description,
+                if (setPrice) 'price': price,
+              }, options: _at(companyKey)));
 
   /// صورةٌ مضغوطة (data URL) — حتى [StoreView.imagesMax].
-  static Future<StoreWrite> addImage(int itemId, String dataUrl) => _write(
-      () => ApiClient.dio.post<Object?>('$_base/items/$itemId/images',
-          data: {'image': dataUrl}, options: _open.copyWith(sendTimeout: const Duration(seconds: 60))));
+  static Future<StoreWrite> addImage(int itemId, String dataUrl, {required String? companyKey}) => _badKey(companyKey)
+      ? Future.value(_badKeyWrite)
+      : _write(() => ApiClient.dio.post<Object?>('$_base/items/$itemId/images',
+          data: {'image': dataUrl}, options: _at(companyKey).copyWith(sendTimeout: const Duration(seconds: 60))));
 
-  static Future<StoreWrite> removeImage(int imageId) =>
-      _write(() => ApiClient.dio.delete<Object?>('$_base/images/$imageId', options: _open));
-
-  /// قرارات الطلب (قبول · رفض · تمّ) لشركة التبويب صراحةً ([companyKey]؛ null = المفتوحة).
-  static const StoreWrite _badKeyWrite = (ok: false, message: _badKeyText, code: null, item: null, order: null);
+  static Future<StoreWrite> removeImage(int imageId, {required String? companyKey}) => _badKey(companyKey)
+      ? Future.value(_badKeyWrite)
+      : _write(() => ApiClient.dio.delete<Object?>('$_base/images/$imageId', options: _at(companyKey)));
 
   static Future<StoreWrite> accept(int orderId, {String? companyKey}) => _badKey(companyKey)
       ? Future.value(_badKeyWrite)

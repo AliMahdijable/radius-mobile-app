@@ -132,11 +132,13 @@ class CompanyRoute {
   /// إجراءات مهمّة الصيانة برقمها (إسناد · ملاحظة · إلغاء · إعادة فتح — companyRoutingAllow field-task-*)، وردّ الوكيل على تذكرةٍ
   /// وتغيير حالها وإعادة فتحها (١١ ديسمبر — ticket-reply/status/reopen: جدول التذاكر لا يغيّر قائمة الشركة)، وقرارات «طلبات التفعيل»
   /// وطلبات المتجر (١١ ديسمبر — الدفعة د: renew-request-*/store-order-*: حال الطلب في جدولنا لا يغيّر قائمة الشركة): كـ[keepsList]
-  /// بمسارٍ فيه الرقم.
+  /// بمسارٍ فيه الرقم. «تفعيل الآن» (renew-requests/:id/execute) ليس منها عن قصد: يفعّل المشترك فتُجلب قائمة شركته من جديد.
   static final RegExp _keepsRe = RegExp(r'^/api/v2/(?:field/tasks/\d{1,16}/(?:assign|note|cancel|reopen)'
       r'|portal/tickets/\d{1,16}/(?:reply|status|reopen)'
       r'|portal/renew-requests/\d{1,16}/(?:accept|reject|done)'
       r'|portal/store/orders/\d{1,16}/(?:accept|reject|done)'
+      // معروضات المتجر وصورها (٢٦ ديسمبر — companyRoutingAllow store-item-save/store-item-image-*): جدول المتجر لا يغيّر قائمة الشركة
+      r'|portal/store/items/\d{1,16}(?:/images)?|portal/store/images/\d{1,16}'
       // «إيقاف بتاريخ» برقمه (١٧ ديسمبر — dc-manual-cancel/postpone): الإلغاء والتأجيل في جدولنا
       r'|debt-cutoff/manual/\d{1,16}(?:/postpone)?'
       // «التفعيل التلقائي» و«التمديد التلقائي» لمشترك (١٧ ديسمبر — auto-activate-*/auto-extend-*): قاعدته في جدولنا
@@ -698,6 +700,10 @@ class CompanyRouteCodes {
   static const ambiguous = 'COMPANY_ROUTE_AMBIGUOUS';
 
   static bool isRouteCode(Object? code) => code is String && (code.startsWith('COMPANY_') || code == 'OWNER_ONLY');
+
+  /// كتابةٌ موجَّهة لا يُعرف أثرها (٢٦ ديسمبر): انتهت جلسة الشركة أو لم يردّ خادمها أثناءها، أو ردٌّ بلا صدى المفتاح — قد تكون نُفّذت.
+  /// لا يُقال «فشل»، ومعرّف الطلب نفسه يبقى للمحاولة التالية (لا شراء ولا نقل ولا تفعيل مرّتين).
+  static bool writeOutcomeUnknown(Object? code) => code == sessionExpired || code == upstream || code == echo;
 
   // ── «كل الصفحات» للموظّف (٩ نوفمبر): رفض حرّاس التوجيه لطلبه — نصّه العربيّ في message، ويحمل صدى المفتاح ──
   static const employeeOnly = 'EMPLOYEE_ONLY';

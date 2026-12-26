@@ -489,9 +489,9 @@ List<AppModule> buildAppModules() {
             ? (ProviderService.isEarthlink ? 'cards.module_hint_pkg' : 'cards.module_hint').tr()
             : (ProviderService.isEarthlink ? 'cards.module_hint_pkg_n' : 'cards.module_hint_n')
                 .tr(namedArgs: {'n': formatIQD(stock.remaining!)}),
-        // «كل الشركات» (٨ نوفمبر): كارتات الشركة المختارة للعرض (الشراء والنقل من صفحتها) — الساس وايرث لنك (الخادم b42e0dc)
+        // «كل الشركات» (٨ نوفمبر): كارتات الشركة المختارة — الساس وايرث لنك (الخادم b42e0dc). والشراء والنقل لشركة ساسٍ من هنا
+        // (٢٦ ديسمبر) حين يعلنه خادمها، وإلّا للعرض بسببه — تقوله الشاشة نفسها ([CardsScreen] ⇐ MergedSectionBody.lockedText).
         page: () => MergedSection(
-            readOnly: true,
             perms: cardKeys,
             prefixes: const ['/api/v2/cards'],
             serves: (c) => c.provider == MergedProvider.sas4 || c.provider == MergedProvider.earthlink,

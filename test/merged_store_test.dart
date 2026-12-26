@@ -11,9 +11,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/account_api.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/company_route.dart';
+import 'package:rad_mysvcs/api/portal_services_api.dart' show ServiceImage;
 import 'package:rad_mysvcs/api/portal_store_api.dart';
 import 'package:rad_mysvcs/api/sales_api.dart';
 import 'package:rad_mysvcs/core/widgets/design_sheet.dart';
+import 'package:rad_mysvcs/screens/portal_settings/widgets/package_image.dart';
 import 'package:rad_mysvcs/screens/sales/sales_screen.dart';
 import 'package:rad_mysvcs/services/merged_mode.dart';
 import 'package:rad_mysvcs/services/permissions_service.dart';
@@ -24,7 +26,8 @@ import 'visual_perm/visual_perm_harness.dart';
 /// «متجر الوكيل» من «كل الشركات» (١١ ديسمبر — الدفعة د؛ المالك: «بلش بيهن كلهن بالتسلسل، وكل ما تبلش بشغلة تأكد ودقق»):
 ///   • شركةٌ معروضة غير المفتوحة: تبويب «المتجر» يظهر لها بمعروضاتها وطلباتها **بمفتاحها**، وقرارات الطلبات (قبول · رفض · تمّ · بيع)
 ///     حين تعلن قراءة طلباتها قبول الخادم (routed_writes ⇐ store_routed) — وإلّا مقفلةٌ بسببها بسطرٍ ظاهر ولا طلب كتابة.
-///   • إدارة المعروضات (الظهور والتعديل) غير موجَّهة ⇒ مقفلةٌ بسببها دائماً لشركةٍ غير المفتوحة.
+///   • إدارة المعروضات (الظهور والوصف وسعر العرض والصور — ٢٦ ديسمبر، المالك: «تمام سويهن كلهن»): من هنا **بمفتاحها** حين تعلنه
+///     قراءة متجرها (routed_items ⇐ store_items_routed فوق store_routed) — وإلّا مقفلةٌ بسببها كما كانت (مفتاحٌ مطفأ، خادمٌ أقدم).
 ///   • «بيع» من الطلب: البيع الموجَّه نفسه (مرجع نافذة المشترك) ثمّ «تمّ» برقم البيع — كلاهما بمفتاحها؛ وطلبٌ مدفوعٌ بحوالة:
 ///     «استلمته» بطريقته حين يعلن خادم شركته «البيع بحوالة» من هنا (`transfer.routed_writes` ⇐ transfer_routed — «الحوالات» من
 ///     «كل الشركات»)، وإلّا يُقال صراحةً أنّه يُسجَّل كاشاً من هنا.
@@ -35,6 +38,7 @@ const _store = '/api/v2/portal/store';
 const _storeOff = 'قبول طلبات متجر هذه الشركة ورفضها من صفحتها الآن — افتحها وحدها من «شركاتي» (لم يُحفظ شيء)';
 const _ordersLock = 'قبول طلبات متجر هذه الشركة ورفضها من صفحتها الآن — افتح الشركة وحدها';
 const _itemsLock = 'إدارة معروضات المتجر من صفحة الشركة — افتح الشركة وحدها';
+const _itemsOff = 'تعديل معروضات متجر هذه الشركة من صفحتها الآن — افتحها وحدها من «شركاتي» (لم يُحفظ شيء)';
 const _ref = 'r_AbCdEfGhIjKlMnOpQrStUv';
 
 final _png = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
@@ -89,6 +93,20 @@ class _Srv implements HttpClientAdapter {
   bool failProbe = false;
   Duration probeDelay = Duration.zero;
 
+  /// ما تعلنه قراءة متجر ايرث لنك عن إدارة معروضاته من هنا (routed_items ⇐ store_items_routed): true/false، أو null = بلا الحقل
+  /// (خادمٌ أقدم).
+  bool? itemsRouted;
+
+  /// المفتاح أُطفئ بعد فتح التبويب: حفظ المعروضات يُرفض بنصّ الخادم.
+  bool refuseItems = false;
+
+  /// معروضة كلّ شركةٍ كما حُفظت (الظهور، الوصف، سعر العرض، الصور) — مادّة ايرث لنك 7 ومادّة المفتوحة 1.
+  final listings = <bool, Map<String, dynamic>>{
+    true: {'id': 37, 'visible': true, 'description': '', 'price': null, 'shown_price': 45000, 'images': <Object>[]},
+    false: {'id': 31, 'visible': true, 'description': '', 'price': null, 'shown_price': 45000, 'images': <Object>[]},
+  };
+  int _img = 900;
+
   late List<Map<String, dynamic>> el = [
     _order(71, 'pending', item: 7, name: 'ONU ايرث', price: 45000, sub: {'idx': '88', 'username': 'zaid.el', 'name': 'زيد ايرث', 'phone': null}),
     _order(72, 'accepted', item: 7, name: 'ONU ايرث', price: 45000, sub: {'idx': '89', 'username': 'huda.el', 'name': 'هدى ايرث', 'phone': null},
@@ -113,12 +131,13 @@ class _Srv implements HttpClientAdapter {
       'items': [
         {
           'item_id': isEl ? 7 : 1, 'name': isEl ? 'ONU ايرث' : 'راوتر سوبرنت', 'unit': 'قطعة', 'sale_price': 45000, 'qty_on_hand': 5, 'active': true,
-          'listing': {'id': isEl ? 37 : 31, 'visible': true, 'description': '', 'price': null, 'shown_price': 45000, 'images': <Object>[]},
+          'listing': Map<String, dynamic>.from(listings[isEl]!),
         },
       ],
       'open_orders': p + a,
       'counts': {'pending': p, 'accepted': a},
       'limits': {'images': 3, 'desc': 500},
+      if (isEl && itemsRouted != null) 'routed_items': itemsRouted,
     };
   }
 
@@ -209,6 +228,42 @@ class _Srv implements HttpClientAdapter {
       }
       return _json(404, {'success': false, 'code': 'RECEIPT_NOT_FOUND', 'message': 'لا صورة حوالة لهذا الطلب'}, headers: h);
     }
+    // ── إدارة المعروضات: الحفظ والصور — مادّة كلّ شركةٍ لها وحدها ──
+    final itM = RegExp(r'^/api/v2/portal/store/items/(\d+)$').firstMatch(path);
+    final imgAdd = RegExp(r'^/api/v2/portal/store/items/(\d+)/images$').firstMatch(path);
+    final imgDel = RegExp(r'^/api/v2/portal/store/images/(\d+)$').firstMatch(path);
+    if ((itM != null && m == 'PUT') || (imgAdd != null && m == 'POST') || (imgDel != null && m == 'DELETE')) {
+      if (isEl && (refuseItems || itemsRouted != true)) {
+        return _json(409, {'success': false, 'code': 'STORE_ITEMS_ROUTED_OFF', 'message': _itemsOff}, headers: h);
+      }
+      final l = listings[isEl]!;
+      final own = isEl ? 7 : 1;
+      final itemId = itM ?? imgAdd;
+      if (itemId != null && int.parse(itemId.group(1)!) != own) {
+        return _json(404, {'success': false, 'code': 'ITEM_NOT_FOUND', 'message': 'لم يُعثر على هذه المادّة'}, headers: h);
+      }
+      final b = o.data is Map ? Map<String, dynamic>.from(o.data as Map) : <String, dynamic>{};
+      if (itM != null) {
+        if (b.containsKey('visible')) l['visible'] = b['visible'];
+        if (b.containsKey('description')) l['description'] = b['description'];
+        if (b.containsKey('price')) {
+          l['price'] = b['price'];
+          l['shown_price'] = b['price'] ?? 45000;
+        }
+      } else if (imgAdd != null) {
+        final id = ++_img;
+        l['images'] = [...(l['images'] as List), {'id': id, 'url': '/api/portal/store-img/$id-0123456789ab.webp'}];
+      } else {
+        final id = int.parse(imgDel!.group(1)!);
+        final before = (l['images'] as List).length;
+        l['images'] = [for (final x in l['images'] as List) if ((x as Map)['id'] != id) x];
+        // صورةٌ ليست لمادّةٍ من موادّ هذه الشركة
+        if ((l['images'] as List).length == before) {
+          return _json(404, {'success': false, 'code': 'IMAGE_NOT_FOUND', 'message': 'لم يُعثر على هذه الصورة'}, headers: h);
+        }
+      }
+      return _json(200, {'success': true, 'item': (_view(isEl)['items'] as List).first}, headers: h);
+    }
     final act = RegExp(r'^/api/v2/portal/store/orders/(\d+)/(accept|reject|done)$').firstMatch(path);
     if (act != null && m == 'POST') {
       final id = int.parse(act.group(1)!);
@@ -272,6 +327,7 @@ void main() {
     AccountApi.tokenSource = origToken;
     CompanyRoute.onWrite = origOnWrite;
     PortalStoreApi.debugClearReceipts();
+    storeImagePickerForTest = null;
     SalesState.reset();
     TransferPay.reset();
     CompanyRefs.reset();
@@ -424,8 +480,10 @@ void main() {
     });
   }
 
-  testWidgets('٣ إدارة المعروضات لشركةٍ غير المفتوحة: مقفلةٌ بسببها دائماً — لا ورقة تعديل ولا تبديل ظهور ولا طلب كتابة', (t) async {
+  for (final (label, flag) in [('المفتاح مطفأ', false), ('خادمٌ أقدم بلا الحقل', null)]) {
+  testWidgets('٣ ($label) إدارة المعروضات لشركةٍ غير المفتوحة لم يعلنها خادمها: مقفلةٌ بسببها — لا ورقة تعديل ولا تبديل ظهور ولا طلب كتابة', (t) async {
     await up(t);
+    srv.itemsRouted = flag;
     await openSales(t, w: 320, s: 1.2);
     await toStore(t);
     final lock = find.byKey(const ValueKey('store-items-routed-lock'));
@@ -440,6 +498,114 @@ void main() {
     await settleReal(t, 4);
     expect(t.widget<Switch>(find.byKey(const ValueKey('store-visible-7'))).onChanged, isNull);
     expect(srv.writes, isEmpty, reason: '${srv.writes}');
+    await settleReal(t, 20);
+    expect(t.takeException(), isNull);
+    await down(t);
+  });
+  }
+
+  for (final (w, s) in [(320.0, 1.2), (390.0, 1.0)]) {
+    testWidgets('٣ب @$w ×$s خادمها يعلن إدارة المعروضات: الظهور والوصف وسعر العرض والصور — كلّها بمفتاح شركتها وحدها، والورقة تسمّيها', (t) async {
+      await up(t);
+      srv.itemsRouted = true;
+      final dropped = <String>[];
+      CompanyRoute.onWrite = dropped.add;
+      storeImagePickerForTest = () async => PreparedPackageImage(ServiceImage(Uint8List.fromList([1, 2, 3]), 'image/jpeg'), 10, 10);
+      await openSales(t, w: w, s: s);
+      await toStore(t);
+      expect(find.byKey(const ValueKey('store-items-routed-lock')), findsNothing, reason: 'لا قفل والخادم يعلن إدارتها من هنا');
+      noClipIn(find.byKey(const ValueKey('store-items')), 'الموادّ @$w ×$s');
+
+      // ١. مفتاح الظهور من القائمة
+      final sw = find.byKey(const ValueKey('store-visible-7'));
+      await t.ensureVisible(sw);
+      expect(t.widget<Switch>(sw).onChanged, isNotNull);
+      await t.tap(sw);
+      await settleReal(t, 12);
+      expect(srv.writes.map((x) => (x.$1, x.$2)).toList(), [('$_store/items/7', _kEl)]);
+      expect(srv.writes.single.$3, equals({'visible': false}));
+      expect(srv.listings[true]!['visible'], isFalse);
+
+      // ٢. ورقة المادّة: اسم الشركة في رأسها، ثمّ الوصف وسعر العرض
+      await t.ensureVisible(find.byKey(const ValueKey('store-edit-7')));
+      await t.tap(find.byKey(const ValueKey('store-edit-7')));
+      await settleReal(t, 6);
+      final sheet = find.byType(DesignSheet);
+      expect(find.descendant(of: sheet, matching: find.text('المادّة بالمتجر')), findsOneWidget);
+      expect(find.descendant(of: sheet, matching: find.textContaining('«ايرث لنك»')), findsOneWidget, reason: 'الورقة تسمّي شركة المتجر');
+      noClipIn(sheet, 'ورقة المادّة @$w ×$s');
+      await snap(t, 'store_item_sheet_${w.toInt()}');
+
+      // صورةٌ تُرفع ثمّ تُحذف — فوراً وبمفتاحها
+      await t.ensureVisible(find.byKey(const ValueKey('store-sheet-add-img')));
+      await t.tap(find.byKey(const ValueKey('store-sheet-add-img')));
+      await settleReal(t, 8);
+      expect(find.byKey(const ValueKey('store-sheet-img-901')), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('store-sheet-img-del-901')));
+      await settleReal(t, 8);
+      expect(find.byKey(const ValueKey('store-sheet-img-901')), findsNothing);
+
+      await t.ensureVisible(find.byKey(const ValueKey('store-sheet-desc')));
+      await t.enterText(find.byKey(const ValueKey('store-sheet-desc')), 'راوتر بضمان سنة');
+      await t.ensureVisible(find.byKey(const ValueKey('store-sheet-price')));
+      await t.enterText(find.byKey(const ValueKey('store-sheet-price')), '40000');
+      await t.pump();
+      await t.tap(find.text('sales.save'.tr()));
+      await settleReal(t, 12);
+      expect(find.descendant(of: sheet, matching: find.text('المادّة بالمتجر')), findsNothing, reason: 'حُفظ فأُغلقت');
+
+      expect(srv.writes.map((x) => (x.$1, x.$2)).toList(), [
+        ('$_store/items/7', _kEl),
+        ('$_store/items/7/images', _kEl),
+        ('$_store/images/901', _kEl),
+        ('$_store/items/7', _kEl),
+      ]);
+      expect(srv.writes.last.$3, equals({'visible': false, 'description': 'راوتر بضمان سنة', 'price': 40000}));
+      expect(srv.listings[true], containsPair('shown_price', 40000));
+      expect(srv.listings[false], containsPair('shown_price', 45000), reason: 'معروضة المفتوحة لم تُمسّ');
+      expect(storeToOpen(), isEmpty, reason: 'لا شيء للمفتوحة: ${srv.asked}');
+      expect(dropped, isEmpty, reason: 'حفظ معروضات المتجر لا يُسقط قائمة مشتركي الشركة');
+      await settleReal(t, 20);
+      expect(t.takeException(), isNull);
+      await down(t);
+    });
+  }
+
+  testWidgets('٣ج المفتاح أُطفئ بعد فتح التبويب: رفض الخادم برسالته — لا شيء حُفظ، والورقة باقيةٌ بما كُتب فيها', (t) async {
+    await up(t);
+    srv.itemsRouted = true;
+    await openSales(t);
+    await toStore(t);
+    srv.refuseItems = true;
+    await t.ensureVisible(find.byKey(const ValueKey('store-edit-7')));
+    await t.tap(find.byKey(const ValueKey('store-edit-7')));
+    await settleReal(t, 6);
+    await t.ensureVisible(find.byKey(const ValueKey('store-sheet-price')));
+    await t.enterText(find.byKey(const ValueKey('store-sheet-price')), '39000');
+    await t.pump();
+    await t.tap(find.text('sales.save'.tr()));
+    await settleReal(t, 8);
+    expect(srv.writes.single.$2, _kEl);
+    expect(find.text(_itemsOff), findsOneWidget, reason: 'نصّ الخادم كما هو');
+    expect(find.text('المادّة بالمتجر'), findsOneWidget, reason: 'الورقة باقية');
+    expect(srv.listings[true], containsPair('shown_price', 45000));
+    await settleReal(t, 20);
+    expect(t.takeException(), isNull);
+    await down(t);
+  });
+
+  testWidgets('٣د المفتوحة داخل «كل الشركات» كما كانت حرفاً: إدارة معروضاتها بلا مفتاح ولا قفل — ولو لم يعلن خادمها شيئاً', (t) async {
+    await up(t, focus: _kOpen);
+    await openSales(t);
+    await toStore(t);
+    expect(find.byKey(const ValueKey('store-items-routed-lock')), findsNothing);
+    final sw = find.byKey(const ValueKey('store-visible-1'));
+    await t.ensureVisible(sw);
+    await t.tap(sw);
+    await settleReal(t, 12);
+    expect(srv.writes.map((x) => (x.$1, x.$2)).toList(), [('$_store/items/1', null)]);
+    expect(srv.listings[false]!['visible'], isFalse);
+    expect(srv.listings[true]!['visible'], isTrue, reason: 'معروضة ايرث لنك لم تُمسّ');
     await settleReal(t, 20);
     expect(t.takeException(), isNull);
     await down(t);
@@ -726,12 +892,21 @@ void main() {
     expect(await t.runAsync(() => MergedMode.enter()), isTrue);
     MergedMode.focus.value = _kEl;
     srv.asked.clear();
+    // وخادمها يعلن إدارة المعروضات (٢٦ ديسمبر) — صفحةٌ ليست صفحته الحاليّة تبقى مقفلةً بسببها
+    srv.itemsRouted = true;
     await openSales(t);
     await toStore(t);
     expect(keyed('$_store/orders').toSet(), {_kEl});
     await t.ensureVisible(find.byKey(const ValueKey('store-accept-71')));
     await t.tap(find.byKey(const ValueKey('store-accept-71')));
     await settleReal(t, 4);
+    expect(srv.writes, isEmpty, reason: '${srv.writes}');
+    expect(find.byKey(const ValueKey('store-items-routed-lock')), findsOneWidget, reason: 'المعروضات مقفلةٌ بسبب الصفحة ولو أعلن الخادم');
+    await t.ensureVisible(find.byKey(const ValueKey('store-edit-7')));
+    await t.tap(find.byKey(const ValueKey('store-edit-7')));
+    await settleReal(t, 4);
+    expect(find.text('المادّة بالمتجر'), findsNothing, reason: 'لا ورقة تعديل');
+    expect(t.widget<Switch>(find.byKey(const ValueKey('store-visible-7'))).onChanged, isNull);
     expect(srv.writes, isEmpty, reason: '${srv.writes}');
     await settleReal(t, 20);
     expect(t.takeException(), isNull);
@@ -781,6 +956,25 @@ void main() {
       expect(w.ok, isFalse);
       expect(w.message, 'تعذّر تحديد الشركة — أغلق القسم وافتحه من جديد');
     }
+    // إعلان إدارة المعروضات (٢٦ ديسمبر): يُقرأ من قراءة المتجر الموجَّهة وحدها — والمفتوحة بلاه
+    for (final (flag, want) in [(true, true), (false, false), (null, null)]) {
+      srv.itemsRouted = flag;
+      final rv = await t.runAsync(() => PortalStoreApi.view(companyKey: _kEl));
+      expect(rv!.view!.routedItems, want, reason: 'routed_items=$flag');
+    }
+    final ov = await t.runAsync(() => PortalStoreApi.view());
+    expect(ov!.view!.routedItems, isNull, reason: 'المفتوحة بلا الحقل');
+    // ومفتاحٌ ليس مفتاح شركة لا يحفظ معروضةً ولا صورة
+    srv.asked.clear();
+    for (final w in [
+      await t.runAsync(() => PortalStoreApi.saveItem(7, visible: false, companyKey: bad)),
+      await t.runAsync(() => PortalStoreApi.addImage(7, 'data:image/png;base64,AA==', companyKey: bad)),
+      await t.runAsync(() => PortalStoreApi.removeImage(901, companyKey: bad)),
+    ]) {
+      expect(w!.ok, isFalse);
+      expect(w.message, 'تعذّر تحديد الشركة — أغلق القسم وافتحه من جديد');
+    }
+    expect(srv.asked, isEmpty, reason: 'لا طلب بمفتاحٍ غير صالح: ${srv.asked}');
     await down(t);
   });
 }

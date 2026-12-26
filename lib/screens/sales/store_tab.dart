@@ -9,7 +9,8 @@ part of 'sales_screen.dart';
 // «المتجر: الدفع» (٢٥ نوفمبر): الطلب يقول طريقة دفع المشترك (كاش عند الاستلام / حوالة زين كاش / حوالة ماستر) و«صورة الحوالة» تفتحها.
 // «كل الشركات» (١١ ديسمبر — الدفعة د): التبويب لشركةٍ معروضة غير المفتوحة ([_StoreTab.companyKey]) — طلباتها وصورة حوالتها وقراراتها
 // بمفتاحها صراحةً، والقرارات حين تعلن قراءة طلباتها قبول الخادم (routed_writes ⇐ store_routed) وإلّا مقفلةٌ بسببها بسطرٍ ظاهر؛ وإدارة
-// المعروضات (الظهور والوصف والصور والسعر) غير موجَّهة ⇒ مقفلةٌ بسببها من صفحة الشركة.
+// المعروضات (الظهور والوصف والصور والسعر — ٢٦ ديسمبر) لها بمفتاحها حين تعلنه قراءة متجرها (routed_items ⇐ store_items_routed)،
+// وإلّا مقفلةٌ بسببها من صفحة الشركة كما كانت.
 
 /// للاختبار: بدل معرض الهاتف في «إضافة صورة».
 @visibleForTesting
@@ -107,15 +108,19 @@ class _StoreTabState extends State<_StoreTab> {
     );
   }
 
-  /// إدارة المعروضات غير موجَّهة: لشركةٍ معروضة غير المفتوحة مقفلةٌ بهذا السبب.
-  String? get _itemsLock => !_routed
+  /// إدارة معروضات شركةٍ معروضة غير المفتوحة (٢٦ ديسمبر): من هنا حين تعلنه قراءة متجرها ([StoreView.routedItems])، وعلى صفحةٍ
+  /// يُكتب عليها من هنا ([MergedOps.writeLockAt]: لا فايبر اكس ولا صفحةٌ ليست صفحة الموظّف الحاليّة).
+  bool get _itemsRouted => !_routed || (widget.view.routedItems == true && MergedOps.writeLockAt(widget.companyKey) == null);
+
+  /// وإلّا مقفلةٌ بهذا السبب (كما كانت).
+  String? get _itemsLock => _itemsRouted
       ? null
       : mergedWord(
           tl('إدارة معروضات المتجر من صفحة الشركة — افتح الشركة وحدها'),
           tl('إدارة معروضات المتجر من الصفحة نفسها — انتقل إليها من «صفحاتي»'),
         );
 
-  bool get _canItems => widget.canItems && !_routed;
+  bool get _canItems => widget.canItems && _itemsRouted;
 
   @override
   void initState() {
@@ -188,7 +193,7 @@ class _StoreTabState extends State<_StoreTab> {
   Future<void> _toggle(StoreItem it, bool v) async {
     if (_busy != null || !_canItems) return;
     setState(() => _busy = 'vis:${it.itemId}');
-    final r = await PortalStoreApi.saveItem(it.itemId, visible: v);
+    final r = await PortalStoreApi.saveItem(it.itemId, visible: v, companyKey: widget.companyKey);
     if (!mounted) return;
     setState(() => _busy = null);
     showSheetSnack(
@@ -209,7 +214,8 @@ class _StoreTabState extends State<_StoreTab> {
     if (!_canItems) return;
     final changed = await _showSheet(
       context,
-      _StoreItemSheet(item: it, imagesMax: widget.view.imagesMax, descMax: widget.view.descMax),
+      // شركة التبويب لحظة الفتح — حفظ النافذة وصورها لها صراحةً بمفتاحها
+      _StoreItemSheet(item: it, imagesMax: widget.view.imagesMax, descMax: widget.view.descMax, companyKey: widget.companyKey),
     );
     if (changed == true && mounted) _changed();
   }
@@ -789,8 +795,11 @@ class _StoreItemRow extends StatelessWidget {
 // ─── تعديل المادّة بالمتجر ───
 
 class _StoreItemSheet extends StatefulWidget {
-  const _StoreItemSheet({required this.item, required this.imagesMax, required this.descMax});
+  const _StoreItemSheet({required this.item, required this.imagesMax, required this.descMax, this.companyKey});
   final StoreItem item;
+
+  /// «كل الشركات»: شركة النافذة (null = المفتوحة).
+  final String? companyKey;
   final int imagesMax;
   final int descMax;
 
@@ -842,6 +851,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
       description: _desc.text.trim(),
       setPrice: true,
       price: _priceEmpty ? null : _priceValue,
+      companyKey: widget.companyKey,
     );
     if (!mounted) return;
     setState(() => _busy = null);
@@ -859,7 +869,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
     try {
       final picked = await (storeImagePickerForTest ?? pickPackageImage)();
       if (picked == null) return;
-      final r = await PortalStoreApi.addImage(_cur.itemId, picked.image.dataUrl);
+      final r = await PortalStoreApi.addImage(_cur.itemId, picked.image.dataUrl, companyKey: widget.companyKey);
       if (!mounted) return;
       if (r.ok && r.item != null) {
         setState(() {
@@ -882,7 +892,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
   Future<void> _removeImage(StoreImage im) async {
     if (_busy != null) return;
     setState(() => _busy = im.id);
-    final r = await PortalStoreApi.removeImage(im.id);
+    final r = await PortalStoreApi.removeImage(im.id, companyKey: widget.companyKey);
     if (!mounted) return;
     setState(() {
       _busy = null;
@@ -908,7 +918,8 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
         header: SheetHeaderBar(
           icon: LucideIcons.store300,
           title: tl('المادّة بالمتجر'),
-          subtitle: it.name,
+          // «كل الشركات»: النافذة تسمّي شركة المتجر التي تُعدَّل معروضاتها
+          subtitle: widget.companyKey == null ? it.name : MergedOps.withCompany(it.name, widget.companyKey),
           subtitleMaxLines: 3,
           onClose: _close,
         ),

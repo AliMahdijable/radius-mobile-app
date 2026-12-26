@@ -161,6 +161,29 @@ void main() {
           append('lib/screens/reports/activity_log_report_screen.dart',
               'Future<void> _planted(int id, String? companyKey) => ExpensesApi.delete(id, companyKey: companyKey);'),
           'activity_log_report_screen.dart ExpensesApi.delete');
+      // الكارتات ومعروضات المتجر (٢٦ ديسمبر): نافذة الشراء بالشريط، والنقل بمحلّيٍّ منه، وشراءٌ بلا شركة النافذة، وورقة المادّة بـnull
+      const cs = 'lib/screens/cards/cards_screen.dart';
+      proves(moneyKeyVerdict,
+          plant(cs, 'onPurchased: () => bought = true, companyKey: _companyKey)',
+              'onPurchased: () => bought = true, companyKey: MergedMode.focused?.key)'),
+          'من الشريط');
+      proves(moneyKeyVerdict, plant(cs, 'final key = _companyKey;', 'final key = MergedMode.focus.value;'), 'محلّيٌّ من');
+      proves(moneyKeyVerdict,
+          plant(cs, 'String? get _companyKey => MergedSection.routeKeyOf(context);', 'String? get _companyKey => MergedMode.focus.value;'),
+          'بتعريفٍ غير شجرة القسم');
+      proves(moneyKeyVerdict,
+          plant('lib/screens/cards/sheets/card_purchase_sheet.dart', 'companyKey: widget.companyKey,\n      routeAdmin: _options.routed.admin,',
+              'companyKey: null,\n      routeAdmin: _options.routed.admin,'),
+          'companyKey: null');
+      proves(moneyKeyVerdict,
+          plant('lib/screens/sales/store_tab.dart', 'descMax: widget.view.descMax, companyKey: widget.companyKey)',
+              'descMax: widget.view.descMax, companyKey: null)'),
+          'companyKey: null');
+      // وكتابة كارتاتٍ بلا خيارات المفتاح في طبقة الـAPI (تأخذ المفتوحة أو تُرفض بدل شركتها)
+      proves(dioVerdict,
+          plant('lib/api/cards_api.dart', "if (confirmRepeat) 'confirm_repeat': true,\n          if (companyKey != null) 'route_admin': routeAdmin ?? '',\n        },\n        options: _keyed(companyKey),",
+              "if (confirmRepeat) 'confirm_repeat': true,\n          if (companyKey != null) 'route_admin': routeAdmin ?? '',\n        },"),
+          'cards_api.dart');
     });
 
     test('٦: runOpen أو pin بالشريط مكان غلاف الصفّ، وكتابةٌ في إغلاقٍ مؤجَّل داخل الغلاف', () {

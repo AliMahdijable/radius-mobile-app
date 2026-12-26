@@ -7,7 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../api/cards_api.dart' show CardsState;
 import '../../api/company_route.dart';
 import '../../api/debt_cutoff_manual_api.dart' show DcmMode;
-import '../../api/debt_due_api.dart' show dueDayLabel;
+import '../../api/debt_due_api.dart' show DebtDueApi, dueDayLabel;
 import '../../api/receipt_facts.dart';
 import '../../api/renew_requests_api.dart';
 import '../../api/op_notes_api.dart';
@@ -25,6 +25,7 @@ import '../../core/util/server_time.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/print_feedback.dart';
+import '../../models/merged_company.dart';
 import '../../models/subscriber.dart';
 import '../../services/merged_mode.dart';
 import '../../services/notification_router.dart';
@@ -391,8 +392,13 @@ class RenewRequestDetails extends StatefulWidget {
     this.readOnlyCompany,
     this.openCompany = false,
     this.companyKey,
+    this.routedExec = false,
   });
   final RenewRequest request;
+
+  /// «كل الشركات» (٢٦ ديسمبر): خادم شركة الطلب ([companyKey]) يعلن «تفعيل الآن» / «تسديد الآن» لطلبها الموجَّه (renew-settings.exec
+  /// بقراءتها الموجَّهة) ⇒ الفحص والتنفيذ لها بمفتاحها. false (والمفتوحة لا تقرؤه): كما كان.
+  final bool routedExec;
 
   /// «كل الشركات» (١١ ديسمبر — الدفعة د): شركة القائمة لحظة فتح الطلب (null = المفتوحة) — الصورة والقبول والرفض و«تمّ» لها
   /// صراحةً ([CompanyRoute.pin])، واسمها ظاهرٌ فوق الأزرار، وصفحة مشتركه من قائمتها هي.
@@ -432,24 +438,44 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
   String? _execMsg;
   RenewCheck? _execBy;
 
-  static const _naCodes = {'EXEC_OFF', 'EXEC_UNSUPPORTED', 'EXEC_MERGED_EMPLOYEE'};
+  /// «كل الشركات» (٢٦ ديسمبر): ومعها ما يقول «التنفيذ من هنا غير مفتوحٍ لهذه الشركة الآن» — مفتاحا التوجيه مطفآن، أو شركةٌ لا يُوجَّه
+  /// لها التنفيذ (المُضافة) — فتعود الأزرار كما كانت.
+  static const _naCodes = {
+    'EXEC_OFF', 'EXEC_UNSUPPORTED', 'EXEC_MERGED_EMPLOYEE', 'RX_ROUTED_OFF', 'RENEW_ROUTED_OFF', 'FX_ROUTED_OFF', CompanyRouteCodes.notAllowed, //
+  };
 
   // «موعد التسديد» (١٤ ديسمبر — المالك: «لازم نكمل كلشي حبي»): طلبٌ «بالآجل» يُفعَّل ديناً ⇒ موعده و«إن لم يسدّد بالموعد» كنافذة التجديد
   // تحت لوحة الفحص، وسطره بالتأكيد، ويُضبط بعد نجاح التنفيذ وحده (تعذّره سطر متابعة — التفعيل تمّ). [_dueSaved] تاريخه للوصل.
   DebtDueController? _dueCtl;
   String? _dueSaved;
-  DebtDueController _dueFor(RenewRequest r) => _dueCtl ??= DebtDueController(
-        idx: r.subscriberIdx,
-        username: r.username ?? '',
-        enabled: widget.companyKey == null && widget.readOnlyCompany == null,
-        // «موعد التسديد بالآجل» (١٤ ديسمبر): ما اختاره المشترك مختارٌ سلفاً (null ⇒ «بلا موعد» كما كان)
-        initialDays: r.isCredit ? r.dueDays : null,
-      );
+  DebtDueController _dueFor(RenewRequest r) {
+    final key = widget.companyKey;
+    // «كل الشركات» (٢٦ ديسمبر): طلب شركةٍ غير المفتوحة ⇒ موعده يُقرأ ويُضبط لشركته بمفتاحها ([MergedOps] — الخادم يربط الضبط بنافذة
+    // مشتركه)، لشركةٍ تعطي الإيقاف وحدها؛ وكتابتها الموجَّهة مطفأة ⇒ لا قسم (DueInfo.fromBody). المفتوحة كما كانت حرفاً.
+    final row = key == null ? null : Subscriber.fromJson({'idx': r.subscriberIdx, 'username': r.username ?? ''}).withCompany(key);
+    final p = key == null ? null : MergedMode.companyOf(key)?.provider;
+    final served = key == null || p == MergedProvider.sas4 || p == MergedProvider.earthlink || p == MergedProvider.kit;
+    return _dueCtl ??= DebtDueController(
+      idx: r.subscriberIdx,
+      username: r.username ?? '',
+      enabled: widget.readOnlyCompany == null && served,
+      fetch: row == null ? null : () => MergedOps.run(row, () => DebtDueApi.forSub(idx: row.idx, username: row.username)),
+      send: row == null
+          ? null
+          : ({idx, required username, required dueDate, required mode, name}) =>
+              MergedOps.write(row, () => DebtDueApi.set(idx: idx, username: username, dueDate: dueDate, mode: mode, name: name)),
+      // «موعد التسديد بالآجل» (١٤ ديسمبر): ما اختاره المشترك مختارٌ سلفاً (null ⇒ «بلا موعد» كما كان)
+      initialDays: r.isCredit ? r.dueDays : null,
+    );
+  }
   bool _dueApplies(RenewCheck? c) => c != null && !c.isDebt && c.payType == 'non-cash';
 
-  /// مفتاح الصفحة (renew-settings exec) + طلبٌ تُحسم قراراته من هنا للشركة المفتوحة — لا طلب شركةٍ أخرى بـ«كل الشركات» ولا للعرض.
+  /// مفتاح الصفحة (renew-settings exec) + طلبٌ تُحسم قراراته من هنا — للمفتوحة بإعدادها، ولشركةٍ أخرى بـ«كل الشركات» (٢٦ ديسمبر)
+  /// بإعلان خادمها هي ([RenewRequestDetails.routedExec])؛ ولا للعرض.
   bool get _execOn =>
-      RenewRequestsState.gate.value?.access.exec == true && widget.companyKey == null && widget.readOnlyCompany == null && !_execNA;
+      widget.readOnlyCompany == null &&
+      !_execNA &&
+      (widget.companyKey == null ? RenewRequestsState.gate.value?.access.exec == true : widget.routedExec);
 
   /// بشركة الطلب صراحةً كبقيّة القرارات ([_act]).
   Future<T> _route<T>(Future<T> Function() f) {
@@ -457,12 +483,12 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
     return widget.openCompany ? CompanyRoute.runOpen(f) : key != null ? CompanyRoute.pin(key, f) : f();
   }
 
-  // «ملاحظة العمليّة» (١٩ ديسمبر): ملاحظتك على هذا التفعيل — وملاحظة المشترك من طلبه ينقلها الخادم وحده. التنفيذ للشركة المفتوحة وحدها
-  // ([_execOn]) ⇒ حالها للمفتوحة.
+  // «ملاحظة العمليّة» (١٩ ديسمبر): ملاحظتك على هذا التفعيل — وملاحظة المشترك من طلبه ينقلها الخادم وحده. حالها لشركة الطلب نفسها
+  // (المفتوحة، أو شركته بمفتاحها في «كل الشركات»).
   final _opNoteCtl = TextEditingController();
   bool _opOn = false;
   Future<void> _loadOpNotes() async {
-    final on = await OpNotesApi.status();
+    final on = await OpNotesApi.status(key: widget.companyKey);
     if (mounted && on != _opOn) setState(() => _opOn = on);
   }
 
@@ -586,6 +612,9 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
         rows.add((tl('الطريقة'), c.method == 'deposit' ? tl('رصيد الإيداع') : tl('من رصيدك')));
       }
     }
+    // «كل الشركات»: تأكيد المال يسمّي شركة الطلب التي يُنفَّذ فيها (المفتوحة بلا السطر — كما كان)
+    final coName = MergedMode.rowCompanyName(widget.companyKey);
+    if (widget.companyKey != null && coName != null) rows.insert(0, (tl('الشركة'), coName));
     final title = c.isDebt ? tl('تسديد دين {0} الآن؟', [_r.title]) : tl('تفعيل {0} الآن؟', [_r.title]);
     final yes = c.isDebt ? tl('نعم، سدّد الآن') : (c.force ? tl('نعم، فعّل رغم ذلك') : tl('نعم، فعّل الآن'));
     return showDialog<bool>(
@@ -652,9 +681,15 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
     if (result != null && result.touched) {
       // تغيّر المشترك (أو قد يكون): القوائم والانتهاء والدين من جديد، وعدد الكارتات لم يعد مضموناً
       SubscriberEvents.notifyChange();
-      if (c.method == 'card') CardsState.invalidate();
+      // عدد كارتات المفتوحة وحدها (شارة الجلسة) — كارت شركةٍ أخرى لا يمسّها
+      if (c.method == 'card' && widget.companyKey == null) CardsState.invalidate();
     }
-    unawaited(RenewRequestsState.ensureFresh(force: true));
+    // جرس المفتوحة لها وحدها — تنفيذ طلب شركةٍ أخرى يُقرأ في جرس «كل الشركات» ([MergedBell]) كقراراته ([_act])
+    if (widget.companyKey == null) {
+      unawaited(RenewRequestsState.ensureFresh(force: true));
+    } else {
+      unawaited(MergedBell.ensureFresh(force: true));
+    }
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (result == null) {
       messenger?.showSnackBar(SnackBar(
@@ -1458,9 +1493,11 @@ Future<void> openRenewSubscriber(BuildContext context, RenewRequest r, {String? 
 /// النافذة السريعة (الجرس والإشعار): الطلب كاملاً — الصورة والإجراءات — بلا مغادرة الشاشة. بعد الرفض/«تمّ التفعيل» تُغلق،
 /// وبعد «قبول» تبقى (التالي: صفحته للتجديد). [openCompany]: طلب الشركة المفتوحة صراحةً ([RenewRequestDetails.openCompany]).
 Future<void> showRenewRequestSheet(BuildContext context, RenewRequest request,
-    {String? readOnlyCompany, bool openCompany = false, String? companyKey}) {
-  // «تفعيل الآن» للصفحة المفتوحة ⇒ العنوان الفرعيّ يقول «فعّل/سدّد» لا «اقبل»
-  final exec = RenewRequestsState.gate.value?.access.exec == true && companyKey == null && readOnlyCompany == null && request.isOpen;
+    {String? readOnlyCompany, bool openCompany = false, String? companyKey, bool routedExec = false}) {
+  // «تفعيل الآن» ⇒ العنوان الفرعيّ يقول «فعّل/سدّد» لا «اقبل» — للمفتوحة بإعدادها، ولشركةٍ أخرى بإعلان خادمها ([routedExec])
+  final exec = readOnlyCompany == null &&
+      request.isOpen &&
+      (companyKey == null ? RenewRequestsState.gate.value?.access.exec == true : routedExec);
   return showAppSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -1488,6 +1525,7 @@ Future<void> showRenewRequestSheet(BuildContext context, RenewRequest request,
         readOnlyCompany: readOnlyCompany,
         openCompany: openCompany,
         companyKey: companyKey,
+        routedExec: routedExec,
         onChanged: (r, action) {
           // «تفعيل الآن» يبقى مفتوحاً على نتيجته («تمّ التنفيذ» أو الجزئيّ) — التالي منه صفحة المشترك
           if (action != 'accept' && action != 'executed' && Navigator.of(ctx).canPop()) Navigator.of(ctx).pop();
@@ -1611,6 +1649,6 @@ class RenewInboxSection extends StatelessWidget {
 Future<void> _openBellRenew(BuildContext context, RenewRequest r, MergedBellRenew? part) async {
   if (part == null) return showRenewRequestSheet(context, r, openCompany: true);
   await showRenewRequestSheet(context, r,
-      readOnlyCompany: part.viewOnly ? part.company.name : null, companyKey: part.company.key);
+      readOnlyCompany: part.viewOnly ? part.company.name : null, companyKey: part.company.key, routedExec: part.exec && !part.viewOnly);
   unawaited(MergedBell.ensureFresh(force: true));
 }

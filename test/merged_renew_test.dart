@@ -505,16 +505,29 @@ void main() {
       expect(CompanyRoute.keeps('$_base/41/$a'), isTrue, reason: a);
       expect(CompanyRoute.keeps('/api/v2/portal/store/orders/7/$a'), isTrue, reason: 'store $a');
     }
+    // معروضات المتجر وصورها (٢٦ ديسمبر — صارت موجَّهة): جدول المتجر لا يغيّر قائمة الشركة
+    for (final p in ['/api/v2/portal/store/items/7', '/api/v2/portal/store/items/7/images', '/api/v2/portal/store/images/3']) {
+      expect(CompanyRoute.keeps(p), isTrue, reason: p);
+    }
     for (final p in [
       '$_base/41/accept/x',
       '$_base/x41/accept',
       '$_base/41/undo',
       '$_base/41',
+      // «تفعيل الآن» (٢٦ ديسمبر — صار موجَّهاً): يفعّل المشترك ⇒ قائمة شركته تُجلب من جديد
+      '$_base/41/execute',
       '/api/v2/portal/renew-settings',
       '/api/v2/portal/store/orders/7/delete',
-      '/api/v2/portal/store/items/7',
+      '/api/v2/portal/store/items/x7',
+      '/api/v2/portal/store/items/7/x',
+      '/api/v2/portal/store/items/7/images/x',
+      '/api/v2/portal/store/images/3/x',
+      '/api/v2/portal/store/images',
       '/api/v2/portal/store/orders/7/accept/x',
       '/api/v2/subscribers/900/pay-debt',
+      // شراء الكارتات ونقلها: الرصيد تغيّر ⇒ تُسقَط (لوحتها تُقرأ من جديد)
+      '/api/v2/cards/purchase',
+      '/api/v2/cards/series/2026-2/transfer',
     ]) {
       expect(CompanyRoute.keeps(p), isFalse, reason: p);
     }

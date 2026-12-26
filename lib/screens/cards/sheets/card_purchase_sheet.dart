@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../api/cards_api.dart';
+import '../../../api/company_route.dart';
+import '../../../services/merged_mode.dart';
 import '../../../core/util/bidi.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/design_sheet.dart';
@@ -15,6 +17,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../cards_widgets.dart';
 import 'card_transfer_sheet.dart' show cardsCount, parseCardNumber;
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شراء كارتاتٍ من رصيد الوكيل (٢٩ أكتوبر — المالك: «اكو ساسات … تدعم شراء كارتات يستقطع من الرصيد»): إضافة «شراء كروت»
 /// في الساس — فئاتها بأسعارها من صفحتها، والشراء طلبٌ تولّد له وظيفةٌ سلسلةً جديدة خلال ثوانٍ فتظهر في الكارتات. صاحب الحساب
@@ -24,14 +27,17 @@ import 'card_transfer_sheet.dart' show cardsCount, parseCardNumber;
 /// مرّتين، ويتجدّد بتغيّر أيّ حقل أو بحكمٍ نهائيّ؛ وتكرارٌ خلال ٥ دقائق يطلب «نعم، اشترِ مرّةً ثانية» صريحاً. غير المحسوم يُقال كما
 /// هو مع سجلّ الشراء — لا «فشل». بعد القبول يُتابَع السجلّ حتى تصل الكارتات. [onPurchased] مع كلّ شراءٍ قُبل (فتُحدَّث الشاشة
 /// بعد الإغلاق مهما أُغلقت النافذة — زرّ، رجوع، سحب).
-Future<void> showCardPurchaseSheet(BuildContext context, CardPurchaseOptions options, {VoidCallback? onPurchased}) {
+///
+/// [companyKey] («كل الشركات»، ٢٦ ديسمبر): شركة القسم لحظة الفتح (null = المفتوحة) — خياراتها وسجلّها وشراؤها لها صراحةً بمفتاحها،
+/// واسمها في رأس النافذة، ومعرّفها الذي أعلنته خياراتها يعود في جسم الشراء.
+Future<void> showCardPurchaseSheet(BuildContext context, CardPurchaseOptions options, {VoidCallback? onPurchased, String? companyKey}) {
   return showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.scrim,
-    builder: (_) => CardPurchaseSheet(options: options, onPurchased: onPurchased),
+    builder: (_) => CardPurchaseSheet(options: options, onPurchased: onPurchased, companyKey: companyKey),
   );
 }
 
@@ -41,8 +47,12 @@ class CardPurchaseSheet extends StatefulWidget {
     required this.options,
     this.onPurchased,
     this.watchEvery = const Duration(seconds: 3),
+    this.companyKey,
   });
   final CardPurchaseOptions options;
+
+  /// «كل الشركات»: شركة النافذة (null = المفتوحة).
+  final String? companyKey;
   final VoidCallback? onPurchased;
 
   /// كم بين قراءتي السجلّ وهو يتابع طلباً قُبل (حتى تصل الكارتات) — الاختبار يقصّره.
@@ -97,8 +107,9 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
 
   /// الرصيد والفئات طازجان عند الفتح (الشاشة قرأتهما قبل قليل — قد يكون الرصيد تغيّر بتفعيل).
   Future<void> _refreshOptions() async {
-    final o = await CardsApi.purchaseOptions();
-    if (!mounted || !o.enabled) return;
+    final o = await CardsApi.purchaseOptions(companyKey: widget.companyKey);
+    // الموجَّه: خياراتٌ لا تعلن القبول (المفتاح أُطفئ بعد الفتح) لا تُستبدل بها المعروضة — الشراء يردّه الخادم برسالته
+    if (!mounted || !o.enabled || (widget.companyKey != null && !o.routed.open)) return;
     setState(() {
       _options = o;
       if (_value != null && !o.values.any((v) => v.value == _value)) _value = null;
@@ -107,7 +118,7 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
 
   Future<void> _loadHistory({bool quiet = false}) async {
     if (!quiet && mounted) setState(() => _historyLoading = true);
-    final h = await CardsApi.purchaseHistory();
+    final h = await CardsApi.purchaseHistory(companyKey: widget.companyKey);
     if (!mounted) return;
     setState(() {
       _historyLoading = false;
@@ -175,6 +186,8 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
       quantity: qty,
       requestId: _requestId!,
       confirmRepeat: confirmRepeat,
+      companyKey: widget.companyKey,
+      routeAdmin: _options.routed.admin,
     );
     if (!mounted) return;
     final done = r.data;
@@ -204,7 +217,11 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
       return;
     }
     // حكمٌ نهائيّ ⇒ نيّةٌ جديدة للمحاولة التالية؛ والملتبس/الجاري/الانقطاع ⇒ المعرّف نفسه (لا شراء مرّتين).
-    final ambiguous = !r.answered || r.code == CardsApi.codeOutcomeUnknown || r.code == CardsApi.codeInProgress;
+    // «كل الشركات»: كتابةٌ موجَّهة لا يُعرف أثرها (انتهت جلسة الشركة أو لم يردّ خادمها أثناءها) ملتبسةٌ كذلك — المعرّف يبقى
+    final ambiguous = !r.answered ||
+        r.code == CardsApi.codeOutcomeUnknown ||
+        r.code == CardsApi.codeInProgress ||
+        CompanyRouteCodes.writeOutcomeUnknown(r.code);
     if (!ambiguous) _requestId = null;
     setState(() {
       _busy = false;
@@ -251,7 +268,11 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
           icon: LucideIcons.shoppingCart300,
           // كلمة التطبيق «كارتات» لا عنوان الساس («شراء كروت») — اسمٌ واحد للقسم كلّه.
           title: 'cards.purchase_title'.tr(),
-          subtitle: 'cards.purchase_subtitle'.tr(),
+          // «كل الشركات»: المال يخرج من رصيد شركة النافذة ⇒ اسمها هو السطر (لا يُقصّ خلف وصفٍ طويل — حتى ٣ سطور)
+          subtitle: widget.companyKey == null
+              ? 'cards.purchase_subtitle'.tr()
+              : tl('من رصيد «{0}»', [MergedMode.rowCompanyName(widget.companyKey) ?? '—']),
+          subtitleMaxLines: widget.companyKey == null ? 1 : 3,
           onClose: _busy ? () {} : () => Navigator.of(context).pop(),
         ),
         footer: SheetFooterBar(

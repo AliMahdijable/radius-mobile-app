@@ -8,7 +8,10 @@ import 'route_scan.dart';
 
 bool subscriberPath(String p) => p == '/api/v2/subscribers' || p.startsWith('/api/v2/subscribers/');
 
-const moneyPrefixes = ['/api/v2/sales', '/api/v2/settlements', '/api/admin/expenses', '/api/v2/expenses'];
+/// + الكارتات (شراؤها من الرصيد ونقلها) و«متجر الوكيل» (معروضاته وقرارات طلباته) — ٢٦ ديسمبر: صارت تُكتب لشركةٍ معروضة في «كل الشركات».
+const moneyPrefixes = [
+  '/api/v2/sales', '/api/v2/settlements', '/api/admin/expenses', '/api/v2/expenses', '/api/v2/cards', '/api/v2/portal/store',
+];
 
 /// ملفّات واجهات المال واسم صنفها.
 const moneyApiFiles = {
@@ -16,10 +19,12 @@ const moneyApiFiles = {
   'lib/api/settlements_api.dart': 'SettlementsApi',
   'lib/api/expenses_api.dart': 'ExpensesApi',
   'lib/api/recurring_expenses_api.dart': 'RecurringExpensesApi',
+  'lib/api/cards_api.dart': 'CardsApi',
+  'lib/api/portal_store_api.dart': 'PortalStoreApi',
 };
 
 /// مجلّدات أقسام المال (شيتاتها تحمل شركتها معامل companyKey).
-const moneyDirs = ['lib/screens/sales/', 'lib/screens/settlements/', 'lib/screens/expenses/'];
+const moneyDirs = ['lib/screens/sales/', 'lib/screens/settlements/', 'lib/screens/expenses/', 'lib/screens/cards/'];
 
 String _norm(String s) => s.replaceAll(RegExp(r'\s+'), '');
 
@@ -28,7 +33,9 @@ String _norm(String s) => s.replaceAll(RegExp(r'\s+'), '');
 /// كتابات المال في كلّ lib (أيّ مستقبِل Dio، أيّ صيغة): كلّ نداءٍ على مسار مالٍ (أو في ملفّ مال) يحمل شركته صراحةً من معامل
 /// companyKey. يُرجع المخالفات وعدد ما فُحص لكلّ ملفّ.
 ({List<String> bad, Map<String, int> perFile}) moneyDioWrites(Lib lib, {required Set<String> readsByPost}) {
-  const markers = ['CompanyRoute.explicit(companyKey', '_routed(companyKey'];
+  // `_at(companyKey` (المتجر) = CompanyRoute.explicit(companyKey) حرفاً. `_keyed(companyKey` (الكارتات): المفتاح ⇒ explicit له، وبلا
+  // مفتاح بلا خيارات عن قصد — كتابةٌ بلا شركةٍ تحت قسمٍ موجَّه تُرفض محلّيّاً ولا تُخصم من المفتوحة (يثبته اختبار المعترض للكارتات).
+  const markers = ['CompanyRoute.explicit(companyKey', '_routed(companyKey', '_at(companyKey', '_keyed(companyKey'];
   final bad = <String>[];
   final perFile = <String, int>{};
   for (final w in dioWrites(lib, dioWriteRe(serverDioAliases(lib)))) {

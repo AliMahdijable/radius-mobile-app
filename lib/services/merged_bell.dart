@@ -12,8 +12,12 @@ import 'merged_mode.dart';
 /// طلبات التجديد المفتوحة لشركةٍ غير المفتوحة — بالجرس.
 @immutable
 class MergedBellRenew {
-  const MergedBellRenew({required this.company, required this.items, required this.pending, required this.canAct, required this.asOf});
+  const MergedBellRenew({required this.company, required this.items, required this.pending, required this.canAct, required this.asOf, this.exec = false});
   final MergedCompany company;
+
+  /// خادمها يعلن «تفعيل الآن» / «تسديد الآن» لطلبها الموجَّه (renew-settings.exec بقراءتها الموجَّهة — لصاحب الحساب وخلف مفتاحيه
+  /// renew_routed ثمّ rx_routed). false = الأزرار كما كانت (قبول / رفض / «تمّ»).
+  final bool exec;
 
   /// المفتوحة: «بانتظارك» أوّلاً ثمّ المقبولة.
   final List<RenewRequest> items;
@@ -254,10 +258,10 @@ class MergedBell {
         final asked = DateTime.now();
         final r = await CompanyRoute.run(c.key, () async {
           final a = await RenewRequestsApi.access();
-          if (a == null) return (failed: true, list: null);
-          if (!a.available || !a.canUse) return (failed: false, list: null);
+          if (a == null) return (failed: true, list: null, exec: false);
+          if (!a.available || !a.canUse) return (failed: false, list: null, exec: false);
           final l = await RenewRequestsApi.list();
-          return (failed: l == null, list: l);
+          return (failed: l == null, list: l, exec: a.exec);
         });
         renewFailed = r.failed;
         final l = r.list;
@@ -268,6 +272,7 @@ class MergedBell {
             pending: l.pending,
             canAct: l.routedWrites == true,
             asOf: asked,
+            exec: r.exec,
           );
         }
       } catch (_) {

@@ -10,6 +10,9 @@ import '../../core/util/bidi.dart';
 import '../../core/util/format.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/sheet_scaffold.dart';
+import '../../models/merged_company.dart';
+import '../../services/merged_mode.dart';
+import '../../services/merged_text.dart';
 import '../../services/permissions_service.dart';
 import '../../core/util/list_orders.dart';
 import '../../core/util/order_rules.dart';
@@ -105,18 +108,38 @@ class _CardsScreenState extends State<CardsScreen> {
     }));
   }
 
-  /// «كل الشركات»: كارتات شركةٍ غير المفتوحة للعرض — لا شراء ولا نقل (من صفحتها).
-  /// من شجرة القسم لا من الوجهة الحاضرة (مراجعة 179): تبقى للعرض وهي مخفيّةٌ أو مغطّاة.
-  bool get _viewOnly => MergedSection.viewOnlyNow(context);
+  /// «كل الشركات»: شركة القسم غير المفتوحة (null = المفتوحة أو خارج الوضع) — من شجرة القسم لا من الوجهة الحاضرة (مراجعة 179):
+  /// تبقى لها وهي مخفيّةٌ أو مغطّاة.
+  MergedCompany? get _routedCo => MergedSection.routedCompanyOf(context);
+  bool get _routed => _routedCo != null;
+
+  /// مفتاحها — ما تحمله نافذتا الشراء والنقل لحظة فتحهما (null = المفتوحة).
+  String? get _companyKey => MergedSection.routeKeyOf(context);
+
+  /// صفحةٌ لا يكتب عليها من هنا أصلاً (فايبر اكس، أو صفحةٌ ليست صفحة الموظّف الحاليّة) — [MergedOps.writeLockAt].
+  bool get _writeLocked => _routed && MergedOps.writeLockAt(_routedCo!.key) != null;
+
+  /// شراء كارتات شركةٍ معروضة ونقلها: لشركة ساسٍ وحدها (الخادم لا يوجّههما لغير الساس — ايرث لنك للعرض مهما أعلن ملخّصها)، وعلى صفحةٍ
+  /// يُكتب عليها من هنا.
+  bool get _routedWritable => _routedCo?.provider == MergedProvider.sas4 && !_writeLocked;
+
+  /// كارتات شركةٍ غير المفتوحة (٢٦ ديسمبر): نقلها من هنا حين يعلنه ملخّصها ([CardsRouted.open] ⇐ مفتاح خادمها cards_routed)، وشراؤها
+  /// حين تعلنه خيارات شرائها — وإلّا للعرض بسببه كما كان.
+  bool get _transferOpen => !_routed || (_routedWritable && (_summary?.routed.open ?? false));
 
   Future<void> _loadPurchase() async {
-    if (_viewOnly) return;
-    final o = await CardsApi.purchaseOptions();
-    if (mounted) setState(() => _purchase = o);
+    final co = _routedCo;
+    // شركة ساسٍ وحدها (الشراء لا يخدمه غير الساس — الخادم لا يوجّهه لغيره)، وصفحةٌ يُكتب عليها من هنا
+    if (co != null && !_routedWritable) return;
+    // خياراتها بمفتاحها صراحةً (شجرة القسم): إعلانها ومعرّفها لا يأتيان من شركةٍ أخرى والقسم مخفيٌّ أو مغطّى
+    final o = await CardsApi.purchaseOptions(companyKey: co?.key);
+    if (!mounted) return;
+    // الموجَّه: الزرّ بإعلان خياراتها وحده — وإلّا لا يظهر (كما كان)
+    setState(() => _purchase = (co == null || o.routed.open) ? o : CardPurchaseOptions.hidden);
   }
 
   Future<void> _loadEmpSections() async {
-    if (PermissionsService.isEmployee || _viewOnly) return;
+    if (PermissionsService.isEmployee || _routed) return;
     final v = await EmployeeSectionsApi.cardsHidden();
     if (mounted) setState(() => _empHidden = v);
   }
@@ -144,13 +167,14 @@ class _CardsScreenState extends State<CardsScreen> {
 
   Widget? _empRow() {
     final h = _empHidden;
-    if (h == null || PermissionsService.isEmployee || _viewOnly) return null;
+    if (h == null || PermissionsService.isEmployee || _routed) return null;
     return _EmpVisibilityRow(hidden: h, busy: _empBusy, onChanged: _setEmpVisible);
   }
 
   Future<void> _openPurchase() async {
     var bought = false;
-    await showCardPurchaseSheet(context, _purchase, onPurchased: () => bought = true);
+    // شركة القسم لحظة الفتح — النافذة (خياراتها وسجلّها وشراؤها) لها صراحةً بمفتاحها
+    await showCardPurchaseSheet(context, _purchase, onPurchased: () => bought = true, companyKey: _companyKey);
     if (!mounted) return;
     unawaited(_loadPurchase());
     if (!bought) return;
@@ -191,13 +215,15 @@ class _CardsScreenState extends State<CardsScreen> {
   Future<void> _openSeries(CardSeries s) async {
     final summary = _summary;
     final canTransfer = summary != null &&
-        !_viewOnly &&
+        _transferOpen &&
         summary.transferEnabled &&
         !summary.seriesArePackages &&
         !PermissionsService.isEmployee;
+    // شركة القسم لحظة الفتح — نافذة النقل (مداها ومستلموها ونقلها) لها صراحةً بمفتاحها
+    final key = _companyKey;
     final wantTransfer = await showSeriesCardsSheet(context, s, canTransfer: canTransfer);
     if (wantTransfer != true || !mounted) return;
-    final moved = await showCardTransferSheet(context, s);
+    final moved = await showCardTransferSheet(context, s, companyKey: key);
     if (moved == true && mounted) await _refresh();
   }
 
@@ -257,7 +283,13 @@ class _CardsScreenState extends State<CardsScreen> {
           ],
         ),
       ),
-      body: MergedSectionBody(child: SafeArea(
+      // شركةٌ لم يفتح خادمها نقل كارتاتها ولا شراءها من هنا (أو لا يخدمهما — ايرث لنك): سطر القسم يقولها بسببها كما كان — وقبل أن
+      // يصل إعلانها كذلك (لا «تُدار من هنا» قبل أن يقولها خادمها)
+      body: MergedSectionBody(
+          lockedText: _routed && !_transferOpen && !_purchase.enabled
+              ? 'merged.section_locked'.trm(args: [_routedCo!.name])
+              : null,
+          child: SafeArea(
         bottom: false,
         child: RefreshIndicator(
           onRefresh: _refresh,
