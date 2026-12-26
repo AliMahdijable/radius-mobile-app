@@ -370,15 +370,17 @@ class MikrotikRadioEdit {
   }) async =>
       MikrotikRadioEdit._(await _openLink(ip: ip, protocol: protocol, apiPort: apiPort, creds: creds, timeout: timeout), iface);
 
-  /// الطريق نفسه لعمليّةٍ أخرى على الراوتر (نسخة احتياطيّة، منافذ، جلسات) — بالحساب نفسه وبالترتيب نفسه.
+  /// الطريق نفسه لعمليّةٍ أخرى على الراوتر (نسخة احتياطيّة، منافذ، جلسات) — بالحساب نفسه وبالترتيب نفسه. [apiOnly] لعمليّةٍ
+  /// كُتبت بكلمات الـAPI وحدها: لا يُجرَّب SSH أصلاً (ولو سُجّل الجهاز به)، ومنفذ API مقفل يُقال بسببه.
   static Future<RosLink> openLink({
     required String ip,
     String? protocol,
     int? apiPort,
     required Map<String, dynamic> creds,
     Duration timeout = const Duration(seconds: 8),
+    bool apiOnly = false,
   }) =>
-      _openLink(ip: ip, protocol: protocol, apiPort: apiPort, creds: creds, timeout: timeout);
+      _openLink(ip: ip, protocol: protocol, apiPort: apiPort, creds: creds, timeout: timeout, apiOnly: apiOnly);
 
   static Future<_Link> _openLink({
     required String ip,
@@ -386,6 +388,7 @@ class MikrotikRadioEdit {
     int? apiPort,
     required Map<String, dynamic> creds,
     required Duration timeout,
+    bool apiOnly = false,
   }) async {
     if (protocol == 'snmp') throw RadioEditException('التعديل يحتاج الـAPI أو SSH — SNMP للقراءة فقط', code: 'unsupported');
     final user = (creds['user'] ?? '').toString();
@@ -428,6 +431,13 @@ class MikrotikRadioEdit {
     }
 
     var refused = false;
+    if (apiOnly) {
+      final api = await viaApi(onDown: (r) => refused = r);
+      if (api != null) return api;
+      throw RadioEditException(
+          refused ? 'هذه العمليّة تحتاج منفذ الـAPI ($apiAt) مفتوحاً على الجهاز (IP ← Services ← api)' : 'تعذّر الوصول إلى الجهاز عبر الـAPI ($apiAt) — تأكّد أنّك على شبكته',
+          code: refused ? 'unsupported' : 'net');
+    }
     final link = ssh ? (await viaSsh() ?? await viaApi(onDown: (r) => refused = r)) : (await viaApi(onDown: (r) => refused = r) ?? await viaSsh());
     if (link == null) {
       throw RadioEditException(

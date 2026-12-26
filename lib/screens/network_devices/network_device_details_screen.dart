@@ -46,6 +46,7 @@ import '../dashboard/widgets/pill_tabs.dart';
 import 'radio_edit/device_changes_screen.dart';
 import 'radio_edit/radio_edit_screen.dart';
 import 'router_backup/router_backup_screen.dart';
+import 'router_ports/router_ports_screen.dart';
 import 'sector_flow/sector_flow_view.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -738,7 +739,8 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
             builder: (context, _, __) {
               final radio = _radioEditAvailable();
               final backup = RouterBackupScreen.available(_d);
-              if (!radio && !backup) return const SizedBox.shrink();
+              final ports = RouterPortsScreen.available(_d);
+              if (!radio && !backup && !ports) return const SizedBox.shrink();
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
                 if (radio) ...[const SizedBox(height: Sp.md), _radioEditTile()],
                 if (backup) ...[
@@ -749,6 +751,16 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                     title: tl('نسخة احتياطيّة على الراوتر'),
                     detail: tl('نسخةٌ من إعداد الراوتر تُحفظ عليه نفسه — نقطة رجوعٍ قبل أيّ تعديل.'),
                     open: () => RouterBackupScreen(device: _d),
+                  ),
+                ],
+                if (ports) ...[
+                  const SizedBox(height: Sp.md),
+                  _deviceEditTile(
+                    key: const ValueKey('device-router-ports'),
+                    icon: LucideIcons.network300,
+                    title: tl('منافذ الراوتر'),
+                    detail: RouterPortsScreen.tileDetail(),
+                    open: () => RouterPortsScreen(device: _d),
                   ),
                 ],
                 Align(
