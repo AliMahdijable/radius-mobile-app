@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
@@ -26,6 +27,7 @@ import '../../../core/widgets/copyable.dart';
 import '../../network_devices/device_web_logins.dart';
 import '../../network_devices/widgets/device_ip_link.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
+import '../../../core/widgets/width_switch.dart';
 import '../../../services/merged_mode.dart';
 import '../../../services/permissions_service.dart';
 import '../../../models/device_health.dart';
@@ -1479,75 +1481,96 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     );
   }
 
-  /// رأس الكارت — أيقونة + عنوان + حبّة الحالة + زرّان.
+  /// رأس الكارت — أيقونة + عنوان + حبّة الحالة + وقت القراءة + الأزرار.
+  ///
+  /// سطرٌ واحد حين يتّسع، وإلّا فالعنوان وأزراره سطرٌ والحبّة والوقت تحته. كان العنوان والوقت يتقاسمان الفراغ نصفين (مرنان في صفٍّ
+  /// واحد)، فينكسر «معلومات الجهاز» على سطرين وبجانب «الآن» مكانٌ فارغ (المالك ٢٦ ديسمبر).
   Widget _header() {
-    final chip = _statusChip();
-    return Row(
-      children: [
-        // ⚠️ `Flexible` و`Spacer` في صفّ واحد يتقاسمان الفراغ.
-        //
-        // كان الترتيب: … Flexible(chip) ثمّ Spacer() — ولكليهما
-        // flex=1، فيقتسمان الفراغ الحرّ نصفين. والحبّة بـ`FlexFit.loose`
-        // تأخذ مقاسها الطبيعي فقط، فيضيع نصيبها من الفراغ **بلا أن
-        // يُعاد توزيعه** — فتظهر فجوة قبل الزرّين ولا يبلغان حافّة
-        // الكارت. (بلاغ المستخدم بالصورة 2026-08-30)
-        //
-        // الحلّ: تجميع محتوى البداية في `Expanded` واحد يبتلع الفراغ
-        // كلّه، فينزاح الزرّان إلى النهاية فعلاً.
-        Expanded(
-          child: Row(
-            children: [
-              // النقر على العنوان يطوي القسم حين يُعطى [onFold] (١٤ نوفمبر — «الاقسام خليهن توكل»)
-              Flexible(
-                child: FoldTitle(
-                  icon: LucideIcons.router300,
-                  title: widget.slot == 2 ? tl('الجهاز الثاني') : tl('معلومات الجهاز'),
-                  onFold: widget.onFold,
-                ),
-              ),
-              const SizedBox(width: Sp.sm),
-              chip,
-              // «آخر تحديث» — يقول متى قُرئت البيانات بدل أن يترك
-              // المستخدم يخمّن إن كان ما يراه حيّاً أم من ساعة.
-              if (_lastAt != null) ...[
-                const SizedBox(width: Sp.x6),
-                Flexible(
-                  child: Text(
-                    _ago(_lastAt!),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.micro(color: AppColors.textLabel),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        // إعادة تشغيل الجهاز — للنانو وحده اليوم (انظر `_canReboot`).
-        if (_canReboot()) ...[
+    final st = _status();
+    final title = widget.slot == 2 ? tl('الجهاز الثاني') : tl('معلومات الجهاز');
+    final ago = _lastAt == null ? null : _ago(_lastAt!);
+    final agoStyle = AppType.micro(color: AppColors.textLabel);
+
+    // النقر على العنوان يطوي القسم حين يُعطى [onFold] (١٤ نوفمبر — «الاقسام خليهن توكل»)
+    Widget fold() => FoldTitle(icon: LucideIcons.router300, title: title, onFold: widget.onFold);
+    // «آخر تحديث» — يقول متى قُرئت البيانات بدل أن يترك المستخدم يخمّن إن كان ما يراه حيّاً أم من ساعة.
+    List<Widget> state() => [
+          _statusChip(st),
+          if (ago != null) ...[
+            const SizedBox(width: Sp.x6),
+            Flexible(child: Text(ago, maxLines: 1, overflow: TextOverflow.ellipsis, style: agoStyle)),
+          ],
+        ];
+    // إعادة تشغيل الجهاز — للنانو وحده اليوم (انظر `_canReboot`).
+    final reboot = _canReboot();
+    List<Widget> actions() => [
+          if (reboot) ...[
+            _HeaderIcon(
+              icon: LucideIcons.power300,
+              busy: _rebooting,
+              color: AppColors.error,
+              onTap: _rebooting ? null : () => _net(_confirmReboot),
+            ),
+            const SizedBox(width: Sp.sm),
+          ],
           _HeaderIcon(
-            icon: LucideIcons.power300,
-            busy: _rebooting,
-            color: AppColors.error,
-            onTap: _rebooting ? null : () => _net(_confirmReboot),
+            icon: LucideIcons.settings300,
+            onTap: _openConfig,
           ),
           const SizedBox(width: Sp.sm),
+          _HeaderIcon(
+            icon: LucideIcons.refreshCw300,
+            busy: _loading,
+            onTap: _loading ? null : () => _run(force: true),
+          ),
+        ];
+
+    // القرار بالقياس لا بعتبة عرض: حبّة «لا يستجيب» أعرض من «ONT»، والخطّ قد يكون مكبَّراً. ويُحسب الوقت بأطول دقائقه
+    // («قبل 59 د») كي لا ينقلب الرأس من سطرٍ إلى سطرين حين تمرّ الدقائق.
+    final base = DefaultTextStyle.of(context).style;
+    final scaler = MediaQuery.textScalerOf(context);
+    final dir = Directionality.of(context);
+    double textWidth(String s, TextStyle style) {
+      final tp = TextPainter(text: TextSpan(text: s, style: base.merge(style)), textDirection: dir, textScaler: scaler, maxLines: 1)..layout();
+      final w = tp.width;
+      tp.dispose();
+      return w;
+    }
+
+    const icon = 18.0 + 2 * Sp.xs;
+    final need = 18 + Sp.sm + textWidth(title, AppType.cardTitle()) + (widget.onFold == null ? 0 : Sp.xxs + 16) +
+        Sp.sm + textWidth(st.label, _statusStyle(st.fg)) + 2 * Sp.sm + 2 +
+        (ago == null ? 0 : Sp.x6 + math.max(textWidth(ago, agoStyle), textWidth(tl('قبل {0} د', [59]), agoStyle))) +
+        Sp.sm + (reboot ? 3 : 2) * icon + (reboot ? 2 : 1) * Sp.sm;
+
+    return WidthSwitch(
+      fits: (w) => need <= w,
+      wide: Row(
+        children: [
+          // ما قبل الأزرار في `Expanded` واحد يبتلع الفراغ كلّه، فتبلغ الأزرار حافّة الكارت (بلاغ المستخدم بالصورة 2026-08-30).
+          Expanded(child: Row(children: [fold(), const SizedBox(width: Sp.sm), ...state()])),
+          ...actions(),
         ],
-        _HeaderIcon(
-          icon: LucideIcons.settings300,
-          onTap: _openConfig,
-        ),
-        const SizedBox(width: Sp.sm),
-        _HeaderIcon(
-          icon: LucideIcons.refreshCw300,
-          busy: _loading,
-          onTap: _loading ? null : () => _run(force: true),
-        ),
-      ],
+      ),
+      narrow: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(children: [
+            Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: fold())),
+            ...actions(),
+          ]),
+          const SizedBox(height: Sp.x6),
+          Row(children: state()),
+        ],
+      ),
     );
   }
 
-  Widget _statusChip() {
+  static TextStyle _statusStyle(Color fg) => AppType.pillLabel(color: fg).copyWith(letterSpacing: 0);
+
+  /// حال الجهاز كما تقولها الحبّة: نصّها وألوانها.
+  ({String label, Color fg, Color bg, Color border}) _status() {
     late final String label;
     late final Color fg, bg, border;
     final snap = _snap;
@@ -1601,18 +1624,22 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
       bg = AppColors.dangerSoftBg;
       border = AppColors.dangerSoftBorder;
     }
+    return (label: label, fg: fg, bg: bg, border: border);
+  }
+
+  Widget _statusChip(({String label, Color fg, Color bg, Color border}) st) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xs),
       decoration: BoxDecoration(
-        color: bg,
+        color: st.bg,
         borderRadius: BorderRadius.circular(R.pill),
-        border: Border.all(color: border),
+        border: Border.all(color: st.border),
       ),
       child: Text(
-        label,
+        st.label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: AppType.pillLabel(color: fg).copyWith(letterSpacing: 0),
+        style: _statusStyle(st.fg),
       ),
     );
   }

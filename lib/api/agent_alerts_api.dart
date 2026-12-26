@@ -310,6 +310,7 @@ class AgentAlertEvent {
 
   /// down · up · tower_down · tower_up · network_down · network_up · flap · blip
   /// + راوتر الوكيل (١٢ ديسمبر): router_down · router_up · router_flap · router_blip
+  /// + القراءات vital_* · الأولت olt_power(_ok) وolt_new · «تجربة التنبيه» test
   final String kind;
   final String? title;
   final String? detail;

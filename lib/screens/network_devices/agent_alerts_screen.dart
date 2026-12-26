@@ -1078,7 +1078,11 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       'olt_power' => (LucideIcons.plugZap300, AppColors.error),
       'olt_power_ok' => (LucideIcons.plugZap300, AppColors.success),
       'olt_new' => (LucideIcons.scanSearch300, AppColors.brand),
-      _ => (LucideIcons.wifiOff300, AppColors.error),
+      // «تجربة التنبيه» ليست انقطاعاً: جرسٌ أخضر حين وصل الإشعار، وأصفر حين لم يصل (٢٦ ديسمبر — كانت بعلامة انقطاعٍ حمراء)
+      'test' => (LucideIcons.bellRing300, e.push == 'sent' ? AppColors.success : AppColors.warning),
+      'down' => (LucideIcons.wifiOff300, AppColors.error),
+      // نوعٌ لا يعرفه هذا التطبيق (خادمٌ أحدث): جرسٌ محايد — لا علامة انقطاع لما ليس انقطاعاً
+      _ => (LucideIcons.bell300, AppColors.textMid),
     };
     final tag = switch (e.push) {
       'dry' => tl('تجربة'),
