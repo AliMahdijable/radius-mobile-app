@@ -48,6 +48,13 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
   // ميكروتك عند المشترك (نانو وراوتر، ١٦ نوفمبر): يوزر + باسورد.
   final _mikrotikUser = TextEditingController();
   final _mikrotikPass = TextEditingController();
+  // «راوترات أخرى» (٢٦ ديسمبر — «الكاشف»): يوزر + باسورد عامّان للأنواع التي يرسل الخادم لها وصفةً بلا قارئٍ مدمج؛ يظهر حين يعلن
+  // الخادم أنّه يحفظه.
+  final _genericUser = TextEditingController();
+  final _genericPass = TextEditingController();
+  final List<_ExtraField> _genericExtra = [];
+  bool _genericObscure = true;
+  bool _genericSupported = false;
   final List<_ExtraField> _ontExtra = [];
   final List<_ExtraField> _ubntExtra = [];
   final List<_ExtraField> _tplinkExtra = [];
@@ -78,7 +85,9 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
     _tprouterPass.dispose();
     _mikrotikUser.dispose();
     _mikrotikPass.dispose();
-    for (final f in [..._ontExtra, ..._ubntExtra, ..._tplinkExtra, ..._mikrotikExtra]) {
+    _genericUser.dispose();
+    _genericPass.dispose();
+    for (final f in [..._ontExtra, ..._ubntExtra, ..._tplinkExtra, ..._mikrotikExtra, ..._genericExtra]) {
       f.user.dispose();
       f.pass.dispose();
     }
@@ -118,6 +127,10 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
       _ruijieSupported = d.ruijieSupported;
       _ruijiePass.text = d.ruijiePassword ?? '';
       _ruijieExtra.addAll(d.ruijieExtra.map((p) => TextEditingController(text: p)));
+      _genericSupported = d.genericSupported;
+      _genericUser.text = d.genericUsername ?? '';
+      _genericPass.text = d.genericPassword ?? '';
+      _genericExtra.addAll(d.genericExtra.map(_field));
       _loading = false;
     });
   }
@@ -183,6 +196,10 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
           for (final c in _ruijieExtra)
             if (c.text.isNotEmpty) c.text,
         ],
+        genericSupported: _genericSupported,
+        genericUsername: _genericUser.text.trim().isEmpty ? null : _genericUser.text.trim(),
+        genericPassword: _genericPass.text.isEmpty ? null : _genericPass.text,
+        genericExtra: _credsOf(_genericExtra),
       ),
     );
     if (!mounted) return;
@@ -315,6 +332,24 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                     onRemove: (i) => _removeExtra(_mikrotikExtra, i),
                     extraHint: 'devices.mikrotik_extra_hint'.tr(),
                   ),
+                  // «راوترات أخرى» (٢٦ ديسمبر — «الكاشف»): يوزر + باسورد عامّان للأنواع الجديدة التي يتعرّفها البرنامج تلقائيّاً بوصفةٍ
+                  // من الخادم بلا تحديث؛ يظهر حين يعلن الخادم أنّه يحفظه (خادمٌ أقدم ⇒ لا قسمٌ يضيع حفظه).
+                  if (_genericSupported) ...[
+                    const SizedBox(height: Sp.md),
+                    _section(
+                      key: const ValueKey('creds-generic'),
+                      icon: LucideIcons.router300,
+                      title: tl('راوترات أخرى — يوزر + كلمة مرور (عامّ)'),
+                      subtitle: tl('يوزر وكلمة مرور عامّان يجرّبهما البرنامج على الراوترات الجديدة التي يتعرّفها تلقائيّاً — اعتماد المشترك نفسه أوّلاً، ثمّ ما تكتبه هنا بالترتيب. لا نجرّب غير ما تكتبه، فلا تُقفل صفحة الجهاز.'),
+                      userController: _genericUser,
+                      passController: _genericPass,
+                      obscure: _genericObscure,
+                      onToggle: () => setState(() => _genericObscure = !_genericObscure),
+                      extras: _genericExtra,
+                      onAdd: () => _addExtra(_genericExtra),
+                      onRemove: (i) => _removeExtra(_genericExtra, i),
+                    ),
+                  ],
                   const SizedBox(height: Sp.lg),
                   SizedBox(
                     height: 50,

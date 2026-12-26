@@ -1,0 +1,50 @@
+{
+  "id": "tenda.goahead.base",
+  "rev": 2,
+  "kind": "router",
+  "vendor": "tenda",
+  "label": "Tenda",
+  "caps": {"enabled": true, "read": true, "wifi_show": false, "wifi_set": false, "reboot": false},
+  "recipe": {
+    "engine": 2,
+    "detect": {
+      "prio": 50,
+      "all": [{"in": "header:server", "re": "GoAhead-Webs"}, {"in": "header:location", "re": "login\\.html"}],
+      "probe": {
+        "get": "/login.html",
+        "all": [{"in": "body", "re": "/login/Auth"}, {"in": "body", "re": "[Tt]enda|TENDA"}],
+        "none": [{"in": "body", "re": "md5\\.js"}]
+      }
+    },
+    "preflight": {},
+    "login": {
+      "type": "form",
+      "post": "/login/Auth",
+      "body": "password={p:base64}",
+      "ok": {"cookie": true},
+      "reject": {"in": "header:location", "re": "login\\.html\\?1"},
+      "busy": {"in": "header:location", "re": "login\\.html\\?[23]"},
+      "cookie_name": "ecos_pw",
+      "max_tries": 1
+    },
+    "read": [
+      {"get": "/goform/getStatus?modules=internetStatus,deviceStatistics,systemInfo,wanAdvCfg", "as": "status", "fmt": "json"},
+      {"get": "/goform/getQos?modules=localhost,onlineList", "as": "qos", "fmt": "json", "opt": true}
+    ],
+    "logout": {"post": "/goform/loginOut", "body": "action=loginout"},
+    "extract": {
+      "clients": {"items": [
+        {"from": "status", "path": "$.deviceStastics.statusOnlineNumber", "type": "int"},
+        {"from": "status", "path": "$.deviceStatistics.statusOnlineNumber", "type": "int"},
+        {"from": "qos", "path": "$.onlineList", "count": true}
+      ]},
+      "wanType": {"items": [
+        {"from": "status", "path": "$.systemInfo.wanType", "lower": true, "map": {"pppoe": "PPPoE", "dhcp": "Dynamic IP", "static": "Static IP"}},
+        {"from": "status", "path": "$.wanAdvCfg.wanType", "lower": true, "map": {"pppoe": "PPPoE", "dhcp": "Dynamic IP", "static": "Static IP"}}
+      ]},
+      "firmware": {"from": "status", "path": "$.systemInfo.softVersion"},
+      "wanLinkMbps": {"from": "status", "path": "$.wanAdvCfg.wanSpeedCurrent", "type": "int"},
+      "wanOnlineSeconds": {"from": "status", "path": "$.systemInfo.wanConnectTime", "type": "int"}
+    }
+  }
+}

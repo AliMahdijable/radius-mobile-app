@@ -5,6 +5,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/net/cpe_recipe.dart';
+import '../core/net/cpe_recipe_engine.dart';
 import '../core/net/device_net.dart';
 import '../core/net/huawei_ont_service.dart';
 import '../core/net/reyee_service.dart';
@@ -23,6 +25,8 @@ import '../core/net/tcp_reachability.dart';
 import '../core/net/windows_icmp.dart';
 import '../models/device_health.dart';
 import '../services/client_diag.dart';
+import '../services/cpe_recipes_store.dart';
+import '../services/cpe_unknown_reporter.dart';
 import 'company_route.dart';
 import 'device_config_api.dart';
 
@@ -92,8 +96,8 @@ class DeviceProbeApi {
 
   /// سبب آخر فشلٍ بمفتاح العنوان وبمفتاح المشترك (العنوان الفعّال قد يكون مخصّصاً لا يعرفه الكرت).
   /// [vendor] من سجّل السبب (`zte` · `tplink`) — الكرت يصوغ جملته بحسبه (قفل ZTE دقيقة، وTP-Link ساعتان).
-  static final _issueByKey = <String, ({ProbeIssue issue, int? lockLeft, DateTime at, String? vendor})>{};
-  static final _issueByUser = <String, ({ProbeIssue issue, int? lockLeft, DateTime at, String? vendor})>{};
+  static final _issueByKey = <String, ({ProbeIssue issue, int? lockLeft, DateTime at, String? vendor, String? brand})>{};
+  static final _issueByUser = <String, ({ProbeIssue issue, int? lockLeft, DateTime at, String? vendor, String? brand})>{};
 
   /// عناوين بُلِّغ أثر «دخلنا ولم نقرأ الضوء» لها في هذه الجلسة.
   static final _readReported = <String>{};
@@ -248,9 +252,7 @@ class DeviceProbeApi {
             DeviceHealthSnapshot.fromJson(Map<String, dynamic>.from(snapJson));
         if (snap == null) continue;
         _snapCache[entry.key.toString()] = _Cached(snap, at);
-        _kindByIp[entry.key.toString()] = snap.kind;
-        final vendor = snap.ubnt?.vendor;
-        if (vendor != null) _radioVendorByKey[entry.key.toString()] = vendor;
+        _remember(entry.key.toString(), snap);
         // ملاحظة: _snapByUser لا يُستعاد لأن key الـpersist بـIP فقط.
         // الجلسة الجديدة رح تُعبّئ _snapByUser مع أوّل probe.
       }
@@ -292,6 +294,13 @@ class DeviceProbeApi {
     MikrotikCpeService.clear();
     _reyeeSeen.clear();
     ReyeeService.reset();
+    // «الكاشف» (٢٦ ديسمبر): خرائط الوصفة بطبقة الفحص (المخزن والمبلّغ يُصفَّران عبر SessionManager عند الخروج).
+    _recipeIdByKey.clear();
+    _recipeWinner.clear();
+    _recipeBrand.clear();
+    _lookHello.clear();
+    _lookSeen.clear();
+    CpeRecipeEngine.reset();
     _adminFetch = null;
     _adminFetchBy.clear();
     _persistDebounce?.cancel();
@@ -468,6 +477,11 @@ class DeviceProbeApi {
       TplinkMerService.forget(effectiveIp);
       MikrotikCpeService.forget(effectiveIp);
       ReyeeService.forget(effectiveIp, manual: true);
+      // «الكاشف» (٢٦ ديسمبر): ينسى رفض الوصفة المحفوظ ومعرّفها لهذا العنوان، ويُعيد تعرّفه فوراً.
+      CpeRecipeEngine.forget(effectiveIp);
+      _recipeIdByKey.remove(ipKey);
+      _recipeWinner.remove(ipKey);
+      _lookSeen.remove(_rk(effectiveIp));
     }
 
     // Dead-IP short-circuit — إلا لو force. الـUI zاليدوي يتخطّى هذا.
@@ -555,10 +569,14 @@ class DeviceProbeApi {
                 ? 'tenda'
                 : (freshT.trace.startsWith('mikrotik')
                     ? 'mikrotik'
-                    : (freshT.trace.startsWith('reyee') ? ReyeeService.vendor : 'tplink')))
+                    : (freshT.trace.startsWith('reyee')
+                        ? ReyeeService.vendor
+                        // «الكاشف» (٢٦ ديسمبر): أثرٌ «recipe …» — جملته باسم شركته ([_recipeBrand])، لا باسم قارئٍ مدمج.
+                        : (freshT.trace.startsWith('recipe ') ? UbiquitiStatus.recipeVendor : 'tplink'))))
             : 'zte');
     if (snap == null) {
-      final issue = (issue: fresh?.issue ?? ProbeIssue.unreachable, lockLeft: fresh?.lockLeft, at: now, vendor: vendor);
+      final brand = vendor == UbiquitiStatus.recipeVendor ? _recipeBrand[effectiveIp] : null;
+      final issue = (issue: fresh?.issue ?? ProbeIssue.unreachable, lockLeft: fresh?.lockLeft, at: now, vendor: vendor, brand: brand);
       _issueByKey[ipKey] = issue;
       if (userKey != null) _issueByUser[userKey] = issue;
     } else {
@@ -586,9 +604,7 @@ class DeviceProbeApi {
     }
     final deadKey = _rk(ipKey);
     if (snap != null) {
-      _kindByIp[ipKey] = snap.kind;
-      final v = snap.ubnt?.vendor;
-      if (v != null) _radioVendorByKey[ipKey] = v;
+      _remember(ipKey, snap);
       _deadCache.remove(deadKey); // نجاح → ما هو ميت
     } else {
       // فشل — نضيف لـdead cache حتى نوفّر محاولات متكرّرة قريبة.
@@ -606,6 +622,19 @@ class DeviceProbeApi {
     return snap;
   }
 
+  /// ما يُحفظ عن جهازٍ قُرئ كي يذهب فحصه التالي إلى قارئه مباشرةً. والمقروء بوصفةٍ لا قارئ مدمجاً له ⇒ معرّف وصفته وحده: نوعه في اللقطة
+  /// («راديو») لو حُفظ لأرسل فحصه التالي إلى يوبيكويتي.
+  static void _remember(String key, DeviceHealthSnapshot snap) {
+    final u = snap.ubnt;
+    if (u != null && u.isRecipe) {
+      _recipeIdByKey[key] = u.recipeId;
+      return;
+    }
+    _recipeIdByKey.remove(key);
+    _kindByIp[key] = snap.kind;
+    if (u != null) _radioVendorByKey[key] = u.vendor;
+  }
+
   /// قراءةٌ وصلت بعد سقف الفحص — كانت تُرمى: مستقبَلات Dart لا تُلغى، فالفحص يُكمل بعد أن نتخلّى عنه (على خطٍّ بعيد
   /// يُكمل كثيراً). تُحفظ ما دامت نتيجة الفشل التي كتبناها هي الأحدث — فحصٌ أحدث أو إبطالٌ بعدنا لا يُغطّى.
   static void _keepLate(Future<DeviceHealthSnapshot?> run, _Cached failed, String ipKey, String? userKey, String deadKey) {
@@ -616,9 +645,7 @@ class DeviceProbeApi {
       if (userKey != null && (_snapByUser[userKey] == null || identical(_snapByUser[userKey], failed))) {
         _snapByUser[userKey] = e;
       }
-      _kindByIp[ipKey] = late.kind;
-      final v = late.ubnt?.vendor;
-      if (v != null) _radioVendorByKey[ipKey] = v;
+      _remember(ipKey, late);
       _deadCache.remove(deadKey);
       _issueByKey.remove(ipKey);
       if (userKey != null) _issueByUser.remove(userKey);
@@ -648,6 +675,7 @@ class DeviceProbeApi {
       _tpAgileSeen.remove(h);
       _mtSeen.remove(h);
       _reyeeSeen.remove(h);
+      _lookSeen.remove(h);
     }
     // اعتماداتٌ جديدة تُجرَّب: الرفض السابق على هذا العنوان يُنسى (لا يُعاد إلّا المرفوض نفسه بلا تغيير).
     ZteOntService.forget(ip.trim());
@@ -662,6 +690,9 @@ class DeviceProbeApi {
     _mikrotikWinner.remove(k);
     MikrotikCpeService.forget(ip.trim());
     ReyeeService.forget(ip.trim());
+    _recipeIdByKey.remove(k);
+    _recipeWinner.remove(k);
+    CpeRecipeEngine.forget(ip.trim());
     _schedulePersist();
   }
 
@@ -676,12 +707,12 @@ class DeviceProbeApi {
   /// Read-only peek بالـIP.
   /// لماذا فشل آخر فحصٍ لهذا المشترك (بالمشترك أوّلاً ثمّ بالعنوان) — null: نجح أو لم يُفحص. [lockLeft] ما بقي من القفل الآن.
   /// [vendor] من سجّل السبب (`zte` · `tplink`) أو null — لصياغة الجملة.
-  static ({ProbeIssue issue, int? lockLeft, String? vendor})? issueFor({String? username, required String ip, String? company, int slot = 1}) {
+  static ({ProbeIssue issue, int? lockLeft, String? vendor, String? brand})? issueFor({String? username, required String ip, String? company, int slot = 1}) {
     final byUser = username == null || username.isEmpty ? null : _issueByUser[_k(company, _slotUser(username, slot))];
     final e = byUser ?? (slot == 1 ? _issueByKey[_k(company, ip.trim())] : null);
     if (e == null) return null;
     final left = e.lockLeft == null ? null : e.lockLeft! - DateTime.now().difference(e.at).inSeconds;
-    return (issue: e.issue, lockLeft: left == null || left <= 0 ? null : left, vendor: e.vendor);
+    return (issue: e.issue, lockLeft: left == null || left <= 0 ? null : left, vendor: e.vendor, brand: e.brand);
   }
 
   /// مراحل ZTE بأوقاتها من بدء الفحص: `detect+0 login+340 read+1200` — لتشخيصٍ بلا محتوى.
@@ -1034,7 +1065,7 @@ class DeviceProbeApi {
 
     // Admin pinned kind → probe واحد فقط. «Ubiquiti» = جهاز المشترك اللاسلكيّ: يوبيكويتي أو TP-Link ([_probeRadio]).
     if (overridesOnt) return _probeOntAny(ip, c.ont, kindKey, factory: c.ontFactory);
-    if (overridesUbnt) return _probeRadio(ip, c.ubnt, c.tplink, c.tprouter, c.mikrotik, kindKey, ruijie: c.ruijie);
+    if (overridesUbnt) return _probeRadio(ip, c.ubnt, c.tplink, c.tprouter, c.mikrotik, kindKey, ruijie: c.ruijie, generic: c.generic);
 
     // جهازٌ عُرف أنّه TP-Link (ولو فشل دخوله: رفضٌ أو مشغول) ⇒ فرعه وحده — لا تطرقه طلبات هواوي وUBNT كلّ موجة.
     if (_radioVendorByKey[kindKey] == 'tplink') return _probeTplinkAny(ip, c.tplink, kindKey);
@@ -1055,6 +1086,9 @@ class DeviceProbeApi {
     if (MikrotikCpeService.isVendor(_radioVendorByKey[kindKey])) return _probeMikrotikAny(ip, c.mikrotik, kindKey);
     // Ruijie Reyee (٢١ ديسمبر) — فرعه وحده بقائمة «باسورد فقط».
     if (_radioVendorByKey[kindKey] == ReyeeService.vendor) return _probeReyeeAny(ip, c.ruijie, kindKey);
+    // «الكاشف» (٢٦ ديسمبر): جهازٌ عُرف بوصفةٍ من الخادم ⇒ فرعها وحده، باعتماد «راوترات أخرى».
+    final recipe = await _knownRecipe(kindKey);
+    if (recipe != null) return _probeRecipeAny(ip, recipe, c.generic, kindKey);
 
     // Kind cache — لو نعرف من probe سابق إن IP هذا ONT (أو UBNT)،
     // نفجّر النوع الصحيح فقط. توفير ~5s متوسط. مطلب المستخدم 2026-07-12.
@@ -1065,10 +1099,12 @@ class DeviceProbeApi {
       return _probeOntAny(ip, c.ont, kindKey, factory: c.ontFactory);
     }
     if (knownKind == DeviceKind.ubiquiti) {
-      return _probeRadio(ip, c.ubnt, c.tplink, c.tprouter, c.mikrotik, kindKey, ruijie: c.ruijie);
+      return _probeRadio(ip, c.ubnt, c.tplink, c.tprouter, c.mikrotik, kindKey, ruijie: c.ruijie, generic: c.generic);
     }
 
     // First-time أو kind cache cleared — parallel race.
+    // «الكاشف» (٢٦ ديسمبر): وصفات الخادم تبدأ جلبها الآن — أوّل مرّةٍ بالجلسة تنتظر ≤٣ث مرّةً واحدة متداخلةً مع بقيّة الأسئلة.
+    final recipesReady = CpeRecipesStore.ready();
     final ont = _probeOntAny(ip, c.ont, kindKey, factory: c.ontFactory, unlessTplink: true);
     final ubnt = _probeUbntAny(ip, c.ubnt, kindKey, unlessOther: true);
     final others = _firstNonNull<DeviceHealthSnapshot>([ont, ubnt]);
@@ -1087,6 +1123,9 @@ class DeviceProbeApi {
     final mikrotik = _helloMikrotik(ip);
     // Ruijie Reyee (٢١ ديسمبر): صفحة الدخول وحدها — وفيها عدّاد المحاولات الخاطئة، فتُمرَّر للفرع (لا قراءةٌ ثانية).
     final reyee = _helloReyee(ip);
+    // «الكاشف» (٢٦ ديسمبر): تعرّف وصفات الخادم مع بقيّة التحيّات — طلبٌ واحد على `/`، ونتيجته في noneYet (لا بعده) فلا يأخذ
+    // الجهاز الصامت مهلةً ثانية. ونتيجته نفسها تُبصم للخادم إن لم يعرفه قارئٌ ولا وصفة.
+    final look = _lookRecipe(ip, recipesReady);
     // ١٤ نوفمبر (المالك: «النانوات تفحص https لان بورت فورود اغلبه يستخدمون المشتركين ٨٠»): مشتركٌ خلف بورت فورورد — النانو
     // على 443 وراوتره على 80 بالعنوان نفسه. ردّ الراوتر على 80 كان يحسم وحده فلا يُجرَّب النانو أبداً. الآن: airOS يردّ على
     // https العنوان ⇒ النانو هو الجهاز الأوّل (دخوله على https وحده — لا دخول airOS على راوتر الـ80)، وما لم يُقرأ ⇒ الراوتر كما كان.
@@ -1109,6 +1148,8 @@ class DeviceProbeApi {
     var tp845Done = false;
     var mikrotikDone = false;
     var reyeeDone = false;
+    var lookDone = false;
+    CpeLook? lookResult;
     void noneYet() {
       if (!done.isCompleted &&
           othersDone &&
@@ -1121,7 +1162,11 @@ class DeviceProbeApi {
           merDone &&
           tp845Done &&
           mikrotikDone &&
-          reyeeDone) {
+          reyeeDone &&
+          lookDone) {
+        // لا قارئ مدمج عرفه ولا وصفة ⇒ تُبصم صفحته للخادم (المبلّغ يتجاهل: من له وصفة، الصامت، وحين لا قائمة أو أطفأها المالك).
+        final seen = lookResult;
+        if (seen != null) CpeUnknownReporter.note(seen);
         done.complete(null);
       }
     }
@@ -1224,6 +1269,17 @@ class DeviceProbeApi {
         noneYet();
       }
     });
+    look.then((res) {
+      lookDone = true;
+      lookResult = res;
+      if (done.isCompleted) return;
+      final r = res?.recipe;
+      if (r != null) {
+        done.complete(viaRouter(() => _probeRecipeAny(ip, r, c.generic, kindKey)));
+      } else {
+        noneYet();
+      }
+    });
     return done.future;
   }
 
@@ -1292,6 +1348,117 @@ class DeviceProbeApi {
         break;
       }
       if (why?.issue != MtCpeIssue.rejected) break;
+    }
+    return null;
+  }
+
+  // ───────── «الكاشف»: وصفات قراءةٍ من الخادم (٢٦ ديسمبر — راوترٌ جديد بلا تحديث تطبيق) ─────────
+
+  /// جهازٌ عُرف بوصفةٍ ⇒ معرّفها (فرعها وحده الموجة التالية)، والاعتماد الفائز لها.
+  static final _recipeIdByKey = <String, String>{};
+  static final _recipeWinner = <String, DeviceCred>{};
+
+  /// تعرّف الوصفة الجاري لكلّ عنوان (كبقيّة التحيّات) — ونتيجته تخدم المطابقة والبصمة معاً.
+  static final _lookHello = <String, Future<CpeLook?>>{};
+  static final _lookSeen = <String, ({CpeLook look, DateTime at})>{};
+
+  /// اسم شركة آخر وصفةٍ قالت سبباً لعنوان — لجملة الكرت ([issueFor]).
+  static final _recipeBrand = <String, String>{};
+
+  /// وصفة جهازٍ عُرف بها، بأعلى مراجعةٍ عند الخادم (صُحّحت ⇒ تُلتقط؛ أطفأها المالك ⇒ تُنسى فيُتعرَّف الجهاز من جديد). تنتظر القائمة أوّل
+  /// مرّةٍ بالجلسة: بعد إعادة فتح التطبيق يُعرف الجهاز من اللقطة المحفوظة قبل أن تصل.
+  static Future<CpeRecipe?> _knownRecipe(String kindKey) async {
+    final id = _recipeIdByKey[kindKey];
+    if (id == null) return null;
+    for (final r in await CpeRecipesStore.ready()) {
+      if (r.id == id) return r;
+    }
+    _recipeIdByKey.remove(kindKey);
+    return null;
+  }
+
+  /// تعرّف وصفات الخادم لكلّ عنوان (نصف دقيقة كغيره): ينتظر القائمة ثمّ يسأل الجهاز سؤالاً واحداً على `/` (والمحرّك لا يطرق 443
+  /// على عنوانٍ بمنفذ — جهازٌ آخر خلف التوجيه). النتيجة تخدم المطابقة والبصمة. فشلٌ ⇒ null (لا يوقف فحصاً)، وما لم يكتمل سؤاله لا
+  /// يُحفظ. ولا يُسأل الجهاز أصلاً حين أطفأ المالك الميزة أو لم تصل القائمة قطّ.
+  static Future<CpeLook?> _lookRecipe(String ip, Future<List<CpeRecipe>> recipesReady) {
+    final k = _rk(ip);
+    final running = _lookHello[k];
+    if (running != null) return running;
+    final seen = _lookSeen[k];
+    if (seen != null && DateTime.now().difference(seen.at) < _tplinkSeenFor) return Future.value(seen.look);
+    final f = recipesReady
+        .then<CpeLook?>((recipes) => CpeRecipesStore.collecting ? CpeRecipeEngine.look(ip, recipes) : null)
+        .catchError((Object _) => null);
+    _lookHello[k] = f;
+    f.then((v) {
+      if (v == null || v.miss == CpeMiss.unsure) return;
+      final now = DateTime.now();
+      _lookSeen.removeWhere((_, x) => now.difference(x.at) >= _tplinkSeenFor); // تحمل صفحاتٍ كاملة: لا تبقى بالذاكرة بعد عمرها
+      _lookSeen[k] = (look: v, at: now);
+    });
+    f.whenComplete(() {
+      _lookHello.remove(k);
+    });
+    return f;
+  }
+
+  /// هل يدخل الجهازَ بكلمة مرورٍ من يقرؤه بهذه الوصفة؟ ومن لا تُعرف وصفته الآن يُعدّ كذلك.
+  static bool recipeSignsIn(String id) => !CpeRecipesStore.recipes.any((r) => r.id == id && r.loginType == 'none');
+
+  static void _recipeNote(String ip, CpeRecipe r, ProbeIssue issue, String trace) {
+    _recipeBrand[ip] = r.name;
+    _tplinkIssue[ip] = (issue: issue, lockLeft: null, at: DateTime.now(), trace: 'recipe ${r.id} $trace');
+  }
+
+  /// للاختبار: سببٌ قالته وصفةٌ بفحصٍ جارٍ ([debugRunProbe]).
+  @visibleForTesting
+  static void debugRecipeIssue(String ip, CpeRecipe r, ProbeIssue issue) => _recipeNote(ip, r, issue, 'test');
+
+  /// تنفيذ الوصفة باعتماد «راوترات أخرى» (المشترك أوّلاً، ثمّ قسم المدير)، أو بلا اعتمادٍ إن كانت بلا دخول. الفائز يُحفظ، والمرفوض
+  /// لا يُعاد، وغير الرفض (مشغول/مقفول/تعذّر) يقف — ولم يعد يجيب ⇒ يُنسى معرّفها فيعود السباق.
+  static Future<DeviceHealthSnapshot?> _probeRecipeAny(String ip, CpeRecipe r, List<DeviceCred> cands, String kindKey) async {
+    _recipeIdByKey[kindKey] = r.id;
+    final signsIn = r.loginType != 'none';
+    final list = signsIn
+        ? CpeRecipeEngine.inTurn(ip, r, _winnerFirst(cands, _recipeWinner[kindKey]), (c) => (username: c.username, password: c.password))
+        : const <DeviceCred>[DeviceCred('', '')];
+    if (signsIn && list.isEmpty) {
+      _recipeNote(ip, r, ProbeIssue.needsCredentials, 'no-creds');
+      return null;
+    }
+    for (var i = 0; i < list.length; i++) {
+      UbiquitiStatus? status;
+      try {
+        status = await CpeRecipeEngine.readOnce(ip, r, list[i].password, username: list[i].username);
+      } catch (_) {
+        _recipeNote(ip, r, ProbeIssue.unreachable, 'error');
+        break;
+      }
+      if (status != null) {
+        if (signsIn) _recipeWinner[kindKey] = list[i];
+        return DeviceHealthSnapshot(kind: DeviceKind.ubiquiti, ip: ip, ubnt: status);
+      }
+      final why = CpeRecipeEngine.lastIssue(ip);
+      _recipeNote(
+        ip,
+        r,
+        switch (why?.issue) {
+          CpeIssue.rejected => ProbeIssue.loginRejected,
+          CpeIssue.busy => ProbeIssue.busy,
+          CpeIssue.locked => ProbeIssue.locked,
+          CpeIssue.needsCredentials => ProbeIssue.needsCredentials,
+          CpeIssue.readFailed => ProbeIssue.readFailed,
+          _ => ProbeIssue.unreachable,
+        },
+        why?.trace ?? '?',
+      );
+      if (why?.issue == CpeIssue.unreachable || why?.issue == CpeIssue.readFailed) {
+        // لم يعد يجيب، أو يجيب بما لا تفهمه وصفته ⇒ الموجة التالية تبحث من جديد (لعلّ العنوان صار لغيره)
+        _recipeIdByKey.remove(kindKey);
+        _lookSeen.remove(_rk(ip));
+        break;
+      }
+      if (why?.issue != CpeIssue.rejected) break;
     }
     return null;
   }
@@ -1497,6 +1664,7 @@ class DeviceProbeApi {
     return f;
   }
 
+  static Future<bool> _isTendaWm(String ip) => _helloTendaWm(ip);
 
   /// راوتر Tenda «Web Master»: كلمات السرّ وحدها (قائمة «باسورد فقط») — دخولٌ (md5) ⇒ الحالة والمتّصلون ⇒ خروج. المرفوضة لا تُعاد،
   /// والتالية بعد رفضٍ صريحٍ وحده؛ «مشغول»/«مقفول» لا تُجرَّب غيرها. الأثر «tendawm …» (الكرت يعامله كتندا بالرسالة — البادئة نفسها).
@@ -1827,7 +1995,9 @@ class DeviceProbeApi {
   /// يوبيكويتي كما كان حرفاً بلا أيّ طلبٍ زائد — وإلّا التعرّف أوّلاً (طلبٌ بلا دخول) ثمّ فرعٌ واحد.
   static Future<DeviceHealthSnapshot?> _probeRadio(String ip, List<DeviceCred> ubnt, List<DeviceCred> tplink,
       List<DeviceCred> tprouter, List<DeviceCred> mikrotik, String kindKey,
-      {List<DeviceCred> ruijie = const []}) async {
+      {List<DeviceCred> ruijie = const [], List<DeviceCred> generic = const []}) async {
+    final recipe = await _knownRecipe(kindKey);
+    if (recipe != null) return _probeRecipeAny(ip, recipe, generic, kindKey);
     final known = _radioVendorByKey[kindKey];
     if (MikrotikCpeService.isVendor(known)) return _probeMikrotikAny(ip, mikrotik, kindKey);
     // نانو على https وعلى الـ80 جهازٌ آخر ⇒ https وحده (لا دخول airOS على راوتر الـ80 حين يسقط النانو)
@@ -1837,23 +2007,30 @@ class DeviceProbeApi {
     // راوترات «كلمة السرّ وحدها» بقائمتها (كانت Agile هنا تأخذ قائمة اليوزر+الباسورد).
     if (known == 'tpagile') return _probeTpAgileAny(ip, tprouter, kindKey);
     if (known == 'tenda') return _probeTendaAny(ip, tprouter, kindKey);
+    if (known == 'tendawm') return _probeTendaWmAny(ip, tprouter, kindKey);
     if (known == 'tpcgi') return _probeTpCgiAny(ip, [...tplink, ...tprouter], kindKey);
     if (known == 'tpmer') return _probeTpMerAny(ip, tprouter, kindKey);
     if (known == 'tp845') return _probeTp845Any(ip, tplink, kindKey);
     if (known == ReyeeService.vendor) return _probeReyeeAny(ip, ruijie, kindKey);
+    final look = _lookRecipe(ip, CpeRecipesStore.ready()); // مع التحيّات لا بعدها — ويُسأل جوابه حين تقول كلّها «ليس أنا»
     final hello = await _helloTplink(ip);
     if (hello != null) return _probeTplinkAny(ip, tplink, kindKey, hello: hello);
     final classic = await _helloTpClassic(ip);
     if (classic != null) return _probeTpClassicAny(ip, tplink, kindKey, hello: classic);
     if (await _helloTpAgile(ip)) return _probeTpAgileAny(ip, tprouter, kindKey);
     if (await _helloTenda(ip)) return _probeTendaAny(ip, tprouter, kindKey);
+    if (await _helloTendaWm(ip)) return _probeTendaWmAny(ip, tprouter, kindKey);
     if (await _helloTpCgi(ip)) return _probeTpCgiAny(ip, tplink, kindKey);
     if (await _helloTpMer(ip)) return _probeTpMerAny(ip, tprouter, kindKey);
     if (await _helloTp845(ip)) return _probeTp845Any(ip, tplink, kindKey);
     if (await _helloMikrotik(ip)) return _probeMikrotikAny(ip, mikrotik, kindKey);
     final reyee = await _helloReyee(ip);
     if (reyee != null) return _probeReyeeAny(ip, ruijie, kindKey, hello: reyee);
-    return _probeUbntAny(ip, ubnt, kindKey);
+    final seen = await look, matched = seen?.recipe;
+    if (matched != null) return _probeRecipeAny(ip, matched, generic, kindKey);
+    final snap = await _probeUbntAny(ip, ubnt, kindKey);
+    if (snap == null && seen != null) CpeUnknownReporter.note(seen);
+    return snap;
   }
 
   static void _tplinkNote(String ip, ProbeIssue issue, String trace, {int? lockLeft}) =>
@@ -1976,6 +2153,7 @@ class DeviceProbeApi {
     List<DeviceCred> tprouter,
     List<DeviceCred> mikrotik,
     List<DeviceCred> ruijie,
+    List<DeviceCred> generic,
   }) candidatesFor(
     DeviceConfig? cfg,
     AdminDeviceDefaults defaults,
@@ -2062,6 +2240,28 @@ class DeviceProbeApi {
         addRuijie(e.password);
       }
     }
+    // «الكاشف» (٢٦ ديسمبر): اعتماد «راوترات أخرى» (يوزر + باسورد) تجرّبه الوصفات على نوعٍ لا قارئ مدمج له — اعتماد المشترك أوّلاً
+    // (يوزر+باسورد وكلمة سرٍّ وحدها)، ثمّ قسم «راوترات أخرى» بالإعدادات. الوصفة تأخذ منه ما تحتاج (كلمة سرٍّ وحدها تُهمل اليوزر).
+    final generic = <DeviceCred>[];
+    void addGeneric(DeviceCred e) {
+      if (!generic.contains(e)) generic.add(e);
+    }
+
+    if (kind == null || kind == DeviceKind.ubiquiti) {
+      // يوزر+باسورد المشترك (الوصفة بلا يوزر تُهمله فيكفيها الباسورد منه)، أو كلمة سرٍّ وحدها إن لم يُكتب يوزر.
+      if (user.isNotEmpty) {
+        addGeneric(DeviceCred(user, cfg?.password ?? ''));
+      } else if (subPass.isNotEmpty) {
+        addGeneric(DeviceCred('', subPass));
+      }
+    }
+    final gFirst = defaults.genericUsername?.trim() ?? '';
+    if (gFirst.isNotEmpty || (defaults.genericPassword ?? '').isNotEmpty) {
+      addGeneric(DeviceCred(gFirst, defaults.genericPassword ?? ''));
+    }
+    for (final e in defaults.genericExtra) {
+      addGeneric(e);
+    }
     return (
       ont: ont.list,
       ubnt: ubnt.list,
@@ -2070,6 +2270,7 @@ class DeviceProbeApi {
       tprouter: tprouter,
       mikrotik: mikrotik,
       ruijie: ruijie,
+      generic: generic,
     );
   }
 
@@ -2201,6 +2402,7 @@ class DeviceProbeApi {
       _isTpClassic(ip),
       _isTpAgile(ip),
       _isTenda(ip),
+      _isTendaWm(ip),
       _isTpCgi(ip),
       _isTpMer(ip),
       _isTp845(ip),
@@ -2390,8 +2592,9 @@ class DeviceProbeApi {
     // وراوترات كلمة السرّ وحدها (Tenda · C64/C80 · AX53) قائمتها «راوتر»، فالنبضة والواي فاي يقولان «لا كلمة سرّ» حتى فحصٍ جديد.
     final c = candidatesFor(cfg, await _loadAdminDefaults(company));
     final cands = switch (_radioVendorByKey[key] ?? _snapCache[key]?.snap?.ubnt?.vendor) {
-      'tenda' || 'tpmer' || 'tpagile' => c.tprouter,
+      'tenda' || 'tendawm' || 'tpmer' || 'tpagile' => c.tprouter,
       ReyeeService.vendor => c.ruijie,
+      UbiquitiStatus.recipeVendor => const <DeviceCred>[], // لا جلسة حيّة ولا أمر له — ولا كلمةٌ كُتبت لغيره
       _ => c.tplink,
     };
     if (cands.isEmpty) return null;
@@ -2440,13 +2643,14 @@ class DeviceProbeApi {
   // ── بيانات الدخول لصفحة الجهاز داخل التطبيق (٨ ديسمبر ٢٠٢٦ — المالك: «اي سوي تعبئة الدخول من الاعتمادات المحفوظة») ──
 
   /// عائلة دخول العنوان من ذاكرة الفحص: `ont` · `ubnt` · `tplink` (يوزر + كلمة مرور) · `tprouter` (كلمة مرور فقط: Archer
-  /// الحديث، Tenda، MER) · `mikrotik` — null: لم يتعرّف عليه الفحص بعد.
+  /// الحديث، Tenda، MER) · `mikrotik` · `generic` (وصفةٌ من الخادم — «راوترات أخرى») — null: لم يتعرّف عليه الفحص بعد.
   static String? _webFamilyOf(String key) {
+    if (_recipeIdByKey.containsKey(key)) return 'generic';
     final v = _radioVendorByKey[key] ?? _snapCache[key]?.snap?.ubnt?.vendor;
     if (v != null) {
       if (MikrotikCpeService.isVendor(v)) return 'mikrotik';
       if (v == 'ubnt') return 'ubnt';
-      if (v == 'tenda' || v == 'tpagile' || v == 'tpmer') return 'tprouter';
+      if (v == 'tenda' || v == 'tendawm' || v == 'tpagile' || v == 'tpmer') return 'tprouter';
       if (v == ReyeeService.vendor) return 'ruijie';
       if (v.startsWith('tp')) return 'tplink';
     }
@@ -2503,6 +2707,7 @@ class DeviceProbeApi {
     scan(_ubntWinner, 'ubnt');
     scan(_tplinkWinner, 'tplink');
     scan(_mikrotikWinner, 'mikrotik');
+    scan(_recipeWinner, 'generic');
     final family = _webFamilyOf(key);
     if (winnersOnly) return webLoginsOrder(winners: winners, family: family);
     DeviceConfig? cfg;
@@ -2578,6 +2783,10 @@ class DeviceProbeApi {
         for (final p in [defaults.ruijiePassword ?? '', ...defaults.ruijieExtra])
           if (p.isNotEmpty) DeviceCred('', p),
       ],
+      'generic': [
+        for (final c in [DeviceCred((defaults.genericUsername ?? '').trim(), defaults.genericPassword ?? ''), ...defaults.genericExtra])
+          if (c.username.isNotEmpty || c.password.isNotEmpty) c,
+      ],
     };
     final saved = lists.entries.where((e) => e.value.isNotEmpty).map((e) => e.key).toList();
     final order = [if (family != null && lists.containsKey(family)) family, ...lists.keys.where((k) => k != family)];
@@ -2614,6 +2823,9 @@ class DeviceProbeApi {
       case 'mikrotik':
         _mikrotikWinner[k] = cred;
         _kindByIp[k] = DeviceKind.ubiquiti;
+      case 'generic':
+        _recipeWinner[k] = cred;
+        _recipeIdByKey[k] = 'test';
       default:
         _tplinkWinner[k] = cred;
         _kindByIp[k] = DeviceKind.ubiquiti;
@@ -2637,6 +2849,7 @@ class DeviceProbeApi {
         _isTpClassic(ip),
         _isTpAgile(ip),
         _isTenda(ip),
+        _isTendaWm(ip),
         _isTpCgi(ip),
         _isTpMer(ip),
         _isTp845(ip),

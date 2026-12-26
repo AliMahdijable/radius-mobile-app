@@ -1,0 +1,48 @@
+{
+  "id": "xiaomi.miwifi.sha1",
+  "rev": 1,
+  "kind": "router",
+  "vendor": "xiaomi",
+  "label": "Xiaomi",
+  "caps": {"enabled": false, "read": true, "wifi_show": false, "wifi_set": false, "reboot": false},
+  "recipe": {
+    "engine": 2,
+    "detect": {
+      "prio": 60,
+      "any": [{"in": "body", "re": "/cgi-bin/luci/web"}, {"in": "header:location", "re": "/cgi-bin/luci/web"}],
+      "probe": {"get": "/cgi-bin/luci/api/xqsystem/init_info", "all": [{"in": "json:$.hardware", "re": "^[A-Z0-9]{2,10}$"}], "none": [{"in": "json:$.newEncryptMode", "eq": 1}]}
+    },
+    "login": {
+      "type": "form",
+      "pre": [
+        {
+          "get": "/cgi-bin/luci/web",
+          "vars": {"key": {"re": "key:\\s{0,4}'([0-9a-f]{16,64})'"}, "dev": {"re": "deviceId\\s{0,4}=\\s{0,4}'([0-9a-fA-F:]{8,32})'"}}
+        }
+      ],
+      "let": [
+        {"v": "nonce", "t": "0_{dev}_{now}_{rand:cut:0:4}"},
+        {"v": "a", "t": "{p}{key}", "enc": "sha1"},
+        {"v": "h", "t": "{nonce}{a}", "enc": "sha1"}
+      ],
+      "post": "/cgi-bin/luci/api/xqsystem/login",
+      "body": "username=admin&logtype=2&password={h}&nonce={nonce}",
+      "vars": {"stok": {"json": "$.token", "def": "0"}},
+      "ok": {"in": "json:$.code", "eq": 0},
+      "reject": {"in": "json:$.code", "eq": 401}
+    },
+    "read": [
+      {"get": "/cgi-bin/luci/;stok={stok}/api/misystem/newstatus", "as": "st"},
+      {"get": "/cgi-bin/luci/;stok={stok}/api/xqnetwork/wan_info", "as": "wan", "opt": true}
+    ],
+    "logout": {"get": "/cgi-bin/luci/;stok={stok}/web/logout"},
+    "extract": {
+      "clients": {"from": "st", "path": "$.count", "type": "int"},
+      "model": {"from": "st", "path": "$.hardware.platform"},
+      "firmware": {"from": "st", "path": "$.hardware.version"},
+      "ssid": {"from": "st", "path": "$.2g.ssid"},
+      "wanType": {"from": "wan", "path": "$.info.details.wanType", "map": {"pppoe": "PPPoE", "dhcp": "DHCP", "static": "Static"}},
+      "wanOnlineSeconds": {"from": "wan", "path": "$.info.uptime", "type": "int"}
+    }
+  }
+}

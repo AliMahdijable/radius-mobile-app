@@ -129,6 +129,10 @@ class AdminDeviceDefaults {
     this.ruijiePassword,
     this.ruijieExtra = const [],
     this.ruijieSupported = false,
+    this.genericUsername,
+    this.genericPassword,
+    this.genericExtra = const [],
+    this.genericSupported = false,
   });
   final String? ontUsername;
   final String? ontPassword;
@@ -161,11 +165,19 @@ class AdminDeviceDefaults {
   final List<String> ruijieExtra;
   final bool ruijieSupported;
 
+  /// «راوترات أخرى» (٢٦ ديسمبر — «الكاشف»، server/cpeRecipes.js): يوزر + كلمة مرور عامّان تجرّبهما وصفات الخادم على نوعٍ لا قارئ
+  /// مدمج له، الأوّل + [maxExtra] إضافيّة. [genericSupported]: الخادم يعلن حفظ المجموعة (`groups` في GET) — بلاه لا قسمٌ يُعرض ولا
+  /// مفتاحٌ يُرسل (حفظٌ لا يُخزَّن يضيع بصمت).
+  final String? genericUsername;
+  final String? genericPassword;
+  final List<DeviceCred> genericExtra;
+  final bool genericSupported;
+
   static const int maxExtra = 2;
 
   static const empty = AdminDeviceDefaults();
 
-  static AdminDeviceDefaults fromJson(Map<String, dynamic> j, {bool ruijieSupported = false}) =>
+  static AdminDeviceDefaults fromJson(Map<String, dynamic> j, {bool ruijieSupported = false, bool genericSupported = false}) =>
       AdminDeviceDefaults(
         ontUsername: _nullIfBlank(j['ontUsername']?.toString()),
         ontPassword: _nullIfBlank(j['ontPassword']?.toString()),
@@ -186,6 +198,10 @@ class AdminDeviceDefaults {
         ruijiePassword: (j['ruijiePassword']?.toString() ?? '').isEmpty ? null : j['ruijiePassword'].toString(),
         ruijieExtra: _passwordList(j['ruijieExtra']),
         ruijieSupported: ruijieSupported,
+        genericUsername: _nullIfBlank(j['genericUsername']?.toString()),
+        genericPassword: (j['genericPassword']?.toString() ?? '').isEmpty ? null : j['genericPassword'].toString(),
+        genericExtra: DeviceCred.listFrom(j['genericExtra']),
+        genericSupported: genericSupported,
       );
 
   /// قائمة كلمات سرٍّ (نصوص غير فارغة) لحدّ [maxExtra] — كلمة السرّ كما هي بلا قصّ.
@@ -221,6 +237,10 @@ class AdminDeviceDefaults {
         // مفتاحا Ruijie حين يحفظهما الخادم وحده ([ruijieSupported]) — وحينها دائماً (ولو فارغين): هذه النسخة تملك القائمة.
         if (ruijieSupported) 'ruijiePassword': ruijiePassword,
         if (ruijieSupported) 'ruijieExtra': ruijieExtra,
+        // «راوترات أخرى» (generic) حين يحفظها الخادم وحده — وحينها دائماً (ولو فارغة): هذه النسخة تملك القائمة.
+        if (genericSupported) 'genericUsername': genericUsername,
+        if (genericSupported) 'genericPassword': genericPassword,
+        if (genericSupported) 'genericExtra': [for (final c in genericExtra) c.toJson()],
       };
 }
 
@@ -546,12 +566,17 @@ class AdminDeviceDefaultsApi {
       );
       final body = r.data ?? const {};
       if (body['success'] != true) return null;
-      // المجموعات التي يحفظها الخادم (٢١ ديسمبر) — خادمٌ أقدم لا يعلنها ⇒ لا قسم Ruijie.
+      // المجموعات التي يحفظها الخادم (٢١ ديسمبر) — خادمٌ أقدم لا يعلنها ⇒ لا قسم Ruijie ولا «راوترات أخرى».
       final groups = body['groups'];
       final ruijie = groups is List && groups.contains('ruijie');
+      final generic = groups is List && groups.contains('generic');
       final d = body['defaults'];
-      if (d is! Map) return ruijie ? const AdminDeviceDefaults(ruijieSupported: true) : AdminDeviceDefaults.empty;
-      return AdminDeviceDefaults.fromJson(Map<String, dynamic>.from(d), ruijieSupported: ruijie);
+      if (d is! Map) {
+        return ruijie || generic
+            ? AdminDeviceDefaults(ruijieSupported: ruijie, genericSupported: generic)
+            : AdminDeviceDefaults.empty;
+      }
+      return AdminDeviceDefaults.fromJson(Map<String, dynamic>.from(d), ruijieSupported: ruijie, genericSupported: generic);
     } catch (_) {
       return null;
     }

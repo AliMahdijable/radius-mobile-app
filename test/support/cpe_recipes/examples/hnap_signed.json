@@ -1,0 +1,59 @@
+{
+  "id": "hnap.signed.example",
+  "rev": 1,
+  "kind": "router",
+  "vendor": "hnap",
+  "label": "HNAP",
+  "caps": {"enabled": false, "read": true, "wifi_show": false, "wifi_set": false, "reboot": false},
+  "recipe": {
+    "engine": 2,
+    "detect": {
+      "prio": 40,
+      "all": [{"in": "body", "re": "/js/hnap\\.js"}]
+    },
+    "login": {
+      "type": "form",
+      "pre": [
+        {
+          "post": "/HNAP1/",
+          "ct": "xml",
+          "h": {"SOAPAction": "\"HNAP1/Login\""},
+          "body": "<Login><Action>request</Action><Username>{u}</Username></Login>",
+          "vars": {
+            "chal": {"re": "<Challenge>([0-9A-Za-z]{8,64})</Challenge>"},
+            "pub": {"re": "<PublicKey>([0-9A-Za-z]{8,64})</PublicKey>"},
+            "uid": {"re": "<Cookie>([0-9A-Za-z]{4,64})</Cookie>"}
+          }
+        }
+      ],
+      "let": [
+        {"v": "k", "t": "{pub}{p}"},
+        {"v": "priv", "t": "{chal}", "enc": "hmac-md5:k|upper"},
+        {"v": "h", "t": "{chal}", "enc": ["hmac-md5:priv", "upper"]}
+      ],
+      "cookie": "uid={uid}",
+      "post": "/HNAP1/",
+      "ct": "xml",
+      "h": {"SOAPAction": "\"HNAP1/Login\""},
+      "body": "<Login><Action>login</Action><Username>{u}</Username><LoginPassword>{h}</LoginPassword></Login>",
+      "ok": {"in": "body", "re": "<LoginResult>success</LoginResult>"},
+      "reject": {"in": "body", "re": "<LoginResult>FAILED</LoginResult>"},
+      "locked": {"in": "body", "re": "<LoginResult>REBOOT</LoginResult>"}
+    },
+    "read": [
+      {
+        "post": "/HNAP1/",
+        "ct": "xml",
+        "let": [{"v": "sig", "t": "{nowms}\"HNAP1/GetClientInfo\"", "enc": "hmac-md5:priv|upper"}],
+        "h": {"SOAPAction": "\"HNAP1/GetClientInfo\"", "HNAP_AUTH": "{sig} {nowms}"},
+        "body": "<GetClientInfo/>",
+        "as": "cl",
+        "fmt": "text"
+      }
+    ],
+    "extract": {
+      "clients": {"from": "cl", "count": true, "re": "<ClientInfo>"},
+      "model": {"from": "cl", "re": "<ModelName>([^<]{2,40})</ModelName>"}
+    }
+  }
+}
