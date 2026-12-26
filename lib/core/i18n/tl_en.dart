@@ -405,8 +405,6 @@ const Map<String, String> kTlEn = <String, String>{
   '{0} كارتاً': '{0} cards',
   '{0} كان قد تغيّر، ولم يُقرأ بعد موعد رجوعه — راجعه.': '{0} had been changed and couldn’t be read after its revert time — check it.',
   '{0} كم': '{0} km',
-  '{0} لأسفل': '{0} lower',
-  '{0} لأعلى': '{0} upper',
   '{0} للشهر': '{0} per month',
   '{0} لم تُقرأ مبالغها من الشركة — لم تُحسب هنا': '{0} whose amounts couldn\'t be read from the company — not counted here',
   '{0} لم يستجب — تحقّق فوراً': '{0} didn\'t respond — check immediately',
