@@ -1378,8 +1378,8 @@ class DeviceProbeApi {
   }
 
   /// تعرّف وصفات الخادم لكلّ عنوان (نصف دقيقة كغيره): ينتظر القائمة ثمّ يسأل الجهاز سؤالاً واحداً على `/` (والمحرّك لا يطرق 443
-  /// على عنوانٍ بمنفذ — جهازٌ آخر خلف التوجيه). النتيجة تخدم المطابقة والبصمة. فشلٌ ⇒ null (لا يوقف فحصاً). ولا يُسأل الجهاز أصلاً حين
-  /// أطفأ المالك الميزة أو لم تصل القائمة قطّ.
+  /// على عنوانٍ بمنفذ — جهازٌ آخر خلف التوجيه). النتيجة تخدم المطابقة والبصمة. فشلٌ ⇒ null (لا يوقف فحصاً)، وما لم يكتمل سؤاله لا
+  /// يُحفظ. ولا يُسأل الجهاز أصلاً حين أطفأ المالك الميزة أو لم تصل القائمة قطّ.
   static Future<CpeLook?> _lookRecipe(String ip, Future<List<CpeRecipe>> recipesReady) {
     final k = _rk(ip);
     final running = _lookHello[k];
@@ -1391,7 +1391,7 @@ class DeviceProbeApi {
         .catchError((Object _) => null);
     _lookHello[k] = f;
     f.then((v) {
-      if (v == null) return;
+      if (v == null || v.miss == CpeMiss.unsure) return;
       final now = DateTime.now();
       _lookSeen.removeWhere((_, x) => now.difference(x.at) >= _tplinkSeenFor); // تحمل صفحاتٍ كاملة: لا تبقى بالذاكرة بعد عمرها
       _lookSeen[k] = (look: v, at: now);

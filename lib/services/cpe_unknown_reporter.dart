@@ -33,10 +33,11 @@ class CpeUnknownReporter {
   @visibleForTesting
   static Duration gap = const Duration(seconds: 2);
 
-  /// ما رآه `CpeRecipeEngine.look` من جهازٍ لم يعرفه أيّ قارئ. لا ترمي ولا تنتظر، ولا ترسل إلّا مجهولاً له صفحة.
+  /// ما رآه `CpeRecipeEngine.look` من جهازٍ لم يعرفه أيّ قارئ. لا ترمي ولا تنتظر، ولا ترسل إلّا مجهولاً له صفحة — ومن لم يكتمل
+  /// سؤاله ([CpeMiss.unsure]) ليس مجهولاً: وصفته قد تكون عندنا.
   static void note(CpeLook seen) {
     final page = seen.page, now = clock();
-    if (seen.recipe != null || page == null || !CpeRecipesStore.collecting) return;
+    if (seen.recipe != null || page == null || seen.miss == CpeMiss.unsure || !CpeRecipesStore.collecting) return;
     if (_quiet?.isAfter(now) ?? false) return;
     final day = '${now.year}-${now.month}-${now.day}';
     if (day != _day) {

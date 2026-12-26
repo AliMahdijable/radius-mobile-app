@@ -987,6 +987,46 @@ void main() {
         expect([only.page?.port, only.page?.tls, only.page?.status, only.page?.headers['location'], only.miss], [80, false, 302, 'https://10.0.0.7/login', CpeMiss.none]);
       });
 
+      test('طابق أوّلُه وصفةً ولم تصل صفحة تأكيدها ⇒ unsure لا «لا تطابق» — ووصفةٌ أدنى تطابقه تُقبل', () async {
+        var ver = 'cut';
+        final d = await fake((t) {
+          if (t.hit.path == '/ver' && ver == 'cut') return false;
+          t.html(t.hit.path == '/ver' ? ver : '<title>MiniRouter</title>');
+          return null;
+        });
+        CpeRecipe at(int prio, String id, {bool probe = true}) => _mini(id: id, more: {
+              'detect': {
+                'prio': prio, 'all': [{'in': 'body', 're': 'MiniRouter'}],
+                if (probe) 'probe': {'get': '/ver', 'all': [{'in': 'body', 're': 'gen-A'}]}
+              }
+            });
+        final cut = await _E.look(d.host, [at(50, 'mini.a')]);
+        expect([cut.recipe, cut.miss, cut.page?.body], [null, CpeMiss.unsure, '<title>MiniRouter</title>']);
+        final low = await _E.look(d.host, [at(50, 'mini.a'), at(10, 'mini.low', probe: false)]);
+        expect([low.recipe?.id, low.miss], ['mini.low', null]);
+        ver = 'gen-B';
+        expect((await _E.look(d.host, [at(50, 'mini.a')])).miss, CpeMiss.none, reason: 'ردّت الصفحة وليست له');
+        ver = 'gen-A';
+        expect((await _E.look(d.host, [at(50, 'mini.a')])).recipe?.id, 'mini.a');
+      });
+
+      test('حوّل إلى https وعليه وصفة: صمتَ هناك ⇒ unsure — وبابٌ مقفول، أو بابٌ للبصمة وحدها ⇒ «لا تطابق»', () async {
+        final d = await fake((t) {
+          t.redirect('https://10.0.0.7/login');
+          return null;
+        });
+        final web = await fake((t) => false);
+        final door = 'http://${web.host}';
+        _E.baseFor = (_) => 'http://${d.host}';
+        _E.doorFor = (_, __, ___) => door;
+        final tls = _mini(more: {'base': {'tls': true}});
+        final cut = await _E.look('10.0.0.7', [tls]);
+        expect([cut.recipe, cut.miss, cut.page?.status], [null, CpeMiss.unsure, 302]);
+        expect((await _E.look('10.0.0.7', [_mini()])).miss, CpeMiss.none);
+        await web.stop();
+        expect((await _E.look('10.0.0.7', [tls])).miss, CpeMiss.none);
+      });
+
       test('ردّ من باب وصفةٍ ولم تطابقه ⇒ لا بابَ آخر للبصمة', () async {
         final closed = await mini();
         final base = 'http://${closed.host}';

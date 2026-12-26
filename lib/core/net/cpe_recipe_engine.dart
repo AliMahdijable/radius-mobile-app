@@ -11,8 +11,9 @@ import 'device_net.dart';
 
 enum CpeIssue { rejected, busy, locked, unreachable, readFailed, needsCredentials }
 
-/// لماذا لم تُعرف وصفة الجهاز: لم يردّ · لا وصفة تطابقه · تطابقه وصفتان بأولويّةٍ واحدة (لا تخمين).
-enum CpeMiss { silent, none, tie }
+/// لماذا لم تُعرف وصفة الجهاز: لم يردّ · لا وصفة تطابقه · تطابقه وصفتان بأولويّةٍ واحدة (لا تخمين) · أو أوّله لوصفةٍ ولم تصل صفحة
+/// تأكيدها (شبكةٌ بطيئة) — فلا هو معروفٌ ولا مجهول، ويُسأل بالفحص التالي.
+enum CpeMiss { silent, none, tie, unsure }
 
 /// صفحةٌ من الجهاز كما ردّت بلا دخول، والباب الذي ردّ — بأولاها يحكم التعرّف، ومنها بصمة المجهول (طلبٌ واحدٌ للاثنين).
 class CpeHello {
@@ -222,6 +223,7 @@ class CpeRecipeEngine {
     final ctx = _Ctx(h, baseFor(h), clock().add(_maxTotal));
     final own = _ownPort(h);
     CpeHello? first;
+    var unsure = false; // بابُ وصفةٍ صمت (لا رفضَ اتّصالٍ)، أو لم تصل صفحة تأكيدها
     final plain = await _req(ctx, 'GET', '/');
     if (plain != null && !plain.toTls) first = _hello(ctx, plain, (port: own ?? 80, tls: false), ctx.base);
     final matches = [
@@ -240,7 +242,10 @@ class CpeRecipeEngine {
         if (matches.isNotEmpty) break;
         if (first != null && !doors.contains(door)) break; // عُرفت صفحته من باب وصفة
         final base = _origin(h, door), x = await _req(ctx, 'GET', '/', base: base);
-        if (x == null) continue;
+        if (x == null) {
+          if (doors.contains(door) && !ctx.refused) unsure = true;
+          continue;
+        }
         first ??= _hello(ctx, x, door, base);
         matches.addAll([
           for (final r in usable)
@@ -271,12 +276,16 @@ class CpeRecipeEngine {
           pages[key] = await _req(ctx, 'GET', probe.path, base: base);
         }
         final p = pages[key];
-        if (p != null && probe.when.test(p.status, p.headers, p.body)) sure.add(r);
+        if (p == null) {
+          unsure = true;
+        } else if (probe.when.test(p.status, p.headers, p.body)) {
+          sure.add(r);
+        }
       }
       if (sure.length == 1) return (recipe: sure.first, page: first, miss: null);
       if (sure.length > 1) return (recipe: null, page: first, miss: CpeMiss.tie); // غامض ⇒ لا تخمين
     }
-    return (recipe: null, page: first, miss: first == null ? CpeMiss.silent : CpeMiss.none);
+    return (recipe: null, page: first, miss: first == null ? CpeMiss.silent : (unsure ? CpeMiss.unsure : CpeMiss.none));
   }
 
   /// الاعتماد بهذه الوصفة — وصفةٌ صُحّحت (rev أعلى) لا ترث حكم سابقتها عليه.

@@ -412,6 +412,17 @@ void main() {
       expect(server.unknown, 1);
     });
 
+    test('لم يكتمل سؤاله (صفحة التأكيد لم تصل) ⇒ ليس مجهولاً، ولا يُحسب أنّه سُئل: يُبلَّغ حين يكتمل', () async {
+      await ids();
+      final slow = form(1);
+      _Reporter.note((recipe: null, page: slow.page, miss: CpeMiss.unsure));
+      await _Reporter.settled;
+      expect(server.unknown, 0);
+      _Reporter.note(slow);
+      await _Reporter.settled;
+      expect(server.unknown, 1);
+    });
+
     test('جهازٌ له قارئٌ مدمج ولم يُقرأ (كلمة مروره غلط) ليس مجهولاً ⇒ لا يُبلَّغ عنه ولا تُفتح له صفحةٌ أخرى — وما يشبهه يُبلَّغ', () async {
       await ids();
       const login = '<form action="/in"><input type="text" name="username"><input type="password" name="password"></form>';

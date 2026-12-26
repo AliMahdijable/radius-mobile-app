@@ -214,6 +214,33 @@ void main() {
     expect([for (final f in api.noted) f['title']], ['mini']);
   });
 
+  test('تأخّرت صفحة تأكيده (شبكةٌ بطيئة) ⇒ لا يُبلَّغ مجهولاً، والفحص التالي مباشرةً يقرؤه بوصفته', () async {
+    final r = _recipe('tenda');
+    ((r['recipe'] as Map)['detect'] as Map)['probe'] = {
+      'get': '/ver',
+      'all': [{'in': 'body', 're': 'gen-1'}]
+    };
+    for (final device in [null, {'deviceType': 'ubiquiti'}]) {
+      api
+        ..recipes = [r]
+        ..device = device;
+      CpeRecipesStore.reset();
+      var slow = true;
+      final d = await FakeCpe((t) {
+        if (t.hit.path == '/ver' && slow) return false;
+        t.hit.path == '/st' ? t.json({'n': 7}) : t.html(switch (t.hit.path) { '/' => '<title>tenda</title>', '/ver' => 'gen-1', _ => '' });
+        return true;
+      }, server: 'Box-tenda/1').start();
+      addTearDown(d.stop);
+      final user = 'u-${device == null}';
+      expect(await read(d, user: user), isNull);
+      slow = false;
+      expect((await read(d, user: user))?.peerCount, 7, reason: 'مثبَّت: ${device != null}');
+      await CpeUnknownReporter.settled;
+      expect(api.noted, isEmpty);
+    }
+  });
+
   test('نوعٌ مثبَّت وراوتر Tenda «Web Master» ⇒ قارئه يعرفه كما بلا تثبيت، والفحص الثاني إليه وحده', () async {
     api.device = {'deviceType': 'ubiquiti'};
     final d = await FakeCpe((t) {
