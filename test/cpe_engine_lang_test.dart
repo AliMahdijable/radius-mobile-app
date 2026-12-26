@@ -96,6 +96,8 @@ void main() {
         switch (t.hit.path) {
           case '/':
             t.redirect('/login.html');
+          case '/login.html':
+            t.html('<title>Tenda | LOGIN</title>${getstok ? '<script src="/js/libs/md5.js"></script>' : ''}<form action="/login/Auth"></form>');
           case '/goform/getstok' when getstok:
             issued = 'r${10000 + n++}';
             t.json({'random': issued});
@@ -130,7 +132,7 @@ void main() {
       final old = await tenda(getstok: false), fresh = await tenda(getstok: true);
       expect((await _E.detect(old.host, both))?.id, 'tenda.goahead.base');
       expect((await _E.detect(fresh.host, both))?.id, 'tenda.goahead.getstok');
-      expect(old.seen, ['GET /', 'GET /goform/getstok']);
+      expect(old.seen, ['GET /', 'GET /goform/getstok', 'GET /login.html'], reason: 'الأعلى أولويّةً أوّلاً، ثمّ صفحته هو');
       expect(fresh.count('/login/Auth') + old.count('/login/Auth'), 0, reason: 'التعرّف بلا دخول');
 
       final s = (await _E.readOnce(fresh.host, both[1], 'pw-1'))!;
@@ -497,6 +499,26 @@ void main() {
       expect([d.count('/login'), d.count('/st')], [1, 3]);
     });
 
+    test('وصفةٌ صُحّحت (مراجعةٌ أعلى) لا ترث رفض سابقتها ولا إمساكها', () async {
+      final d = await mini();
+      CpeRecipe rev(int n, String body) => CpeRecipe.parse({
+            'id': 'mini.one', 'rev': n, 'kind': 'router', 'vendor': 'mini', 'caps': {'enabled': true, 'read': true}, //
+            'recipe': {
+              'engine': 2,
+              'detect': {'all': [{'in': 'body', 're': 'MiniRouter'}]},
+              'login': {'type': 'form', 'post': '/login', 'body': body, 'ok': {'cookie': true}, 'reject': {'in': 'body', 're': 'bad-password'}},
+              'read': [{'get': '/st', 'as': 'st'}],
+              'extract': {'clients': {'from': 'st', 'path': r'$.n', 'type': 'int'}},
+            }
+          })!;
+      expect(await _E.readOnce(d.host, rev(1, 'pw=x{p}'), 'good'), isNull);
+      expect(issue(d), CpeIssue.rejected);
+      expect(await _E.readOnce(d.host, rev(1, 'pw=x{p}'), 'good'), isNull);
+      expect(d.count('/login'), 1);
+      expect((await _E.readOnce(d.host, rev(2, 'pw={p}'), 'good'))?.peerCount, 7);
+      expect(d.count('/login'), 2);
+    });
+
     test('مشغولٌ ليس مرفوضاً: يُعاد لاحقاً', () async {
       var busy = true;
       final d = await mini(on: (t) {
@@ -791,6 +813,100 @@ void main() {
       _E.restoreSeams();
       expect([_E.baseFor('10.0.0.2'), _E.doorFor('10.0.0.2', 443, true), _E.doorFor('10.0.0.2', 8443, true), _E.doorFor('10.0.0.2', 8080, false)],
           ['http://10.0.0.2', 'https://10.0.0.2', 'https://10.0.0.2:8443', 'http://10.0.0.2:8080']);
+    });
+
+    group('الصفحة الأولى معه (look)', () {
+      test('بلا وصفات: طلبٌ واحد وصفحته كما ردّت — وdetect لا يسأل أصلاً', () async {
+        final d = await fake((t) {
+          t.html('<title>X1</title>');
+          return null;
+        }, server: 'Httpd/1.0');
+        final s = await _E.look(d.host, const []);
+        expect([s.recipe, s.miss, s.page!.status, s.page!.headers['server'], s.page!.body, s.page!.tls], [null, CpeMiss.none, 200, 'Httpd/1.0', '<title>X1</title>', false]);
+        expect(s.page!.port, d.port, reason: 'منفذٌ حدّده الوكيل هو الباب');
+        expect(d.seen, ['GET /']);
+        expect(await _E.detect(d.host, const []), isNull);
+        expect(d.hits.length, 1);
+      });
+
+      test('وصفةٌ تطابق ⇒ هي وصفحته بطلب detect نفسه؛ وتعادلٌ ⇒ tie لا «لا تطابق»', () async {
+        final d = await mini();
+        final hit = await _E.look(d.host, [_mini()]);
+        expect([hit.recipe?.id, hit.miss, hit.page?.body.contains('MiniRouter')], ['mini.one', null, true]);
+        expect(d.seen, ['GET /']);
+        final tie = await _E.look(d.host, [_mini(), _mini(id: 'mini.two')]);
+        expect([tie.recipe, tie.miss, tie.page?.status], [null, CpeMiss.tie, 200]);
+      });
+
+      test('جهازٌ يقطع الاتّصال ⇒ silent بلا صفحة ولا بابٍ ثانٍ', () async {
+        final d = await fake((t) => false), other = await mini();
+        _E.baseFor = (_) => 'http://${d.host}';
+        _E.doorFor = (_, __, ___) => 'http://${other.host}';
+        expect(await _E.look('10.0.0.7', const []), (recipe: null, page: null, miss: CpeMiss.silent));
+        expect([d.hits.length, other.hits.length], [1, 0]);
+      });
+
+      test('واجهته على https وحدها ⇒ يُسأل 443 مرّةً للبصمة، ولو لم تكن لوصفةٍ عليه', () async {
+        final closed = await mini();
+        final base = 'http://${closed.host}';
+        await closed.stop();
+        final web = await mini();
+        final doors = <String>[];
+        _E.baseFor = (_) => base;
+        _E.doorFor = (h, port, tls) {
+          doors.add('$h $port $tls');
+          return 'http://${web.host}';
+        };
+        final s = await _E.look('10.0.0.7', [_mini()]);
+        expect([s.recipe, s.miss, s.page?.port, s.page?.tls], [null, CpeMiss.none, 443, true], reason: 'الوصفة لباب 80 لا لهذا');
+        expect([doors, web.seen], [['10.0.0.7 443 true'], ['GET /']]);
+        expect(await _E.detect('10.0.0.7', [_mini()]), isNull);
+        expect(web.hits.length, 1, reason: 'detect لا يطرق باباً ليست لوصفةٍ عليه');
+      });
+
+      test('«IP:منفذ» جهازٌ بعينه: لا يُطرق 443 على عنوانه (جهازٌ آخر خلف التوجيه)', () async {
+        final closed = await mini(), web = await mini();
+        final host = closed.host;
+        await closed.stop();
+        _E.doorFor = (_, __, ___) => 'http://${web.host}';
+        expect((await _E.look(host, const [])).miss, CpeMiss.silent);
+        expect(web.hits, isEmpty);
+      });
+
+      test('يحوّل إلى https: صفحته هناك — وإن صمتَ هناك فتحويله هو ما نعرفه', () async {
+        final d = await fake((t) {
+          t.redirect('https://10.0.0.7/login');
+          return null;
+        }, server: 'Front');
+        final web = await mini();
+        final door = 'http://${web.host}';
+        _E.baseFor = (_) => 'http://${d.host}';
+        _E.doorFor = (_, __, ___) => door;
+        final there = await _E.look('10.0.0.7', const []);
+        expect([there.page?.port, there.page?.tls, there.page?.body.contains('MiniRouter'), there.miss], [443, true, true, CpeMiss.none]);
+        await web.stop();
+        final only = await _E.look('10.0.0.7', const []);
+        expect([only.page?.port, only.page?.tls, only.page?.status, only.page?.headers['location'], only.miss], [80, false, 302, 'https://10.0.0.7/login', CpeMiss.none]);
+      });
+
+      test('ردّ من باب وصفةٍ ولم تطابقه ⇒ لا بابَ آخر للبصمة', () async {
+        final closed = await mini();
+        final base = 'http://${closed.host}';
+        await closed.stop();
+        final alt = await fake((t) {
+          t.html('<title>Other</title>');
+          return null;
+        });
+        final asked = <int>[];
+        _E.baseFor = (_) => base;
+        _E.doorFor = (_, port, __) {
+          asked.add(port);
+          return 'http://${alt.host}';
+        };
+        final s = await _E.look('10.0.0.7', [_mini(more: {'base': {'port': 8080}})]);
+        expect([s.recipe, s.miss, s.page?.port, s.page?.tls], [null, CpeMiss.none, 8080, false]);
+        expect([asked.toSet(), alt.hits.length], [{8080}, 1]);
+      });
     });
 
     test('جهازٌ لا يردّ ⇒ null بلا خطأ', () async {

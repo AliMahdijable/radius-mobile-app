@@ -364,7 +364,7 @@ class CpePage {
     final low = h.toLowerCase();
     var buf = StringBuffer();
     void flush() {
-      final t = _entities('$buf').replaceAll(RegExp(r'\s+'), ' ').trim();
+      final t = entities('$buf').replaceAll(RegExp(r'\s+'), ' ').trim();
       buf = StringBuffer();
       if (t.isNotEmpty) out.add(t);
     }
@@ -414,7 +414,8 @@ class CpePage {
 
   static final _row = RegExp(r'^</?(?:tr|li)(?![a-z])');
 
-  static String _entities(String s) {
+  /// رموز HTML (`&amp;` · `&#1593;`) كحروفها.
+  static String entities(String s) {
     if (!s.contains('&')) return s.replaceAll('\u00a0', ' ');
     return s.replaceAllMapped(RegExp(r'&(?:#(\d{1,6})|#x([0-9a-f]{1,5})|([a-z]{2,6}));', caseSensitive: false), (m) {
       final code = m.group(1) != null ? int.parse(m.group(1)!) : (m.group(2) != null ? int.parse(m.group(2)!, radix: 16) : null);

@@ -11,6 +11,20 @@ import 'device_net.dart';
 
 enum CpeIssue { rejected, busy, locked, unreachable, readFailed, needsCredentials }
 
+/// لماذا لم تُعرف وصفة الجهاز: لم يردّ · لا وصفة تطابقه · تطابقه وصفتان بأولويّةٍ واحدة (لا تخمين).
+enum CpeMiss { silent, none, tie }
+
+/// صفحة الجهاز الأولى كما ردّت بلا دخول، والباب الذي ردّ — يحكم بها التعرّف، ومنها بصمة المجهول (طلبٌ واحدٌ للاثنين).
+class CpeHello {
+  const CpeHello({required this.status, required this.headers, required this.body, this.port = 80, this.tls = false});
+  final int status, port;
+  final Map<String, String> headers; // أسماؤها بحروفٍ صغيرة
+  final String body;
+  final bool tls;
+}
+
+typedef CpeLook = ({CpeRecipe? recipe, CpeHello? page, CpeMiss? miss});
+
 /// محرّك «الكاشف»: ينفّذ [CpeRecipe] (بياناتٌ من الخادم) على جهازٍ حقيقيّ عبر DeviceNet (فيعمل بوضع VPN كبقيّة قرّاء الـCPE).
 /// ⛔ حدودٌ يفرضها المحرّك لا الوصفة: نفس عنوان الجهاز، مسارات تبدأ بـ`/` بلا `..` ولا `://`، GET/POST فقط، ≤[_maxReq] طلباً،
 /// ردٌّ ≤[_maxBody]، مهلةٌ للقراءة كلّها، محاولةٌ واحدة لكلّ اعتماد ثمّ يُتذكّر الرفض (لا قفلٌ للأجهزة)، وفحص «مقفول/مشغول» قبل أيّ دخول.
@@ -91,10 +105,12 @@ class CpeRecipeEngine {
     return null;
   }
 
-  static String _base(String host, CpeRecipe r) {
-    final port = r.port ?? (r.tls ? 443 : 80);
-    return !r.tls && port == 80 ? baseFor(host) : doorFor(host, port, r.tls);
-  }
+  /// باب الوصفة: منفذها، وhttps أم لا.
+  static ({int port, bool tls}) _doorOf(CpeRecipe r) => (port: r.port ?? (r.tls ? 443 : 80), tls: r.tls);
+
+  static String _origin(String host, ({int port, bool tls}) d) => !d.tls && d.port == 80 ? baseFor(host) : doorFor(host, d.port, d.tls);
+
+  static String _base(String host, CpeRecipe r) => _origin(host, _doorOf(r));
 
   /// طلبٌ واحد (الحدود كلّها هنا). null ⇒ لا ردّ، و[_Ctx.refused] تقول هل رُفض الاتّصال نفسه.
   static Future<_Reply?> _req(
@@ -155,37 +171,56 @@ class CpeRecipeEngine {
     }
   }
 
+  static List<CpeRecipe> _usable(List<CpeRecipe> recipes) => [
+        for (final r in recipes)
+          if (r.caps.enabled && r.supported && !r.detect.isEmpty) r
+      ];
+
   /// أيّ وصفةٍ يطابقها هذا الجهاز (بلا دخول)؟ الأعلى prio، والتعادل ⇒ null (لا تخمين). [recipes] المدعومة والمفعّلة فقط.
   /// طلبٌ واحد على `/`، ومعه صفحةٌ ثانية (`detect.probe`) لمن تطابق أوّلها وطلبتها وصفته فقط. ومن واجهته على منفذٍ آخر (يرفض 80،
   /// أو يحوّل منه إلى https) يُسأل هناك إن كانت بين الوصفات من هي عليه.
   static Future<CpeRecipe?> detect(String host, List<CpeRecipe> recipes) async {
-    final h = host.trim();
-    final usable = [
-      for (final r in recipes)
-        if (r.caps.enabled && r.supported && !r.detect.isEmpty) r
-    ];
-    if (usable.isEmpty) return null;
+    final usable = _usable(recipes);
+    return usable.isEmpty ? null : (await _look(host.trim(), usable, page: false)).recipe;
+  }
+
+  /// كـ[detect]، ومعه صفحته الأولى — فمن لم تُعرف وصفته تُبصم صفحته بلا طلبٍ ثانٍ. يسأل الجهاز ولو لم تكن هناك وصفات (بصمات
+  /// المجهول تُجمع من أوّل يوم)، ومن واجهته على https وحدها يُسأل على 443 مرّةً ولو لم تكن لوصفةٍ عليه.
+  static Future<CpeLook> look(String host, List<CpeRecipe> recipes) => _look(host.trim(), _usable(recipes), page: true);
+
+  static Future<CpeLook> _look(String h, List<CpeRecipe> usable, {required bool page}) async {
     final ctx = _Ctx(h, baseFor(h), clock().add(_maxTotal));
+    final own = h.contains(':') ? int.tryParse(h.substring(h.lastIndexOf(':') + 1)) : null; // «IP:منفذ» من إعداد الوكيل
+    CpeHello? first;
+    CpeHello hello(_Reply r, ({int port, bool tls}) d) =>
+        CpeHello(status: r.status, headers: r.headers, body: r.body, port: d.port, tls: d.tls);
     final plain = await _req(ctx, 'GET', '/');
+    if (plain != null && !plain.toTls) first = hello(plain, (port: own ?? 80, tls: false));
     final matches = [
       if (plain != null)
         for (final r in usable)
           if (r.detect.test(plain.status, plain.headers, plain.body)) r
     ];
     if (plain == null ? ctx.refused : plain.toTls) {
+      const https = (port: 443, tls: true);
       final doors = {
         for (final r in usable)
-          if (r.tls || (plain == null && (r.port ?? 80) != 80)) _base(h, r)
-      };
-      for (final door in doors.take(2)) {
+          if (r.tls || (plain == null && (r.port ?? 80) != 80)) _doorOf(r)
+      }.take(2).toSet();
+      // باب البصمة وحدها: لمن عنوانه بلا منفذ (منفذٌ محدَّدٌ جهازٌ بعينه خلف التوجيه — و443 على عنوانه جهازٌ آخر)
+      for (final door in {...doors, if (page && own == null) https}) {
         if (matches.isNotEmpty) break;
-        final page = await _req(ctx, 'GET', '/', base: door);
-        if (page == null) continue;
+        if (first != null && !doors.contains(door)) break; // عُرفت صفحته من باب وصفة
+        final x = await _req(ctx, 'GET', '/', base: _origin(h, door));
+        if (x == null) continue;
+        first ??= hello(x, door);
         matches.addAll([
           for (final r in usable)
-            if (_base(h, r) == door && r.detect.test(page.status, page.headers, page.body)) r
+            if (_doorOf(r) == door && r.detect.test(x.status, x.headers, x.body)) r
         ]);
       }
+      // حوّل إلى https وصمتَ هناك: تحويله نفسه هو ما نعرفه عنه
+      if (plain != null) first ??= hello(plain, (port: own ?? 80, tls: false));
     }
     matches.sort((a, b) => b.prio.compareTo(a.prio));
 
@@ -204,23 +239,23 @@ class CpeRecipeEngine {
         final base = _base(h, r);
         final key = '$base${probe.path}';
         if (!pages.containsKey(key)) {
-          if (pages.length >= _maxProbes) return null; // لم يُفصل بينها ⇒ لا تخمين
+          if (pages.length >= _maxProbes) return (recipe: null, page: first, miss: CpeMiss.tie); // لم يُفصل بينها ⇒ لا تخمين
           pages[key] = await _req(ctx, 'GET', probe.path, base: base);
         }
         final p = pages[key];
         if (p != null && probe.when.test(p.status, p.headers, p.body)) sure.add(r);
       }
-      if (sure.length == 1) return sure.first;
-      if (sure.length > 1) return null; // غامض ⇒ لا تخمين
+      if (sure.length == 1) return (recipe: sure.first, page: first, miss: null);
+      if (sure.length > 1) return (recipe: null, page: first, miss: CpeMiss.tie); // غامض ⇒ لا تخمين
     }
-    return null;
+    return (recipe: null, page: first, miss: first == null ? CpeMiss.silent : CpeMiss.none);
   }
 
   /// تنفيذ الوصفة باعتمادٍ واحد ⇒ لقطة أو null (السبب في [lastIssue]). المرفوض لا يُعاد، وما لم يُفهم ردّ دخوله يُمسك [holdFor]،
   /// وقراءتان معاً بنفس الاعتماد دخولٌ واحد.
   static Future<UbiquitiStatus?> readOnce(String host, CpeRecipe r, String password, {String username = ''}) {
     final h = host.trim();
-    final tag = '${r.id}:$username:${password.hashCode}';
+    final tag = '${r.id}@${r.rev}:$username:${password.hashCode}'; // وصفةٌ صُحّحت (rev أعلى) لا ترث حكم سابقتها على الاعتماد
     final key = '$h|$tag';
     return _running[key] ??= _once(h, r, password, username, tag).whenComplete(() {
       _running.remove(key);

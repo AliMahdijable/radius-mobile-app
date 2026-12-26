@@ -45,6 +45,9 @@ import 'alerts_service.dart';
 import 'bell_sync.dart';
 import 'auth_storage.dart';
 import 'badge_service.dart';
+import '../core/net/cpe_recipe_engine.dart' show CpeRecipeEngine;
+import 'cpe_recipes_store.dart';
+import 'cpe_unknown_reporter.dart';
 import 'dashboard_cache.dart';
 import 'subscribers_offline_cache.dart';
 import 'device_alerts_service.dart';
@@ -182,6 +185,10 @@ class SessionManager {
     _guardSync('TicketsState.reset', () => TicketsState.reset());
     // «الصيانة والمبيعات» — هل فُتح لصفحة المدير السابق وأعداد مهامّها.
     _guardSync('FieldTeamState.reset', () => FieldTeamState.reset());
+    // «الكاشف»: وصفات الصفحة السابقة، وما رفضته أجهزة شبكتها (العناوين نفسها أجهزةٌ أخرى عند غيرها)، وبصماتٌ لم تُرسل بعد.
+    _guardSync('CpeRecipesStore.reset', () => CpeRecipesStore.reset());
+    _guardSync('CpeRecipeEngine.reset', () => CpeRecipeEngine.reset());
+    _guardSync('CpeUnknownReporter.reset', () => CpeUnknownReporter.reset());
     // «المستثنون من الرسائل» — قائمة حساب المدير السابق (من أُوقفت رسائلهم).
     _guardSync('MessageExclusionsState.reset', () => MessageExclusionsState.reset());
     // «الرقم الثاني» لمشتركي صفحة المدير السابق (البحث به وعمود الهاتف بالجدول).

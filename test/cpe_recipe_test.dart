@@ -16,7 +16,7 @@ void main() {
   test('تحليل الغلاف: النوع والمورّد والقدرات من الغلاف، والبنية من recipe', () {
     expect([r.id, r.vendor, r.kind, r.supported, r.pwEnc], ['tenda.goahead.base', 'tenda', CpeKind.router, true, 'base64']);
     expect([r.caps.enabled, r.caps.read, r.caps.wifiSet, r.caps.reboot], [true, true, false, false]);
-    expect(r.read.length, 1);
+    expect([for (final s in r.reads) (s.as, s.opt)], [('status', false), ('qos', true)]);
     expect(r.maxTries, 1);
   });
 
@@ -62,13 +62,13 @@ void main() {
 
   test('الاستخراج إلى الحقول المعروفة من ردّ getStatus حقيقيّ الشكل', () {
     final status = {
-      'deviceStastics': {'statusOnlineNumber': '9', 'statusDownSpeed': '294'},
+      'deviceStastics': {'statusOnlineNumber': '9', 'statusDownSpeed': '294'}, // هكذا يكتبها الجهاز
       'systemInfo': {'wanType': 'pppoe', 'wanConnectTime': '282886'},
       'wanAdvCfg': {'wanSpeedCurrent': '100'}
     };
     final src = {'status': status};
-    expect(CpeExtract.apply(src, Map<String, dynamic>.from(r.extract['clients'] as Map)), 9);
-    expect(CpeExtract.apply(src, Map<String, dynamic>.from(r.extract['wanType'] as Map)), 'pppoe');
+    expect(CpeExtract.first(src, r.extract['clients']), 9);
+    expect(CpeExtract.first(src, r.extract['wanType']), 'PPPoE');
     expect(CpeExtract.apply(src, Map<String, dynamic>.from(r.extract['wanLinkMbps'] as Map)), 100);
     expect(CpeExtract.apply(src, Map<String, dynamic>.from(r.extract['wanOnlineSeconds'] as Map)), 282886);
     // حقلٌ مفقود ⇒ null لا صفر

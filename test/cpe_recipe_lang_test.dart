@@ -494,7 +494,9 @@ void main() {
     test('القدرات والنوع والمورّد من الغلاف', () {
       final r = CpeRecipe.parse(_load('examples/xiaomi_miwifi.json'))!;
       expect([r.kind, r.vendor, r.caps.enabled, r.engine, r.tls, r.probe!.path, r.loginType], [CpeKind.router, 'xiaomi', false, 2, false, '/cgi-bin/luci/api/xqsystem/init_info', 'form']);
-      expect(CpeRecipe.parse(_load('tenda_goahead.json'))!.engine, 1, reason: 'وصفةٌ بلا رقم إصدار = الأولى');
+      final bare = _load('tenda_goahead.json');
+      (bare['recipe'] as Map).remove('engine');
+      expect(CpeRecipe.parse(bare)!.engine, 1, reason: 'وصفةٌ بلا رقم إصدار = الأولى');
     });
   });
 }
