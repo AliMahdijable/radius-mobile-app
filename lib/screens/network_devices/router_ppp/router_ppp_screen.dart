@@ -11,7 +11,6 @@ import '../../../api/network_devices_api.dart';
 import '../../../core/i18n/tl.dart';
 import '../../../core/util/bidi.dart';
 import '../../../core/util/error_text.dart';
-import '../../../core/util/format.dart' show arCount;
 import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/fit_line.dart';
 import '../../../models/network_device.dart';
@@ -52,9 +51,25 @@ class RouterPppScreen extends StatefulWidget {
   /// هل يُعرض مدخلها لهذا الجهاز؟ جهازٌ يُدعم **و**قدرةٌ فتحها الخادم لهذا الحساب.
   static bool available(NetworkDevice d) => supports(d) && DeviceCaps.has(cap);
 
-  /// العدد بتمييزه: «جلسة واحدة» · «جلستان» · «4 جلسات» · «15 جلسة».
-  static String sessionsText(int n) =>
-      n == 1 ? tl('جلسة واحدة') : arCount(n, one: tl('جلسة'), two: tl('جلستان'), few: tl('جلسات'), many: tl('جلسة'));
+  /// صيغة العدد: 1 · 2 · 3–10 (ومثلها في كلّ مئة) · غيرها.
+  static int _form(int n) => n == 1 ? 1 : (n == 2 ? 2 : (n % 100 >= 3 && n % 100 <= 10 ? 3 : 4));
+
+  /// «على الراوتر الآن …» بالعدد وتمييزه — لكلّ صيغةٍ جملتها كاملةً: مفتاح الترجمة المطبَّع (بلا تشكيل) لا يفرّق «جلسة» المفرد عن
+  /// تمييز الأحد عشر، فكلمةٌ وحدها كانت تُترجَم بالمفرد.
+  static String totalText(int n) => switch (_form(n)) {
+        1 => tl('على الراوتر الآن جلسة واحدة.'),
+        2 => tl('على الراوتر الآن جلستان.'),
+        3 => tl('على الراوتر الآن {0} جلسات.', ['$n']),
+        _ => tl('على الراوتر الآن {0} جلسة.', ['$n']),
+      };
+
+  /// ما بقي خارج العرض من نتيجة البحث.
+  static String moreText(int n) => switch (_form(n)) {
+        1 => tl('خارج العرض جلسة واحدة — ضيّق البحث لتراها.'),
+        2 => tl('خارج العرض جلستان — ضيّق البحث لتراهما.'),
+        3 => tl('خارج العرض {0} جلسات — ضيّق البحث لتراها.', ['$n']),
+        _ => tl('خارج العرض {0} جلسة — ضيّق البحث لتراها.', ['$n']),
+      };
 
   @visibleForTesting
   static Future<RouterPppLink> Function(NetworkDevice d) opener = _open;
@@ -317,7 +332,7 @@ class _RouterPppScreenState extends State<RouterPppScreen> {
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
               Text(
-                l.total == 0 ? tl('لا جلسة PPP قائمة على هذا الراوتر الآن.') : tl('على الراوتر الآن {0}.', [RouterPppScreen.sessionsText(l.total)]),
+                l.total == 0 ? tl('لا جلسة PPP قائمة على هذا الراوتر الآن.') : RouterPppScreen.totalText(l.total),
                 key: const ValueKey('ppp-total'),
                 style: AppType.body(color: AppColors.textMid),
               ),
@@ -338,8 +353,7 @@ class _RouterPppScreenState extends State<RouterPppScreen> {
                   ),
                 for (final s in shown.rows) _row(s),
                 if (shown.more > 0)
-                  Text(tl('خارج العرض: {0} — ضيّق البحث لتراها.', [RouterPppScreen.sessionsText(shown.more)]),
-                      key: const ValueKey('ppp-more'), style: AppType.micro(color: AppColors.textMid)),
+                  Text(RouterPppScreen.moreText(shown.more), key: const ValueKey('ppp-more'), style: AppType.micro(color: AppColors.textMid)),
               ],
             ]),
           ),

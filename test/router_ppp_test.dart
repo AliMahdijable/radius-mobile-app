@@ -459,7 +459,7 @@ void main() {
       dev.sessions = [for (var i = 0; i < 75; i++) RosPppSession(id: '*${i.toRadixString(16)}', name: 'user$i', service: 'pppoe')];
       await open(t);
       expect(find.byType(OutlinedButton), findsNWidgets(RouterPppScreen.shownMax));
-      expect(textOf(t, 'ppp-more'), 'خارج العرض: 15 جلسة — ضيّق البحث لتراها.');
+      expect(textOf(t, 'ppp-more'), 'خارج العرض 15 جلسة — ضيّق البحث لتراها.');
       await t.enterText(find.byKey(const ValueKey('ppp-search')), 'user7');
       await settle(t);
       expect(has('ppp-more'), isFalse);
@@ -697,8 +697,14 @@ void main() {
       expect(RouterPppScreen.available(_dev(brand: 'ubnt')), isFalse);
       expect(RouterPppScreen.cap, 'ppp:routeros');
       // العدد بتمييزه
-      expect([for (final n in [1, 2, 3, 10, 11, 99, 100, 2500]) RouterPppScreen.sessionsText(n)],
-          ['جلسة واحدة', 'جلستان', '3 جلسات', '10 جلسات', '11 جلسة', '99 جلسة', '100 جلسة', '2500 جلسة']);
+      expect([for (final n in [1, 2, 3, 10, 11, 99, 100, 103, 2500]) RouterPppScreen.totalText(n).replaceFirst('على الراوتر الآن ', '')],
+          ['جلسة واحدة.', 'جلستان.', '3 جلسات.', '10 جلسات.', '11 جلسة.', '99 جلسة.', '100 جلسة.', '103 جلسات.', '2500 جلسة.']);
+      expect([for (final n in [1, 2, 5, 15]) RouterPppScreen.moreText(n)], [
+        'خارج العرض جلسة واحدة — ضيّق البحث لتراها.',
+        'خارج العرض جلستان — ضيّق البحث لتراهما.',
+        'خارج العرض 5 جلسات — ضيّق البحث لتراها.',
+        'خارج العرض 15 جلسة — ضيّق البحث لتراها.',
+      ]);
       expect(File('lib/screens/network_devices/network_device_details_screen.dart').readAsStringSync().contains('RouterPppScreen.available(_d)'), isTrue);
     });
   });

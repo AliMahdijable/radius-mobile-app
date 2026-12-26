@@ -490,10 +490,12 @@ class _LinkEditScreenState extends State<LinkEditScreen> {
       ]);
     }
     final b = s.band;
+    // خارج الاستيفاء: مفتاح الترجمة يُلتقط من النصّ الصريح وحده
+    final first = tl('يُغيَّر أوّلاً');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       Wrap(spacing: Sp.x6, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
         Text(iso(d.name), style: AppType.bodyBold()),
-        Text('· ${linkRoleText(s.isAp)}${far ? ' · ${tl('يُغيَّر أوّلاً')}' : ''}', style: AppType.micro(color: AppColors.textMid)),
+        Text(far ? '· ${linkRoleText(s.isAp)} · $first' : '· ${linkRoleText(s.isAp)}', style: AppType.micro(color: AppColors.textMid)),
       ]),
       _endLine(tl('القناة'), b == null ? tl('لم تُقرأ') : iso('${b.controlMhz} / ${b.widthMhz}')),
       _endLine(tl('اسم الشبكة'), iso(s.ssid)),

@@ -12,7 +12,6 @@ import '../../../core/i18n/tl.dart';
 import '../../../core/util/bidi.dart';
 import '../../../core/util/bytes_format.dart';
 import '../../../core/util/error_text.dart';
-import '../../../core/util/format.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/fit_line.dart';
 import '../../../models/network_device.dart';
@@ -327,7 +326,10 @@ class _RouterBackupScreenState extends State<RouterBackupScreen> {
         if (ours > MikrotikBackup.keepHint) ...[
           const SizedBox(height: Sp.sm),
           Text(
-            tl('على الراوتر {0} من التطبيق — احذف القديم منها لتبقى مساحته.', [arCount(ours, one: tl('نسخة واحدة'), two: tl('نسختان'), few: tl('نسخ'), many: tl('نسخة'))]),
+            // لكلّ صيغة عددٍ جملتها: المفتاح المطبَّع (بلا تشكيل) لا يفرّق «نسخ» الجمع عن «نسخ» الفعل — وهذا السطر لأربعٍ فأكثر
+            ours % 100 >= 3 && ours % 100 <= 10
+                ? tl('على الراوتر {0} نسخ من التطبيق — احذف القديم منها لتبقى مساحته.', ['$ours'])
+                : tl('على الراوتر {0} نسخة من التطبيق — احذف القديم منها لتبقى مساحته.', ['$ours']),
             key: const ValueKey('backup-keep-hint'),
             style: AppType.micro(color: AppColors.textMid),
           ),

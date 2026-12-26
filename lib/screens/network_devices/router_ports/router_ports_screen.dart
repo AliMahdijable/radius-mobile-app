@@ -262,7 +262,7 @@ class _RouterPortsScreenState extends State<RouterPortsScreen> {
         if (p.running) tl('عليه وصلةٌ قائمة الآن — كلّ ما يمرّ منه ينقطع.') else tl('كلّ ما يمرّ منه ينقطع.'),
         tl('إن كان اتّصالك بالراوتر يمرّ من هذا المنفذ فسينقطع، ويعود مع عودة المنفذ عند انتهاء المهلة.'),
       ].join('\n'),
-      confirmLabel: tl('عطّل'),
+      confirmLabel: tl('عطّل المنفذ'),
       icon: LucideIcons.powerOff300,
       tone: AppTone.warning,
     );
@@ -654,7 +654,7 @@ class _RouterPortsScreenState extends State<RouterPortsScreen> {
                 key: ValueKey('port-disable-${p.name}'),
                 onPressed: idle ? () => _disable(p) : null,
                 icon: const Icon(LucideIcons.powerOff300, size: 16),
-                label: Text(tl('عطّل')),
+                label: Text(tl('عطّل المنفذ')),
               ),
             if (canPoe && p.feedsPoe && !p.disabled)
               OutlinedButton.icon(

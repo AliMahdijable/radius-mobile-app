@@ -793,7 +793,7 @@ void main() {
       expect(find.textContaining('دقيقة ونصف'), findsOneWidget);
       expect(find.textContaining('إن كان اتّصالك بالراوتر يمرّ من هذا المنفذ'), findsOneWidget);
       expect(dev.log, isEmpty, reason: 'قبل التأكيد لا شيء');
-      await t.tap(find.text('عطّل').last);
+      await t.tap(find.text('عطّل المنفذ').last);
       await settle(t);
       expect(dev.log.take(2), ['journal', 'disable ether2']);
       expect(journal, ['start 1514 port:routeros ether2 port_state enabled→disabled undo=90']);
@@ -829,7 +829,7 @@ void main() {
       await open(t);
       await t.tap(find.byKey(const ValueKey('port-disable-ether2')));
       await settle(t);
-      await t.tap(find.text('عطّل').last);
+      await t.tap(find.text('عطّل المنفذ').last);
       await settle(t);
       await t.tap(find.byKey(const ValueKey('ports-revert')));
       await settle(t);
@@ -843,7 +843,7 @@ void main() {
       await open(t);
       await t.tap(find.byKey(const ValueKey('port-disable-ether2')));
       await settle(t);
-      await t.tap(find.text('عطّل').last);
+      await t.tap(find.text('عطّل المنفذ').last);
       await settle(t);
       await pass(t, const Duration(seconds: 88));
       dev.fire();
@@ -859,7 +859,7 @@ void main() {
       dev.disableFails = PortLinkLost(const RosPortPending(token: 'x', port: 'ether1'));
       await t.tap(find.byKey(const ValueKey('port-disable-ether1')));
       await settle(t);
-      await t.tap(find.text('عطّل').last);
+      await t.tap(find.text('عطّل المنفذ').last);
       await settle(t);
       expect(has('ports-link-down'), isTrue);
       expect(t.widget<FilledButton>(find.byKey(const ValueKey('ports-confirm'))).onPressed, isNull);
@@ -887,7 +887,7 @@ void main() {
       dev.disableFails = PortLinkLost(const RosPortPending(token: 'x', port: 'ether1'));
       await t.tap(find.byKey(const ValueKey('port-disable-ether1')));
       await settle(t);
-      await t.tap(find.text('عطّل').last);
+      await t.tap(find.text('عطّل المنفذ').last);
       await settle(t);
       dev.readFails = RadioEditException('تعذّر الوصول', code: 'net');
       await pass(t, const Duration(seconds: 100));
@@ -902,7 +902,7 @@ void main() {
       await open(t);
       await t.tap(find.byKey(const ValueKey('port-disable-ether2')));
       await settle(t);
-      await t.tap(find.text('عطّل').last);
+      await t.tap(find.text('عطّل المنفذ').last);
       await settle(t);
       dev.confirmFails = RadioEditException('انتهت المهلة قبل التثبيت — عاد المنفذ للعمل وحده', code: 'expired');
       dev.fire();
@@ -919,7 +919,7 @@ void main() {
       startFails = DeviceChangeRefused('هذه العمليّة لم تُفتح لحسابك بعد — نفّذها من صفحة الجهاز', code: 'DEVICE_CONFIG_CLOSED');
       await t.tap(find.byKey(const ValueKey('port-disable-ether2')));
       await settle(t);
-      await t.tap(find.text('عطّل').last);
+      await t.tap(find.text('عطّل المنفذ').last);
       await settle(t);
       expect(dev.log, isEmpty);
       expect(noteOf(t, 'ports-error'), contains('لم تُفتح'));
@@ -932,7 +932,7 @@ void main() {
       dev.disableFails = RadioEditException('رفض الراوتر تعطيل المنفذ — لم يُغيَّر شيء: cannot disable', code: 'refused');
       await t.tap(find.byKey(const ValueKey('port-disable-ether2')));
       await settle(t);
-      await t.tap(find.text('عطّل').last);
+      await t.tap(find.text('عطّل المنفذ').last);
       await settle(t);
       expect(journal.last, 'finish 501 failed');
       expect(noteOf(t, 'ports-error'), contains('cannot disable'));
@@ -1012,7 +1012,7 @@ void main() {
       await open(t);
       await t.tap(find.byKey(const ValueKey('port-disable-ether2')));
       await settle(t);
-      await t.tap(find.text('عطّل').last);
+      await t.tap(find.text('عطّل المنفذ').last);
       await settle(t);
       await leave(t);
       expect(journal.last, 'finish 501 left');
@@ -1023,7 +1023,7 @@ void main() {
       await open(t);
       await t.tap(find.byKey(const ValueKey('port-disable-ether2')));
       await settle(t);
-      await t.tap(find.text('عطّل').last);
+      await t.tap(find.text('عطّل المنفذ').last);
       await settle(t);
       dev.confirmReplyLost = true;
       await t.tap(find.byKey(const ValueKey('ports-confirm')));
@@ -1044,7 +1044,7 @@ void main() {
       await open(t);
       await t.tap(find.byKey(const ValueKey('port-disable-ether2')));
       await settle(t);
-      await t.tap(find.text('عطّل').last);
+      await t.tap(find.text('عطّل المنفذ').last);
       await settle(t);
       dev.confirmFails = RadioEditException('تعذّر التثبيت: failure', code: null);
       await t.tap(find.byKey(const ValueKey('ports-confirm')));
@@ -1084,7 +1084,7 @@ void main() {
         ..log.clear();
       await t.tap(find.byKey(const ValueKey('port-disable-ether2')));
       await settle(t);
-      await t.tap(find.text('عطّل').last);
+      await t.tap(find.text('عطّل المنفذ').last);
       await settle(t);
       expect(dev.log.take(3), ['open', 'journal', 'disable ether2']);
       expect(has('ports-armed'), isTrue);
@@ -1100,7 +1100,7 @@ void main() {
       RouterPortsScreen.opener = (d) async => throw RadioEditException('تعذّر الوصول إلى الجهاز', code: 'net');
       await t.tap(find.byKey(const ValueKey('port-disable-ether2')));
       await settle(t);
-      await t.tap(find.text('عطّل').last);
+      await t.tap(find.text('عطّل المنفذ').last);
       await settle(t);
       expect(noteOf(t, 'ports-error'), contains('تعذّر الوصول'));
       expect(dev.log, isEmpty);
@@ -1113,7 +1113,7 @@ void main() {
       dev.disableFails = PortLinkLost(const RosPortPending(token: 'x', port: 'ether1'));
       await t.tap(find.byKey(const ValueKey('port-disable-ether1')));
       await settle(t);
-      await t.tap(find.text('عطّل').last);
+      await t.tap(find.text('عطّل المنفذ').last);
       await settle(t);
       var opens = 0;
       final gate = Completer<void>();
@@ -1171,7 +1171,7 @@ void main() {
         await t.tap(find.byKey(const ValueKey('port-disable-ether2')));
         await settle(t);
         expect(t.takeException(), isNull);
-        await t.tap(find.text('عطّل').last);
+        await t.tap(find.text('عطّل المنفذ').last);
         await settle(t);
         expect(has('ports-armed'), isTrue);
         expect(t.takeException(), isNull);
