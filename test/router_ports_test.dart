@@ -471,6 +471,13 @@ void main() {
       final p2 = await s.disable((await s.read()).byName('ether2')!);
       dev.fire();
       await expectLater(s.confirm(p2), fails('انتهت المهلة', code: 'expired'));
+      // المهمّة حذفها غيرنا (ثُبّت من هاتفٍ آخر) والمنفذ معطَّل ⇒ مثبَّت: لا «انتهت المهلة — عاد المنفذ» وهو لم يعد
+      await s.enable((await s.read()).byName('ether2')!);
+      final px = await s.disable((await s.read()).byName('ether2')!);
+      dev.sched = null;
+      await s.confirm(px);
+      expect([dev.port('ether2')['disabled'], dev.sched], ['true', null]);
+      await s.enable((await s.read()).byName('ether2')!);
       // راوترٌ ردّ «تمّ» والمهمّة باقية ⇒ لا يُقال ثُبّت
       final p3 = await s.disable((await s.read()).byName('ether2')!);
       dev.removeNoop = true;
