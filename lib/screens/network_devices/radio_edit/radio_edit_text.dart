@@ -14,13 +14,16 @@ String radioFieldLabel(RadioField f) => switch (f) {
       RadioField.scanList => tl('قائمة المسح'),
     };
 
-/// «20» · «40 لأعلى» · «40 لأسفل» · «80 (الموضع 3 من 4)» — العرض وموضع قناة التحكّم فيه. [below] null مع عرضٍ أوسع من 20 =
-/// الجهاز يختار (أو محطّةٌ تتبع نقطة الوصول).
-String radioWidthLabel(int width, int? below) {
-  if (width <= 20) return iso('$width');
-  if (below == null) return iso('$width');
-  if (width == 40) return below == 0 ? tl('{0} لأعلى', [iso('40')]) : tl('{0} لأسفل', [iso('40')]);
-  return tl('{0} (الموضع {1} من {2})', [iso('$width'), iso('${below + 1}'), iso('${width ~/ 20}')]);
+/// العرض وموضع قناة التحكّم فيه **باسمه في واجهة الجهاز نفسه** (المالك ٢٦ ديسمبر: «اللي موجودة بالمايكروتيك يوبيكيتي أفضل» —
+/// كانت «40 لأعلى» و«40 لأسفل»): ميكروتك «40 Ce» · «40 eC» · «80 eeCe» — C قناة التحكّم وكلّ e امتدادٌ بعشرين، كـ`20/40mhz-Ce`
+/// في Winbox؛ يوبيكويتي airOS «40 Upper» · «40 Lower» (Extension Channel). عرضٌ ليس مضاعفاً للعشرين (30 بيوبيكويتي) لا موضع له.
+/// [below] null مع عرضٍ أوسع من 20 = الجهاز يختار (أو محطّةٌ تتبع نقطة الوصول).
+String radioWidthLabel(int width, int? below, RadioEditKind kind) {
+  final blocks = width ~/ 20;
+  if (width <= 20 || below == null || width % 20 != 0 || below < 0 || below >= blocks) return iso('$width');
+  if (kind == RadioEditKind.routerOs) return iso('$width ${'e' * below}C${'e' * (blocks - 1 - below)}');
+  if (width == 40) return iso('40 ${below == 0 ? 'Upper' : 'Lower'}');
+  return tl('{0} (الموضع {1} من {2})', [iso('$width'), iso('${below + 1}'), iso('$blocks')]);
 }
 
 /// «5385 / 20 · بثّ» — قناة الراديو المضبوطة ووضعه.
@@ -104,8 +107,8 @@ List<({String label, String from, String to})> radioChangeLines(RadioEditState s
       switch (l.what) {
         RadioField.width => (
             label: radioFieldLabel(l.what),
-            from: s.widthMhz == null ? '—' : radioWidthLabel(s.widthMhz!, s.blocksBelow),
-            to: radioWidthLabel(t.widthMhz ?? s.widthMhz ?? 0, t.blocksBelow),
+            from: s.widthMhz == null ? '—' : radioWidthLabel(s.widthMhz!, s.blocksBelow, s.kind),
+            to: radioWidthLabel(t.widthMhz ?? s.widthMhz ?? 0, t.blocksBelow, s.kind),
           ),
         RadioField.txPower => (
             label: radioFieldLabel(l.what),

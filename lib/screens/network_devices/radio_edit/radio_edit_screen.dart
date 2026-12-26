@@ -608,7 +608,7 @@ class _RadioEditScreenState extends State<RadioEditScreen> {
           for (final c in _widthChoices(s))
             ChoiceChip(
               key: ValueKey('radio-width-${c.width}-${c.below ?? 'x'}'),
-              label: Text(radioWidthLabel(c.width, c.below)),
+              label: Text(radioWidthLabel(c.width, c.below, s.kind)),
               selected: _width == c.width && (c.width <= 20 || _below == c.below),
               onSelected: !on
                   ? null

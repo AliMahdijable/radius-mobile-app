@@ -578,7 +578,7 @@ class _LinkEditScreenState extends State<LinkEditScreen> {
           for (final w in linkWidthChoices(_ap))
             ChoiceChip(
               key: ValueKey('link-width-${w.width}-${w.below}'),
-              label: Text(radioWidthLabel(w.width, w.below)),
+              label: Text(radioWidthLabel(w.width, w.below, _ap.kind)),
               selected: _width == w.width && (w.width <= 20 || _below == w.below),
               onSelected: (_) => setState(() {
                 _width = w.width;
