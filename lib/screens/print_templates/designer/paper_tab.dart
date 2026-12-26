@@ -259,8 +259,10 @@ class _CurrencyPicker extends StatefulWidget {
 }
 
 class _CurrencyPickerState extends State<_CurrencyPicker> {
-  static Map<String, String> get _presets => _presetsTl.value;
-  static final _presetsTl = TlMemo(() => {'د.ع': tl('د.ع'), 'دينار': tl('دينار'), 'IQD': 'IQD', '': tl('بلا')});
+  /// تُطبع على الوصل كما هي ⇒ قيمةٌ لا نصّ واجهة: لا تُترجَم. (🐛 كانت القيم `tl('د.ع')`: بالإنجليزيّ شريحتا «IQD»، ولا شريحةَ
+  /// مختارةٌ للافتراضيّ ولا رجوعَ إليه، و«دينار» يُحفظ ويُطبع «dinars».)
+  static const _printed = ['د.ع', 'دينار', 'IQD'];
+  static Map<String, String> get _presets => {for (final c in _printed) c: c, '': tl('بلا')};
   bool _custom = false;
 
   String get _currency {
@@ -283,7 +285,7 @@ class _CurrencyPickerState extends State<_CurrencyPicker> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DesignerChoice<String>(
-          values: [tl('د.ع'), tl('دينار'), 'IQD', '', 'custom'],
+          values: const [..._printed, '', 'custom'],
           labels: {..._presets, 'custom': tl('مخصّص')},
           value: custom ? 'custom' : cur,
           onChanged: (v) {

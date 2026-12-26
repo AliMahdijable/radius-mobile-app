@@ -61,7 +61,7 @@ String? editSummaryOf(Map<String, dynamic> data) {
       if (_secret.contains(f) || raw['secret'] == true) {
         parts.add(tl('{0}: تغيّرت', [label]));
       } else if (f == 'note') {
-        parts.add('$label: ${_noteWords['${raw['change']}'] ?? 'عُدّلت'}');
+        parts.add('$label: ${_noteWords['${raw['change']}'] ?? tl('عُدّلت')}');
       } else if (_device.contains(f)) {
         parts.add(tl('{0}: تغيّر', [label]));
       } else {

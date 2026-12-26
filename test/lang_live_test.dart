@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/balance_reports_api.dart';
+import 'package:rad_mysvcs/api/receipt_settings_api.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 import 'package:rad_mysvcs/core/l10n/iq_material_localizations.dart';
 import 'package:rad_mysvcs/core/util/list_orders.dart';
@@ -13,7 +14,9 @@ import 'package:rad_mysvcs/screens/national/national_labels.dart';
 import 'package:rad_mysvcs/screens/national/national_widgets.dart';
 import 'package:rad_mysvcs/screens/notifications_settings_screen.dart';
 import 'package:rad_mysvcs/screens/print_templates/designer/controls.dart';
+import 'package:rad_mysvcs/screens/print_templates/designer/designer_controller.dart';
 import 'package:rad_mysvcs/screens/print_templates/designer/designer_elements.dart';
+import 'package:rad_mysvcs/screens/print_templates/designer/paper_tab.dart';
 import 'package:rad_mysvcs/screens/reports/v2/activations_view.dart';
 import 'package:rad_mysvcs/screens/reports/v2/debt_age.dart';
 import 'package:rad_mysvcs/screens/setup/section_help.dart';
@@ -141,19 +144,19 @@ void main() {
       expect(built, 2);
     });
 
-    test('tlSame: النصّ بأيّ اللغتين كُتب، ومهما كانت لغة التطبيق الآن', () {
+    test('tlIs: النصّ بأيّ اللغتين كُتب، ومهما كانت لغة التطبيق الآن', () {
       const ar = 'بلا مدراء فرعيّين';
       AppLang.code = 'en';
       final en = tl(ar);
       expect(en, isNot(ar), reason: 'له ترجمة');
       for (final code in ['ar', 'en']) {
         AppLang.code = code;
-        expect(tlSame(ar, ar), isTrue);
-        expect(tlSame(en, ar), isTrue, reason: 'حُفظ بالإنجليزيّ ثمّ صار التطبيق $code');
-        expect(tlSame('شيءٌ آخر', ar), isFalse);
-        expect(tlSame(null, ar), isFalse);
+        expect(tlIs(ar, ar), isTrue);
+        expect(tlIs(en, ar), isTrue, reason: 'حُفظ بالإنجليزيّ ثمّ صار التطبيق $code');
+        expect(tlIs('شيءٌ آخر', ar), isFalse);
+        expect(tlIs(null, ar), isFalse);
       }
-      expect(tlSame(null, 'نصٌّ بلا ترجمةٍ في الجدول'), isFalse, reason: 'لا يطابق الغائبُ غيابَ الترجمة');
+      expect(tlIs(null, 'نصٌّ بلا ترجمةٍ في الجدول'), isFalse, reason: 'لا يطابق الغائبُ غيابَ الترجمة');
     });
   });
 
@@ -221,6 +224,39 @@ void main() {
       expect([arA, enA].map(ActivationsView.serverPackage), [':none:activate', ':none:activate'], reason: code);
       expect([arE, enE].map(ActivationsView.serverPackage), [':none:extend', ':none:extend'], reason: code);
       expect(ActivationsView.serverPackage('VIP 35'), 'VIP 35');
+    }
+  });
+
+  testWidgets('«العملة» بتصميم الوصل قيمةٌ تُطبع: بالإنجليزيّ أيضاً تُحفظ كما هي، والافتراضيّ مختارٌ ويُرجَع إليه', (t) async {
+    final c = ReceiptDesignController(
+      fetch: () async => ReceiptDesignLoad.ok(ReceiptSettings.fromJson({
+        'shop_name': 'مكتب', 'show_qr': 0, 'paper_size': 'pos', 'auto_print': 0,
+        'design': {...receiptV1AllDefaults, 'layout': {'v': 3}},
+      })),
+      save: (_) async => throw StateError('لا حفظ هنا'),
+    );
+    await c.load();
+    // الجهاز طويلٌ ليُبنى «العملة» مع القائمة كلّها
+    t.view.physicalSize = const Size(1200, 6000);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    for (final code in ['ar', 'en']) {
+      AppLang.code = code;
+      await t.pumpWidget(MaterialApp(
+        key: ValueKey(code),
+        home: Scaffold(body: ListenableBuilder(listenable: c, builder: (_, __) => PaperTab(controller: c, qrAvailable: true))),
+      ));
+      Finder chip(String s) => find.widgetWithText(DesignerChip, s);
+      bool on(String s) => t.widget<DesignerChip>(chip(s)).selected;
+      expect([on('د.ع'), on('دينار'), on('IQD')], [true, false, false], reason: '$code: شريحةٌ واحدة لكلّ عملة، والافتراضيّ مختار');
+      await t.tap(chip('دينار'));
+      await t.pump();
+      expect(c.layout?['currency'], 'دينار', reason: code);
+      expect([on('د.ع'), on('دينار')], [false, true], reason: code);
+      await t.tap(chip('د.ع'));
+      await t.pump();
+      expect(c.layout?['currency'], isNull, reason: '$code: الافتراضيّ لا يُحفظ');
+      expect(on('د.ع'), isTrue, reason: code);
     }
   });
 

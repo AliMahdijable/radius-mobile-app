@@ -60,8 +60,8 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
   static const _page = 40;
   static String get _noSubAdmins => tl('بلا مدراء فرعيّين');
 
-  /// السبب المحفوظ في حالة الشاشة قد كُتب قبل تبديل لغة التطبيق — يُعرف بأيّ اللغتين ([tlSame]).
-  static bool _isNoSub(String? reason) => tlSame(reason, 'بلا مدراء فرعيّين');
+  /// السبب المحفوظ في حالة الشاشة قد كُتب قبل تبديل لغة التطبيق — يُعرف بأيّ اللغتين ([tlIs]).
+  static bool _isNoSub(String? reason) => tlIs(reason, 'بلا مدراء فرعيّين');
   static const _open = '·open';
 
   RpFilterValue? _f;

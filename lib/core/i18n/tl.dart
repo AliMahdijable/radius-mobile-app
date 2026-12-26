@@ -53,9 +53,6 @@ class TlMemo<T> {
   T get value => _byLang[AppLang.code] ??= _build();
 }
 
-/// هل [v] هو نصّ الواجهة [ar] **بأيّ اللغتين كُتب**؟ لمقارنة نصٍّ حُفظ في حالة شاشةٍ قد تكون قبل تبديل اللغة.
-bool tlSame(String? v, String ar) => v != null && (v == ar || v == kTlEn[ar]);
-
 String _fill(String s, List<Object?> args) {
   final n = s.length;
   final b = StringBuffer();
@@ -86,14 +83,15 @@ String _fill(String s, List<Object?> args) {
   return b.toString();
 }
 
-/// مقارنةُ قيمةٍ قد تكون معروضةً مترجَمة بنصّها العربيّ: صحيحٌ إن ساوته بالعربيّ (بيانات الخادم) أو بترجمته (نصّ واجهة).
-bool tlIs(String? v, String ar) => v == ar || (v != null && AppLang.code == 'en' && v == kTlEn[ar]);
+/// مقارنةُ قيمةٍ قد تكون معروضةً مترجَمة بنصّها العربيّ: صحيحٌ إن ساوته بالعربيّ (بيانات الخادم) أو بترجمته (نصّ واجهة) —
+/// **بأيّ اللغتين كُتب**: نصٌّ حفظته شاشةٌ في حالتها قبل تبديل اللغة يبقى هو نفسه بعده.
+bool tlIs(String? v, String ar) => v != null && (v == ar || v == kTlEn[ar]);
 
 Map<String, String>? _back;
 
 /// العكس: نصٌّ معروض (ربّما مترجَم) ⇒ مفتاحه العربيّ إن عُرف، وإلّا كما هو — لمطابقة switch مكتوبٍ بالعربيّ.
 String tlAr(String v) {
-  if (AppLang.code != 'en') return v;
+  if (kTlEn.containsKey(v)) return v; // عربيٌّ معروف
   final m = _back ??= {for (final e in kTlEn.entries) e.value: e.key};
   return m[v] ?? v;
 }

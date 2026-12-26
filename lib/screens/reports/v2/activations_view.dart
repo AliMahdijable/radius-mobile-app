@@ -46,9 +46,9 @@ class ActivationsView {
       (r.packageName ?? '').isNotEmpty ? r.packageName! : (kindOf(r) == ActKind.extend ? noPackageExtend : noPackage);
 
   /// الاسم كما يطلبه الخادم في فلتر الماليّ الصارم (packages): ما بلا باقة برمزَيه (d9 ٢٢ نوفمبر — fintyped1122).
-  /// والاسم المختار في الفلتر قد حُفظ قبل تبديل لغة التطبيق ⇒ يُعرف بأيّ اللغتين ([tlSame]).
+  /// والاسم المختار في الفلتر قد حُفظ قبل تبديل لغة التطبيق ⇒ يُعرف بأيّ اللغتين ([tlIs]).
   static String serverPackage(String name) =>
-      tlSame(name, 'بلا باقة') ? ':none:activate' : (tlSame(name, 'تمديد (بلا باقة)') ? ':none:extend' : name);
+      tlIs(name, 'بلا باقة') ? ':none:activate' : (tlIs(name, 'تمديد (بلا باقة)') ? ':none:extend' : name);
 
   /// تفعيلٌ (ومنه «إضافة مشترك» بتفعيل) أو تمديد — غيرهما لا يدخل التقرير.
   static bool relevant(ActivityRow r) {
