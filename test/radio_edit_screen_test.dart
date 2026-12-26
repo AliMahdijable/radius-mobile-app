@@ -135,7 +135,7 @@ class FakeSession implements RadioEditSession {
   }
 
   @override
-  Future<RadioPending> apply(RadioPlan plan, RadioEditState now) async {
+  Future<RadioPending> apply(RadioPlan plan, RadioEditState now, {Duration? undoAfter}) async {
     log.add('apply ${plan.set}');
     if (applyThrows != null) throw applyThrows!;
     raw = {...raw, ...plan.set};

@@ -43,6 +43,7 @@ import 'device_web_logins.dart';
 import 'widgets/device_ip_link.dart';
 import '../../services/device_stats_cache.dart';
 import '../dashboard/widgets/pill_tabs.dart';
+import 'link_edit/link_edit_screen.dart';
 import 'radio_edit/device_changes_screen.dart';
 import 'radio_edit/radio_edit_screen.dart';
 import 'router_backup/router_backup_screen.dart';
@@ -742,9 +743,20 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
               final backup = RouterBackupScreen.available(_d);
               final ports = RouterPortsScreen.available(_d);
               final ppp = RouterPppScreen.available(_d);
-              if (!radio && !backup && !ports && !ppp) return const SizedBox.shrink();
+              final link = LinkEditScreen.available(_d);
+              if (!radio && !backup && !ports && !ppp && !link) return const SizedBox.shrink();
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
                 if (radio) ...[const SizedBox(height: Sp.md), _radioEditTile()],
+                if (link) ...[
+                  const SizedBox(height: Sp.md),
+                  _deviceEditTile(
+                    key: const ValueKey('device-link-edit'),
+                    icon: LucideIcons.arrowLeftRight300,
+                    title: tl('الوصلة بطرفيها'),
+                    detail: tl('تغييرٌ يلزمه طرفا الوصلة معاً (اسم الشبكة، العرض، تردّدٌ خارج قائمة المحطّة): البعيد أوّلاً ثمّ القريب، ويرجعان وحدهما إن لم تعد.'),
+                    open: () => LinkEditScreen(device: _d),
+                  ),
+                ],
                 if (backup) ...[
                   const SizedBox(height: Sp.md),
                   _deviceEditTile(

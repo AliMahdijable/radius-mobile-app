@@ -70,8 +70,9 @@ class DeviceChangesApi {
       };
 
   /// يفتح سطر السجلّ قبل التعديل ويعيد رقمه. يرمي [DeviceChangeRefused] برسالة الخادم (أو تعذّر الوصول).
-  static Future<int> start(int deviceId, {required RadioPlan plan, required int undoSeconds}) => startCall(deviceId, {
-        'kind': 'radio',
+  /// [kind] «radio» لتعديل جهازٍ واحد، و«link» لطرفٍ من وصلةٍ تُغيَّر بطرفيها (قدرةٌ أخرى بالخادم).
+  static Future<int> start(int deviceId, {required RadioPlan plan, required int undoSeconds, String kind = 'radio'}) => startCall(deviceId, {
+        'kind': kind,
         'engine': engineOf(plan.kind),
         'iface': plan.iface,
         'before': withoutSecrets(plan.undo),
