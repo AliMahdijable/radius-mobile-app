@@ -177,6 +177,29 @@ void main() {
   });
 
 
+  test('نمط نصّ الزرّ يذكر الخطّ — TextStyle بلا fontFamily يُسقط خطّ التطبيق عن الزرّ إلى خطّ الهاتف', () {
+    // `textStyle` بـstyleFrom يحلّ محلّ نمط الثيم كلّه ولا يُدمج معه: ما لا يذكره يضيع. زرّ «حفظ بيانات الدخول» ظهر هكذا بخطّ
+    // الهاتف وحده بين أزرار التطبيق (المالك ٤ نوفمبر: «لازم الكل نفس تنسيق الخط» — و٢٦ ديسمبر). الدواء: AppType.button().
+    final bare = RegExp(r'textStyle:\s*(?:const\s+)?(?:(?:WidgetStatePropertyAll|WidgetStateProperty\.all)(?:<[^>]*>)?\(\s*(?:const\s+)?)?TextStyle\(');
+    final offenders = <String>[];
+    var seen = 0;
+    for (final f in dartFiles()) {
+      final src = f.readAsStringSync();
+      seen += RegExp(r'textStyle:').allMatches(src).length;
+      for (final m in bare.allMatches(src)) {
+        var depth = 0, i = m.end - 1;
+        for (; i < src.length; i++) {
+          if (src[i] == '(') depth++;
+          if (src[i] == ')' && --depth == 0) break;
+        }
+        if (src.substring(m.end, i).contains('fontFamily')) continue;
+        offenders.add('${f.path.replaceAll(r'\\', '/')}:${src.substring(0, m.start).split('\n').length}');
+      }
+    }
+    expect(seen, greaterThan(20), reason: 'الحارس لا يرى أزراراً — تغيّر شكل الكود؟');
+    expect(offenders, isEmpty, reason: 'استعمل AppType.button() (أو اذكر fontFamily: AppType.family):\n${offenders.join('\n')}');
+  });
+
   test('كلّ مقبض شيت بمقاس الطقم — 42 × H.grabber', () {
     // المقبض هو أوّل ما تلمسه العين حين يصعد الشيت. اختلاف عرضه بين
     // شيت وآخر لا يُقرأ كتنوّع بل كعطل، لأنّ المستخدم يرى شيتين أو

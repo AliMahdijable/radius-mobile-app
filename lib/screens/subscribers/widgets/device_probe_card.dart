@@ -1598,7 +1598,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     } else if (vr != null) {
       final alive = _reach == true || !vr.dead;
       label = alive ? tl('يستجيب') : tl('لا يستجيب');
-      fg = alive ? AppColors.successFill : AppColors.dangerOnSoft;
+      fg = alive ? AppColors.success : AppColors.dangerOnSoft;
       bg = alive ? AppColors.successSoftBg : AppColors.dangerSoftBg;
       border = alive ? AppColors.successSoftBorder : AppColors.dangerSoftBorder;
     } else if (_reach == false) {
@@ -1610,7 +1610,8 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     } else if (_reach == true) {
       // واصلٌ ببنگ؛ القراءة إمّا جاريةٌ أو تعذّرت — والجسم يفصّل.
       label = tl('يستجيب');
-      fg = AppColors.successFill;
+      // لون النصّ لا لون التعبئة: `successFill` بالداكن غامقٌ على أرضيّته الخضراء فلا يُقرأ (٢٦ ديسمبر) — وبالفاتح هما واحد
+      fg = AppColors.success;
       bg = AppColors.successSoftBg;
       border = AppColors.successSoftBorder;
     } else if (_loading) {

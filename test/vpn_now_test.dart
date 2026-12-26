@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -15,6 +16,8 @@ import 'package:rad_mysvcs/screens/network_devices/device_vitals.dart';
 import 'package:rad_mysvcs/services/agent_net_presence.dart';
 import 'package:rad_mysvcs/services/device_warm_service.dart';
 import 'package:rad_mysvcs/services/vpn_now.dart';
+import 'package:rad_mysvcs/theme/app_look.dart';
+import 'package:rad_mysvcs/theme/colors.dart';
 import 'package:rad_mysvcs/widgets/vpn_now_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -281,6 +284,38 @@ void main() {
     final nav = t.getRect(find.byKey(navKey));
     expect(bar.bottom <= nav.top, isTrue, reason: 'الزرّ $bar فوق الشريط $nav');
     expect(t.hitTestOnBinding(t.getCenter(find.text('تشغيل VPN'))).path.isNotEmpty, isTrue);
+  });
+
+  testWidgets('حبّة «يستجيب»/«لا يستجيب» تحت اسم الجهاز تُقرأ بالأنماط الثلاثة فاتحاً وداكناً', (t) async {
+    double lum(Color c) {
+      double ch(double v) => v <= 0.04045 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+      return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
+    }
+
+    addTearDown(() {
+      AppColors.setStyle(AppStyle.classic);
+      AppLookPref.style.value = AppStyle.classic;
+      AppColors.setDarkMode(false);
+    });
+    for (final st in AppStyle.values) {
+      for (final dark in [false, true]) {
+        AppColors.setStyle(st);
+        AppLookPref.style.value = st;
+        AppColors.setDarkMode(dark);
+        VpnNow.debugApply(VpnNowKind.devices, VpnNowResult.fromJson(_devDone('devices')));
+        await t.pumpWidget(host(Column(key: UniqueKey(), mainAxisSize: MainAxisSize.min, children: const [VpnDevicePill(id: 11), VpnDevicePill(id: 13)])));
+        await t.pump();
+        for (final word in const ['يستجيب · ', 'لا يستجيب']) {
+          final label = find.byWidgetPredicate((w) => w is Text && (w.data ?? '').startsWith(word));
+          final box = t.widget<Container>(find.ancestor(of: label, matching: find.byType(Container)).first).decoration! as BoxDecoration;
+          final x = lum(t.widget<Text>(label).style!.color!);
+          final y = lum(Color.alphaBlend(box.color!, Color.alphaBlend(AppColors.surface, AppColors.bgSolid)));
+          expect((math.max(x, y) + 0.05) / (math.min(x, y) + 0.05), greaterThanOrEqualTo(4.5), reason: '$word ${st.name} ${dark ? 'داكن' : 'فاتح'}');
+        }
+      }
+    }
+    await t.pumpWidget(const SizedBox());
+    VpnNow.reset();
   });
 
   testWidgets('«تشغيل VPN» ⇒ الوضع يشتغل ويفحص ⇒ النتيجة تبقى بالشريط مع إيقاعه و[إيقاف]؛ الكرت والحبّة بعلامة VPN؛ «إيقاف» يرجعه', (t) async {

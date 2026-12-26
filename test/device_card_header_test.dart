@@ -2,6 +2,7 @@
 // العنوان وبجانب «الآن» مكانٌ فارغ. الآن سطرٌ واحد حين يتّسع، وإلّا فالعنوان وأزراره سطرٌ والحبّة والوقت تحته — والقرار بالقياس.
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/api/device_probe_api.dart';
 import 'package:rad_mysvcs/models/device_health.dart';
 import 'package:rad_mysvcs/screens/subscribers/widgets/device_probe_card.dart';
+import 'package:rad_mysvcs/theme/app_look.dart';
+import 'package:rad_mysvcs/theme/colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'visual_perm/visual_perm_harness.dart';
@@ -45,6 +48,13 @@ final List<_Case> _cases = [
   (chip: 'يستجيب', snap: null, reach: true, scanning: false, icons: 2),
   (chip: 'جارٍ الفحص', snap: null, reach: null, scanning: true, icons: 2),
 ];
+
+double _contrast(Color a, Color b) {
+  double ch(double v) => v <= 0.04045 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  double lum(Color c) => 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
+  final x = lum(a), y = lum(b);
+  return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
+}
 
 void main() {
   setUpAll(visualSetUpAll);
@@ -178,6 +188,30 @@ void main() {
       await t.tap(find.byKey(const ValueKey('fold-close')));
       expect(folded, 1, reason: '@$w');
       await done(t);
+    }
+  });
+
+  testWidgets('كلّ حبّةٍ تُقرأ بالأنماط الثلاثة فاتحاً وداكناً — «يستجيب» كانت بالداكن ٢٫٥ من ٤٫٥', (t) async {
+    addTearDown(() {
+      AppColors.setStyle(AppStyle.classic);
+      AppLookPref.style.value = AppStyle.classic;
+      AppColors.setDarkMode(false);
+    });
+    for (final st in AppStyle.values) {
+      AppColors.setStyle(st);
+      AppLookPref.style.value = st;
+      for (final dark in [false, true]) {
+        for (final c in _cases) {
+          await pumpCard(t, c, dark: dark);
+          final why = '${c.chip} — ${st.name} ${dark ? 'داكن' : 'فاتح'}';
+          expect(AppColors.isDark, dark, reason: why);
+          final label = find.text(c.chip).first;
+          final box = t.widget<Container>(find.ancestor(of: label, matching: find.byType(Container)).first).decoration! as BoxDecoration;
+          final bg = Color.alphaBlend(box.color!, Color.alphaBlend(AppColors.surface, AppColors.bgSolid));
+          expect(_contrast(t.widget<Text>(label).style!.color!, bg), greaterThanOrEqualTo(4.5), reason: why);
+          await done(t);
+        }
+      }
     }
   });
 

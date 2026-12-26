@@ -24,6 +24,7 @@ import 'package:rad_mysvcs/models/device_health.dart';
 import 'package:rad_mysvcs/screens/subscribers/widgets/device_probe_card.dart';
 import 'package:rad_mysvcs/services/agent_net_presence.dart';
 import 'package:rad_mysvcs/services/vpn_now.dart';
+import 'package:rad_mysvcs/theme/colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_routeros.dart';
@@ -334,8 +335,8 @@ void main() {
           ],
         });
 
-    Future<void> pumpCard(WidgetTester t) async {
-      await pumpVisual(t, phone,
+    Future<void> pumpCard(WidgetTester t, {bool dark = false}) async {
+      await pumpVisual(t, dark ? phoneDark : phone,
           home: (_) => Scaffold(body: ListView(children: const [DeviceProbeCard(username: 'ali@popq', ip: '10.66.7.9')])));
       for (var i = 0; i < 12; i++) {
         await t.pump(const Duration(milliseconds: 100));
@@ -362,6 +363,20 @@ void main() {
       expect(find.text('يستجيب'), findsOneWidget);
       expect(find.text('لا يستجيب'), findsNothing, reason: 'كانت الحبّة تكذّب القراءة تحتها');
       expect(find.text('القراءة الكاملة وحركة البيانات من هاتفك حين تعود إلى شبكتك'), findsOneWidget, reason: 'بلا ممرٍّ للكرت');
+      await closeCard(t);
+    });
+
+    testWidgets('«يستجيب» من قراءة الـVPN بالداكن بلون النصّ لا لون التعبئة الغامق (المالك ٢٦ ديسمبر: باهتة)', (t) async {
+      await visualSetUp(s1bSasOwner);
+      SharedPreferences.setMockInitialValues({});
+      AgentNetPresence.debugSet(NetPresence.off);
+      VpnNow.debugApply(VpnNowKind.subscribers, readings());
+      DeviceNet.vpnOn = () => false;
+      DeviceProbeApi.debugReach = (_) async => false;
+      DeviceProbeApi.debugRunProbe = (_) async => null;
+      await pumpCard(t, dark: true);
+      expect(AppColors.success, isNot(AppColors.successFill), reason: 'بالداكن لونان — وبالفاتح واحد');
+      expect(t.widget<Text>(find.text('يستجيب')).style!.color, AppColors.success);
       await closeCard(t);
     });
 
