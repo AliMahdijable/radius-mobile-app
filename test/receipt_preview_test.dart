@@ -29,8 +29,12 @@ void main() {
     late List<String> built;
     late List<Uint8List> rastered;
     late ReceiptPreviewController p;
+    // الصورة تُصنع قبل الاختبار: `createTestImage` نداءٌ محروس بطيءٌ والجهاز مشغول، والمتحكّم يناديه بلا انتظارٍ من الاختبار
+    // ⇒ كان أوّل `expect` بعد المهلة يصادفه لم ينتهِ فيفشل («Guarded function conflict»).
+    late ui.Image paper;
 
-    setUp(() {
+    setUp(() async {
+      paper = await createTestImage(width: 8, height: 20);
       builds = [];
       built = [];
       rastered = [];
@@ -44,11 +48,14 @@ void main() {
         },
         rasterizer: (bytes, dpi) async {
           rastered.add(bytes);
-          return createTestImage(width: 8, height: 20);
+          return paper.clone();
         },
       );
     });
-    tearDown(() => p.dispose());
+    tearDown(() {
+      p.dispose();
+      paper.dispose();
+    });
 
     ReceiptPreviewBytes bytes(String tag) =>
         (bytes: Uint8List.fromList(tag.codeUnits), widthPt: 80 * PdfPageFormat.mm, heightPt: 200 * PdfPageFormat.mm);
@@ -82,7 +89,7 @@ void main() {
           built.add(doc.shopName);
           return bytes(doc.shopName);
         },
-        rasterizer: (bytes, dpi) => createTestImage(width: 8, height: 20),
+        rasterizer: (bytes, dpi) async => paper.clone(),
       );
       addTearDown(slow.dispose);
       for (final s in ['1', '2', '3']) {
@@ -98,7 +105,7 @@ void main() {
       final bad = ReceiptPreviewController(
         debounce: const Duration(milliseconds: 1),
         builder: (doc, a4) async => throw StateError('font'),
-        rasterizer: (bytes, dpi) => createTestImage(width: 8, height: 20),
+        rasterizer: (bytes, dpi) async => paper.clone(),
       );
       addTearDown(bad.dispose);
       bad.request(_sample('X'), a4: false, dpi: 150);
@@ -136,12 +143,14 @@ void main() {
   });
 
   test('الصورة تُحرَّر (لا تسرّب ذاكرة الصورة السابقة)', () async {
+    final paper = await createTestImage(width: 4, height: 4);
+    addTearDown(paper.dispose);
     final images = <ui.Image>[];
     final p = ReceiptPreviewController(
       debounce: const Duration(milliseconds: 1),
       builder: (doc, a4) async => (bytes: Uint8List(1), widthPt: 100.0, heightPt: 200.0),
       rasterizer: (bytes, dpi) async {
-        final i = await createTestImage(width: 4, height: 4);
+        final i = paper.clone();
         images.add(i);
         return i;
       },
