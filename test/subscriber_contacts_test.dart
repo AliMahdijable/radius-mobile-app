@@ -124,6 +124,45 @@ void main() {
     await simDrain(t);
   });
 
+  testWidgets('حذف الرقمين والموقع المكتوب باقٍ: «حُذفت الأرقام» لا «حُفظت»، والموقع يبقى بالمتحكّم', (t) async {
+    server.reply('GET', _path, 200, {
+      'success': true, 'enabled': true, 'address': true,
+      'contact': {'wa_phone2': '07801234567', 'tg_contact': null, 'address_text': 'حي الجامعة'},
+    });
+    server.reply('PUT', _path, 200, {'success': true, 'contact': {'wa_phone2': null, 'tg_contact': null, 'address_text': 'حي الجامعة'}});
+    final c = await open(t);
+    await simOpen(t);
+    await t.enterText(find.byKey(const ValueKey('sub-contacts-wa_phone2')), '');
+    await t.pumpAndSettle();
+    await t.tap(find.text('حفظ'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('حُذفت الأرقام'), findsOneWidget);
+    expect(find.text('حُفظت الأرقام'), findsNothing);
+    await t.pumpAndSettle();
+    expect(server.bodies('PUT', _path).single.containsKey('address_text'), isFalse, reason: 'ورقة الأرقام لا تمسّ الموقع');
+    expect(c.contact?.addressText, 'حي الجامعة');
+    expect(c.contact?.isEmpty, isTrue);
+    await simDrain(t);
+  });
+
+  test('تحديثٌ تعذّر بعد جلبٍ ناجح يُبقي ما عُرف — والجلب الأوّل المتعذّر ليس معرفة، والمفتاح المطفأ يُطبَّق', () async {
+    final c = SubscriberContactsController(_sub());
+    addTearDown(c.dispose);
+    const down = {'success': false, 'message': 'تعذّر الآن — حاول بعد قليل'};
+    server.reply('GET', _path, 409, down);
+    await c.load();
+    expect((c.ready, c.enabled, c.contact), (false, false, null), reason: 'أوّل جلبٍ تعذّر ⇒ لا حفظ ولا عرض');
+    server.reply('GET', _path, 200, {'success': true, 'enabled': true, 'contact': {'wa_phone2': '07801234567', 'tg_contact': '@ali_hasan'}});
+    await c.load();
+    expect((c.ready, c.enabled, c.contact?.waPhone2), (true, true, '07801234567'));
+    server.reply('GET', _path, 409, down);
+    await c.load();
+    expect((c.ready, c.enabled, c.contact?.waPhone2, c.contact?.tgContact), (true, true, '07801234567', '@ali_hasan'));
+    server.reply('GET', _path, 200, {'success': true, 'enabled': false, 'contact': null});
+    await c.load();
+    expect((c.ready, c.enabled, c.contact), (true, false, null));
+  });
+
   testWidgets('المفتاح مطفأ للحساب: لا ورقة', (t) async {
     server.reply('GET', _path, 200, {'success': true, 'enabled': false, 'contact': null});
     final c = await open(t);

@@ -238,12 +238,13 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     }
     return _contacts!;
   }
-  /// ما تعرضه بطاقة الهويّة: الأرقام القائمة بعد جلبٍ ناجح والمفتاح مفتوح — وإلّا لا شيء (لا صفّ «تعذّر»).
+  /// ما تعرضه بطاقة الهويّة: الأرقام القائمة و«الموقع المكتوب» (ولو وحده بلا رقمٍ إضافيّ) بعد جلبٍ ناجح والمفتاح مفتوح — وإلّا
+  /// لا شيء (لا صفّ «تعذّر»).
   SubscriberContacts? get _heroContacts {
     final c = _subContacts;
     if (!c.ready || !c.enabled) return null;
     final v = c.contact;
-    return v == null || v.isEmpty ? null : v;
+    return v == null || (v.isEmpty && !v.hasAddress) ? null : v;
   }
 
   bool _disconnecting = false;

@@ -11,6 +11,7 @@ import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/subscribers/subscriber_detail_screen.dart';
 import 'package:rad_mysvcs/services/permissions_service.dart';
 import 'package:rad_mysvcs/services/provider_service.dart';
+import 'package:rad_mysvcs/services/subscriber_events.dart';
 
 import 'sim_el/sim_harness.dart';
 
@@ -199,6 +200,67 @@ void main() {
     await open(t, const SimVariant(390, dark: false));
     expect(find.byKey(const ValueKey('hero-phone-ignored')), findsNothing);
     expect(find.descendant(of: _hero, matching: find.text('ثانٍ')), findsOneWidget);
+    await close(t);
+  });
+
+  // «اكتب الموقع» (٢٦ ديسمبر — المالك: «… ويظهر بورقة المشترك بكارد المشترك»)
+  testWidgets('«الموقع المكتوب» وحده (بلا رقمٍ إضافيّ — حال أغلبهم): يظهر بالبطاقة وبـ«نسخ كلّ المعلومات»', (t) async {
+    contacts({'wa_phone2': null, 'tg_contact': null, 'address_text': 'حي الجامعة قرب جامع النور'});
+    final clips = _mockClipboard(t);
+    await open(t, const SimVariant(390, dark: false));
+    final row = find.descendant(of: _hero, matching: find.byKey(const ValueKey('hero-address-text')));
+    expect(row, findsOneWidget);
+    expect(find.descendant(of: row, matching: find.text('حي الجامعة قرب جامع النور')), findsOneWidget);
+    expect(find.descendant(of: _hero, matching: find.text('ثانٍ')), findsNothing, reason: 'لا سطر رقمٍ فارغ');
+    expect(find.descendant(of: _hero, matching: find.text('تلغرام')), findsNothing);
+    await t.tap(find.byTooltip('copy.all'.tr()));
+    await t.pump();
+    expect(clips.last, contains('الموقع المكتوب: حي الجامعة قرب جامع النور'));
+    await close(t);
+  });
+
+  for (final w in [320.0, 390.0, 480.0]) {
+    testWidgets('«الموقع المكتوب» بأطول نصّ (٨٠ حرفاً): يلتفّ كاملاً بلا قصّ ولا فيضان ${w.toInt()} × ١٫٢', (t) async {
+      final long = 'بغداد حي الجامعة شارع الربيع قرب جامع النور مقابل صيدلية الشفاء الطابق الثاني باب'.substring(0, 80);
+      contacts({'wa_phone2': '07801234567', 'tg_contact': null, 'address_text': long});
+      await open(t, SimVariant(w, dark: true), scale: 1.2);
+      expect(t.takeException(), isNull);
+      final f = find.descendant(of: _hero, matching: find.text(long));
+      expect(f, findsOneWidget);
+      final text = t.widget<Text>(f);
+      expect(text.maxLines, isNull);
+      expect(text.overflow, isNot(TextOverflow.ellipsis));
+      final r = t.getRect(f);
+      final hero = t.getRect(_hero);
+      expect(r.left >= hero.left - 0.5 && r.right <= hero.right + 0.5 && r.bottom <= hero.bottom, isTrue, reason: '$r خارج $hero');
+      await close(t);
+    });
+  }
+
+  testWidgets('تحديثٌ تعذّر بعد عمليّة: الرقم الثاني والموقع الظاهران يبقيان', (t) async {
+    contacts({'wa_phone2': '07801234567', 'tg_contact': null, 'address_text': 'حي الجامعة'});
+    await open(t, const SimVariant(390, dark: false));
+    expect(find.descendant(of: _hero, matching: find.text('07801234567')), findsOneWidget);
+    final before = server.calls('GET', SubscriberContactsApi.path).length;
+    server.reply('GET', SubscriberContactsApi.path, 409, {'success': false, 'message': 'تعذّر الآن — حاول بعد قليل'});
+    SubscriberEvents.notifyChange();
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(server.calls('GET', SubscriberContactsApi.path).length, greaterThan(before), reason: 'أُعيد الجلب بعد العمليّة');
+    expect(find.descendant(of: _hero, matching: find.text('07801234567')), findsOneWidget);
+    expect(find.descendant(of: _hero, matching: find.text('حي الجامعة')), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('الموقع المحفوظ من ورقته يصل البطاقة المفتوحة (التحديث بعد العمليّة يقرؤه)', (t) async {
+    contacts(null);
+    await open(t, const SimVariant(390, dark: false));
+    expect(find.byKey(const ValueKey('hero-address-text')), findsNothing);
+    contacts({'wa_phone2': null, 'tg_contact': null, 'address_text': 'قرب جامع النور'});
+    SubscriberEvents.notifyChange();
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.descendant(of: _hero, matching: find.text('قرب جامع النور')), findsOneWidget);
     await close(t);
   });
 }

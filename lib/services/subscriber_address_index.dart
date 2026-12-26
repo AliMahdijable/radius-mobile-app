@@ -35,8 +35,9 @@ abstract final class SubscriberAddressIndex {
   @visibleForTesting
   static Future<({bool supported, Map<String, String> addr})?> Function(String? companyKey)? debugFetch;
 
-  /// يربط ردّ `/all` الذي يجلبه فهرس الأرقام بهذا الفهرس — مرّةً، قبل أيّ جلب.
-  static void _wire() {
+  /// يربط ردّ `/all` الذي يجلبه فهرس الأرقام بهذا الفهرس — مرّةً، قبل أيّ جلب. يناديه فهرس الأرقام أيضاً: البحث السريع قد يجلبه
+  /// قبل أن تُفتح القائمة، وبلا الربط تضيع مواقع ردّه حتى يُجدَّد.
+  static void wire() {
     SubscriberContactsApi.onAddresses ??= _ingest;
     SubscriberContactsApi.addressesGen ??= () => _gen;
   }
@@ -63,14 +64,14 @@ abstract final class SubscriberAddressIndex {
 
   /// المفتوحة — [fresh]: الآن. لا يرمي.
   static Future<void> ensure({bool fresh = false}) {
-    _wire();
+    wire();
     if (_shared) return SubscriberContactsIndex.ensure(fresh: fresh);
     return _ensure('', fresh: fresh);
   }
 
   /// «كل الشركات»: كلّ شركةٍ ظهرت صفوفها (عدا المفتوحة) بطلبها الموجَّه. لا يرمي.
   static Future<void> ensureCompanies(Iterable<String> keys, {bool fresh = false}) {
-    _wire();
+    wire();
     if (_shared) return SubscriberContactsIndex.ensureCompanies(keys, fresh: fresh);
     return Future.wait<void>([
       for (final k in keys.toSet())
@@ -151,7 +152,7 @@ abstract final class SubscriberAddressIndex {
 
   /// خروجٌ أو تبديل شركة: لا تبقى مواقع الصفحة السابقة.
   static void reset() {
-    _wire(); // طلبٌ يبدأ بعد الخروج يحمل الجيل الجديد
+    wire(); // طلبٌ يبدأ بعد الخروج يحمل الجيل الجديد
     _gen++;
     _running.clear();
     _at.clear();

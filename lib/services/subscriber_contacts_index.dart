@@ -8,6 +8,7 @@ import '../core/util/phone_search.dart';
 import '../models/subscriber.dart';
 import 'employee_visibility.dart';
 import 'merged_mode.dart';
+import 'subscriber_address_index.dart';
 
 /// «الرقم الثاني» لكلّ مشتركي الصفحة بطلبٍ واحد — للبحث به وعمود الهاتف بجدول الحاسبة (المالك ١ ديسمبر: «تطبيق الحاسبه
 /// والموبايل نريد البحث باوسطه رقم الهاتف او رقم الهاتف الثاني وتطبيق الحاسبة حقل رقم الهاتف خلي يظهر الرقم ان وجد او اي رقم
@@ -143,6 +144,7 @@ abstract final class SubscriberContactsIndex {
   /// يجلب الخريطة إن لم تُجلب أو مضى [ttl] (فشلٌ سابق: ٣٠ ثانية) — [fresh]: الآن (السحب للتحديث). طلبٌ واحدٌ جارٍ على الأكثر؛ لا يرمي.
   static Future<void> ensure({bool fresh = false}) {
     if (!Sees.phones) return Future.value();
+    SubscriberAddressIndex.wire(); // «الموقع المكتوب» يأتي بالردّ نفسه
     final at = _at;
     if (!fresh && at != null && DateTime.now().difference(at) < (_ok ? ttl : _retry)) return Future.value();
     final running = _running;
@@ -244,6 +246,7 @@ abstract final class SubscriberContactsIndex {
   /// ويُبقي المعروف)؛ [fresh] الآن. لا يرمي.
   static Future<void> ensureCompanies(Iterable<String> keys, {bool fresh = false}) {
     if (!Sees.phones) return Future.value();
+    SubscriberAddressIndex.wire();
     return Future.wait<void>([
       for (final k in keys.toSet())
         if (!(_openKey != null && k == _openKey)) _ensureCompany(k, fresh: fresh),

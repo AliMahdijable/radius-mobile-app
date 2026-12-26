@@ -55,6 +55,8 @@ class SubscriberContactsController extends ChangeNotifier {
     final r = await MergedOps.run(sub, () => SubscriberContactsApi.get(sub.username));
     _loading = false;
     if (_disposed) return;
+    // يُعاد بعد كلّ عمليّة (٢٦ ديسمبر): تحديثٌ تعذّر بعد جلبٍ ناجح يُبقي ما عُرف — لا تختفي الأرقام والموقع من البطاقة
+    if (!r.ok && ready) return;
     loaded = true;
     failed = !r.ok;
     enabled = r.ok && r.enabled;
@@ -149,7 +151,8 @@ class _ContactsSheetState extends State<_ContactsSheet> {
       }
       return;
     }
-    showSheetSnack(context, r.contact == null ? tl('حُذفت الأرقام') : tl('حُفظت الأرقام'));
+    // بقاء «الموقع المكتوب» وحده لا يعني بقاء رقم
+    showSheetSnack(context, (r.contact?.isEmpty ?? true) ? tl('حُذفت الأرقام') : tl('حُفظت الأرقام'));
     Navigator.of(context).pop((contact: r.contact));
   }
 

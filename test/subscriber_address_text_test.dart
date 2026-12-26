@@ -7,6 +7,7 @@ import 'package:rad_mysvcs/screens/subscribers/widgets/subscriber_card_v3.dart';
 import 'package:rad_mysvcs/services/permissions_service.dart';
 import 'package:rad_mysvcs/services/provider_service.dart';
 import 'package:rad_mysvcs/services/subscriber_address_index.dart';
+import 'package:rad_mysvcs/services/subscriber_contacts_index.dart';
 
 import 'sim_el/sim_harness.dart';
 
@@ -164,6 +165,26 @@ void main() {
     SubscriberAddressIndex.reset();
     await f;
     expect(SubscriberAddressIndex.addressOf(sub), isNull);
+  });
+
+  test('البحث السريع يجلب الأرقام قبل فتح القائمة: مواقع ردّه لا تضيع، ولا طلب ثانٍ بعدها', () async {
+    // تطبيقٌ أقلع للتوّ: لم يربط أحدٌ بعد
+    SubscriberContactsApi.onAddresses = null;
+    SubscriberContactsApi.addressesGen = null;
+    SubscriberContactsIndex.reset();
+    addTearDown(SubscriberContactsIndex.reset);
+    server.reply('GET', '$_path/all', 200, {
+      'success': true,
+      'enabled': true,
+      'address': true,
+      'contacts': {
+        'ali.hasan': {'wa_phone2': null, 'tg_contact': null, 'address_text': 'حي الجامعة'},
+      },
+    });
+    await SubscriberContactsIndex.ensure();
+    expect(SubscriberAddressIndex.addressOf(_sub()), 'حي الجامعة');
+    await SubscriberAddressIndex.ensure();
+    expect(server.calls('GET', '$_path/all'), hasLength(1));
   });
 
   testWidgets('كرت القائمة: سطر الموقع المكتوب برمز الدبّوس حين يُكتب — وبلا نصّ لا سطر', (t) async {
