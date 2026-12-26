@@ -15,6 +15,7 @@ import '../../models/subscriber.dart';
 import '../../services/alerts_service.dart';
 import '../../services/bell_sync.dart';
 import '../../services/inbox_service.dart';
+import '../../services/merged_bell.dart';
 import '../../services/merged_mode.dart';
 import '../../widgets/company_tag.dart';
 import '../../widgets/merged_section.dart';
@@ -435,22 +436,27 @@ class _InboxScreenState extends State<InboxScreen> {
             _loadLists(),
             RenewRequestsState.ensureFresh(force: true),
             TicketsState.ensureFresh(force: true),
+            MergedBell.ensureFresh(force: true),
             BellSync.sync(force: true),
           ]),
           color: AppColors.brand,
           // الصندوق + حال القسمين بالأعلى (طلبات التجديد، تذاكر المشتركين) — فلا يُقال «لا إشعارات» وأحدهما وصل بعد البناء
           child: ListenableBuilder(
             listenable: Listenable.merge(
-                [InboxService.changes, RenewRequestsState.gate, TicketsState.gate, TicketsState.bell, AlertsService.fresh]),
+                [InboxService.changes, RenewRequestsState.gate, TicketsState.gate, TicketsState.bell, AlertsService.fresh, MergedBell.tick]),
             builder: (context, _) {
               final items = InboxService.all;
               final hasApp = items.isNotEmpty;
               final hasExpiredToday = _expiredToday.isNotEmpty;
               final hasNearExpiry = _nearExpiry.isNotEmpty;
-              final hasRenew = RenewRequestsState.on && (RenewRequestsState.gate.value?.items.isNotEmpty ?? false);
-              final hasTickets = TicketsState.inBell && TicketsState.bell.value.items.isNotEmpty;
+              // + ما ينتظر في بقيّة شركاتك بـ«كل الشركات» ([MergedBell])
+              final hasRenew = (RenewRequestsState.on && (RenewRequestsState.gate.value?.items.isNotEmpty ?? false)) ||
+                  MergedBell.renew.any((p) => p.items.isNotEmpty);
+              final hasTickets = (TicketsState.inBell && TicketsState.bell.value.items.isNotEmpty) ||
+                  MergedBell.tickets.any((p) => p.bell.items.isNotEmpty);
+              final failed = MergedBell.failedNames;
               final allEmpty =
-                  _loaded && !hasApp && !hasExpiredToday && !hasNearExpiry && !hasRenew && !hasTickets;
+                  _loaded && !hasApp && !hasExpiredToday && !hasNearExpiry && !hasRenew && !hasTickets && failed.isEmpty;
               return ListView(
                 padding:
                     const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
@@ -465,6 +471,25 @@ class _InboxScreenState extends State<InboxScreen> {
                   const RenewInboxSection(),
                   // «تذاكر المشتركين» بعدها — حين ينتظرك شيءٌ منها وحده، ولمن يرى القسم (٩ نوفمبر)
                   const TicketInboxSection(),
+                  // «كل الشركات»: شركةٌ تعذّرت قراءة ما ينتظر فيها تُسمّى — لا يُظنّ أن لا شيء ينتظر فيها (ما عُرف قبلها باقٍ فوق)
+                  if (failed.isNotEmpty)
+                    Padding(
+                      key: const ValueKey('merged-bell-failed'),
+                      padding: const EdgeInsets.only(bottom: Sp.md),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Icon(LucideIcons.triangleAlert300, size: 14, color: AppColors.warningOnSoft),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            tl('تعذّرت الآن قراءة طلبات وتذاكر {0} — اسحب للتحديث', [failed.map((n) => '«$n»').join(tl('، '))]),
+                            style: AppType.muted(color: AppColors.textMid),
+                          ),
+                        ),
+                      ]),
+                    ),
                   if (hasApp) ...[
                     _SectionHeader(
                       title: 'notifications.app_notifications'.tr(),

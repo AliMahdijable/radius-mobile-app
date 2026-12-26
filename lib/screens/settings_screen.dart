@@ -362,7 +362,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               label: kMyAlertsTitle,
                               trailing: tl('المال · الأجهزة'),
                               onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => const NotificationsSettingsScreen()),
+                                MaterialPageRoute(builder: (_) => NotificationsSettingsScreen.mergedPage()),
                               ),
                             ),
                           ),

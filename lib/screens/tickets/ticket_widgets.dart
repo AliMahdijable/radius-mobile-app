@@ -8,12 +8,14 @@ import '../../api/tickets_api.dart';
 import '../../core/util/bidi.dart';
 import '../../core/util/format.dart';
 import '../../core/util/server_time.dart';
+import '../../services/merged_bell.dart';
 import '../../services/permissions_service.dart';
 import '../../services/provider_service.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../widgets/company_tag.dart';
 import 'ticket_thread_screen.dart';
 import 'tickets_screen.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -91,9 +93,12 @@ class TicketStatusChip extends StatelessWidget {
 
 /// صفٌّ مختصر في القائمة: المشترك، الحالة، النوع ومعاينة آخر رسالة، والوقت. غير المقروءة بإطارٍ ونقطة.
 class TicketTile extends StatelessWidget {
-  const TicketTile({super.key, required this.ticket, required this.onTap, this.compact = false, this.task});
+  const TicketTile({super.key, required this.ticket, required this.onTap, this.compact = false, this.task, this.companyTag});
   final Ticket ticket;
   final VoidCallback onTap;
+
+  /// «كل الشركات» بالجرس (٢٦ ديسمبر): شارة شركة التذكرة تحت سطورها — حين يجمع القسم أكثر من شركة.
+  final Widget? companyTag;
 
   /// «حوّلها مهمّة»: مهمّة التذكرة إن كانت (شارة «مهمّة · حالتها»).
   final FieldTicketTask? task;
@@ -183,6 +188,7 @@ class TicketTile extends StatelessWidget {
                 ]),
                 const SizedBox(height: 2),
                 ...lines,
+                if (companyTag != null) Padding(padding: const EdgeInsets.only(top: 2), child: companyTag!),
               ]),
             ),
             const SizedBox(width: Sp.xs),
@@ -213,21 +219,40 @@ Future<bool> openTicketPush(NavigatorState nav, Map<String, String> data) async 
 /// قسم «تذاكر المشتركين» في الجرس (٩ نوفمبر — المالك: «نعم» للتذاكر بالجرس مثل طلبات التفعيل؛ كجرس الويب 2e6f9a4): ما ينتظر عملاً
 /// — غير المقروءة أوّلاً ثمّ «بانتظارك» — بأحدث [TicketsState.bellMax] منها (الاسم والمعاينة والوقت)، والنقر يفتح المحادثة نفسها،
 /// و«الكلّ» قسم التذاكر. يظهر حين يوجد ما ينتظر وحده (كطلبات التجديد)، ولمن يرى القسم وحده ([TicketsState.inBell]: لا موظّفٌ بلا
-/// «التذاكر — العرض» ولا مقيَّدٌ بمديرٍ فرعيّ). للشركة المفتوحة دائماً — بـ«كل الشركات» لا تُخلط بغيرها (القراءة والمحادثة
-/// بـ[CompanyRoute.runOpen]).
+/// «التذاكر — العرض» ولا مقيَّدٌ بمديرٍ فرعيّ). تذاكر المفتوحة لها دائماً (القراءة والمحادثة بـ[CompanyRoute.runOpen]).
+///
+/// «كل الشركات» (٢٦ ديسمبر — [MergedBell]): معها تذاكر بقيّة شركاتك، كلّ صفٍّ بشارة شركته — لا تُخلط: كلّ تذكرةٍ تُقرأ وتُفتح
+/// بمفتاح شركتها صراحةً (الردّ منها حين يقبله خادمها موجَّهاً، وإلّا للعرض). أحدث [TicketsState.bellMax] من المجموع. خارج الوضع،
+/// أو لا شركة أخرى تملك القسم: كما كان حرفاً.
 class TicketInboxSection extends StatelessWidget {
   const TicketInboxSection({super.key});
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([TicketsState.gate, TicketsState.bell, PermissionsService.changes]),
+      listenable: Listenable.merge([TicketsState.gate, TicketsState.bell, PermissionsService.changes, MergedBell.tick]),
       builder: (context, _) {
         Theme.of(context); // theme-dep (dark-mode)
-        final b = TicketsState.bell.value;
-        if (!TicketsState.inBell || b.items.isEmpty) return const SizedBox.shrink();
-        final count = TicketsState.bellBadge;
-        final more = TicketsState.bellWaiting - b.items.length;
+        final own = TicketsState.inBell ? TicketsState.bell.value.items : const <Ticket>[];
+        final others = MergedBell.tickets;
+        // القسم يجمع أكثر من شركة ⇒ كلّ صفٍّ بشارة شركته (صفّ المفتوحة كذلك)
+        final mixed = others.isNotEmpty;
+        var rows = <({Ticket t, MergedBellTickets? part})>[
+          for (final t in own) (t: t, part: null),
+          for (final p in others)
+            for (final t in p.bell.items) (t: t, part: p),
+        ];
+        if (rows.isEmpty) return const SizedBox.shrink();
+        if (mixed) {
+          rows.sort((a, b) => compareBellFirst(a.t, b.t));
+          rows = rows.take(TicketsState.bellMax).toList();
+        }
+        final count = TicketsState.bellBadge + MergedBell.ticketsBadge;
+        var waiting = TicketsState.bellWaiting;
+        for (final p in others) {
+          waiting += p.waiting;
+        }
+        final more = waiting - rows.length;
         return Column(
           key: const ValueKey('tickets-inbox'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -260,13 +285,19 @@ class TicketInboxSection extends StatelessWidget {
                 ),
                 TextButton(
                   key: const ValueKey('tickets-inbox-all'),
-                  onPressed: () => _openAllTickets(context),
+                  onPressed: () => _openAllTickets(context, everyCompany: mixed),
                   child: Text(tl('الكلّ')),
                 ),
               ]),
             ),
-            for (final t in b.items) ...[
-              TicketTile(ticket: t, compact: true, onTap: () => _openBellTicket(context, t)),
+            for (final x in rows) ...[
+              TicketTile(
+                ticket: x.t,
+                compact: true,
+                companyTag:
+                    mixed ? RowCompanyTag(key: ValueKey('ticket-tile-co-${x.t.id}'), companyKey: x.part?.company.key, fontSize: 11) : null,
+                onTap: () => _openBellTicket(context, x.t, x.part),
+              ),
               const SizedBox(height: Sp.sm),
             ],
             if (more > 0)
@@ -274,7 +305,7 @@ class TicketInboxSection extends StatelessWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton(
                   key: const ValueKey('tickets-inbox-more'),
-                  onPressed: () => _openAllTickets(context),
+                  onPressed: () => _openAllTickets(context, everyCompany: mixed),
                   child: Text(tl('و{0} غيرها…', [more])),
                 ),
               ),
@@ -304,14 +335,23 @@ String ticketsBadgeLabel(int n, [TicketsBadgeRule rule = kTicketsBadgeRule]) {
 }
 
 /// من الجرس: المحادثة لشركتها المفتوحة صراحةً، وبعد الرجوع يُقرأ الجرس ثانيةً (ردٌّ أو حالةٌ أخرجتها من «بانتظارك»).
-Future<void> _openBellTicket(BuildContext context, Ticket t) async {
+/// تذكرة شركةٍ أخرى ([part]، «كل الشركات» ٢٦ ديسمبر): بمفتاح شركتها صراحةً — وللعرض حين لا يقبل خادمها كتابتها الموجَّهة
+/// ([MergedBellTickets.viewOnly])؛ وبعد الرجوع يُقرأ جرس «كل الشركات».
+Future<void> _openBellTicket(BuildContext context, Ticket t, [MergedBellTickets? part]) async {
   await Navigator.of(context).push(MaterialPageRoute(
-    builder: (_) => TicketThreadScreen(ticketId: t.id, initial: t, openCompany: true),
+    builder: (_) => part == null
+        ? TicketThreadScreen(ticketId: t.id, initial: t, openCompany: true)
+        : TicketThreadScreen(ticketId: t.id, initial: t, viewOnly: part.viewOnly, companyKey: part.company.key),
   ));
-  unawaited(TicketsState.ensureFresh(force: true));
+  if (part == null) {
+    unawaited(TicketsState.ensureFresh(force: true));
+  } else {
+    unawaited(MergedBell.ensureFresh(force: true));
+  }
 }
 
 /// «الكلّ»: قسم التذاكر بغلافه («كل الشركات» — لا يُفتح قسمٌ خاماً) — تذاكر الشركة المفتوحة التي يعرضها الجرس، مثبَّتةً لها
 /// ([MergedSection.openCompany]، ٩ نوفمبر) — لا مختارة الشريط، ولا يتبدّل الشريط.
-void _openAllTickets(BuildContext context) =>
-    unawaited(Navigator.of(context).push(MaterialPageRoute(builder: (_) => TicketsScreen.mergedPage(openCompany: true))));
+/// [everyCompany] (٢٦ ديسمبر — الجرس يجمع تذاكر أكثر من شركة): صفحة القسم بشريطها — تُختار منه الشركة هناك.
+void _openAllTickets(BuildContext context, {bool everyCompany = false}) => unawaited(
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => TicketsScreen.mergedPage(openCompany: !everyCompany))));

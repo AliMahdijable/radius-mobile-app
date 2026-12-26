@@ -250,6 +250,13 @@ void main() {
       proves(sectionVerdict,
           plant('lib/screens/reports/debt_cutoff_screen.dart', 'CompanyRoute.runOpen(ManagersApi.lite)', 'ManagersApi.lite()'),
           'ليس للمفتوحة ولا لشركة القسم');
+      // «الجرس المدموج» (٢٦ ديسمبر): شركة الحلقة بمفتاحها هي — لا الشريط، ولا المفتوحة
+      proves(sectionVerdict,
+          plant('lib/services/merged_bell.dart', 'await CompanyRoute.run(c.key, () async {', 'await CompanyRoute.run(MergedMode.focus.value!, () async {'),
+          'ليس بمفتاح شركته');
+      proves(sectionVerdict,
+          plant('lib/services/merged_bell.dart', 'await CompanyRoute.run(c.key, () async {', 'await CompanyRoute.runOpen(() async {'),
+          'ليس بمفتاح شركته');
     });
 
     test('١١: pipe و_d وكتابةٌ بمسارٍ لا يُحلّ ودالّةٌ تمرّر مسار مشترك', () {

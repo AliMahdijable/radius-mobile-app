@@ -530,13 +530,12 @@ class RenewSnapshot {
 }
 
 /// المفتوحة: «بانتظارك» أوّلاً ثمّ المقبولة، والأحدث أوّلاً في كلٍّ.
-List<RenewRequest> sortOpenFirst(Iterable<RenewRequest> list) {
-  final out = list.toList();
-  out.sort((a, b) {
-    if (a.status == b.status) return b.id.compareTo(a.id);
-    return a.isPending ? -1 : (b.isPending ? 1 : b.id.compareTo(a.id));
-  });
-  return out;
+List<RenewRequest> sortOpenFirst(Iterable<RenewRequest> list) => list.toList()..sort(compareOpenFirst);
+
+/// مقارنة [sortOpenFirst] نفسها — لصفوفٍ تحمل شركتها مع الطلب (الجرس في «كل الشركات»).
+int compareOpenFirst(RenewRequest a, RenewRequest b) {
+  if (a.status == b.status) return b.id.compareTo(a.id);
+  return a.isPending ? -1 : (b.isPending ? 1 : b.id.compareTo(a.id));
 }
 
 class RenewRequestsApi {

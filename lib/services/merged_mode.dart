@@ -20,6 +20,7 @@ import 'active_company.dart';
 import 'auth_storage.dart';
 import 'connection_alerts.dart';
 import 'employee_session.dart';
+import 'merged_bell.dart';
 import 'merged_rows.dart';
 import 'subscriber_marks.dart';
 import 'permissions_service.dart';
@@ -408,6 +409,8 @@ class MergedMode {
     // علامات كلّ شركة ومواعيد «يُوقَف» لها (٢١ ديسمبر)
     SubscriberMarks.resetCompanies();
     MergedDateField.reset();
+    // ما ينتظر بالجرس من الشركات غير المفتوحة (٢٦ ديسمبر)
+    MergedBell.reset();
   }
 }
 

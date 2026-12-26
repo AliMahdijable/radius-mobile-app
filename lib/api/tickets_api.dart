@@ -285,16 +285,15 @@ class TicketsBell {
 }
 
 /// ترتيب الجرس كترتيب الخادم: غير المقروءة أوّلاً، ثمّ الأحدث نشاطاً.
-List<Ticket> sortBellFirst(Iterable<Ticket> list) {
-  final out = list.toList();
-  out.sort((a, b) {
-    if (a.unread != b.unread) return a.unread ? -1 : 1;
-    final ta = a.lastActivityAt, tb = b.lastActivityAt;
-    if (ta != null && tb != null && ta != tb) return tb.compareTo(ta);
-    if ((ta == null) != (tb == null)) return ta == null ? 1 : -1;
-    return b.id.compareTo(a.id);
-  });
-  return out;
+List<Ticket> sortBellFirst(Iterable<Ticket> list) => list.toList()..sort(compareBellFirst);
+
+/// مقارنة [sortBellFirst] نفسها — لصفوفٍ تحمل شركتها مع التذكرة (الجرس في «كل الشركات»).
+int compareBellFirst(Ticket a, Ticket b) {
+  if (a.unread != b.unread) return a.unread ? -1 : 1;
+  final ta = a.lastActivityAt, tb = b.lastActivityAt;
+  if (ta != null && tb != null && ta != tb) return tb.compareTo(ta);
+  if ((ta == null) != (tb == null)) return ta == null ? 1 : -1;
+  return b.id.compareTo(a.id);
 }
 
 /// ما يملكه المستخدم من القسم — يُقرأ لكلّ مستخدمٍ للحساب (الموظّف بلا صلاحيّة يرى القسم مقفلاً لا مخفيّاً).
@@ -679,7 +678,10 @@ class TicketsState {
 
   /// ما ينتظر عملاً للجرس: «بانتظارك» كلّها (غير المقروءة أوّلاً — ترتيب الخادم)، وغير المقروءة خارجها (ألغاها المشترك — يعدّها الخادم
   /// في unread) بنداءٍ ثانٍ حين توجد وحده. والعدد: «بانتظارك» + ما خارجها = كلّ تذكرةٍ مرّةً واحدة. null = تعذّر.
-  static Future<TicketsBell?> _readBell(TicketCounts c) async {
+  static Future<TicketsBell?> _readBell(TicketCounts c) => readBell(c);
+
+  /// القراءة نفسها لمن يسألها بشركته («كل الشركات» — [MergedBell] داخل [CompanyRoute.run]): النداءات تتبع نطاق المنادي.
+  static Future<TicketsBell?> readBell(TicketCounts c) async {
     if (c.open <= 0 && c.unread <= 0) return TicketsBell.empty;
     var open = const <Ticket>[];
     var openAll = true;

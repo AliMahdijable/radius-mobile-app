@@ -110,14 +110,19 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
 
   /// «الموظف المتّصل الآن» (١٤ نوفمبر): حال كلّ موظّف (متّصل الآن / آخر ظهور / عمليّات اليوم) — لمدير الصفحة وحده والميزة
   /// مفتوحة لها. null = مطفأة أو لم تُقرأ ⇒ الشاشة كما كانت. تتجدّد كلّ دقيقة ما دامت الشاشة مفتوحة.
+  /// «كل الشركات» (٢٦ ديسمبر — المالك: «كلها ب ٢٢٢»): لشركة الشريط المعروضة هنا كذلك — قراءةٌ بمفتاحها ([_presenceKey])، للعرض.
   PresenceList? _presence;
   Timer? _presenceTimer;
 
+  /// مفتاح شركة القسم المعروضة لقراءة الحال (null = المفتوحة). الشاشة تُبنى من جديد لكلّ شركة، فالمفتاح ثابتٌ ما عاشت.
+  String? get _presenceKey => MergedSection.routeKeyOf(context);
+
   Future<void> _loadPresence() async {
     if (PermissionsService.isEmployee) return;
-    // شركةٌ غير المفتوحة هنا للعرض وحده: هذه المسارات للمفتوحة
-    if (MergedSection.viewOnlyNow(context)) return;
-    final p = await EmployeePresenceApi.list();
+    // شركةٌ غير المفتوحة: تُقرأ بمفتاحها حين يوجّهها الخادم لمزوّدها — وغيره لا يُسأل (لا طلب يُرفض كلّ دقيقة)
+    final co = MergedSection.routedCompanyOf(context);
+    if (co != null && !EmployeePresenceApi.servedRouted(co.provider)) return;
+    final p = await EmployeePresenceApi.list(companyKey: co?.key);
     if (!mounted) return;
     // تعذّر السؤال أو أُطفئت ⇒ لا حال يُعرض (حالٌ قديم «متّصل الآن» يكذب)
     if (p != null || _presence != null) setState(() => _presence = p);
@@ -131,13 +136,13 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   Future<void> _openPresence() async {
     final p = _presence;
     if (p == null) return;
-    await showEmployeesPresenceSheet(context, list: p);
+    await showEmployeesPresenceSheet(context, list: p, companyKey: _presenceKey);
     if (mounted) unawaited(_loadPresence());
   }
 
   void _openActivity(Employee e) {
     final name = (e.fullName?.isNotEmpty == true) ? e.fullName! : e.username;
-    showEmployeeActivitySheet(context, employeeId: e.id, name: name);
+    showEmployeeActivitySheet(context, employeeId: e.id, name: name, companyKey: _presenceKey);
   }
 
   Future<void> _openAccount(Employee e) async {
@@ -385,8 +390,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     // «حركات الموظف»: للشركة المفتوحة وحدها
     final ledgerOn = _ledgerOn && !viewOnly;
     final limitsOn = _limitsFeature && !viewOnly && !PermissionsService.isEmployee;
-    // «الموظف المتّصل الآن»: للشركة المفتوحة وحدها
-    final presence = viewOnly ? null : _presence;
+    // «الموظف المتّصل الآن»: للشركة المعروضة (المفتوحة، أو شركة الشريط بمفتاحها — للعرض)
+    final presence = _presence;
     final sortFields = empSortShown(presence: presence != null, ledger: ledgerOn);
     final shown = sortOrKeep<Employee>(_rows, _sort, sortFields, (e, k) {
       final p = presence?.of(e.id);
@@ -581,7 +586,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   }
 
   Widget _heroCounts(int activeCount, int disabledCount) {
-    final presence = MergedSection.viewOnlyNow(context) ? null : _presence;
+    final presence = _presence;
     return Row(
       children: [
         Expanded(

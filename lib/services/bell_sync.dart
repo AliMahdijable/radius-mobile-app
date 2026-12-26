@@ -6,9 +6,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/bell_api.dart';
 import '../api/company_route.dart';
+import '../models/merged_company.dart';
 import 'alerts_service.dart';
 import 'auth_storage.dart';
 import 'inbox_service.dart';
+import 'merged_mode.dart';
 
 /// 🔔 «تعليم الكلّ كمقروء» و«مسح الكلّ» متزامنان بين التطبيق والموقع وأجهزة المستخدم (٦ ديسمبر ٢٠٢٦ — المالك: «اضافة زر مسح
 /// جميع الاشعارات وتعليم كمقروء في التطبيق والويب»). الحالة على الخادم لكلّ (صفحة، مستخدم) — المالك وكلّ موظّفٍ وحده
@@ -19,6 +21,13 @@ import 'inbox_service.dart';
 ///     القائمتان نفسهما تبقيان ظاهرتين كما هما.
 ///   • طلبات التجديد والتذاكر لا تُمسّ — تبقى معدودةً حتى تُعالَج (قراراه ٤ و٩ نوفمبر).
 /// الضغطة تنفَّذ على الجهاز فوراً ثمّ تُرسل؛ وإن تعذّر الإرسال تُعاد مع المزامنة التالية (لا تضيع).
+///
+/// «كل الشركات» (٢٦ ديسمبر ٢٠٢٦ — المالك: «كلها ب ٢٢٢»؛ كجرس الموقع المدموج): الصندوق على الجهاز يجمع إشعارات كلّ شركاتك
+/// («إشعارات كلّ شركاتي»)، وكانت الحالة تُقرأ وتُرسل للمفتوحة وحدها — ضغطةٌ هنا لا تصل بقيّة الشركات (إشعاراتها تبقى غير مقروءة
+/// بموقعها وأجهزتها)، وقراءةٌ أو مسحٌ من هناك لا يصل إشعاراتها هنا. في الوضع الآن: حالة كلّ شركةٍ غير المفتوحة تُقرأ بمفتاحها
+/// وتُطبَّق على إشعاراتها الموسومة بها وحدها، والضغطة تُرسل لكلٍّ منها (ما تعذّر يُعاد مع المزامنة التالية). الجرس يُوجَّه للساس
+/// وايرث لنك والشركات المُضافة (زرّاه كتابة — لا فايبر اكس)؛ وصفحةٌ ليست صفحة الموظّف الحاليّة تُقرأ ولا يُكتب لها (الخادم يرفض).
+/// تنبيهات المشتركين ([AlertsService.fresh]) بوقت قراءة المفتوحة كما كانت.
 class BellSync {
   BellSync._();
 
@@ -36,6 +45,9 @@ class BellSync {
   /// ضغطةٌ لم يأخذها الخادم بعد ('read' | 'clear') — تُرسل مع المزامنة التالية.
   static String? _pending;
 
+  /// «كل الشركات»: ضغطةٌ لم يأخذها خادم شركةٍ غير المفتوحة بعد (معرّف مديرها ⇒ 'read' | 'clear').
+  static final Map<String, String> _pendingOthers = {};
+
   /// للاختبارات: الصفحة المفتوحة بلا AuthStorage.
   @visibleForTesting
   static Future<String?> Function()? debugAdminId;
@@ -45,6 +57,8 @@ class BellSync {
   static DateTime? get clearedCutoff => _cleared;
   @visibleForTesting
   static String? get pending => _pending;
+  @visibleForTesting
+  static Map<String, String> get pendingOthers => Map.unmodifiable(_pendingOthers);
 
   static Future<String?> _openAdminId() async {
     try {
@@ -71,7 +85,7 @@ class BellSync {
     if (!force && at != null && DateTime.now().difference(at) < ttl) return Future<void>.value();
     final epoch = _epoch;
     late final Future<void> run;
-    run = CompanyRoute.runOpen(() => _sync(epoch)).catchError((Object e) {
+    run = CompanyRoute.runOpen(() => _sync(epoch)).then((_) => _syncOthers(epoch)).catchError((Object e) {
       if (kDebugMode) debugPrint('⚠️ BellSync: $e');
     }).whenComplete(() {
       if (identical(_inflight, run)) _inflight = null;
@@ -99,6 +113,71 @@ class BellSync {
     if (s == null || epoch != _epoch) return;
     _syncedAt = DateTime.now();
     await _merge(adminId, s);
+  }
+
+  /// من يُوجَّه له الجرس وزرّاه (جدول التوجيه بالخادم: bell · bell-read · bell-clear).
+  static bool _routable(MergedCompany c) =>
+      c.provider == MergedProvider.sas4 || c.provider == MergedProvider.earthlink || c.provider == MergedProvider.kit;
+
+  /// شركات الوضع غير المفتوحة التي يُوجَّه لها الجرس. خارج الوضع، أو المفتوحة غير معروفة: لا أحد.
+  static Future<List<MergedCompany>> _others() async {
+    if (!MergedMode.active.value) return const [];
+    final open = (await MergedMode.openAdminId())?.trim() ?? '';
+    if (open.isEmpty) return const [];
+    return [
+      for (final c in MergedMode.usable)
+        if (c.adminId.trim().isNotEmpty && c.adminId != open && c.adminId != _adminId && _routable(c)) c,
+    ];
+  }
+
+  /// حالة الشركات غير المفتوحة — شركتان معاً على الأكثر. لا يرمي.
+  static Future<void> _syncOthers(int epoch) async {
+    try {
+      final others = await _others();
+      if (epoch != _epoch) return;
+      // ضغطةٌ معلّقة لشركةٍ لم تعد بين شركاتك تسقط
+      _pendingOthers.removeWhere((id, _) => !others.any((c) => c.adminId == id));
+      for (var i = 0; i < others.length; i += 2) {
+        await Future.wait([for (final c in others.skip(i).take(2)) _syncOther(c, epoch)]);
+        if (epoch != _epoch) return;
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('⚠️ BellSync others: $e');
+    }
+  }
+
+  /// شركةٌ غير المفتوحة بمفتاحها: ضغطةٌ لم تصلها تُرسل أوّلاً (ردّها الحالة الجديدة)، وإلّا تُقرأ حالتها؛ ثمّ تُطبَّق على إشعاراتها
+  /// الموسومة بها وحدها. الطلب بمفتاحها بلا معرّف مدير — الخادم يأخذ صفحة جلستها الموجَّهة (كجرس الموقع المدموج حرفاً).
+  static Future<void> _syncOther(MergedCompany c, int epoch) async {
+    try {
+      final id = c.adminId;
+      final p = _pendingOthers[id];
+      final send = p != null && MergedOps.writeLockAt(c.key) == null;
+      final s = await CompanyRoute.run(c.key, () => send ? BellApi.mark(null, p) : BellApi.state(null));
+      if (s == null || epoch != _epoch) return;
+      if (send && _pendingOthers[id] == p) _pendingOthers.remove(id);
+      await InboxService.applyCutoffs(adminId: id, readBefore: s.readLocal, clearBefore: s.clearedLocal, untagged: false);
+    } catch (e) {
+      if (kDebugMode) debugPrint('⚠️ BellSync ${c.key}: $e');
+    }
+  }
+
+  /// الضغطة لبقيّة الشركات: تُسجَّل معلّقةً لكلٍّ منها ثمّ تُرسل ([_syncOther]) — ما تعذّر يبقى للمزامنة التالية.
+  static Future<void> _pressOthers(String kind, int epoch) async {
+    try {
+      final others = await _others();
+      if (epoch != _epoch) return;
+      for (final c in others) {
+        // صفحةٌ ليست صفحة الموظّف الحاليّة: كتابتها مرفوضةٌ بالخادم — لا تُعلَّق لها ضغطة
+        if (MergedOps.writeLockAt(c.key) != null) continue;
+        final was = _pendingOthers[c.adminId];
+        // المسح يشمل القراءة: لا يُستبدل مسحٌ معلَّق بقراءة
+        _pendingOthers[c.adminId] = (was == 'clear' || kind == 'clear') ? 'clear' : 'read';
+      }
+      await _syncOthers(epoch);
+    } catch (e) {
+      if (kDebugMode) debugPrint('⚠️ BellSync press others: $e');
+    }
   }
 
   /// الصفحة المفتوحة: أوّل مرّةٍ لها ⇒ آخر حالةٍ محفوظة على الجهاز تُطبَّق فوراً (لا رقم مرتفع لحظة الإقلاع حتى يردّ الخادم).
@@ -172,6 +251,10 @@ class BellSync {
     } else {
       await InboxService.markAllRead();
     }
+    // «كل الشركات»: الضغطة لبقيّة شركاتك كذلك — في الخلفيّة (لا تنتظرها الشاشة ولا تتوقّف على ردّ المفتوحة)
+    final others = _pressOthers(kind, epoch);
+    unawaited(others);
+    debugOthers = others;
     final adminId = await _ensureAdmin(epoch);
     if (adminId == null || epoch != _epoch) return false;
     _read = _later(_read, now);
@@ -190,6 +273,10 @@ class BellSync {
     return true;
   }
 
+  /// للاختبارات: إرسال آخر ضغطةٍ لبقيّة الشركات (يجري في الخلفيّة).
+  @visibleForTesting
+  static Future<void>? debugOthers;
+
   /// الخروج وتبديل الشركة: لا حالة صفحةٍ تعبر لأخرى (والضغطة المعلّقة تسقط معها — تخصّ تلك الجلسة).
   static void reset() {
     _epoch++;
@@ -198,6 +285,8 @@ class BellSync {
     _cleared = null;
     _syncedAt = null;
     _pending = null;
+    _pendingOthers.clear();
+    debugOthers = null;
     _inflight = null;
   }
 }

@@ -13,6 +13,7 @@ import '../../api/renew_requests_api.dart';
 import '../../api/op_notes_api.dart';
 import '../../widgets/op_note_widgets.dart';
 import '../../api/self_deposit_api.dart' show SelfDepositState;
+import '../../services/merged_bell.dart';
 import '../../services/merged_text.dart' show MergedTr;
 import '../../services/permissions_service.dart' show Perms;
 import '../../services/subscriber_events.dart';
@@ -143,9 +144,12 @@ class _Avatar extends StatelessWidget {
 
 /// صفٌّ مختصر — صندوق الإشعارات وقائمة «طلبات التفعيل».
 class RenewRequestTile extends StatelessWidget {
-  const RenewRequestTile({super.key, required this.request, required this.onTap});
+  const RenewRequestTile({super.key, required this.request, required this.onTap, this.companyTag});
   final RenewRequest request;
   final VoidCallback onTap;
+
+  /// «كل الشركات» بالجرس (٢٦ ديسمبر): شارة شركة الطلب تحت وقته — حين يجمع القسم أكثر من شركة.
+  final Widget? companyTag;
 
   @override
   Widget build(BuildContext context) {
@@ -188,6 +192,7 @@ class RenewRequestTile extends StatelessWidget {
                 ]),
                 if (r.createdAt != null)
                   Text(timeAgoAr(r.createdAt), style: AppType.micro(color: AppColors.textLow)),
+                if (companyTag != null) Padding(padding: const EdgeInsets.only(top: 2), child: companyTag!),
               ]),
             ),
             const SizedBox(width: Sp.xs),
@@ -690,8 +695,12 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
       _busy = null;
       if (res.request != null) _r = res.request!;
     });
-    // الجرس للمفتوحة وحدها — قرارٌ على طلب شركةٍ أخرى لا يكتب عدّادها فوقه
-    if (key == null) unawaited(RenewRequestsState.ensureFresh(force: true));
+    // جرس المفتوحة لها وحدها — قرارٌ على طلب شركةٍ أخرى لا يكتب عدّادها فوقه؛ وهو يُقرأ في جرس «كل الشركات» ([MergedBell])
+    if (key == null) {
+      unawaited(RenewRequestsState.ensureFresh(force: true));
+    } else {
+      unawaited(MergedBell.ensureFresh(force: true));
+    }
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (!res.ok) {
       messenger?.showSnackBar(SnackBar(content: Text(res.message ?? tl('تعذّر الآن — حاول مرّة ثانية')), backgroundColor: AppColors.errorFill));
@@ -1519,22 +1528,38 @@ Future<bool> openRenewRequestPush(NavigatorState nav, Map<String, String> data) 
 
 /// «الكلّ» من الجرس: طلبات الشركة المفتوحة التي يعرضها الجرس، مثبَّتةً لها ([MergedSection.openCompany]) — لا مختارة الشريط،
 /// ولا يتبدّل الشريط (٩ نوفمبر — مراجعة 179: تبديله كان يعيد توجيه قسمٍ مفتوحٍ تحت الجرس وشيت كتابته).
-Future<void> _openAllRenew(BuildContext context) =>
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => RenewRequestsScreen.mergedPage(openCompany: true)));
+/// [everyCompany] (٢٦ ديسمبر — الجرس يجمع طلبات أكثر من شركة): صفحة القسم بشريطها — تُختار منه الشركة هناك، والشريط لا يتبدّل
+/// من هنا كذلك.
+Future<void> _openAllRenew(BuildContext context, {bool everyCompany = false}) => Navigator.of(context)
+    .push(MaterialPageRoute(builder: (_) => RenewRequestsScreen.mergedPage(openCompany: !everyCompany)));
 
 /// قسم «طلبات التجديد» في صندوق الإشعارات — يظهر حين يوجد طلبٌ مفتوح وحده (المالك: «في حال اكو طلب يظهر بالجرس»).
+///
+/// «كل الشركات» (٢٦ ديسمبر — [MergedBell]): مع طلبات المفتوحة طلبات بقيّة شركاتك، كلّ صفٍّ بشارة شركته؛ والنقر يفتح الطلب داخل
+/// شركته (قراره منها حين يقبله خادمها موجَّهاً، وإلّا للعرض بسببها). خارج الوضع، أو لا شركة أخرى تملك القسم: كما كان حرفاً.
 class RenewInboxSection extends StatelessWidget {
   const RenewInboxSection({super.key, this.max = 5});
   final int max;
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<RenewSnapshot?>(
-      valueListenable: RenewRequestsState.gate,
-      builder: (context, snap, _) {
-        if (snap == null || !snap.on || snap.items.isEmpty) return const SizedBox.shrink();
-        final items = snap.items;
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return ListenableBuilder(
+      listenable: Listenable.merge([RenewRequestsState.gate, MergedBell.tick]),
+      builder: (context, _) {
+        final snap0 = RenewRequestsState.gate.value;
+        final snap = snap0 != null && snap0.on ? snap0 : null;
+        final others = MergedBell.renew;
+        // القسم يجمع أكثر من شركة ⇒ كلّ صفٍّ بشارة شركته (صفّ المفتوحة كذلك)
+        final mixed = others.isNotEmpty;
+        final rows = <({RenewRequest r, MergedBellRenew? part})>[
+          for (final r in snap?.items ?? const <RenewRequest>[]) (r: r, part: null),
+          for (final p in others)
+            for (final r in p.items) (r: r, part: p),
+        ];
+        if (rows.isEmpty) return const SizedBox.shrink();
+        if (mixed) rows.sort((a, b) => compareOpenFirst(a.r, b.r));
+        final pending = (snap?.pending ?? 0) + MergedBell.renewPending;
+        return Column(key: const ValueKey('renew-inbox'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.only(bottom: Sp.sm),
             child: Row(children: [
@@ -1542,30 +1567,36 @@ class RenewInboxSection extends StatelessWidget {
               const SizedBox(width: Sp.sm),
               Text(tl('طلبات التجديد'), style: AppType.bodyBold(color: AppColors.textHi)),
               const SizedBox(width: Sp.sm),
-              if (snap.pending > 0)
+              if (pending > 0)
                 Container(
+                  key: const ValueKey('renew-inbox-count'),
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                   decoration: BoxDecoration(color: AppColors.warningSoftBg, borderRadius: BorderRadius.circular(R.pill)),
-                  child: Text('${snap.pending}', style: AppType.microBold(color: AppColors.warningOnSoft)),
+                  child: Text('$pending', style: AppType.microBold(color: AppColors.warningOnSoft)),
                 ),
               const Spacer(),
               TextButton(
                 key: const ValueKey('renew-inbox-all'),
-                onPressed: () => unawaited(_openAllRenew(context)),
+                onPressed: () => unawaited(_openAllRenew(context, everyCompany: mixed)),
                 child: Text(tl('الكلّ')),
               ),
             ]),
           ),
-          for (final r in items.take(max)) ...[
-            RenewRequestTile(request: r, onTap: () => showRenewRequestSheet(context, r, openCompany: true)),
+          for (final x in rows.take(max)) ...[
+            RenewRequestTile(
+              request: x.r,
+              companyTag: mixed ? RowCompanyTag(key: ValueKey('renew-tile-co-${x.r.id}'), companyKey: x.part?.company.key, fontSize: 11) : null,
+              onTap: () => _openBellRenew(context, x.r, x.part),
+            ),
             const SizedBox(height: Sp.sm),
           ],
-          if (items.length > max)
+          if (rows.length > max)
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton(
-                onPressed: () => unawaited(_openAllRenew(context)),
-                child: Text(tl('و{0} غيرها…', [items.length - max])),
+                key: const ValueKey('renew-inbox-more'),
+                onPressed: () => unawaited(_openAllRenew(context, everyCompany: mixed)),
+                child: Text(tl('و{0} غيرها…', [rows.length - max])),
               ),
             ),
           const SizedBox(height: Sp.md),
@@ -1573,4 +1604,13 @@ class RenewInboxSection extends StatelessWidget {
       },
     );
   }
+}
+
+/// من الجرس: طلب المفتوحة لها صراحةً (كما كان)؛ وطلب شركةٍ أخرى ([part]) بمفتاحها — صورته وقراراته لها، وللعرض بسببها حين لا
+/// يقبلها خادمها موجَّهةً ([MergedBellRenew.viewOnly]). بعد الإغلاق يُقرأ جرس «كل الشركات» ثانيةً (قرارٌ أخرجه من «بانتظارك»).
+Future<void> _openBellRenew(BuildContext context, RenewRequest r, MergedBellRenew? part) async {
+  if (part == null) return showRenewRequestSheet(context, r, openCompany: true);
+  await showRenewRequestSheet(context, r,
+      readOnlyCompany: part.viewOnly ? part.company.name : null, companyKey: part.company.key);
+  unawaited(MergedBell.ensureFresh(force: true));
 }

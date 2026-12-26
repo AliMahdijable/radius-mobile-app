@@ -336,19 +336,20 @@ class AgentNotifsApi {
   static bool? lastAvailable;
 
   /// الإعداد والحال الآن — null حين لا يعرف الخادم الميزة (404) أو تعذّرت القراءة: القسم لا يظهر.
-  static Future<AgentNotifs?> load() async {
+  /// [remember] false: قراءةٌ لشركةٍ غير المفتوحة بـ«كل الشركات» — لا تكتب [lastAvailable] (حال المفتوحة وحدها).
+  static Future<AgentNotifs?> load({bool remember = true}) async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(path);
       final body = r.data ?? const {};
       if (body['success'] != true) return null;
       final data = AgentNotifs.fromJson(body['data']);
-      lastAvailable = data != null;
+      if (remember) lastAvailable = data != null;
       return data;
     } on DioException catch (e) {
       if (kDebugMode) debugPrint('[AgentNotifsApi] load: ${e.response?.statusCode ?? e.type}');
       // مطفأٌ لهذه الصفحة أو لصاحبها وحده ⇒ لا مكان له؛ تعذّرٌ عابر ⇒ يبقى ما عرفناه
       final code = e.response?.statusCode;
-      if (code == 404 || code == 403) lastAvailable = false;
+      if (remember && (code == 404 || code == 403)) lastAvailable = false;
       return null;
     } catch (e) {
       if (kDebugMode) debugPrint('[AgentNotifsApi] load: $e');

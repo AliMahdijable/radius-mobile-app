@@ -31,6 +31,7 @@ import 'services/device_alerts_service.dart';
 import 'services/fcm_service.dart';
 import 'services/notification_router.dart';
 import 'services/inbox_service.dart';
+import 'services/merged_bell.dart';
 import 'services/locale_service.dart';
 import 'services/manual_wa_prefs.dart';
 import 'services/subscriber_usage_store.dart';
@@ -361,6 +362,8 @@ class _MyServicesAppState extends State<MyServicesApp>
     InboxService.changes.addListener(RenewRequestsState.onInboxChanged);
     // «التذاكر» (٩ نوفمبر): إشعار تذكرةٍ وصل ⇒ شارة «قوائم أخرى» تُقرأ فوراً.
     InboxService.changes.addListener(TicketsState.onInboxChanged);
+    // «كل الشركات» (٢٦ ديسمبر): إشعار طلبٍ أو تذكرةٍ لشركةٍ غير المفتوحة ⇒ جرسها يُقرأ فوراً.
+    InboxService.changes.addListener(MergedBell.onInboxChanged);
   }
 
   @override

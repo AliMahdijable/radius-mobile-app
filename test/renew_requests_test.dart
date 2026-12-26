@@ -14,6 +14,7 @@ import 'package:rad_mysvcs/screens/renew/renew_requests_screen.dart';
 import 'package:rad_mysvcs/screens/renew/renew_settings_card.dart';
 import 'package:rad_mysvcs/screens/renew/renew_widgets.dart';
 import 'package:rad_mysvcs/services/inbox_service.dart';
+import 'package:rad_mysvcs/services/merged_bell.dart';
 import 'package:rad_mysvcs/services/merged_mode.dart';
 import 'package:rad_mysvcs/services/notification_router.dart';
 
@@ -100,6 +101,14 @@ Future<void> _mergedFocusedOnOther(WidgetTester t) async {
   addTearDown(MergedMode.reset);
   expect(await t.runAsync(MergedMode.enter), isTrue);
   MergedMode.focus.value = _kOther;
+}
+
+/// «كل الشركات» (٢٦ ديسمبر): الجرس يقرأ بقيّة شركاتك كذلك ([MergedBell]) — تنتهي قراءته قبل فحص المفاتيح (لا اعتماد على التوقيت).
+Future<void> _mergedBellIdle(WidgetTester t) async {
+  for (var i = 0; i < 100 && !MergedBell.debugIdle; i++) {
+    await t.pump(const Duration(milliseconds: 50));
+  }
+  expect(MergedBell.debugIdle, isTrue, reason: 'قراءة جرس «كل الشركات» لم تنتهِ');
 }
 
 String? _keyOf(RequestOptions r) => r.headers['x-company-key'] as String?;
@@ -563,9 +572,15 @@ void main() {
       CompanyRoute.enterSection(owner, _kOther, const ['/api/v2/portal']);
       addTearDown(() => CompanyRoute.leaveSection(owner));
       final nav = GlobalKey<NavigatorState>();
+      server.echoCompanyKey = true; // كالخادم الحقيقيّ: الطلب الموجَّه يردّ مفتاحه — فقراءة الشركة الأخرى تنجح
       await pumpSim(t, _v, navigatorKey: nav, home: (_) => const Scaffold(body: SingleChildScrollView(child: RenewInboxSection())));
       await t.pumpAndSettle();
-      expect(server.calls('GET', '/api/v2/portal/renew-requests').map(_keyOf).toSet(), {null}, reason: 'الجرس للمفتوحة');
+      await _mergedBellIdle(t);
+      // ٢٦ ديسمبر: قائمة المفتوحة بلا مفتاح كما كانت، وقائمة الشركة الأخرى بمفتاحها هي ([MergedBell] — صريحةً، لا يوجّهها القسم الذي
+      // تحتها). الخادم الوهميّ يردّ الطلبات نفسها للشركتين ⇒ صفحةٌ واحدة برابطين: صفوف المفتوحة وحدها، بلا تكرار.
+      expect(server.calls('GET', '/api/v2/portal/renew-requests').map(_keyOf).toSet(), {null, _kOther},
+          reason: 'جرس المفتوحة بلا مفتاح + قراءة الأخرى بمفتاحها');
+      expect(find.text('علي عباس'), findsOneWidget, reason: 'لا يُعرض الطلب مرّتين');
       await t.tap(find.text('علي عباس'));
       await t.pumpAndSettle();
       expect(find.text('طلب تجديد اشتراك'), findsOneWidget);
@@ -595,8 +610,11 @@ void main() {
       server.reply('GET', '/api/v2/portal/renew-requests', 200, _list([_req(41, 'pending')]));
       await _mergedFocusedOnOther(t);
       final nav = GlobalKey<NavigatorState>();
+      server.echoCompanyKey = true; // كالخادم الحقيقيّ: الطلب الموجَّه يردّ مفتاحه
       await pumpSim(t, _v, navigatorKey: nav, home: (_) => const Scaffold(body: SingleChildScrollView(child: RenewInboxSection())));
       await t.pumpAndSettle();
+      // قراءة جرس «كل الشركات» تنتهي أوّلاً (الطلبات نفسها للشركتين ⇒ صفحةٌ برابطين: «الكلّ» يبقى مثبَّتاً للمفتوحة)
+      await _mergedBellIdle(t);
       final before = server.requests.length;
       await t.tap(find.byKey(const ValueKey('renew-inbox-all')));
       await t.pumpAndSettle();

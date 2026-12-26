@@ -16,6 +16,7 @@ import '../services/bell_sync.dart';
 import '../services/app_resumed_signal.dart';
 import '../services/inbox_service.dart';
 import '../services/linked_companies.dart';
+import '../services/merged_bell.dart';
 import '../services/permissions_service.dart';
 import '../theme/colors.dart';
 import '../theme/app_look.dart' show GlassShaders;
@@ -255,6 +256,7 @@ class _NotificationsChipState extends State<_NotificationsChip> {
   void _onResume() {
     unawaited(RenewRequestsState.onResume());
     unawaited(TicketsState.onResume());
+    unawaited(MergedBell.onResume());
     unawaited(BellSync.sync());
   }
 
@@ -269,7 +271,8 @@ class _NotificationsChipState extends State<_NotificationsChip> {
           valueListenable: RenewRequestsState.gate,
           builder: (context, _, __) => ListenableBuilder(
             // الملخّص (الأعداد) وقائمة الجرس (غير المقروءة خارج «بانتظارك») — الرقم منهما معاً
-            listenable: Listenable.merge([TicketsState.gate, TicketsState.bell]),
+            // + ما ينتظر في بقيّة شركاتك بـ«كل الشركات» ([MergedBell] — ٢٦ ديسمبر): طلباتها وتذاكرها بالقاعدتين نفسيهما
+            listenable: Listenable.merge([TicketsState.gate, TicketsState.bell, MergedBell.tick]),
             builder: (context, _) => TopActionChip(
               key: const ValueKey('top-actions-notifications'),
               icon: Icons.notifications_none_rounded,
@@ -281,7 +284,10 @@ class _NotificationsChipState extends State<_NotificationsChip> {
                   RenewRequestsState.inboxDuplicates +
                   alerts +
                   RenewRequestsState.pending +
-                  TicketsState.bellBadge,
+                  TicketsState.bellBadge +
+                  MergedBell.renewPending +
+                  MergedBell.ticketsBadge -
+                  MergedBell.inboxDuplicates,
               onTap: () => widget.onOpen(const InboxScreen()),
             ),
           ),
