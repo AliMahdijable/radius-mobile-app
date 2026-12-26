@@ -2849,7 +2849,7 @@ CopyField _ubntCcq(UbiquitiStatus u) => CopyField('CCQ', '${u.ccqPercent}%');
 CopyField _ubntKind(UbiquitiStatus u) {
   final brand = u.isTplink
       ? (u.model.isEmpty ? 'TP-Link' : 'TP-Link ${u.model}')
-      : u.isTenda
+      : u.isTenda || u.isTendaWm
           ? (u.model.isEmpty ? tl('راوتر Tenda') : tl('راوتر Tenda {0}', [u.model]))
           : u.isMtRouter
               ? (u.model.isEmpty ? tl('راوتر MikroTik') : tl('راوتر MikroTik {0}', [u.model]))

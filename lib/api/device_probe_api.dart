@@ -1663,6 +1663,7 @@ class DeviceProbeApi {
     return f;
   }
 
+  static Future<bool> _isTendaWm(String ip) => _helloTendaWm(ip);
 
   /// راوتر Tenda «Web Master»: كلمات السرّ وحدها (قائمة «باسورد فقط») — دخولٌ (md5) ⇒ الحالة والمتّصلون ⇒ خروج. المرفوضة لا تُعاد،
   /// والتالية بعد رفضٍ صريحٍ وحده؛ «مشغول»/«مقفول» لا تُجرَّب غيرها. الأثر «tendawm …» (الكرت يعامله كتندا بالرسالة — البادئة نفسها).
@@ -2400,6 +2401,7 @@ class DeviceProbeApi {
       _isTpClassic(ip),
       _isTpAgile(ip),
       _isTenda(ip),
+      _isTendaWm(ip),
       _isTpCgi(ip),
       _isTpMer(ip),
       _isTp845(ip),
@@ -2589,7 +2591,7 @@ class DeviceProbeApi {
     // وراوترات كلمة السرّ وحدها (Tenda · C64/C80 · AX53) قائمتها «راوتر»، فالنبضة والواي فاي يقولان «لا كلمة سرّ» حتى فحصٍ جديد.
     final c = candidatesFor(cfg, await _loadAdminDefaults(company));
     final cands = switch (_radioVendorByKey[key] ?? _snapCache[key]?.snap?.ubnt?.vendor) {
-      'tenda' || 'tpmer' || 'tpagile' => c.tprouter,
+      'tenda' || 'tendawm' || 'tpmer' || 'tpagile' => c.tprouter,
       ReyeeService.vendor => c.ruijie,
       UbiquitiStatus.recipeVendor => const <DeviceCred>[], // لا جلسة حيّة ولا أمر له — ولا كلمةٌ كُتبت لغيره
       _ => c.tplink,
@@ -2647,7 +2649,7 @@ class DeviceProbeApi {
     if (v != null) {
       if (MikrotikCpeService.isVendor(v)) return 'mikrotik';
       if (v == 'ubnt') return 'ubnt';
-      if (v == 'tenda' || v == 'tpagile' || v == 'tpmer') return 'tprouter';
+      if (v == 'tenda' || v == 'tendawm' || v == 'tpagile' || v == 'tpmer') return 'tprouter';
       if (v == ReyeeService.vendor) return 'ruijie';
       if (v.startsWith('tp')) return 'tplink';
     }
@@ -2846,6 +2848,7 @@ class DeviceProbeApi {
         _isTpClassic(ip),
         _isTpAgile(ip),
         _isTenda(ip),
+        _isTendaWm(ip),
         _isTpCgi(ip),
         _isTpMer(ip),
         _isTp845(ip),

@@ -23,10 +23,10 @@ import 'visual_perm/visual_perm_harness.dart';
 const _ip = '10.66.12.41';
 const _noLive = 'حركة البيانات: هذا الراوتر لا يعطيها لحظيّاً';
 
-UbiquitiStatus _status({String kind = 'router', String brand = 'Tenda', String model = '', String hostname = '', int? signal}) => UbiquitiStatus(
+UbiquitiStatus _status({String kind = 'router', String brand = 'Tenda', String model = '', String hostname = '', int? signal, String vendor = UbiquitiStatus.recipeVendor}) => UbiquitiStatus(
       hostname: hostname, model: model, firmware: 'V15.03.05.19', uptimeSeconds: 7200, ssid: '', mode: 'router', signalDbm: signal, noiseFloorDbm: null, //
       ccqPercent: null, distanceMeters: null, txRateKbps: null, rxRateKbps: null, lanPorts: const [], peerMac: null, peerCount: 12, baseUrl: 'http://h',
-      wanType: 'PPPoE', wanLinkMbps: 100, wanOnlineSeconds: 93784, vendor: UbiquitiStatus.recipeVendor, recipeKind: kind, recipeId: 'x.box', brand: brand,
+      wanType: 'PPPoE', wanLinkMbps: 100, wanOnlineSeconds: 93784, vendor: vendor, recipeKind: kind, recipeId: 'x.box', brand: brand,
     );
 
 CpeRecipe _recipe({String id = 'x.box', String label = 'Tenda', String vendor = 'tenda', bool login = false}) => CpeRecipe.parse({
@@ -111,6 +111,13 @@ void main() {
     }
     await pumpCard(t, _status(brand: ''));
     expect(find.textContaining('راوتر المشترك'), findsOneWidget);
+    await done(t);
+  });
+
+  testWidgets('Tenda «Web Master» (قارئٌ مدمج بلا طراز) «راوتر Tenda» — لا «راوتر TP-Link»', (t) async {
+    await pumpCard(t, _status(vendor: 'tendawm'));
+    expect(find.textContaining('راوتر Tenda'), findsOneWidget);
+    expect(find.textContaining('TP-Link'), findsNothing);
     await done(t);
   });
 

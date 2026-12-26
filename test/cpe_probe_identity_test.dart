@@ -109,7 +109,7 @@ void main() {
   /// أوّل ما تُملأ به صفحة الجهاز من قوائم الوكيل: لكلّ عائلةٍ بياناتها، وعائلة الجهاز المعروفة أوّلاً.
   Future<String> firstLogin(FakeCpe d) async {
     DeviceProbeApi.invalidateAdminDefaults();
-    api.defaults = {'tplinkUsername': 'tp', 'tplinkPassword': 't', 'genericUsername': 'g', 'genericPassword': 'g'};
+    api.defaults = {'tplinkUsername': 'tp', 'tplinkPassword': 't', 'tprouterPassword': 'r', 'genericUsername': 'g', 'genericPassword': 'g'};
     final l = await DeviceProbeApi.webLoginsFor(address: d.host);
     api.defaults = null;
     DeviceProbeApi.invalidateAdminDefaults();
@@ -163,6 +163,12 @@ void main() {
     expect(await read(off), isNull, reason: 'لا قارئ له بلا وصفته');
     expect(off.hits.map((h) => h.uri), allOf(contains('/'), isNot(contains('/st'))), reason: 'سُئل عن صفحته من جديد، لا قُرئ كيوبيكويتي');
     expect(await firstLogin(off), 'tplink', reason: 'لم يعد جهاز وصفة');
+    // و«باسورد فقط» لتندا «Web Master» المعروف من اللقطة: لصفحته، ولما يُطلب منه — لا بيانات TP-Link
+    expect(await firstLogin(wm), 'tprouter');
+    api.defaults = {'tplinkUsername': 'admin', 'tplinkPassword': 'tp-secret', 'tprouterPassword': 'router-secret'};
+    expect((await DeviceProbeApi.resolveTplinkCreds(fallbackIp: wm.host))?.pass, 'router-secret');
+    api.defaults = null;
+    DeviceProbeApi.invalidateAdminDefaults();
     // والنوع المثبَّت مثلها: يُذهب إلى قارئه المعروف مباشرةً، بلا تعرّفٍ يطرق الجهاز
     api.device = {'deviceType': 'ubiquiti'};
     expect([(await read(pinned, user: 'u1'))?.peerCount, pinned.hits.join(' ')], [7, 'GET /st']);

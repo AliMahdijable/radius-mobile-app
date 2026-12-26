@@ -280,6 +280,19 @@ void main() {
       expect([snap?.ubnt?.vendor], ['tendawm'], reason: 'الثاني الصحيح نجح');
       expect(d.wrong, 1, reason: 'غلطةٌ واحدة ثمّ الصحيح');
     });
+
+    test('سباق أوّل مرّة لا يرسل إليه بيانات دخول جهازٍ آخر: لا يوبيكويتي ولا هواوي', () async {
+      api.defaults = {'ubntUsername': 'ub', 'ubntPassword': 'ub-p', 'ontUsername': 'ont', 'ontPassword': 'ont-p'};
+      final huawei = <String>[];
+      DeviceProbeApi.debugOnHuaweiProbe = huawei.add;
+      addTearDown(() => DeviceProbeApi.debugOnHuaweiProbe = null);
+      expect(await DeviceProbeApi.probe(fallbackIp: d.host, force: true), isNull);
+      for (var n = -1; n != d.paths.length;) {
+        n = d.paths.length;
+        await Future<void>.delayed(const Duration(milliseconds: 600)); // القرّاء الآخرون يُكملون بعد حسم السباق
+      }
+      expect([huawei, d.paths.where((p) => p == '/login.cgi' || p.startsWith('/api/auth')).toList()], [isEmpty, isEmpty]);
+    });
   });
 
 }
