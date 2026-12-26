@@ -38,6 +38,7 @@ import '../../services/connection_readings_uploader.dart';
 import '../../services/known_slow_list.dart';
 import '../../services/permissions_service.dart';
 import '../../services/provider_service.dart';
+import '../../services/subscriber_address_index.dart';
 import '../../services/subscriber_contacts_index.dart';
 import '../../services/phone_filter.dart';
 import '../../services/subscriber_events.dart';
@@ -1066,6 +1067,11 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       for (final p in r.parts)
         if (p.rows != null) p.company.key,
     ], fresh: fresh));
+    // «الموقع المكتوب» لكلّ شركةٍ ظهرت صفوفها (٢٦ ديسمبر) — سطره بكرت صفّ شركته
+    unawaited(SubscriberAddressIndex.ensureCompanies([
+      for (final p in r.parts)
+        if (p.rows != null) p.company.key,
+    ], fresh: fresh));
     // «حالة تطبيق المشترك» لكلّ شركةٍ ظهرت صفوفها (٢١ ديسمبر) — رمز القائمة وفلترها بلقطة شركة الصفّ
     unawaited(AppStatusStore.loadCompanies([
       for (final p in r.parts)
@@ -1211,6 +1217,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     unawaited(MessageExclusionsState.ensureFresh());
     // «الرقم الثاني» لكلّ مشتركي الصفحة بطلبٍ واحد — للبحث به وعمود الهاتف بالجدول (١ ديسمبر)
     unawaited(SubscriberContactsIndex.ensure());
+    // «الموقع المكتوب» (٢٦ ديسمبر) — سطره بالكرت
+    unawaited(SubscriberAddressIndex.ensure());
 
     if (_mergedOn) {
       await _loadMerged();
@@ -1461,6 +1469,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     // علامات الجدولة والتلقائيّ بجانب الأسماء (١٧ ديسمبر) — بمدّتها، والسحب يقرؤها الآن
     unawaited(SubscriberMarks.warm(force: pull));
     unawaited(SubscriberContactsIndex.ensure(fresh: pull));
+    unawaited(SubscriberAddressIndex.ensure(fresh: pull));
     if (_mergedOn) {
       setState(() => _refreshing = true);
       await _loadMerged(fresh: pull);

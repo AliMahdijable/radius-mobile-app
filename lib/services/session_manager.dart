@@ -77,6 +77,7 @@ import 'agent_net_presence.dart';
 import 'transfer_pay.dart';
 import 'op_date.dart';
 import 'pay_discount.dart';
+import 'subscriber_address_index.dart';
 import 'subscriber_contacts_index.dart';
 import 'subscriber_marks.dart';
 import 'report_net_basis.dart';
@@ -194,6 +195,7 @@ class SessionManager {
     _guardSync('MessageExclusionsState.reset', () => MessageExclusionsState.reset());
     // «الرقم الثاني» لمشتركي صفحة المدير السابق (البحث به وعمود الهاتف بالجدول).
     _guardSync('SubscriberContactsIndex.reset', () => SubscriberContactsIndex.reset());
+    _guardSync('SubscriberAddressIndex.reset', () => SubscriberAddressIndex.reset());
     // «تصميم الرئيسيّة» (١٧ ديسمبر): تصميم الصفحة السابقة لا يُرسم على التالية
     _guardSync('DashDesignStore.reset', () => DashDesignStore.reset());
     // المشروع الوطنيّ: المفتاح التجريبيّ وقدرات مستخدم البوّابة لحساب المدير السابق.

@@ -463,6 +463,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   /// يتركونه `false`: مخزنهم مُبطَلٌ أصلاً، فالإجبار جولةٌ زائدة.
   Future<void> _onDataChanged({bool force = false}) async {
     if (!mounted) return;
+    // «الموقع المكتوب» وأرقامه الإضافيّة بعد أيّ حفظ (ورقة الموقع تقول التغيير بـSubscriberEvents)
+    unawaited(_contacts?.load());
     // Safety timeout — لمّا نُستدعى من AppResumedSignal بعد فترة
     // غياب طويلة، الـbackend ممكن يتأخّر (SubscribersApi.loadAll
     // يحمّل قائمة ثقيلة). بدون timeout، الـFuture يعلق ويبقى الصف
@@ -3310,6 +3312,7 @@ class _SubscriberHero extends StatelessWidget {
     final phone = sub.displayPhone;
     final wa2 = contacts?.waPhone2?.trim() ?? '';
     final tg = contacts?.tgContact?.trim() ?? '';
+    final addr = contacts?.addressText?.trim() ?? '';
     final price = _salePriceField(sub);
     final exp = sub.parsedExpiration;
     final parent = sub.parentUsername?.trim() ?? '';
@@ -3324,6 +3327,7 @@ class _SubscriberHero extends StatelessWidget {
       // بترتيب الكرت: تحت الهاتف.
       if (wa2.isNotEmpty) _wa2Field(wa2),
       if (tg.isNotEmpty) _tgField(tg),
+      if (addr.isNotEmpty) _addrField(addr),
       _packageField(sub),
       if (price != null) price,
       if (exp != null) _expiryField(exp),
@@ -3353,6 +3357,9 @@ class _SubscriberHero extends StatelessWidget {
   /// الرقم الثاني محلّيّاً (‏07…) كالهاتف — للاتصال والنسخ.
   static CopyField _wa2Field(String wa2) =>
       CopyField(tl('واتساب ثانٍ'), localPhone(wa2), noun: tl('الرقم'));
+
+  /// «الموقع المكتوب» (٢٦ ديسمبر) كما كتبه الوكيل.
+  static CopyField _addrField(String a) => CopyField(tl('الموقع المكتوب'), a);
 
   /// معرّف تلغرام (‎@name‎) أو رقمه كما حُفظ — رقمٌ ينسخ محلّيّاً كالهاتف.
   static CopyField _tgField(String tg) => CopyField(tl('تلغرام'), _tgIsPhone(tg) ? localPhone(tg) : tg,
@@ -3471,6 +3478,11 @@ class _SubscriberHero extends StatelessWidget {
           if (_tg.isNotEmpty) ...[
             SizedBox(height: phone.isNotEmpty || _wa2.isNotEmpty ? Sp.sm : Sp.md),
             _tgRow(context, _tg),
+          ],
+          // «الموقع المكتوب» (٢٦ ديسمبر — المالك: «… ويظهر بورقة المشترك بكارد المشترك») تحت الأرقام
+          if (_addr.isNotEmpty) ...[
+            SizedBox(height: phone.isNotEmpty || _wa2.isNotEmpty || _tg.isNotEmpty ? Sp.sm : Sp.md),
+            _addrRow(context, _addr),
           ],
           const SizedBox(height: Sp.md),
           _footer(),
@@ -3973,6 +3985,7 @@ class _SubscriberHero extends StatelessWidget {
 
   String get _wa2 => contacts?.waPhone2?.trim() ?? '';
   String get _tg => contacts?.tgContact?.trim() ?? '';
+  String get _addr => contacts?.addressText?.trim() ?? '';
 
   /// «رقم الإرسال» الثاني (١٠ ديسمبر): الرسائل التلقائيّة له ورقمه بالشركة متجاهَل.
   bool get _sendsToSecond => _wa2.isNotEmpty && (contacts?.sendToSecond ?? false);
@@ -4074,6 +4087,37 @@ class _SubscriberHero extends StatelessWidget {
           onTap: () => _openUri(context, Uri.parse('https://wa.me/${_intlDigits(wa2)}')),
         ),
       );
+
+  /// «الموقع المكتوب»: دبّوس · النصّ ملتفّاً (لا يُقصّ — ٨٠ حرفاً على الأكثر) · نسخ. الضغط المطوّل ينسخه كبقيّة المعلومات.
+  Widget _addrRow(BuildContext context, String addr) {
+    return Container(
+      key: const ValueKey('hero-address-text'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.onBrandFill1,
+        borderRadius: BorderRadius.circular(R.icon),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Icon(LucideIcons.mapPin300, size: 16, color: AppColors.onBrandSecondary),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Copyable.field(
+              _addrField(addr),
+              onBrandSurface: true,
+              child: Text(addr, style: AppType.body(color: AppColors.onBrand).copyWith(fontSize: 13, fontWeight: FontWeight.w600, height: 1.45)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _OnBrandIcon(icon: Icons.content_copy_rounded, size: 16, onTap: () => copyToClipboard(context, addr, label: tl('الموقع'))),
+        ],
+      ),
+    );
+  }
 
   /// تلغرام: (رقمٌ ⇒ اتصال، معرّفٌ ⇒ «@» ساكنة) · «تلغرام» · القيمة · نسخ · فتح المحادثة بتلغرام.
   Widget _tgRow(BuildContext context, String tg) {

@@ -4,13 +4,16 @@ import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../api/subscriber_contacts_api.dart';
 import '../../../api/subscribers_api.dart';
 import '../../../core/util/geo_coords.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../models/subscriber.dart';
 import '../../../services/merged_mode.dart';
 import '../../../services/permissions_service.dart';
+import '../../../services/subscriber_address_index.dart';
 import '../../../services/subscriber_events.dart';
+import '../widgets/subscriber_contacts_card.dart' show canEditSubscriberContacts;
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
 import 'location_picker_screen.dart';
@@ -119,6 +122,23 @@ class _ChooserSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // «الموقع المكتوب» (٢٦ ديسمبر) فوق خيارات الخريطة حين يُكتب
+          if (SubscriberAddressIndex.addressOf(sub) != null) ...[
+            Container(
+              key: const ValueKey('location-chooser-text'),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(color: AppColors.surfaceInput, borderRadius: BorderRadius.circular(R.md)),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(LucideIcons.mapPin300, size: 18, color: AppColors.textMid),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(SubscriberAddressIndex.addressOf(sub)!, style: AppType.body(color: AppColors.textHi))),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           _actionRow(
             icon: LucideIcons.map300,
             label: tl('فتح في Google Maps'),
@@ -209,6 +229,23 @@ class _EditSheetState extends State<_EditSheet> {
   bool _saving = false;
   String? _parseError;
 
+  // «الموقع المكتوب» (٢٦ ديسمبر — المالك: «باضافة الموقع نريد كتابه الموقع كتابه ويظهر بورقة المشترك بكارد المشترك»): على خادمنا
+  // لا الساس — حفظه وحده لا يكتب في الساس (فلا يفصل المشترك). الحقل لا يظهر قبل أن يقول الخادم إنّه يعرفه ([_addrSupported]):
+  // خادمٌ أقدم يمسح الرقمين الإضافيّين بحفظٍ بلاهما.
+  final _addrCtrl = TextEditingController();
+  String _addrInitial = '';
+  bool _addrSupported = false;
+  bool get _addrCanEdit => canEditSubscriberContacts(widget.sub.companyKey);
+  bool get _addrChanged => _addrSupported && _addrCanEdit && _addrCtrl.text.trim() != _addrInitial.trim();
+
+  /// إحداثيّاتٌ جديدة أو غير المحفوظة — وحدها تُكتب (في الساس لشركاته: كتابته تفصل المشترك لحظة)، لا حفظ الموقع المكتوب.
+  bool get _gpsChanged {
+    if (_lat == null || _lng == null) return false;
+    if (!widget.sub.hasLocation) return true;
+    String f(double v) => v.toStringAsFixed(6);
+    return f(_lat!) != f(widget.sub.latitude!) || f(_lng!) != f(widget.sub.longitude!);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -219,11 +256,23 @@ class _EditSheetState extends State<_EditSheet> {
       _inputCtrl.text =
           '${_lat!.toStringAsFixed(6)},${_lng!.toStringAsFixed(6)}';
     }
+    _loadAddress();
+  }
+
+  Future<void> _loadAddress() async {
+    final r = await MergedOps.run(widget.sub, () => SubscriberContactsApi.getFull(widget.sub.username));
+    if (!mounted) return;
+    setState(() {
+      _addrSupported = r.ok && r.enabled && r.address;
+      _addrInitial = r.contact?.addressText ?? '';
+      if (_addrSupported) _addrCtrl.text = _addrInitial;
+    });
   }
 
   @override
   void dispose() {
     _inputCtrl.dispose();
+    _addrCtrl.dispose();
     super.dispose();
   }
 
@@ -269,8 +318,29 @@ class _EditSheetState extends State<_EditSheet> {
 
   Future<void> _save() async {
     final idx = widget.sub.idx;
-    if (idx == null || _lat == null || _lng == null) return;
+    final doGps = idx != null && _gpsChanged;
+    final doAddr = _addrChanged;
+    if (!doGps && !doAddr) return;
     setState(() => _saving = true);
+    // الموقع المكتوب أوّلاً — على خادمنا وحده؛ ثمّ الإحداثيّات
+    if (doAddr) {
+      final a = await MergedOps.write(widget.sub, () => SubscriberContactsApi.saveAddress(widget.sub.username, _addrCtrl.text));
+      if (!mounted) return;
+      if (!a.ok) {
+        setState(() => _saving = false);
+        showSheetSnack(context, a.message ?? tl('تعذّر حفظ الموقع المكتوب'), isError: true);
+        return;
+      }
+      _addrInitial = a.contact?.addressText ?? '';
+      SubscriberAddressIndex.remember(widget.sub, _addrInitial);
+    }
+    if (!doGps) {
+      setState(() => _saving = false);
+      SubscriberEvents.notifyChange();
+      showSheetSnack(context, _addrInitial.isEmpty ? tl('حُذف الموقع المكتوب') : tl('حُفظ الموقع المكتوب'));
+      Navigator.of(context).pop(true);
+      return;
+    }
     final r = await MergedOps.write(widget.sub, () => SubscribersApi.setLocation(idx, lat: _lat, lng: _lng));
     if (!mounted) return;
     setState(() => _saving = false);
@@ -279,6 +349,7 @@ class _EditSheetState extends State<_EditSheet> {
       showSheetSnack(context, tl('تم حفظ الموقع'));
       Navigator.of(context).pop(true);
     } else {
+      if (doAddr) SubscriberEvents.notifyChange(); // المكتوب حُفظ وإن تعذّرت الإحداثيّات
       // 409 مع existingText = تصادم مع نصّ يدوي
       if (r.code == 'address_has_manual_text' &&
           (r.existingText ?? '').isNotEmpty) {
@@ -381,7 +452,7 @@ class _EditSheetState extends State<_EditSheet> {
   @override
   Widget build(BuildContext context) {
     final hasParsed = _lat != null && _lng != null;
-    final canSave = hasParsed && !_saving;
+    final canSave = !_saving && (_gpsChanged || _addrChanged);
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.mapPin300,
@@ -407,6 +478,46 @@ class _EditSheetState extends State<_EditSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_addrSupported) ...[
+            Text(tl('اكتب الموقع'), style: AppType.bodyBold(color: AppColors.textMid)),
+            const SizedBox(height: 6),
+            TextField(
+              key: const ValueKey('location-address-text'),
+              controller: _addrCtrl,
+              enabled: _addrCanEdit && !_saving,
+              maxLength: 80,
+              maxLines: 2,
+              minLines: 1,
+              onChanged: (_) => setState(() {}),
+              style: AppType.body(color: AppColors.textHi),
+              decoration: InputDecoration(
+                hintText: tl('مثلاً: حي الجامعة قرب جامع النور'),
+                hintStyle: TextStyle(fontFamily: AppType.family, fontSize: 11.5, height: 1.35, color: AppColors.textLow),
+                filled: true,
+                fillColor: AppColors.surfaceInput,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(R.sm),
+                  borderSide: BorderSide(color: AppColors.border, width: 0.5),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(R.sm),
+                  borderSide: BorderSide(color: AppColors.border, width: 0.5),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(R.sm),
+                  borderSide: BorderSide(color: AppColors.success, width: 1),
+                ),
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              ),
+            ),
+            if (!_addrCanEdit) ...[
+              const SizedBox(height: 4),
+              Text(tl('كتابة الموقع تحتاج صلاحيّة «تعديل المشترك» من مديرك'),
+                  key: const ValueKey('location-address-locked'), style: AppType.muted(color: AppColors.textMid)),
+            ],
+            const SizedBox(height: 14),
+          ],
           if (widget.sub.hasManualAddressText) ...[
             Container(
               padding: const EdgeInsets.all(10),

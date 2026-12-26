@@ -12,6 +12,7 @@ import '../../../services/active_company.dart';
 import '../../../services/connection_alerts.dart';
 import '../../../services/provider_service.dart';
 import '../../../services/subscriber_usage_store.dart';
+import '../../../services/subscriber_address_index.dart';
 import '../../../services/subscriber_contacts_index.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
@@ -357,6 +358,32 @@ class SubscriberCardV3 extends StatelessWidget {
                     ],
                   );
                 }),
+              // «الموقع المكتوب» (٢٦ ديسمبر — المالك: «… ويظهر بورقة المشترك بكارد المشترك»): سطرٌ برمز الدبّوس حين يُكتب — يلتفّ ولا
+              // يُقصّ (٨٠ حرفاً على الأكثر من الخادم)
+              ValueListenableBuilder<int>(
+                valueListenable: SubscriberAddressIndex.version,
+                builder: (context, _, __) {
+                  final a = SubscriberAddressIndex.addressOf(sub);
+                  if (a == null) return const SizedBox.shrink();
+                  return Padding(
+                    key: const ValueKey('sub-card-address'),
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Icon(LucideIcons.mapPin300, size: 12, color: AppColors.textLabel),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(a, style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5, height: 1.4)),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
               // «كل الشركات»: شركة الصفّ (منها يُنفَّذ كلّ ما يخصّه)
               if (sub.companyKey != null) ...[
                 const SizedBox(height: 4),
