@@ -245,8 +245,6 @@ class _Page {
       r'|d-link|netis|zyxel|asus|redmi|zte|cudy|airos|mimosa|cambium|ip-com|nokia|bdcom|vsol|dahua)(?![a-z0-9]))',
       caseSensitive: false);
 
-  static final _allowed = RegExp(r'^[a-z0-9][a-z0-9._/-]{1,39}$');
-
   late final _jumps = [for (final m in _jump.allMatches('$_script')) m.group(1) ?? m.group(2)!];
 
   static final _login = RegExp('(?:log|sign)[-_]?in', caseSensitive: false);
@@ -267,8 +265,8 @@ class _Page {
     void each(String kind, Iterable<String> values, int max) {
       final names = values.map((v) => v.toLowerCase().replaceAll(RegExp(r'[^a-z0-9._/-]+'), '-').replaceAll(RegExp(r'^-+|-+$'), ''));
       for (final v in names.where((v) => v.isNotEmpty).toSet().take(max)) {
-        final m = '$kind$v', s = m.length > 40 ? m.substring(0, 40) : m;
-        if (_allowed.hasMatch(s)) out.add(s);
+        final m = '$kind$v';
+        out.add(m.length > 40 ? m.substring(0, 40) : m);
       }
     }
 

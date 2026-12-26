@@ -43,6 +43,7 @@ UbiquitiStatus _read(String vendor) => UbiquitiStatus(
 
 class _Api implements HttpClientAdapter {
   List<Map<String, dynamic>> recipes = [];
+  String rev = 'r1';
   Map<String, dynamic>? defaults, device;
   final noted = <Map<String, dynamic>>[];
 
@@ -50,7 +51,7 @@ class _Api implements HttpClientAdapter {
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancel) async {
     if (o.uri.path == CpeUnknownReporter.path) noted.add(Map<String, dynamic>.from((o.data as Map)['fp'] as Map));
     final d = switch (o.uri.path) {
-      CpeRecipesStore.path => {'success': true, 'rev': 'r1', 'recipes': recipes},
+      CpeRecipesStore.path => {'success': true, 'rev': rev, 'recipes': recipes},
       '/api/admin/device-defaults' => {'success': true, 'defaults': defaults, 'groups': ['generic']},
       final p when p.endsWith('/device') => {'success': true, 'config': device, 'device': device},
       _ => {'success': true},
@@ -228,6 +229,28 @@ void main() {
     }
     await read(d, user: 'u1');
     expect(d.hits, isEmpty, reason: 'معروفٌ ولا كلمة سرّ له ⇒ لا يُطرق');
+  });
+
+  test('أطفأ المالك «الكاشف» ⇒ لا سؤال زائد للجهاز: يُفحص كما قبله', () async {
+    Future<List<String>> asked(String rev, Map<String, dynamic>? device) async {
+      api
+        ..rev = rev
+        ..device = device;
+      CpeRecipesStore.reset();
+      final d = await box('none');
+      expect(await read(d, user: 'u-$rev'), isNull);
+      for (var n = -1; n != d.hits.length;) {
+        n = d.hits.length;
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+      return [for (final h in d.hits) '${h.method} ${h.path}']..sort();
+    }
+
+    for (final device in [null, {'deviceType': 'ubiquiti'}]) {
+      final on = await asked('r1', device), off = await asked('off', device);
+      expect(on, isNot(off));
+      expect(on..remove('GET /'), off, reason: 'سؤال الكاشف وحده هو الفرق');
+    }
   });
 
   test('تحتاج دخولاً ولا اعتماد ⇒ السبب باسم شركتها لا باسم القارئ المدمج', () async {
