@@ -1,0 +1,15 @@
+identity=ALIMAHDI.MyServicesPro ready=1 version=3.0.223.0
+Package msix is currently active at version 3.18.0.
+Resolving dependencies...
+Downloading packages...
+> archive 4.8.0 (was 4.7.1)
+> image 4.14.0 (was 4.13.1)
+Building package executables...
+Built msix:create.
+Built msix:build.
+Built msix:pack.
+Built msix:publish.
+Activated msix 3.18.0.
+building msix files...                  /-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|3.5s
+packing msix files...                   /-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\|/-\4.7s
+[32mmsix created: [0m[1m[34mdist\MyServicesPro_3.0.48_223_store.msix[0m[0m
