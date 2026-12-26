@@ -666,6 +666,7 @@ class DeviceProbeApi {
       _tpAgileSeen.remove(h);
       _mtSeen.remove(h);
       _reyeeSeen.remove(h);
+      _lookSeen.remove(h);
     }
     // اعتماداتٌ جديدة تُجرَّب: الرفض السابق على هذا العنوان يُنسى (لا يُعاد إلّا المرفوض نفسه بلا تغيير).
     ZteOntService.forget(ip.trim());
@@ -680,6 +681,9 @@ class DeviceProbeApi {
     _mikrotikWinner.remove(k);
     MikrotikCpeService.forget(ip.trim());
     ReyeeService.forget(ip.trim());
+    _recipeIdByKey.remove(k);
+    _recipeWinner.remove(k);
+    CpeRecipeEngine.forget(ip.trim());
     _schedulePersist();
   }
 
@@ -1375,7 +1379,10 @@ class DeviceProbeApi {
         .catchError((Object _) => null);
     _lookHello[k] = f;
     f.then((v) {
-      if (v != null) _lookSeen[k] = (look: v, at: DateTime.now());
+      if (v == null) return;
+      final now = DateTime.now();
+      _lookSeen.removeWhere((_, x) => now.difference(x.at) >= _tplinkSeenFor); // تحمل صفحاتٍ كاملة: لا تبقى بالذاكرة بعد عمرها
+      _lookSeen[k] = (look: v, at: now);
     });
     f.whenComplete(() {
       _lookHello.remove(k);
@@ -1391,7 +1398,9 @@ class DeviceProbeApi {
   static Future<DeviceHealthSnapshot?> _probeRecipeAny(String ip, CpeRecipe r, List<DeviceCred> cands, String kindKey) async {
     _recipeIdByKey[kindKey] = r.id;
     final signsIn = r.loginType != 'none';
-    final list = signsIn ? _winnerFirst(cands, _recipeWinner[kindKey]) : const <DeviceCred>[DeviceCred('', '')];
+    final list = signsIn
+        ? CpeRecipeEngine.inTurn(ip, r, _winnerFirst(cands, _recipeWinner[kindKey]), (c) => (username: c.username, password: c.password))
+        : const <DeviceCred>[DeviceCred('', '')];
     if (signsIn && list.isEmpty) {
       _recipeNote(ip, r.vendor, ProbeIssue.needsCredentials, 'no-creds ${r.id}');
       return null;
@@ -1422,8 +1431,10 @@ class DeviceProbeApi {
         },
         why?.trace ?? '?',
       );
-      if (why?.issue == CpeIssue.unreachable) {
-        _recipeIdByKey.remove(kindKey); // لم يعد يجيب ⇒ الموجة التالية تبحث من جديد (لعلّه تبدّل)
+      if (why?.issue == CpeIssue.unreachable || why?.issue == CpeIssue.readFailed) {
+        // لم يعد يجيب، أو يجيب بما لا تفهمه وصفته ⇒ الموجة التالية تبحث من جديد (لعلّ العنوان صار لغيره)
+        _recipeIdByKey.remove(kindKey);
+        _lookSeen.remove(_rk(ip));
         break;
       }
       if (why?.issue != CpeIssue.rejected) break;
