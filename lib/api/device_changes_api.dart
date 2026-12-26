@@ -10,9 +10,14 @@ import 'api_client.dart';
 /// انتهى إليه ([finish]). لا سطر ⇒ لا تعديل: رفض الخادم (صلاحيّة «تعديل الأجهزة»، أو الميزة موقوفة) وتعذّر الوصول إليه يوقفان
 /// العمليّة قبل أيّ أمرٍ على الجهاز.
 ///
-///   POST /api/v2/admin/devices/:id/config-changes        ← {kind, iface, before, after, lines, undo_seconds} ⇒ {data: {id}}
+///   POST /api/v2/admin/devices/:id/config-changes        ← {kind, engine, iface, before, after, lines, undo_seconds} ⇒ {data: {id}}
 ///   PUT  /api/v2/admin/devices/config-changes/:cid       ← {outcome, note?}
 ///   GET  /api/v2/admin/devices/config-changes?device_id= ⇒ {data: [...]}
+///
+/// «القدرات» (٢٦ ديسمبر): كلّ عمليّةٍ تحمل `engine` (طريقة الكتابة) — والخادم يفتح «النوع:المحرّك» لما جُرّب حيّاً وحده
+/// ([DeviceCaps])؛ رفضه (409 DEVICE_CONFIG_CLOSED) يوقف العمليّة هنا قبل لمس الجهاز كأيّ رفضٍ آخر.
+/// ⛔ كلمات السرّ لا تخرج من الهاتف: مفاتيح السرّ تُحذف من `before`/`after` ([withoutSecrets]) وبند السرّ بلا قيمتيه — والخادم
+/// يقنّعها مرّةً ثانية لو وصلت.
 class DeviceChangesApi {
   DeviceChangesApi._();
 
@@ -23,6 +28,23 @@ class DeviceChangesApi {
   static const left = 'left'; // أُغلقت الشاشة والتراجع مسلَّح — الجهاز يرجع وحده
   static const failed = 'failed'; // لم يُغيَّر شيء (رفض الجهاز)
   static const lost = 'lost'; // انقطع الاتّصال ولم يُعرف المآل
+  static const done = 'done'; // عمليّةٌ تتمّ مرّةً (نسخة احتياطيّة، فصل جلسة، إعادة تشغيل منفذ)
+
+  /// محرّك الكتابة لنوع جهاز الراديو — جزء القدرة بعد النقطتين.
+  static String engineOf(RadioEditKind k) => switch (k) {
+        RadioEditKind.routerOs => 'routeros',
+        RadioEditKind.airOs => 'airos6',
+      };
+
+  /// مفتاح جهازٍ يحمل سرّاً (كلمة سرّ الشبكة بأسمائها عند ميكروتك ويوبيكويتي) — لا يُرسل للخادم.
+  static final _secretKey = RegExp('psk|pre-shared-key|passphrase|password|passwd|secret|private-key', caseSensitive: false);
+
+  /// الخريطة بلا مفاتيح السرّ.
+  @visibleForTesting
+  static Map<String, String> withoutSecrets(Map<String, String> m) => {
+        for (final e in m.entries)
+          if (!_secretKey.hasMatch(e.key)) e.key: e.value,
+      };
 
   @visibleForTesting
   static Future<int> Function(int deviceId, Map<String, dynamic> body) startCall = _start;
@@ -48,13 +70,39 @@ class DeviceChangesApi {
       };
 
   /// يفتح سطر السجلّ قبل التعديل ويعيد رقمه. يرمي [DeviceChangeRefused] برسالة الخادم (أو تعذّر الوصول).
-  static Future<int> start(int deviceId, {required RadioPlan plan, required int undoSeconds}) => startCall(deviceId, {
-        'kind': 'radio',
+  /// [kind] «radio» لتعديل جهازٍ واحد، و«link» لطرفٍ من وصلةٍ تُغيَّر بطرفيها (قدرةٌ أخرى بالخادم).
+  static Future<int> start(int deviceId, {required RadioPlan plan, required int undoSeconds, String kind = 'radio'}) => startCall(deviceId, {
+        'kind': kind,
+        'engine': engineOf(plan.kind),
         'iface': plan.iface,
-        'before': plan.undo,
-        'after': plan.set,
+        'before': withoutSecrets(plan.undo),
+        'after': withoutSecrets(plan.set),
         'lines': [
           for (final l in plan.lines) {'what': _fieldName(l.what), 'from': l.from, 'to': l.to},
+        ],
+        'undo_seconds': undoSeconds,
+      });
+
+  /// يفتح سطر السجلّ لعمليّةٍ غير الراديو (نسخة احتياطيّة، منفذ، جلسة…) ويعيد رقمه. [lines] ما يُعرض في السجلّ؛ [undoSeconds] 0 لما
+  /// لا يرجع وحده. يرمي [DeviceChangeRefused] برسالة الخادم — وعندها لا يُلمس الجهاز.
+  static Future<int> startOp(
+    int deviceId, {
+    required String kind,
+    required String engine,
+    required List<({String what, String from, String to})> lines,
+    String iface = '',
+    Map<String, String> before = const {},
+    Map<String, String> after = const {},
+    int undoSeconds = 0,
+  }) =>
+      startCall(deviceId, {
+        'kind': kind,
+        'engine': engine,
+        'iface': iface,
+        'before': withoutSecrets(before),
+        'after': withoutSecrets(after),
+        'lines': [
+          for (final l in lines) {'what': l.what, 'from': l.from, 'to': l.to},
         ],
         'undo_seconds': undoSeconds,
       });
@@ -133,6 +181,7 @@ class DeviceChange {
     required this.deviceId,
     required this.deviceName,
     required this.iface,
+    this.kind = 'radio',
     required this.lines,
     required this.outcome,
     required this.actor,
@@ -146,6 +195,9 @@ class DeviceChange {
   final int deviceId;
   final String deviceName;
   final String iface;
+
+  /// نوع العمليّة كما سجّله الخادم (radio · backup · port · ppp · onu …).
+  final String kind;
 
   /// «ماذا»: الحقل ومن وإلى.
   final List<({String what, String from, String to})> lines;
@@ -167,6 +219,7 @@ class DeviceChange {
       deviceId: (j['device_id'] as num?)?.toInt() ?? 0,
       deviceName: (j['device_name'] ?? '').toString(),
       iface: (j['iface'] ?? '').toString(),
+      kind: (j['kind'] ?? '').toString().isEmpty ? 'radio' : j['kind'].toString(),
       lines: [
         for (final l in (j['lines'] is List ? j['lines'] as List : const []))
           if (l is Map) (what: (l['what'] ?? '').toString(), from: (l['from'] ?? '').toString(), to: (l['to'] ?? '').toString()),

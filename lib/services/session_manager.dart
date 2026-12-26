@@ -10,6 +10,7 @@ import '../api/app_status_api.dart';
 import '../api/balance_reports_api.dart';
 import '../screens/subscribers/widgets/kit_fiber_card.dart' show KitFiberCard;
 import '../api/debt_cutoff_api.dart';
+import '../api/device_caps.dart';
 import '../screens/setup/section_help.dart' show SectionHelpState;
 import '../screens/setup/setup_guide.dart' show SetupGuideState;
 import '../screens/stories/feature_stories.dart' show FeatureStoriesState;
@@ -217,6 +218,8 @@ class SessionManager {
     // الأجهزة (٩ نوفمبر — المراجعة): بيانات دخولها المخبّأة (والاحتياطيّة) وقراءاتها لا تعبر لجلسةٍ أخرى على الهاتف
     _guardSync('NetworkDevicesApi.invalidateCredentialsCache', () => NetworkDevicesApi.invalidateCredentialsCache());
     _guardSync('DeviceStatsCache.clear', () => DeviceStatsCache.instance.clear());
+    // قدرات «تعديل الأجهزة» المفتوحة للحساب (٢٦ ديسمبر): قائمة حسابٍ لا تعبر لغيره
+    _guardSync('DeviceCaps.reset', () => DeviceCaps.reset());
 
     // 2) Async persistent stores — PARALLEL via Future.wait.
     //    Previously sequential: each waited on the last (~40ms × 4).

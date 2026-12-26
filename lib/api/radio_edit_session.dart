@@ -19,7 +19,8 @@ abstract class RadioEditSession {
   Future<RadioEditState> read({bool full = true});
 
   /// يسلّح التراجع ثمّ يطبّق. يرمي [RadioEditException] حين لم يُغيَّر شيء، و[RadioLinkLost] حين انقطع الاتّصال بعد التسليح.
-  Future<RadioPending> apply(RadioPlan plan, RadioEditState now);
+  /// [undoAfter]: مهلةٌ غير مهلة [RadioEditSession.undoAfter] (الوصلة بطرفيها تطلب مهلةً أطول) — يُهملها مَن يحسب الجهازُ مهلته (يوبيكويتي).
+  Future<RadioPending> apply(RadioPlan plan, RadioEditState now, {Duration? undoAfter});
   Future<void> confirm(RadioPending p);
   Future<void> revert(RadioPending p);
 
@@ -85,7 +86,7 @@ class _RosSession implements RadioEditSession {
   }
 
   @override
-  Future<RadioPending> apply(RadioPlan plan, RadioEditState now) => _s.apply(plan, undoAfter: undoAfter(now, plan));
+  Future<RadioPending> apply(RadioPlan plan, RadioEditState now, {Duration? undoAfter}) => _s.apply(plan, undoAfter: undoAfter ?? this.undoAfter(now, plan));
   @override
   Future<void> confirm(RadioPending p) => _s.confirm(p);
   @override
@@ -120,7 +121,7 @@ class _AirSession implements RadioEditSession {
   @override
   Future<RadioEditState> read({bool full = true}) => _s.read(full: full);
   @override
-  Future<RadioPending> apply(RadioPlan plan, RadioEditState now) => _s.apply(plan, now: now);
+  Future<RadioPending> apply(RadioPlan plan, RadioEditState now, {Duration? undoAfter}) => _s.apply(plan, now: now);
   @override
   Future<void> confirm(RadioPending p) => _s.confirm(p);
   @override

@@ -114,8 +114,8 @@ List<({String label, String from, String to})> radioChangeLines(RadioEditState s
           ),
         RadioField.scanList => (
             label: radioFieldLabel(l.what),
-            from: l.from.trim().isEmpty ? tl('كلّ التردّدات') : iso(l.from),
-            to: l.to.trim().isEmpty ? tl('كلّ التردّدات') : iso(l.to),
+            from: l.from.trim().isEmpty ? tl('كلّ التردّدات') : iso(softBreakList(l.from)),
+            to: l.to.trim().isEmpty ? tl('كلّ التردّدات') : iso(softBreakList(l.to)),
           ),
         _ => (label: radioFieldLabel(l.what), from: dash(l.from), to: dash(l.to)),
       },
@@ -148,8 +148,21 @@ String radioConfirmText(RadioEditState s, RadioTarget t, RadioPlan p, Duration u
   return b.toString();
 }
 
+/// قائمةٌ طويلة بفواصل بلا فراغات (تردّدات قائمة المسح) تنكسر عند آخر العرض **وسط الرقم** — «5180,5185,51» ثمّ «90» في السطر
+/// التالي. فاصلُ كسرٍ بلا عرض بعد كلّ فاصلة يجعل الكسر بين الأرقام. القصير يبقى كما هو حرفاً.
+String softBreakList(String v) => v.length <= 40 ? v : v.replaceAllMapped(RegExp('[,;](?=\\S)'), (m) => '${m[0]}\u200B');
+
+/// قيمةٌ من سجلّ الخادم: نصّ السجلّ يُقصّ هناك عند 120 حرفاً — فما بلغها يُعلَّم بـ«…» (القيمة على الجهاز كاملة)، والقوائم الطويلة
+/// تُكسر بين عناصرها.
+const int journalValueCap = 120;
+String journalValue(String v) {
+  final t = v.trim();
+  return softBreakList(t.length >= journalValueCap ? '$t…' : t);
+}
+
 /// مآل التعديل كما يُقرأ في «سجلّ التعديلات».
 String radioOutcomeLabel(String outcome) => switch (outcome) {
+      'done' => tl('تمّ'),
       'confirmed' => tl('ثُبّت'),
       'reverted' => tl('أُرجع الإعداد السابق'),
       'auto_reverted' => tl('لم يُثبَّت — عاد الجهاز وحده'),
@@ -172,14 +185,46 @@ List<({String label, String from, String to})> radioJournalLines(List<({String w
   String val(RadioField? f, String v) {
     final t = v.trim();
     if (f == RadioField.txPower) return t.isEmpty ? tl('افتراضيّ الجهاز') : iso('$t dBm');
-    if (f == RadioField.scanList) return t.isEmpty ? tl('كلّ التردّدات') : iso(t);
-    return t.isEmpty ? '—' : iso(t);
+    if (f == RadioField.scanList) return t.isEmpty ? tl('كلّ التردّدات') : iso(journalValue(t));
+    return t.isEmpty ? '—' : iso(journalValue(t));
   }
 
   return [
     for (final l in lines)
       (label: field(l.what) == null ? iso(l.what) : radioFieldLabel(field(l.what)!), from: val(field(l.what), l.from), to: val(field(l.what), l.to)),
   ];
+}
+
+/// سطرٌ من «سجلّ التعديلات» كما يُقرأ: لكلّ نوع عمليّةٍ صيغته (٢٦ ديسمبر — النسخة الاحتياطيّة والمنافذ والجلسات والـONU مع الراديو)،
+/// وبندٌ لا يُعرف اسمه يُعرض باسمه كما جاء من الخادم — نسخةٌ أقدم من التطبيق تقرأ سجلّ نسخةٍ أحدث ولا تُسقط شيئاً.
+String journalLineText(({String what, String from, String to}) l) {
+  String v(String x) => x.trim().isEmpty ? '—' : iso(journalValue(x));
+  String port(String x) => switch (x.trim()) {
+        'enabled' => tl('مفعّل'),
+        'disabled' => tl('معطّل'),
+        _ => v(x),
+      };
+  switch (l.what) {
+    case 'wifi_key':
+      // القيمتان لا تُسجَّلان أصلاً (الخادم يخزّنهما «•••»)
+      return tl('كلمة سرّ الشبكة: غُيّرت');
+    case 'backup':
+      return tl('نسخة احتياطيّة على الجهاز: {0}', [v(l.to)]);
+    case 'backup_delete':
+      return tl('حذف نسخة احتياطيّة: {0}', [v(l.from)]);
+    case 'port_poe':
+      return tl('تغذية المنفذ (PoE): أُعيد تشغيلها');
+    case 'port_state':
+      return tl('{0}: {1} ← {2}', [tl('المنفذ'), port(l.from), port(l.to)]);
+    case 'ppp_disconnect':
+      return tl('فصل جلسة: {0}', [v(l.from)]);
+    case 'onu_restart':
+      return tl('إعادة تشغيل الـONU');
+    case 'onu_name':
+      return tl('{0}: {1} ← {2}', [tl('اسم الـONU'), v(l.from), v(l.to)]);
+  }
+  final r = radioJournalLines([l]).single;
+  return tl('{0}: {1} ← {2}', [r.label, r.from, r.to]);
 }
 
 /// «قبل 5 د» لما دون أسبوع، وبعده التاريخ والساعة.

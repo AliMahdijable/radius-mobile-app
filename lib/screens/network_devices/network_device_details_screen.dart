@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -28,6 +29,7 @@ import '../../api/edgeswitch_api.dart';
 import 'widgets/edgeswitch_live_panel.dart';
 import 'widgets/vsol_live_panel.dart';
 import 'widgets/ubnt_live_panel.dart';
+import '../../api/device_caps.dart';
 import '../../api/network_devices_api.dart';
 import '../../theme/typography.dart';
 import 'sheets/device_image_picker.dart';
@@ -41,9 +43,14 @@ import 'device_web_logins.dart';
 import 'widgets/device_ip_link.dart';
 import '../../services/device_stats_cache.dart';
 import '../dashboard/widgets/pill_tabs.dart';
+import 'link_edit/link_edit_screen.dart';
 import 'radio_edit/device_changes_screen.dart';
 import 'radio_edit/radio_edit_screen.dart';
+import 'router_backup/router_backup_screen.dart';
+import 'router_ports/router_ports_screen.dart';
+import 'router_ppp/router_ppp_screen.dart';
 import 'sector_flow/sector_flow_view.dart';
+import 'wifi_key/wifi_key_screen.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة تفاصيل جهاز — تصميم متقدّم:
@@ -144,6 +151,8 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
     _d = widget.device;
     // اعتمادات الجهاز مخبّأة ١٠ دقائق (١٤ ديسمبر): فتح صفحته يجلبها من الخادم أوّل مرّة — تعديلٌ من الموقع أو هاتفٍ آخر يُرى هنا.
     NetworkDevicesApi.expireCredentials(_d.id);
+    // ما فُتح لهذا الحساب من قدرات «تعديل الأجهزة» (٢٦ ديسمبر) — يُظهر مداخلها حين تصل
+    unawaited(DeviceCaps.ensure());
     _flowSeen = _seededApClients() >= 2;
     _maybeProbeEdgeSwitch();
     _pulseCtrl = AnimationController(
@@ -726,20 +735,82 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
             const SizedBox(height: Sp.md),
             _noMonitorPermHint(),
           ],
-          // «إعدادات الراديو» (المرحلة الثالثة، ٢٥ ديسمبر): للموظّف بلا الصلاحيّة مقفلةٌ بسببها لا مخفيّة
-          if (_radioEditAvailable()) ...[
-            const SizedBox(height: Sp.md),
-            _radioEditTile(),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                key: const ValueKey('device-changes-log'),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DeviceChangesScreen(device: _d))),
-                icon: const Icon(LucideIcons.history300, size: 16),
-                label: Text(tl('سجلّ التعديلات')),
-              ),
-            ),
-          ],
+          // «إعدادات الراديو» (المرحلة الثالثة، ٢٥ ديسمبر): للموظّف بلا الصلاحيّة مقفلةٌ بسببها لا مخفيّة — ومعها ما فتحه الخادم لهذا
+          // الحساب من عمليّاتٍ أخرى (٢٦ ديسمبر: ما لم يُجرَّب على جهازٍ حقيقيّ لا يظهر مدخله)، ثمّ سجلّها كلّها.
+          ValueListenableBuilder<int>(
+            valueListenable: DeviceCaps.version,
+            builder: (context, _, __) {
+              final radio = _radioEditAvailable();
+              final backup = RouterBackupScreen.available(_d);
+              final ports = RouterPortsScreen.available(_d);
+              final ppp = RouterPppScreen.available(_d);
+              final link = LinkEditScreen.available(_d);
+              final wifiKey = WifiKeyScreen.available(_d);
+              if (!radio && !backup && !ports && !ppp && !link && !wifiKey) return const SizedBox.shrink();
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+                if (radio) ...[const SizedBox(height: Sp.md), _radioEditTile()],
+                if (link) ...[
+                  const SizedBox(height: Sp.md),
+                  _deviceEditTile(
+                    key: const ValueKey('device-link-edit'),
+                    icon: LucideIcons.arrowLeftRight300,
+                    title: tl('الوصلة بطرفيها'),
+                    detail: tl('تغييرٌ يلزمه طرفا الوصلة معاً (اسم الشبكة، العرض، تردّدٌ خارج قائمة المحطّة): البعيد أوّلاً ثمّ القريب، ويرجعان وحدهما إن لم تعد.'),
+                    open: () => LinkEditScreen(device: _d),
+                  ),
+                ],
+                if (wifiKey) ...[
+                  const SizedBox(height: Sp.md),
+                  _deviceEditTile(
+                    key: const ValueKey('device-wifi-key'),
+                    icon: LucideIcons.keyRound300,
+                    title: tl('كلمة سرّ الشبكة'),
+                    detail: tl('تغيير كلمة WPA لشبكةٍ مشفَّرة — تجربةً ترجع وحدها إن لم تثبّتها.'),
+                    open: () => WifiKeyScreen(device: _d),
+                  ),
+                ],
+                if (backup) ...[
+                  const SizedBox(height: Sp.md),
+                  _deviceEditTile(
+                    key: const ValueKey('device-router-backup'),
+                    icon: LucideIcons.hardDriveDownload300,
+                    title: tl('نسخة احتياطيّة على الراوتر'),
+                    detail: tl('نسخةٌ من إعداد الراوتر تُحفظ عليه نفسه — نقطة رجوعٍ قبل أيّ تعديل.'),
+                    open: () => RouterBackupScreen(device: _d),
+                  ),
+                ],
+                if (ports) ...[
+                  const SizedBox(height: Sp.md),
+                  _deviceEditTile(
+                    key: const ValueKey('device-router-ports'),
+                    icon: LucideIcons.network300,
+                    title: tl('منافذ الراوتر'),
+                    detail: RouterPortsScreen.tileDetail(),
+                    open: () => RouterPortsScreen(device: _d),
+                  ),
+                ],
+                if (ppp) ...[
+                  const SizedBox(height: Sp.md),
+                  _deviceEditTile(
+                    key: const ValueKey('device-router-ppp'),
+                    icon: LucideIcons.users300,
+                    title: tl('جلسات PPP'),
+                    detail: tl('المشتركون المتّصلون بالراوتر الآن، وقطع جلسة مشتركٍ ليعيد جهازه الاتّصال.'),
+                    open: () => RouterPppScreen(device: _d),
+                  ),
+                ],
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    key: const ValueKey('device-changes-log'),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DeviceChangesScreen(device: _d))),
+                    icon: const Icon(LucideIcons.history300, size: 16),
+                    label: Text(tl('سجلّ التعديلات')),
+                  ),
+                ),
+              ]);
+            },
+          ),
           // معلومات الجهاز + protocol انتقلا للـhero card (2026-08-12)
           if (_d.notes != null && _d.notes!.isNotEmpty) ...[
             const SizedBox(height: Sp.md),
@@ -1536,14 +1607,23 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
     return _isUbntMonitorable(_d) && !_isEdgeSwitch(_d) && !_edgeSwitchDetected && !_isAirFiber60(_d) && !_af60RuntimeDetected;
   }
 
-  Widget _radioEditTile() {
+  Widget _radioEditTile() => _deviceEditTile(
+        key: const ValueKey('device-radio-edit'),
+        icon: LucideIcons.slidersHorizontal300,
+        title: tl('إعدادات الراديو'),
+        detail: tl('التردّد وعرض القناة وقدرة الإرسال واسم الشبكة — تجربةً ترجع وحدها إن لم تُثبَّت.'),
+        open: () => RadioEditScreen(device: _d),
+      );
+
+  /// مدخل عمليّةٍ تكتب على الجهاز: للموظّف بلا صلاحيّة «تعديل الأجهزة» مقفلٌ بسببه لا مخفيّ.
+  Widget _deviceEditTile({required Key key, required IconData icon, required String title, required String detail, required Widget Function() open}) {
     final can = Perms.has(RadioEditScreen.permission);
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.lg), side: BorderSide(color: AppColors.border)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        key: const ValueKey('device-radio-edit'),
+        key: key,
         onTap: () {
           if (!can) {
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -1552,18 +1632,18 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
             ));
             return;
           }
-          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RadioEditScreen(device: _d)));
+          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => open()));
         },
         child: Padding(
           padding: const EdgeInsets.all(Sp.md),
           child: Row(children: [
-            Icon(LucideIcons.slidersHorizontal300, size: 18, color: AppColors.brand),
+            Icon(icon, size: 18, color: AppColors.brand),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(tl('إعدادات الراديو'), style: AppType.bodyBold()),
+                Text(title, style: AppType.bodyBold()),
                 const SizedBox(height: 2),
-                Text(tl('التردّد وعرض القناة وقدرة الإرسال واسم الشبكة — تجربةً ترجع وحدها إن لم تُثبَّت.'), style: AppType.micro(color: AppColors.textMid)),
+                Text(detail, style: AppType.micro(color: AppColors.textMid)),
               ]),
             ),
             const SizedBox(width: Sp.sm),
