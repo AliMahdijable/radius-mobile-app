@@ -22,6 +22,7 @@ import 'package:rad_mysvcs/screens/tickets/tickets_screen.dart';
 import 'package:rad_mysvcs/screens/top_actions.dart';
 import 'package:rad_mysvcs/services/alerts_service.dart';
 import 'package:rad_mysvcs/services/inbox_service.dart';
+import 'package:rad_mysvcs/services/merged_bell.dart';
 import 'package:rad_mysvcs/services/merged_mode.dart';
 import 'package:rad_mysvcs/services/notification_router.dart';
 import 'package:rad_mysvcs/services/permissions_service.dart';
@@ -176,6 +177,14 @@ Widget _section() => const Scaffold(body: SingleChildScrollView(padding: EdgeIns
 Finder _textStarting(String prefix) => find.byWidgetPredicate(
     (w) => w is Text && (w.data ?? '').replaceAll(RegExp('[\u2066-\u2069]'), '').startsWith(prefix),
     description: 'نصٌّ يبدأ بـ«$prefix»');
+
+/// «كل الشركات» (٢٦ ديسمبر): الجرس يقرأ بقيّة شركاتك كذلك ([MergedBell]) — تنتهي قراءته قبل فحص المفاتيح (لا اعتماد على التوقيت).
+Future<void> _mergedBellIdle(WidgetTester t) async {
+  for (var i = 0; i < 100 && !MergedBell.debugIdle; i++) {
+    await t.pump(const Duration(milliseconds: 50));
+  }
+  expect(MergedBell.debugIdle, isTrue, reason: 'قراءة جرس «كل الشركات» لم تنتهِ');
+}
 
 void main() {
   setUpAll(() {
@@ -582,9 +591,15 @@ void main() {
       final world = [_ticket(9, 'open', unread: true)];
       _serve(server, world);
       final nav = GlobalKey<NavigatorState>();
+      server.echoCompanyKey = true; // كالخادم الحقيقيّ: الطلب الموجَّه يردّ مفتاحه — فقراءة الشركة الأخرى تنجح
       await pumpSim(t, _v, navigatorKey: nav, home: (_) => _section());
+      await _mergedBellIdle(t);
       String? keyOf(RequestOptions r) => r.headers['x-company-key'] as String?;
-      expect(server.requests.where((r) => r.path.startsWith(_listPath)).map(keyOf).toSet(), {null}, reason: 'الجرس للمفتوحة');
+      // ٢٦ ديسمبر: المفتوحة بلا مفتاح كما كانت، وبقيّة الشركات كلٌّ بمفتاحها هي (لا مختارة الشريط بما هي مختارة — هنا هي نفسها الأخرى
+      // الوحيدة). الخادم الوهميّ يردّ التذكرة نفسها للشركتين ⇒ صفحةٌ واحدة برابطين: لا تُعرض مرّتين، و«الكلّ» يبقى للمفتوحة.
+      final bellKeys = server.requests.where((r) => r.path.startsWith(_listPath)).map(keyOf).toSet();
+      expect(bellKeys, {null, _kOther}, reason: 'جرس المفتوحة بلا مفتاح + قراءة الأخرى بمفتاحها');
+      expect(find.byKey(const ValueKey('ticket-tile-9')), findsOneWidget, reason: 'لا تُعرض مرّتين');
       final before = server.requests.length;
       await t.tap(find.byKey(const ValueKey('tickets-inbox-all')));
       await t.pumpAndSettle();

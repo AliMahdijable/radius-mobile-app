@@ -363,6 +363,10 @@ class MergedBell {
     tick.value++;
   }
 
+  /// للاختبارات: لا قراءة جارية.
+  @visibleForTesting
+  static bool get debugIdle => _inflight == null;
+
   @visibleForTesting
   static void debugSet({List<MergedBellRenew> renew = const [], List<MergedBellTickets> tickets = const [], List<String> failed = const []}) {
     _epoch++;
