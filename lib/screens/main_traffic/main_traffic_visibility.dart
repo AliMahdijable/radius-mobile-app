@@ -84,15 +84,23 @@ abstract final class MainTrafficVisibility {
     if (st != null) DashDesignStore.set(st.withDesign(st.design.withSection(DashDesign.traffic, on)));
   }
 
-  // واحدةً بعد واحدة: «تراجع» قبل أن يصل حفظ الإخفاء لا يسبقه إلى الخادم.
-  static Future<void> _tail = Future<void>.value();
+  // واحدةً بعد واحدة: «تراجع» قبل أن يصل حفظ الإخفاء لا يسبقه إلى الخادم. بلا سابقةٍ جارية تبدأ في اللحظة نفسها.
+  static Future<void>? _running;
 
-  static Future<T> _serial<T>(Future<T> Function() op) {
-    final run = _tail.then((_) => op());
-    _tail = run.then((_) {}, onError: (_) {});
-    return run;
+  static Future<T> _serial<T>(Future<T> Function() op) async {
+    while (_running != null) {
+      await _running;
+    }
+    final done = Completer<void>();
+    _running = done.future;
+    try {
+      return await op();
+    } finally {
+      _running = null;
+      done.complete();
+    }
   }
 
   @visibleForTesting
-  static void debugReset() => _tail = Future<void>.value();
+  static void debugReset() => _running = null;
 }
