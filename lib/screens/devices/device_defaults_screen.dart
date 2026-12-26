@@ -369,10 +369,8 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.brand,
                         foregroundColor: AppColors.onBrand,
-                        textStyle: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14, height: 1.3,
-                        ),
+                        // من السلّم لا TextStyle عارياً: ما لا يذكر الخطّ يُسقط خطّ التطبيق عن الزرّ إلى خطّ الهاتف (٢٦ ديسمبر)
+                        textStyle: AppType.button(),
                       ),
                     ),
                   ),

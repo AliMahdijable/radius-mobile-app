@@ -4,14 +4,31 @@ import 'colors.dart';
 import 'look.dart';
 import 'typography.dart';
 
-/// أزرار التبديل (SegmentedButton — «محفظتي/التحويلات»، «الطلبات/المهام»، «متّصل الآن/غير متّصل»، «الإشعارات/الإعلانات»…)
-/// بنمط V4 — يُستدعى داخل بناء الثيم بعد ضبط `AppColors` للوضع (فاتح/داكن).
+/// أزرار التبديل (SegmentedButton — «متصلون الآن/الكل»، «محفظتي/التحويلات»، «الطلبات/المهام»، «الإشعارات/الإعلانات»…) بلغة
+/// [SheetSegmented] نفسها: المختار بأرضيّة العلامة الخفيفة ولونها، والباقي على سطح النمط بنصّه، وحدٌّ هادئ واحد — بدل الحدّ
+/// الداكن وأرضيّة Material الفيروزيّة. يُستدعى داخل بناء الثيم بعد ضبط `AppColors` للوضع (فاتح/داكن).
 ///
-/// «أساسي» = التطبيق اليوم بالبكسل ⇒ null: ثيم Material الافتراضيّ كما هو. «زجاجي» و«مودرن» ⇒ لغة [SheetSegmented] نفسها:
-/// المختار بأرضيّة العلامة الخفيفة ولونها، والباقي على سطح النمط بنصّه، وحدٌّ هادئ واحد بدل الحدّ الداكن وأرضيّة Material
-/// الفيروزيّة (`secondaryContainer` الافتراضيّ — كانت تخرج عن ألوان النمط).
-SegmentedButtonThemeData? lookSegmentedTheme() {
-  if (!Look.styled) return null;
+/// «أساسي» كان يُترك لثيم Material الافتراضيّ («التطبيق اليوم بالبكسل») فبقي المختار فيه فيروزيّاً حتى ٢٦ ديسمبر (المالك: زرّ
+/// «عرض القناة» ليس من ألوان التطبيق). صارت ألوانه من التطبيق، وخطّه ومقاساته كما كانت — لذلك بلا [ButtonStyle.textStyle]، والمعطَّل
+/// يبقى باهتاً كما هو.
+SegmentedButtonThemeData lookSegmentedTheme() {
+  if (!Look.styled) {
+    // null ⇒ ما كان (نصّ غير المختار، والمعطَّل)؛ أرضيّة المختار ونصّه من [appColorScheme]
+    return SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith((s) {
+          if (s.contains(WidgetState.disabled)) return null;
+          return s.contains(WidgetState.selected) ? AppColors.brandSoftBg : AppColors.surface;
+        }),
+        iconColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) && !s.contains(WidgetState.disabled) ? AppColors.brandOnSoft : null,
+        ),
+        side: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled) ? null : BorderSide(color: AppColors.controlBorder),
+        ),
+      ),
+    );
+  }
   Color fg(Set<WidgetState> s) {
     if (s.contains(WidgetState.disabled)) return AppColors.textLow;
     return s.contains(WidgetState.selected) ? AppColors.brand : AppColors.textBody;

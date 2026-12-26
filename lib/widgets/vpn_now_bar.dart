@@ -357,7 +357,8 @@ class VpnDevicePill extends StatelessWidget {
           child: Wrap(spacing: Sp.xs, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
             _VpnPill(
               text: text,
-              fg: up ? AppColors.successFill : AppColors.dangerOnSoft,
+              // لون النصّ لا التعبئة: يُقرأ بالداكن (كحبّة «معلومات الجهاز»)
+              fg: up ? AppColors.success : AppColors.dangerOnSoft,
               bg: up ? AppColors.successSoftBg : AppColors.dangerSoftBg,
               border: up ? AppColors.successSoftBorder : AppColors.dangerSoftBorder,
             ),

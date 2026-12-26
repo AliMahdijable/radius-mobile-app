@@ -21,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/app_fonts.dart';
 import 'package:rad_mysvcs/theme/date_picker_theme.dart';
+import 'package:rad_mysvcs/theme/material_scheme.dart';
 import 'package:rad_mysvcs/theme/segmented_theme.dart';
 import 'package:rad_mysvcs/screens/employees/sheets/employee_editor_sheet.dart' show debugPermGroupsStartOpen;
 
@@ -153,23 +154,10 @@ ThemeData simTheme(Brightness brightness) {
     brightness: brightness,
     scaffoldBackgroundColor: AppColors.bg,
     textTheme: base.textTheme.apply(fontFamily: AppType.family),
-    colorScheme: brightness == Brightness.dark
-        ? ColorScheme.dark(
-            primary: AppColors.brand,
-            onPrimary: AppColors.onBrand,
-            surface: AppColors.surface,
-            onSurface: AppColors.textHi,
-            error: AppColors.error,
-          )
-        : ColorScheme.light(
-            primary: AppColors.brand,
-            onPrimary: AppColors.onBrand,
-            surface: AppColors.surface,
-            onSurface: AppColors.textHi,
-            error: AppColors.error,
-          ),
+    colorScheme: appColorScheme(brightness),
+    chipTheme: appChipTheme(),
     datePickerTheme: appDatePickerTheme(),
-    // أزرار التبديل بنمط V4 (الزجاجي والمودرن؛ الأساسي كما هو) — theme/segmented_theme.dart
+    // أزرار التبديل بألوان التطبيق بكلّ نمط — theme/segmented_theme.dart
     segmentedButtonTheme: lookSegmentedTheme(),
     progressIndicatorTheme: lookProgressTheme(),
     dialogTheme: DialogThemeData(

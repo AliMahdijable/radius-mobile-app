@@ -260,6 +260,35 @@ void main() {
       await simDrain(t);
     });
 
+    // ٢٦ ديسمبر (المالك): «تجربة التنبيه» كانت تظهر بالسجلّ بعلامة انقطاعٍ حمراء كأنّ جهازاً طفى.
+    testWidgets('سجلّ «تجربة التنبيه»: جرسٌ أخضر حين وصل وأصفر حين لم يصل — والأحمر للانقطاع وحده، ونوعٌ لا نعرفه جرسٌ محايد', (t) async {
+      server.reply('GET', '/api/v2/agent-alerts/status', 200, _status());
+      server.reply('GET', '/api/v2/agent-alerts/log', 200, _log([
+        {'id': 25, 'kind': 'test', 'title': 'تجربة وصلت', 'push': 'sent', 'at_ms': _ago(const Duration(minutes: 1))},
+        {'id': 24, 'kind': 'test', 'title': 'تجربة لم تصل', 'push': 'failed', 'at_ms': _ago(const Duration(minutes: 2))},
+        {'id': 23, 'kind': 'test', 'title': 'تجربة بلا هاتف', 'push': 'none', 'at_ms': _ago(const Duration(minutes: 3))},
+        {'id': 22, 'kind': 'down', 'title': '🔴 انقطع «سكتر 2»', 'push': 'sent', 'at_ms': _ago(const Duration(minutes: 4))},
+        {'id': 21, 'kind': 'something_new', 'title': 'نوعٌ من خادمٍ أحدث', 'push': 'sent', 'at_ms': _ago(const Duration(minutes: 5))},
+      ]));
+      await pumpSim(t, _v, home: (_) => const AgentAlertsScreen());
+      await t.pumpAndSettle();
+      await _tab(t, 1);
+      (IconData?, Color?) iconOf(String title) {
+        final i = t.widget<Icon>(find.descendant(
+            of: find.ancestor(of: find.text(title), matching: find.byType(Row)).first, matching: find.byType(Icon)).first);
+        return (i.icon, i.color);
+      }
+
+      expect(iconOf('تجربة وصلت'), (LucideIcons.bellRing300, AppColors.success));
+      expect(iconOf('تجربة لم تصل'), (LucideIcons.bellRing300, AppColors.warning));
+      expect(iconOf('تجربة بلا هاتف'), (LucideIcons.bellRing300, AppColors.warning));
+      expect(iconOf('انقطع «سكتر 2»'), (LucideIcons.wifiOff300, AppColors.error));
+      expect(iconOf('نوعٌ من خادمٍ أحدث'), (LucideIcons.bell300, AppColors.textMid));
+      expect(find.text('لم يصل'), findsOneWidget, reason: 'وسمها يقول لماذا هي صفراء');
+      expect(t.takeException(), isNull);
+      await simDrain(t);
+    });
+
     testWidgets('بلا «إدارة الأجهزة» ⇒ المفتاحان معطّلان بسببهما؛ والخادم يفحص عن بُعد ⇒ سطره', (t) async {
       server.reply('GET', '/api/v2/agent-alerts/status', 200, _status(canEdit: false, remote: {'on': true, 'via': 'company', 'healthy': true}));
       server.reply('GET', '/api/v2/agent-alerts/log', 200, _log([]));

@@ -62,6 +62,7 @@ import 'theme/spacing.dart';
 import 'theme/typography.dart';
 import 'core/l10n/iq_material_localizations.dart';
 import 'theme/date_picker_theme.dart';
+import 'theme/material_scheme.dart';
 import 'theme/segmented_theme.dart';
 import 'widgets/tablet_frame.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -530,21 +531,9 @@ class _MyServicesAppState extends State<MyServicesApp>
       // assets (see pubspec.yaml fonts section). Offline من اللحظة
       // الأولى، لا flash.
       textTheme: base.textTheme.apply(fontFamily: AppType.family),
-      colorScheme: brightness == Brightness.dark
-          ? ColorScheme.dark(
-              primary: AppColors.brand,
-              onPrimary: AppColors.onBrand,
-              surface: AppColors.surface,
-              onSurface: AppColors.textHi,
-              error: AppColors.error,
-            )
-          : ColorScheme.light(
-              primary: AppColors.brand,
-              onPrimary: AppColors.onBrand,
-              surface: AppColors.surface,
-              onSurface: AppColors.textHi,
-              error: AppColors.error,
-            ),
+      // ألوان الأدوات الجاهزة كلّها من لوحة التطبيق (الأدوار الثانويّة كانت فيروزيّة Material) — theme/material_scheme.dart
+      colorScheme: appColorScheme(brightness),
+      chipTheme: appChipTheme(),
       // ═══ حوارات التأكيد ═══
       // 37 حواراً موزّعاً على 20 ملفّاً كانت ترث ثيم Material الافتراضي:
       // نصف قطر 28 وخطّ Roboto-metrics وأزرار خارج السلّم. تنسيقها هنا
@@ -601,7 +590,7 @@ class _MyServicesAppState extends State<MyServicesApp>
       ),
       // منتقي التاريخ والفترة بألوان التطبيق (كان فيروزيّاً بثيم Material الافتراضيّ).
       datePickerTheme: appDatePickerTheme(),
-      // أزرار التبديل بنمط V4 (الزجاجي والمودرن؛ الأساسي كما هو) — theme/segmented_theme.dart
+      // أزرار التبديل بألوان التطبيق بكلّ نمط — theme/segmented_theme.dart
       segmentedButtonTheme: lookSegmentedTheme(),
       progressIndicatorTheme: lookProgressTheme(),
       splashFactory: InkSparkle.splashFactory,

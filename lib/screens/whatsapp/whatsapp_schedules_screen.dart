@@ -609,12 +609,8 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
           backgroundColor: AppColors.surfaceInput,
           selectedColor: color,
           checkmarkColor: AppColors.onBrand,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(R.card),
-            side: BorderSide(
-              color: isSelected ? color : AppColors.border,
-            ),
-          ),
+          side: BorderSide(color: isSelected ? color : AppColors.border),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.card)),
         );
       }),
     );
@@ -1007,12 +1003,8 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
           backgroundColor: AppColors.surfaceInput,
           selectedColor: color,
           checkmarkColor: AppColors.onBrand,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(R.card),
-            side: BorderSide(
-              color: selected ? color : AppColors.border,
-            ),
-          ),
+          side: BorderSide(color: selected ? color : AppColors.border),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.card)),
         );
       }).toList(),
     );

@@ -11,6 +11,8 @@ import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/screens/devices/device_defaults_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:rad_mysvcs/theme/typography.dart';
+
 import 'support/app_fonts.dart';
 
 /// ⑦ (٢٩ أكتوبر — المالك: «نضيف ٣ اختيارات بقسم اعتمادات الأجهزة»): شاشة الاعتمادات أمام خادمٍ وهميّ — الإضافيّ
@@ -81,6 +83,16 @@ void main() {
     await t.scrollUntilVisible(find.text('حفظ بيانات الدخول'), 300, scrollable: _pageScroll);
     await t.pumpAndSettle();
   }
+
+  testWidgets('زرّ «حفظ بيانات الدخول» بخطّ التطبيق ومقاس أزراره — كان بخطّ الهاتف (٢٦ ديسمبر)', (t) async {
+    await open(t);
+    await toSave(t);
+    final label = find.text('حفظ بيانات الدخول');
+    final style = t.widget<RichText>(find.descendant(of: label, matching: find.byType(RichText))).text.style!;
+    expect(find.ancestor(of: label, matching: find.bySubtype<ElevatedButton>()), findsOneWidget);
+    expect((style.fontFamily, style.fontSize, style.fontWeight), (AppType.family, AppType.button().fontSize, AppType.button().fontWeight));
+    await t.pump(const Duration(seconds: 4));
+  });
 
   testWidgets('المحفوظ يظهر، والإضافة بحدّ اثنين، والحذف يعيد الترقيم، والحفظ يرسل القائمتين', (t) async {
     server.defaults = {

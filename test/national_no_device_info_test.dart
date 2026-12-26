@@ -133,7 +133,9 @@ void main() {
 
     testWidgets('شركةٌ مُضافة أخرى (نبض): «معلومات الجهاز» و«الجهاز الثاني» كما كانا', (t) async {
       await open(t, provider: 'nabd', label: 'نبض', adminId: 'nabd:77');
-      expect(find.text('معلومات الجهاز', skipOffstage: false), findsOneWidget);
+      // الكرت هو المعدود لا نصّه: لرأسه شكلان بالعرض (`WidthSwitch`)، والخفيّ منهما يحمل العنوان أيضاً
+      expect(find.byType(DeviceProbeCard, skipOffstage: false), findsOneWidget);
+      expect(find.text('معلومات الجهاز', skipOffstage: false), findsWidgets);
       expect(find.byType(SecondDeviceSlot, skipOffstage: false), findsOneWidget);
       await close(t);
     });
