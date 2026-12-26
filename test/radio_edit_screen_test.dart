@@ -257,11 +257,20 @@ void main() {
       expect(radioUndoText(const Duration(seconds: 120)), 'دقيقتين');
       expect(_plain(radioCountdownText(const Duration(seconds: 72))), '1:12');
       expect(_plain(radioCountdownText(const Duration(seconds: -5))), '0:00');
-      expect(_plain(radioWidthLabel(20, 0)), '20');
-      expect(_plain(radioWidthLabel(40, 0)), '40 لأعلى');
-      expect(_plain(radioWidthLabel(40, 1)), '40 لأسفل');
-      expect(_plain(radioWidthLabel(40, null)), '40');
-      expect(_plain(radioWidthLabel(80, 2)), '80 (الموضع 3 من 4)');
+      // باسمه في واجهة الجهاز: ميكروتك C/e كـWinbox، ويوبيكويتي Upper/Lower (المالك ٢٦ ديسمبر).
+      const ros = RadioEditKind.routerOs, air = RadioEditKind.airOs;
+      expect(_plain(radioWidthLabel(20, 0, ros)), '20');
+      expect(_plain(radioWidthLabel(40, 0, ros)), '40 Ce');
+      expect(_plain(radioWidthLabel(40, 1, ros)), '40 eC');
+      expect(_plain(radioWidthLabel(40, null, ros)), '40');
+      expect(_plain(radioWidthLabel(80, 0, ros)), '80 Ceee');
+      expect(_plain(radioWidthLabel(80, 2, ros)), '80 eeCe');
+      expect(_plain(radioWidthLabel(80, 3, ros)), '80 eeeC');
+      expect(_plain(radioWidthLabel(40, 0, air)), '40 Upper');
+      expect(_plain(radioWidthLabel(40, 1, air)), '40 Lower');
+      expect(_plain(radioWidthLabel(40, null, air)), '40');
+      expect(_plain(radioWidthLabel(30, 0, air)), '30', reason: '30 ليست مضاعفاً للعشرين — لا «الموضع 1 من 1»');
+      expect(_plain(radioWidthLabel(80, 7, ros)), '80', reason: 'موضعٌ خارج العرض لا يُخترع');
     });
     test('هل انتقل الراديو، وكم عاد من المتّصلين', () {
       final want = RadioBand.control(5700, 20);
@@ -322,7 +331,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 200));
       await t.enterText(find.byKey(const ValueKey('radio-ssid')), 'Tower-2');
       await t.pump(const Duration(milliseconds: 100));
-      expect(textOf(t, 'radio-line-عرض القناة'), 'عرض القناة: 20 ← 40 لأسفل');
+      expect(textOf(t, 'radio-line-عرض القناة'), 'عرض القناة: 20 ← 40 eC');
       expect(textOf(t, 'radio-line-قدرة الإرسال'), 'قدرة الإرسال: افتراضيّ الجهاز ← 18 dBm');
       expect(textOf(t, 'radio-line-اسم الشبكة'), 'اسم الشبكة: Tower-1 ← Tower-2');
 
