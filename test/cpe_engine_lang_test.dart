@@ -608,6 +608,20 @@ void main() {
       }
     });
 
+    test('ما يُلتقط قيمةٌ مفردة: كائنٌ أو قائمةٌ مكان الرمز ⇒ لا يُرسل نصّهما، والدخول غير مفهوم', () async {
+      for (final odd in const [{'a': 1}, [1, 2]]) {
+        _E.reset();
+        final d = await mini(on: (t) {
+          if (t.hit.path != '/login') return null;
+          t.json({'tok': odd});
+          return true;
+        });
+        final r = _mini(login: {'type': 'form', 'post': '/login', 'body': 'pw={p}', 'vars': {'tok': {'json': r'$.tok'}}}, more: {'read': [{'post': '/st', 'body': 't={tok}', 'as': 'st'}]});
+        expect(await _E.readOnce(d.host, r, 'good'), isNull, reason: '$odd');
+        expect([d.seen, issue(d)], [['POST /login'], CpeIssue.readFailed], reason: '$odd');
+      }
+    });
+
     test('الكوكيز: المسمّاة وحدها تُرسل، والممحوّة ليست دخولاً، وكوكي ما قبل الدخول تبقى', () async {
       final d = await mini(on: (t) {
         switch (t.hit.path) {
@@ -725,6 +739,52 @@ void main() {
       expect((await _E.readOnce('h1', r, 'good'))?.peerCount, 7);
       expect(asked.toSet(), {'h1:8080:false'});
       expect(d.seen, ['GET /', 'POST /login', 'GET /st']);
+    });
+
+    test('لا بابٌ آخر إلّا لمن رفض 80 أو حوّل إلى https: ردٌّ عاديّ، وتحويلٌ داخليّ، وصمتٌ ⇒ طلبٌ واحد', () async {
+      final asked = <String>[];
+      _E.doorFor = (h, port, tls) {
+        asked.add('$port');
+        return 'http://127.0.0.1:1';
+      };
+      final rs = [_mini(id: 'mini.tls', more: {'base': {'tls': true, 'port': 8443}}), _mini(id: 'mini.alt', more: {'base': {'port': 8080}})];
+      final replies = <String, bool? Function(CpeTurn t)>{
+        'صفحةٌ أخرى': (t) {
+          t.html('another device');
+          return null;
+        },
+        'ترويسة عنوانٍ بلا تحويل': (t) {
+          t.res.headers.set(HttpHeaders.locationHeader, 'https://10.0.0.1/');
+          t.html('another device');
+          return null;
+        },
+        'تحويلٌ داخليّ': (t) {
+          t.redirect('/login.html');
+          return null;
+        },
+        'صمت': (_) => false,
+      };
+      for (final e in replies.entries) {
+        final d = await fake(e.value);
+        _E.baseFor = (h) => 'http://${d.host}';
+        expect(await _E.detect('h', rs), isNull, reason: e.key);
+        expect(d.seen, ['GET /'], reason: e.key);
+        // باب الوصفة يُحسب عند القراءة منه وحده
+        expect(asked, isEmpty, reason: e.key);
+      }
+    });
+
+    test('وصفتان بصفحةٍ فاصلةٍ واحدة: تُطلب مرّةً، ولكلٍّ شرطها عليها', () async {
+      final d = await mini(on: (t) {
+        if (t.hit.path != '/ver') return null;
+        t.html('gen-B');
+        return true;
+      });
+      CpeRecipe gen(String g) => _mini(id: 'mini.gen$g', more: {
+            'detect': {'prio': 50, 'all': [{'in': 'body', 're': 'MiniRouter'}], 'probe': {'get': '/ver', 'all': [{'in': 'body', 're': 'gen-$g'}]}}
+          });
+      expect((await _E.detect(d.host, [gen('A'), gen('B')]))?.id, 'mini.genB');
+      expect(d.seen, ['GET /', 'GET /ver']);
     });
 
     test('عنوان الجهاز كما يُبنى حقيقةً', () {

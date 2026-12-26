@@ -22,7 +22,7 @@ void main() {
   String? Function(String) vars(Map<String, String> m) => (k) => m[k];
 
   group('القوالب', () {
-    final v = vars({'p': 'a b&"<1>', 'u': 'admin', 'tok': 'AB-9_x', 'bad': 'x/../y', 'nl': 'a\nb', 'sp': 'a b'});
+    final v = vars({'p': 'a b&"<1>', 'u': 'admin', 'tok': 'AB-9_x', 'bad': 'x/../y', 'nl': 'a\nb', 'sp': 'a b', 'up1': '..', 'up2': 'a..b', 'dot': 'v1.2'});
     test('كلّ موضعٍ بترميزه', () {
       expect(CpeTpl.render('x={p}&u={u}', v, esc: CpeEsc.form), 'x=a+b%26%22%3C1%3E&u=admin');
       expect(jsonDecode(CpeTpl.render('{"x":"{p}"}', v, esc: CpeEsc.json)!), {'x': 'a b&"<1>'});
@@ -32,9 +32,10 @@ void main() {
     test('متغيّرٌ غائب أو لا يصلح لموضعه ⇒ لا طلب', () {
       expect(CpeTpl.render('/a/{none}', v, esc: CpeEsc.path), isNull);
       expect(CpeTpl.render('/a;stok={tok}/b', v, esc: CpeEsc.path), '/a;stok=AB-9_x/b');
-      for (final k in const ['bad', 'nl', 'sp', 'p']) {
+      for (final k in const ['bad', 'nl', 'sp', 'p', 'up1', 'up2']) {
         expect(CpeTpl.render('/a/{$k}', v, esc: CpeEsc.path), isNull, reason: k);
       }
+      expect(CpeTpl.render('/a/{dot}', v, esc: CpeEsc.path), '/a/v1.2');
       expect(CpeTpl.render('A: {nl}', v, esc: CpeEsc.header), isNull, reason: 'لا حقن ترويسة');
       expect(CpeTpl.render('{u:rot13}', v), isNull, reason: 'تحويلٌ مجهول');
     });
@@ -350,6 +351,14 @@ void main() {
       }
     });
 
+    test('لغة هذه النسخة ٢ وخمسة عشر طلباً — رقمان متّفقٌ عليهما مع الخادم، والأحدث يُتجاهَل', () {
+      expect([kCpeEngine, kCpeMaxRequests], [2, 15]);
+      expect(problems((r) => r['engine'] = 3), ['needs engine 3']);
+      for (final e in const [1, 2]) {
+        expect(problems((r) => r['engine'] = e), isEmpty, reason: '$e');
+      }
+    });
+
     test('كلّ سببٍ يمنع التشغيل يُسمّى', () {
       final cases = <String, void Function(Map<String, dynamic> r)>{
         'needs engine': (r) => r['engine'] = kCpeEngine + 1,
@@ -389,6 +398,7 @@ void main() {
         'extract.model does not fit html': (r) => r['extract']['model'] = {'from': 'home', 'path': r'$.a'},
         'extract.model type': (r) => r['extract']['model']['type'] = 'date',
         'extract.model regex': (r) => r['extract']['model']['re'] = 'a(.*)b',
+        'extract.model regex no group': (r) => r['extract']['model']['re'] = 'WR[0-9]+',
         'logout path': (r) => r['logout'] = {'get': '/admin/bye'},
         'requests': (r) => r['read'] = [for (var i = 0; i < 12; i++) {'get': '/a$i', 'as': i == 0 ? 'wan' : (i == 1 ? 'devs' : (i == 2 ? 'wifi' : 'home')), 'fmt': 'html'}],
       };
@@ -396,9 +406,43 @@ void main() {
       expect(problems((_) {}), isEmpty);
     });
 
+    test('كلمة السرّ لا تُجرَّب إلّا على جهازٍ سُمّي: شرطٌ يصدق على أيّ صفحةٍ لا يكفي', () {
+      List<String> on(Map<String, dynamic> d) => problems((r) => r['detect'] = d);
+      const wide = [
+        {'any': [{'in': 'body', 're': 'Cudy'}, {'in': 'status', 'eq': 200}]}, // بديلٌ واسعٌ واحد يفتحها كلّها
+        {'all': [{'in': 'body', 're': '<a>'}]}, // حرفٌ أو ثلاثة ليست اسماً
+        {'all': [{'in': 'body', 're': 'abc'}]},
+        {'all': [{'in': 'body', 're': r'.{4,9}'}]},
+        {'none': [{'in': 'body', 're': 'Tenda'}]},
+      ];
+      for (final d in wide) {
+        expect(on(d).join(), contains('detect too wide'), reason: '$d');
+      }
+      const good = [
+        {'any': [{'in': 'body', 're': 'Cudy'}, {'in': 'header:x-powered-by', 're': 'WR3000'}]},
+        {'all': [{'in': 'status', 'eq': 200}, {'in': 'header:server', 're': 'Cudy'}]},
+        {'all': [{'in': 'status', 'eq': 200}], 'probe': {'get': '/info', 'all': [{'in': 'body', 're': 'Cudy'}]}},
+      ];
+      for (final d in good) {
+        expect(on(d), isEmpty, reason: '$d');
+      }
+    });
+
+    test('الكتابة تُعرف من جسم الطلب كما من مساره', () {
+      Map<String, dynamic> post(Object body) => {'post': '/cgi/get', 'body': body, 'as': 'wan', 'fmt': 'html'};
+      expect(problems((r) => r['read'][0] = post('get=status')), isEmpty);
+      for (final body in ['action=reboot', 'topic=setWifiCfg', {'method': 'factoryReset'}]) {
+        expect(problems((r) => r['read'][0] = post(body)).join(), contains('read writes'), reason: '$body');
+      }
+    });
+
     test('سرٌّ محسوبٌ من كلمة السرّ سرٌّ مثلها', () {
       expect(problems((r) => r['read'][0]['get'] = '/x?h={h}').join(), contains('secret in path'));
       expect(problems((r) => r['read'][0]['get'] = '/x?t={token}'), isEmpty, reason: 'رمز الجلسة من الجهاز ليس سرّاً');
+      expect(problems((r) {
+        (r['login']['let'] as List).add({'v': 'sig', 't': '{token}', 'enc': 'hmac-md5:p'});
+        r['read'][0]['get'] = '/x?s={sig}';
+      }).join(), contains('secret in path'), reason: 'كلمة السرّ مفتاحُ التوقيع');
     });
 
     test('الخروج: loginOut وlogoff نعم، وبصحبة ريبوت لا', () {
