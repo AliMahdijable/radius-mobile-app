@@ -565,6 +565,46 @@ void main() {
       await down(t);
     });
 
+    testWidgets('٢١ ضغطةٌ معلّقة لصفحةٍ صارت كتابتها مرفوضة: لا تُرسل — تُقرأ حالتها وحدها', (t) async {
+      await up(t, merged: false);
+      final origEmp = MergedMode.fetchEmployeeRaw;
+      addTearDown(() {
+        MergedMode.fetchEmployeeRaw = origEmp;
+        PermissionsService.debugReset();
+      });
+      PermissionsService.debugSet(isEmployee: true, permissions: {'renew_requests.use': true, 'tickets.view': true, 'subscribers.view': true});
+      MergedMode.reset();
+      var elWrites = true;
+      MergedMode.fetchEmployeeRaw = () async => {
+            'success': true,
+            'routing': true,
+            'writes': true,
+            'companies': [
+              {'key': _kOpen, 'code': 'supernet', 'username': 'u0', 'name': 'سوبرنت', 'status': 'ok', 'admin_id': 'supernet:12', 'ns': 'a', 'currency': 'IQD', 'color_index': 0,
+                'employee_id': 11, 'current': true, 'primary': true, 'writes': true},
+              {'key': _kEl, 'code': 'earthlink', 'provider': 'earthlink', 'username': 'u1', 'name': 'ايرث لنك', 'status': 'ok', 'admin_id': 'earthlink:77', 'ns': 'e', 'currency': 'IQD',
+                'color_index': 3, 'employee_id': 13, 'current': false, 'primary': false, 'writes': elWrites},
+            ],
+          };
+      expect(await t.runAsync(() => MergedMode.enter()), isTrue);
+      expect(MergedMode.writeLockFor(_kEl), isNull, reason: 'الخادم يقبل كتابتها الآن');
+      // الضغطة لم تصل ايرث لنك (جرسها متعذّر) ⇒ معلّقة
+      srv.el.bellDown = true;
+      await t.runAsync(() => BellSync.markAllRead());
+      await t.runAsync(() => BellSync.debugOthers!);
+      expect(BellSync.pendingOthers, {'earthlink:77': 'read'});
+      // الخادم أوقف كتابتها من «كل الصفحات»، وعاد جرسها: المعلّقة لا تُرسل — حالتها تُقرأ وحدها
+      elWrites = false;
+      await t.runAsync(() => MergedMode.load(fresh: true));
+      expect(MergedMode.writeLockFor(_kEl), isNotNull);
+      srv.el.bellDown = false;
+      srv.bell.clear();
+      await t.runAsync(() => BellSync.sync(force: true));
+      expect([for (final c in srv.bell) if (c.$3 == _kEl) c.$1], ['GET'], reason: 'تُقرأ ولا يُكتب لها: ${srv.bell}');
+      expect(srv.el.read, 0, reason: 'لم تُكتب قراءةٌ على خادمها');
+      await down(t);
+    });
+
     testWidgets('٢٠ المفتوحة غير معروفة: لا يُسأل أحد — وإلّا عُدّت طلباتها مرّتين', (t) async {
       await up(t);
       FlutterSecureStorage.setMockInitialValues({'auth.token': 'visual-token'});
@@ -693,6 +733,9 @@ void main() {
 
     testWidgets('١١ نقر تذكرة شركةٍ أخرى: محادثتها بمفتاحها واسمها ظاهر؛ وللعرض حين لا يقبل خادمها الردّ', (t) async {
       await up(t);
+      // نبض: تذكرةٌ تنتظر وخادمها لم يعلن قبول الردّ الموجَّه (خادمٌ أقدم بلا الحقل)
+      srv.kit.tickets = [_ticket(21, 'open', name: 'تذكرة نبض', minutesAgo: 8)];
+      srv.kit.ticketsRouted = null;
       await pumpHome(t, sections);
       await t.tap(find.byKey(const ValueKey('ticket-tile-9')));
       await settleReal(t);
@@ -703,7 +746,17 @@ void main() {
       Navigator.of(t.element(find.byKey(const ValueKey('ticket-company')))).pop();
       await settleReal(t);
       expect(srv.asked.skip(n).any((a) => a == 'GET $_tickets/summary $_kEl'), isTrue, reason: 'جرس الشركات يُقرأ بعد الرجوع');
-      expect(MergedBell.ticketsBadge, 2, reason: 'قُرئت ولا تزال «بانتظارك»: ايرث لنك ١ + فايبر اكس ١');
+      expect(MergedBell.ticketsBadge, 3, reason: 'قُرئت ولا تزال «بانتظارك»: ايرث لنك ١ + نبض ١ + فايبر اكس ١');
+
+      // نبض: لا ردّ والخادم لم يعلن قبوله — للعرض بسببها (ولا قفل صفحةٍ عليها)
+      expect(MergedMode.writeLockFor(_kKit), isNull);
+      await t.tap(find.byKey(const ValueKey('ticket-tile-21')));
+      await settleReal(t);
+      expect(srv.keyed('$_tickets/21'), [_kKit]);
+      expect(find.byKey(const ValueKey('ticket-composer')), findsNothing, reason: 'الخادم لم يعلن قبول الردّ الموجَّه');
+      expect(find.byKey(const ValueKey('ticket-footer-note')), findsOneWidget);
+      Navigator.of(t.element(find.byKey(const ValueKey('ticket-company')))).pop();
+      await settleReal(t);
 
       // فايبر اكس: للعرض دائماً
       await t.tap(find.byKey(const ValueKey('ticket-tile-12')));
