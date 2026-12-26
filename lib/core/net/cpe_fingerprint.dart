@@ -3,42 +3,63 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import 'cpe_recipe_engine.dart' show CpeHello, CpeMiss;
-import 'cpe_recipe_text.dart' show CpePage;
+import 'cpe_recipe_text.dart' show CpeGuard, CpePage;
 
-/// بصمة صفحة جهازٍ لم يعرفه قارئٌ ولا وصفة — ما يلزم لكتابة وصفةٍ له: بم يُعرف، وكيف يُدخل إليه.
+/// بصمة جهازٍ لم يعرفه قارئٌ ولا وصفة — ما يلزم لكتابة وصفةٍ له: بم تُعرف صفحته الأولى، وكيف يُدخل إليه من صفحة دخوله ([trail]).
 /// ⛔ لا شيء يخصّ صاحبه: لا عنوان ولا ماك ولا نصّ الصفحة ولا قيم حقولها — أسماء الوسوم والملفّات والحقول وحدها، وما يكتبه الجهاز عن
 /// نفسه (العنوان، الـrealm، الخادم) بعد مسح ما يشبه العناوين والأرقام الطويلة. وما يتغيّر بين جهازين من الموديل نفسه (رموزٌ
 /// عشوائيّة، أرقام البناء) يُسقط، فأجهزة الموديل بصمةٌ واحدة وعددها عند الخادم عددُ الأجهزة.
 class CpeFingerprint {
   CpeFingerprint._();
 
-  static const maxMarks = 16;
+  static const maxMarks = 16, maxHops = 2;
   static const _maxHtml = 65536;
 
+  static _Page _pageOf(CpeHello p) => _Page(p.body.length > _maxHtml ? p.body.substring(0, _maxHtml) : p.body);
+
+  /// الصفحة الأولى وما تأخذ إليه حتى صفحة دخوله، بلا دخول. أغلب الراوترات أوّل صفحتها تحويلٌ فارغ: وحده لا يفرّق عائلةً عن أخرى ولا
+  /// يكفي لوصفة.
+  static Future<List<CpeHello>> trail(CpeHello first) async {
+    final pages = [first];
+    while (pages.length <= maxHops) {
+      final p = pages.last, to = p.headers['location'] ?? _pageOf(p).next;
+      final then = to == null ? null : await p.open?.call(to);
+      if (then == null || then.status == 404 || then.status >= 500) break;
+      pages.add(then);
+    }
+    return pages;
+  }
+
+  /// من [trail]: الحالة والتحويل من الأولى (بها يُعرف الجهاز)، والعنوان والبنية والعلامات والباب من آخر صفحةٍ وصلها (منها يُدخل).
   /// كما يقبلها `POST /api/v2/cpe/unknown` — null حين لا رمز حالةٍ مفهوماً.
-  static Map<String, Object>? of(CpeHello p, {CpeMiss? miss}) {
-    if (p.status < 100 || p.status > 599) return null;
-    final body = p.body.length > _maxHtml ? p.body.substring(0, _maxHtml) : p.body;
-    final page = _Page(body);
-    final auth = p.headers['www-authenticate'] ?? '';
+  static Map<String, Object>? of(List<CpeHello> pages, {CpeMiss? miss}) {
+    final first = pages.first, to = first.headers['location'];
+    if (first.status < 100 || first.status > 599) return null;
+    final read = [for (final p in pages.reversed) _pageOf(p)];
+    final shown = read.firstWhere((x) => x.shape.isNotEmpty, orElse: () => read.first);
+    String had(Iterable<String?> all) => all.firstWhere((v) => v != null && v.isNotEmpty, orElse: () => null) ?? '';
+    final auth = had(pages.map((p) => p.headers['www-authenticate']));
     final realm = _realm.firstMatch(auth);
-    final to = p.headers['location'];
     final text = {
-      'server': _clean(p.headers['server'], 80),
-      'title': _clean(_title(page.title), 120),
+      'server': _clean(had(pages.map((p) => p.headers['server'])), 80),
+      'title': _clean(had(read.map((x) => _title(x.title))), 120),
       'realm': _clean(realm?.group(1) ?? realm?.group(2), 120),
       'location': to == null ? '' : _clean(path(to), 160),
       'www_auth': _scheme(auth),
-      'generator': _clean(page.generator, 80),
+      'generator': _clean(had(read.map((x) => x.generator)), 80),
     };
-    final shape = '${page.shape}', marks = page.marks();
+    final marks = {
+      ...shown.marks(via: [for (final p in pages.skip(1)) p.path]),
+      for (final x in read)
+        if (x.shape.isNotEmpty) ...x.marks()
+    }.take(maxMarks).toList();
     return {
-      'status': p.status,
-      'port': p.port,
-      'tls': p.tls,
+      'status': first.status,
+      'port': pages.last.port,
+      'tls': pages.last.tls,
       for (final e in text.entries)
         if (e.value.isNotEmpty) e.key: e.value,
-      if (shape.isNotEmpty) 'body_sha': sha256.convert(utf8.encode(shape)).toString(),
+      if (shown.shape.isNotEmpty) 'body_sha': sha256.convert(utf8.encode('${shown.shape}')).toString(),
       if (marks.isNotEmpty) 'marks': marks,
       'reason': miss == CpeMiss.tie ? 'tie' : 'no_match',
     };
@@ -137,7 +158,7 @@ class _Page {
       final gt = _tagEnd(m.end), tag = m.group(0)!.toLowerCase();
       _take(tag, _attrs(m.end, gt), gt + 1);
       i = gt + 1;
-      if (tag == 'script' || tag == 'style') {
+      if (tag == 'script' || tag == 'style' || tag == 'noscript') {
         final end = _closing(tag, i);
         if (end < 0) return;
         if (tag == 'script') _script.writeln(html.substring(i, end));
@@ -189,6 +210,8 @@ class _Page {
       case 'title' when title.isEmpty:
         final e = _closing('title', after); // بلا إغلاق ⇒ لا عنوان (وإلّا أُخذ نصّ الصفحة)
         if (e > after) title = html.substring(after, e - after > 300 ? after + 300 : e);
+      case 'body':
+        _script.writeln(a['onload'] ?? '');
       case 'meta':
         if (a['name']?.toLowerCase() == 'generator') generator = a['content'] ?? '';
         final to = a['http-equiv']?.toLowerCase() == 'refresh' ? _refresh.firstMatch(a['content'] ?? '')?.group(1) : null;
@@ -222,8 +245,22 @@ class _Page {
 
   static final _allowed = RegExp(r'^[a-z0-9][a-z0-9._/-]{1,39}$');
 
-  /// ≤[CpeFingerprint.maxMarks] علامةً، الأنفع لكتابة الوصفة أوّلاً: إلى أين تحوّل، نموذج الدخول وحقوله، الآليّة والشركة، الموديل، ثمّ الملفّات.
-  List<String> marks() {
+  late final _jumps = [for (final m in _jump.allMatches('$_script')) m.group(1) ?? m.group(2)!];
+
+  static final _login = RegExp('(?:log|sign)[-_]?in', caseSensitive: false);
+
+  /// إلى أين تأخذ زائرها قبل دخوله: إنعاشٌ، أو قفزةٌ بالسكربت أو إطارٌ إلى صفحة الدخول — أو إلى أيّ صفحةٍ حين لا شيء غيره فيها.
+  /// null ⇒ هي صفحة دخوله، أو لا تقول.
+  String? get next {
+    if (_pass.isNotEmpty) return null;
+    if (_go.isNotEmpty) return _go.first;
+    final ways = {..._jumps, ..._frames.where((x) => x.isNotEmpty)}.where((x) => !CpeGuard.leave.hasMatch(x)).toList();
+    return ways.where(_login.hasMatch).firstOrNull ?? (ways.length == 1 && _forms.isEmpty && _files.every((f) => f.isEmpty) ? ways.single : null);
+  }
+
+  /// ≤[CpeFingerprint.maxMarks] علامةً، الأنفع لكتابة الوصفة أوّلاً: كيف وُصل إليها ([via])، إلى أين تحوّل، نموذج الدخول وحقوله، الآليّة
+  /// والشركة، الموديل، ثمّ الملفّات.
+  List<String> marks({List<String> via = const []}) {
     final out = <String>{};
     void each(String kind, Iterable<String> values, int max) {
       final names = values.map((v) => v.toLowerCase().replaceAll(RegExp(r'[^a-z0-9._/-]+'), '-').replaceAll(RegExp(r'^-+|-+$'), ''));
@@ -233,12 +270,12 @@ class _Page {
       }
     }
 
+    each('go', via.map(CpeFingerprint.path), CpeFingerprint.maxHops);
     final trimmed = html.trimLeft();
-    if (trimmed.isEmpty) return const ['empty'];
-    if (trimmed.startsWith('{') || trimmed.startsWith('[')) return const ['json'];
-    if (shape.isEmpty) return const ['text'];
-    final js = '$_script';
-    each('go', [..._go, for (final m in _jump.allMatches(js)) m.group(1) ?? m.group(2)!].map(CpeFingerprint.path), 2);
+    if (trimmed.isEmpty) return [...out, 'empty'];
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) return [...out, 'json'];
+    if (shape.isEmpty) return [...out, 'text'];
+    each('go', [..._go, ..._jumps].map(CpeFingerprint.path), 2);
     each('form', _forms.where((x) => x.isNotEmpty && !x.startsWith('#') && !x.startsWith('javascript:')).map(CpeFingerprint.path), 2);
     each('pass/', _pass.map(CpeFingerprint.stable), 1);
     each('user/', _user.map(CpeFingerprint.stable), 2);

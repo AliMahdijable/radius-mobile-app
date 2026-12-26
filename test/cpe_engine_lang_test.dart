@@ -384,6 +384,103 @@ void main() {
       expect([issue(d), d.count('/login')], [CpeIssue.locked, 1]);
     });
 
+    group('كم كلمةً خاطئة يحتمل (max_tries)', () {
+      CpeRecipe strict(Object n) =>
+          _mini(login: {'type': 'form', 'post': '/login', 'body': 'pw={p}', 'ok': {'cookie': true}, 'reject': {'in': 'body', 're': 'bad-password'}, 'max_tries': n});
+
+      /// جولةٌ كما يفعلها التطبيق: الاعتمادات بدورها ما دام الجهاز يرفض ⇒ ما وصله منها.
+      Future<String> round(FakeCpe d, CpeRecipe r, List<String> creds) async {
+        final from = d.hits.length;
+        for (final p in _E.inTurn(d.host, r, creds, (p) => (username: 'u', password: p))) {
+          if (await _E.readOnce(d.host, r, p, username: 'u') != null) break;
+          expect(issue(d), CpeIssue.rejected, reason: p);
+        }
+        return [for (final h in d.hits.skip(from)) if (h.path == '/login') h.form['pw']].join(' ');
+      }
+
+      test('كلمتان ثمّ يستريح عشر دقائق، ثمّ دور ما لم يُجرَّب', () async {
+        setClock();
+        final d = await mini(), r = _mini();
+        const creds = ['a', 'b', 'c', 'd', 'good'];
+        expect(await round(d, r, creds), 'a b');
+        now = now.add(const Duration(minutes: 9, seconds: 59));
+        expect(await round(d, r, creds), '');
+        now = now.add(const Duration(seconds: 2));
+        expect(await round(d, r, creds), 'c d');
+        now = now.add(const Duration(minutes: 11));
+        expect([await round(d, r, creds), d.count('/st')], ['good', 1]);
+      });
+
+      test('والوصفة تقول غيرها لجهازٍ أشدّ أو أوسع', () async {
+        setClock();
+        for (final (n, first) in [(1, 'a'), (3, 'a b c'), (9, 'a b c d good')]) {
+          expect(await round(await mini(), strict(n), ['a', 'b', 'c', 'd', 'good']), first, reason: '$n');
+        }
+      });
+
+      test('التحديث باليد يجرّب دائماً: ما لم يُجرَّب، ثمّ الأقدم رفضاً — وبلا تحديثٍ لا يُعاد مرفوض', () async {
+        setClock();
+        for (final (r, creds, rounds) in [
+          (_mini(), ['a', 'b', 'c', 'd'], ['a b', 'c d', 'a b', 'c d']),
+          (_mini(), ['a', 'b', 'c'], ['a b', 'c a', 'b c', 'a b']),
+          (strict(1), ['a', 'b'], ['a', 'b', 'a', 'b']),
+          (strict(1), ['a'], ['a', 'a', 'a']),
+          (_mini(), ['a'], ['a', 'a', 'a']),
+        ]) {
+          final d = await mini();
+          for (final (i, sent) in rounds.indexed) {
+            expect(await round(d, r, creds), sent, reason: '$creds ${r.maxTries} #$i');
+            now = now.add(Duration(minutes: r.maxTries < creds.length ? 0 : 11));
+            expect(await round(d, r, creds), '', reason: 'جولةٌ بلا تحديث');
+            _E.forget(d.host);
+            _E.forget(d.host); // الحفظ والفحص بعده ينسيان معاً: مرّتان = مرّة
+          }
+        }
+      });
+
+      test('اعتمادٌ جديد قبل ما رُفض، والمقبول قبلهم — وإن رُفض بعدها فآخرهم', () async {
+        final d = await mini(), r = _mini();
+        List<String> turn(List<String> creds, {CpeRecipe? by, String user = 'u'}) =>
+            _E.inTurn(' ${d.host} ', by ?? r, creds, (p) => (username: user, password: p));
+        expect(await round(d, r, ['a']), 'a');
+        expect(turn(['a', 'b', 'good']), ['b', 'good', 'a']);
+        expect(turn(['a', 'b'], user: 'other'), ['a', 'b'], reason: 'يوزرٌ آخر اعتمادٌ آخر');
+        expect(turn(['a', 'b'], by: strict(1)), ['b', 'a']);
+        expect(turn(['a', 'b'], by: _mini(id: 'mini.two')), ['a', 'b'], reason: 'وصفةٌ أخرى لم ترفض');
+        expect(_E.inTurn((await mini()).host, r, ['a', 'b'], (p) => (username: 'u', password: p)), ['a', 'b'], reason: 'جهازٌ آخر');
+        expect([await round(d, r, ['a', 'good']), d.count('/st')], ['good', 1]);
+        expect(turn(['good', 'a', 'c']), ['good', 'c', 'a']);
+        _E.reset();
+        expect(turn(['a', 'b']), ['a', 'b']);
+      });
+
+      test('كلمةٌ رُفضت ثمّ صارت صحيحة لا تبقى آخر الدور', () async {
+        var right = 'good';
+        final d = await mini(on: (t) {
+          if (t.hit.path != '/login' || t.hit.form['pw'] != right) return null;
+          t.cookie('sid=S1; path=/');
+          t.html('welcome');
+          return true;
+        });
+        final r = _mini();
+        expect(await round(d, r, ['a']), 'a');
+        right = 'a';
+        _E.forget(d.host);
+        expect([await round(d, r, ['a']), d.count('/st')], ['a', 1]);
+        expect(_E.inTurn(d.host, r, ['a', 'b'], (p) => (username: 'u', password: p)), ['a', 'b']);
+      });
+
+      test('وصفةٌ حدّها ليس عدداً صحيحاً موجباً لا تُنفَّذ', () {
+        for (final n in <Object>[0, -1, 1.5, '2', true, [1]]) {
+          final j = _json('tenda_goahead.json');
+          ((j['recipe'] as Map)['login'] as Map)['max_tries'] = n;
+          expect(CpeRecipe.parse(j)?.supported ?? false, isFalse, reason: '$n');
+        }
+        expect([_mini().maxTries, strict(1).maxTries, strict(4).maxTries], [2, 1, 4]);
+        expect([strict(1).supported, strict(4).supported], [true, true]);
+      });
+    });
+
     test('ردٌّ لم يُفهم ⇒ يُمسك عشر دقائق ثمّ مرّةٌ واحدة، واعتمادٌ آخر لا يُمسك', () async {
       setClock();
       final d = await mini(on: (t) {
@@ -823,7 +920,7 @@ void main() {
         }, server: 'Httpd/1.0');
         final s = await _E.look(d.host, const []);
         expect([s.recipe, s.miss, s.page!.status, s.page!.headers['server'], s.page!.body, s.page!.tls], [null, CpeMiss.none, 200, 'Httpd/1.0', '<title>X1</title>', false]);
-        expect(s.page!.port, d.port, reason: 'منفذٌ حدّده الوكيل هو الباب');
+        expect([s.page!.port, s.page!.host, s.page!.path], [d.port, d.host, '/'], reason: 'منفذٌ حدّده الوكيل هو الباب');
         expect(d.seen, ['GET /']);
         expect(await _E.detect(d.host, const []), isNull);
         expect(d.hits.length, 1);

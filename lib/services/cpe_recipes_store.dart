@@ -37,8 +37,8 @@ class CpeRecipesStore {
   static List<CpeRecipe> _list = const [];
   static String? _etag, _rev;
   static DateTime? _next, _waitEnds;
-  static Future<void>? _busy, _disk;
-  static bool _confirmed = false;
+  static Future<void>? _busy;
+  static bool _loaded = false;
   static int _gen = 0;
 
   /// الساعة ومجلّد الحفظ (يُحقنان في الاختبار).
@@ -55,17 +55,17 @@ class CpeRecipesStore {
 
   /// الوصفات بعد أن يُسأل الخادم: أوّل مرّةٍ بالجلسة تنتظره [firstWait] بالأكثر ثمّ المحفوظ، وبعدها فوراً. لا ترمي.
   static Future<List<CpeRecipe>> ready() async {
-    final gen = _gen, f = _refresh();
-    if (!_confirmed && _next == null) {
-      final now = clock(), left = (_waitEnds ??= now.add(firstWait)).difference(now);
-      if (left > Duration.zero) await f.timeout(left, onTimeout: () {});
-      await _disk;
-    }
-    return gen == _gen ? _list : const [];
+    final f = _refresh(), now = clock(), left = (_waitEnds ??= now.add(firstWait)).difference(now);
+    if (left > Duration.zero) await f.timeout(left, onTimeout: () {});
+    return _list;
   }
 
   /// هل يجمع الخادم بصمات المجهول الآن؟ — وصلت قائمته (أو المحفوظ منها) وميزته غير مطفأة. بلا قائمةٍ لا يُقال عن جهازٍ «مجهول».
   static bool get collecting => _rev != null && _rev != 'off';
+
+  /// الجلب الجاري ومعه حفظه، إن وُجد (الاختبار ينتظره ولا يخمّن زمنه).
+  @visibleForTesting
+  static Future<void> get settled => _busy ?? Future.value();
 
   static void reset() {
     _gen++;
@@ -73,8 +73,8 @@ class CpeRecipesStore {
     _raw = null;
     _etag = _rev = null;
     _next = _waitEnds = null;
-    _busy = _disk = null;
-    _confirmed = false;
+    _busy = null;
+    _loaded = false;
   }
 
   static Future<void> _refresh() {
@@ -91,8 +91,12 @@ class CpeRecipesStore {
   }
 
   static Future<void> _ask(int gen) async {
-    await (_disk ??= _load(gen));
-    if (gen != _gen) return;
+    if (!_loaded) {
+      final saved = await _read();
+      if (gen != _gen) return;
+      _loaded = true;
+      if (saved != null) _take(_raw = saved['recipes'] as List, '${saved['rev'] ?? ''}', saved['etag'] as String?);
+    }
     var wait = freshFor;
     try {
       final tag = _etag;
@@ -101,17 +105,15 @@ class CpeRecipesStore {
       final d = r.data;
       switch (r.statusCode) {
         case 304 when tag != null:
-          _confirmed = true;
-          await _save(gen, null);
+          await _save(_raw);
         case 200 when d is Map && d['success'] == true && d['recipes'] is List:
           _take(d['recipes'] as List, '${d['rev'] ?? ''}', r.headers.value('etag'));
-          _confirmed = true;
-          await _save(gen, d['recipes'] as List);
+          await _save(d['recipes'] as List);
         case 403 || 404: // لا صلاحيّة، أو خادمٌ بلا الميزة: لا وصفة تبقى تعمل من المحفوظ
           _take(const [], null, null);
-          await _save(gen, null, drop: true);
+          await _save(null);
           wait = refusedFor;
-        case final s? when s >= 400 && s != 401:
+        case final s? when s >= 400:
           wait = refusedFor;
       }
     } catch (_) {/* انقطاع أو عطل خادم: يبقى المحفوظ ويُعاد لاحقاً */}
@@ -138,26 +140,26 @@ class CpeRecipesStore {
 
   static Future<File> _file() async => File('${(await dir()).path}/$_fileName');
 
-  static Future<void> _load(int gen) async {
+  /// المحفوظ إن كان لهذه الصفحة ومن هذا الإصدار ولم يقدم.
+  static Future<Map?> _read() async {
     try {
       final f = await _file(), page = await AuthStorage.readAdminId();
-      if (page == null || !await f.exists()) return;
+      if (page == null || !await f.exists()) return null;
       final j = jsonDecode(await f.readAsString());
-      if (gen != _gen || j is! Map || j['v'] != 1 || j['page'] != page || j['recipes'] is! List) return;
+      if (j is! Map || j['v'] != 1 || j['page'] != page || j['recipes'] is! List || j['etag'] is! String?) return null;
       final at = DateTime.tryParse('${j['at']}'), age = at == null ? null : clock().difference(at);
-      if (age == null || age.isNegative || age > keepFor) return;
-      _raw = j['recipes'] as List;
-      _take(_raw!, '${j['rev'] ?? ''}', j['etag'] as String?);
-    } catch (_) {/* ملفٌّ معطوب = لا محفوظ */}
+      return age == null || age.isNegative || age > keepFor ? null : j;
+    } catch (_) {
+      return null; // ملفٌّ معطوب = لا محفوظ
+    }
   }
 
-  /// [raw] قائمةٌ جديدة، وnull ⇒ المحفوظ نفسه أكّده الخادم الآن. لا ترمي.
-  static Future<void> _save(int gen, List? raw, {bool drop = false}) async {
+  /// [raw] ما أكّده الخادم الآن، وnull ⇒ لا يبقى محفوظ. يكتب حال المخزن وقت الكتابة باسم صفحته وقتها، فالتبديل أثناءه لا يخلط. لا ترمي.
+  static Future<void> _save(List? raw) async {
     try {
-      _raw = drop ? null : raw ?? _raw;
+      _raw = raw;
       final f = await _file(), page = await AuthStorage.readAdminId();
-      if (gen != _gen) return;
-      if (_raw == null || page == null) {
+      if (_raw == null) {
         if (await f.exists()) await f.delete();
         return;
       }

@@ -448,6 +448,8 @@ void main() {
     test('الخروج: loginOut وlogoff نعم، وبصحبة ريبوت لا', () {
       expect(problems((r) => r['logout'] = {'post': '/goform/loginOut', 'body': 'action=loginout'}), isEmpty);
       expect(problems((r) => r['logout'] = {'get': '/cgi/logoff'}), isEmpty);
+      expect(problems((r) => r['logout'] = {'get': '/cgi/LogOut'}), isEmpty);
+      expect(problems((r) => r['logout'] = {'get': '/user/sign-out'}), isEmpty);
       expect(problems((r) => r['logout'] = {'post': '/x', 'body': {'method': 'logout'}}), isEmpty);
       expect(problems((r) => r['logout'] = {'get': '/logout?then=reboot'}).join(), contains('logout path'));
     });

@@ -6,23 +6,25 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../api/api_client.dart';
 import '../api/company_route.dart';
 import '../core/net/cpe_fingerprint.dart';
-import '../core/net/cpe_recipe_engine.dart' show CpeLook;
+import '../core/net/cpe_recipe_engine.dart' show CpeHello, CpeLook, CpeMiss;
 import 'cpe_recipes_store.dart';
 
 /// راوترٌ لم يعرفه أيّ قارئٍ ولا وصفة ⇒ تصل بصمة صفحته ([CpeFingerprint] — بلا شيءٍ يخصّ صاحبه) إلى الخادم، فتُكتب له وصفةٌ تصل
-/// التطبيقات بلا تحديث. مرّةً باليوم لكلّ بصمة، واحدةً واحدة بفاصل، وعند أيّ رفضٍ أو انقطاعٍ تسكت.
+/// التطبيقات بلا تحديث. يُسأل الجهاز عن صفحة دخوله مرّةً باليوم، وتُرسل البصمة مرّةً باليوم، واحدةً واحدة بفاصل، وعند أيّ رفضٍ أو
+/// انقطاعٍ تسكت.
 class CpeUnknownReporter {
   CpeUnknownReporter._();
 
   static const path = '/api/v2/cpe/unknown';
-  static const maxPerDay = 60;
+  static const maxPerDay = 60, maxDevices = 150;
   static const quietFor = Duration(minutes: 10), refusedFor = Duration(hours: 1);
 
-  static final _seen = <String>{};
-  static final _queue = <Map<String, Object>>[];
+  static final _seen = <String>{}, _asked = <String>{}; // بصماتُ اليوم المرسلة، والأجهزة التي سُئلت فيه
+  static final _queue = <({CpeHello page, CpeMiss? miss})>[];
   static String _day = '';
   static DateTime? _quiet;
   static bool _sending = false;
+  static Future<void> _work = Future.value();
   static int _gen = 0;
 
   @visibleForTesting
@@ -32,40 +34,51 @@ class CpeUnknownReporter {
 
   /// ما رآه `CpeRecipeEngine.look` من جهازٍ لم يعرفه أيّ قارئ. لا ترمي ولا تنتظر، ولا ترسل إلّا مجهولاً له صفحة.
   static void note(CpeLook seen) {
-    try {
-      final page = seen.page, now = clock();
-      if (seen.recipe != null || page == null || !CpeRecipesStore.collecting) return;
-      if (_quiet?.isAfter(now) ?? false) return;
-      final day = '${now.year}-${now.month}-${now.day}';
-      if (day != _day) {
-        _day = day;
-        _seen.clear();
-      }
-      if (_seen.length >= maxPerDay) return;
-      final fp = CpeFingerprint.of(page, miss: seen.miss);
-      if (fp == null || !_seen.add(CpeFingerprint.key(fp))) return;
-      _queue.add(fp);
-      unawaited(_send());
-    } catch (_) {/* البصمة لا توقف فحصاً */}
+    final page = seen.page, now = clock();
+    if (seen.recipe != null || page == null || !CpeRecipesStore.collecting) return;
+    if (_quiet?.isAfter(now) ?? false) return;
+    final day = '${now.year}-${now.month}-${now.day}';
+    if (day != _day) {
+      _day = day;
+      _seen.clear();
+      _asked.clear();
+    }
+    if (_asked.length >= maxDevices || !_asked.add(page.host)) return;
+    _queue.add((page: page, miss: seen.miss));
+    if (!_sending) _work = _send();
   }
+
+  /// بصمته بعد أن يُفتح ما تأخذ إليه صفحته — بالخلفيّة، فلا ينتظرها الفحص. لا ترمي.
+  static Future<Map<String, Object>?> _print(({CpeHello page, CpeMiss? miss}) x) async {
+    try {
+      return CpeFingerprint.of(await CpeFingerprint.trail(x.page), miss: x.miss);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// الإرسال الجاري حتى يفرغ الطابور (الاختبار ينتظره ولا يخمّن زمنه).
+  @visibleForTesting
+  static Future<void> get settled => _work;
 
   static void reset() {
     _gen++;
-    _seen.clear();
     _queue.clear();
-    _day = '';
+    _day = ''; // يُفرغ ما أُرسل وما سُئل مع أوّل ما يأتي
     _quiet = null;
     _sending = false;
   }
 
   static Future<void> _send() async {
-    if (_sending) return;
     _sending = true;
     final gen = _gen;
     while (_queue.isNotEmpty) {
+      final fp = await _print(_queue.removeAt(0));
+      if (gen != _gen) return;
+      if (fp == null || _seen.length >= maxPerDay || !_seen.add(CpeFingerprint.key(fp))) continue;
       int? status;
       try {
-        final r = await ApiClient.dio.post<dynamic>(path, data: {'fp': _queue.first}, options: CompanyRoute.explicit(null));
+        final r = await ApiClient.dio.post<dynamic>(path, data: {'fp': fp}, options: CompanyRoute.explicit(null));
         status = r.statusCode;
       } on DioException catch (e) {
         status = e.response?.statusCode;
@@ -75,10 +88,10 @@ class CpeUnknownReporter {
         // ما لم يُرسل يُنسى: فحصٌ لاحق يعيده، والخادم لا يعدّ البصمة مرّتين بيومها
         _queue.clear();
         _seen.clear();
+        _asked.clear();
         _quiet = clock().add(status != null && status < 500 ? refusedFor : quietFor);
         break;
       }
-      _queue.removeAt(0);
       await Future<void>.delayed(gap);
       if (gen != _gen) return;
     }

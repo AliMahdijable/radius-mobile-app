@@ -124,11 +124,14 @@ void main() {
     expect(d.logins, 0);
   });
 
-  test('كلمة سرٍّ غلط ⇒ rejected ولا يُعاد', () async {
+  test('كلمة سرٍّ غلط ⇒ rejected ولا يُعاد، ووصفته لا تحتمل ثانيةً (max_tries 1) ⇒ غيرها بعد الراحة أو التحديث', () async {
     expect(await CpeRecipeEngine.readOnce(d.host, recipe, 'wrong'), isNull);
     expect(CpeRecipeEngine.lastIssue(d.host)?.issue, CpeIssue.rejected);
     expect(await CpeRecipeEngine.readOnce(d.host, recipe, 'wrong'), isNull);
     expect(d.logins, 1, reason: 'المرفوض لا يُرسل ثانيةً');
+    expect(await CpeRecipeEngine.readOnce(d.host, recipe, 'sub-pass'), isNull);
+    expect([CpeRecipeEngine.lastIssue(d.host)?.issue, d.logins], [CpeIssue.rejected, 1]);
+    CpeRecipeEngine.forget(d.host);
     final ok = await CpeRecipeEngine.readOnce(d.host, recipe, 'sub-pass');
     expect(ok, isNotNull, reason: 'اعتمادٌ آخر يُجرَّب');
   });

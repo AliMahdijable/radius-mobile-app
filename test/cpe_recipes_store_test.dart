@@ -43,7 +43,7 @@ class _Server implements HttpClientAdapter {
   int status = 200, unknownStatus = 200;
   Object? raw; // جسمٌ بدل القائمة
   bool down = false;
-  Completer<void>? hold;
+  Completer<void>? hold, holdUnknown;
   final asked = <RequestOptions>[], noted = <Map<String, dynamic>>[];
   int unknown = 0;
 
@@ -53,6 +53,8 @@ class _Server implements HttpClientAdapter {
         ResponseBody.fromString(d == null ? '' : jsonEncode(d), code, headers: {Headers.contentTypeHeader: ['application/json'], ...h});
     if (o.uri.path == _Reporter.path) {
       unknown++;
+      final h = holdUnknown;
+      if (h != null) await h.future;
       if (down) throw const SocketException('down');
       if (unknownStatus == 200) noted.add(Map<String, dynamic>.from((o.data as Map)['fp'] as Map));
       return out({'success': unknownStatus == 200, 'noted': true}, unknownStatus);
@@ -80,6 +82,13 @@ void main() {
   void page(String id) => FlutterSecureStorage.setMockInitialValues({'auth.token': 'tok', 'auth.admin_id': id});
   File file() => File('${dir.path}/cpe_recipes_v1.json');
   Future<List<String>> ids() async => [for (final r in await _Store.ready()) '${r.id}@${r.rev}'];
+  Future<void> until(bool Function() done) async {
+    for (var i = 0; i < 1000 && !done(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(done(), isTrue);
+  }
+
   /// جلسةٌ جديدة (إعادة تشغيل التطبيق): لا يبقى إلّا القرص.
   void restart() {
     _Store.reset();
@@ -127,14 +136,21 @@ void main() {
       expect(server.asked.length, 1);
     });
 
+    test('القراءة بلا انتظارٍ تجلب بالخلفيّة: فارغةٌ الآن، وتصل وحدها بلا أن يُنتظر الخادم', () async {
+      expect([_Store.recipes, _Store.collecting], [isEmpty, false]);
+      await _Store.settled;
+      expect([[for (final r in _Store.recipes) r.id], server.asked.length], [['mini.one'], 1]);
+    });
+
     test('طلباتٌ معاً = طلبٌ واحد، ولا يُعاد قبل موعده؛ وبعده بالبصمة ⇒ 304 يُبقي القائمة', () async {
       await Future.wait([for (var i = 0; i < 5; i++) _Store.ready()]);
       now = now.add(_Store.freshFor - const Duration(seconds: 1));
       await ids();
+      await _Store.settled;
       expect([server.asked.length, server.asked.single.headers['If-None-Match']], [1, null]);
       now = now.add(const Duration(seconds: 1));
       expect(await ids(), ['mini.one@1']);
-      await pumpEventQueue();
+      await _Store.settled;
       expect([server.asked.length, server.asked.last.headers['If-None-Match']], [2, '"cpe-r1"']);
       expect(await ids(), ['mini.one@1']);
       // مراجعةٌ جديدة تحلّ محلّ القديمة
@@ -143,7 +159,7 @@ void main() {
         ..recipes = [_recipe('mini.one', rev: 2), _recipe('mini.two')];
       now = now.add(_Store.freshFor);
       await ids();
-      await pumpEventQueue();
+      await _Store.settled;
       expect(await ids(), ['mini.one@2', 'mini.two@1']);
     });
 
@@ -174,14 +190,29 @@ void main() {
       restart();
       expect(await ids(), ['mini.one@1']);
       expect(server.asked.last.headers['If-None-Match'], '"cpe-r1"');
-      await pumpEventQueue();
+      await _Store.settled;
       expect(DateTime.parse((jsonDecode(await file().readAsString()) as Map)['at'] as String), now);
+    });
+
+    test('القرص يُقرأ مرّةً بالجلسة: ما أكّده الخادم فيها لا يتبدّل بما عليه', () async {
+      expect(await ids(), ['mini.one@1']);
+      await _Store.settled;
+      final j = jsonDecode(file().readAsStringSync()) as Map;
+      file().writeAsStringSync(jsonEncode({...j, 'recipes': [_recipe('mini.disk')]}));
+      server.down = true;
+      now = now.add(_Store.freshFor);
+      await _Store.ready();
+      await _Store.settled;
+      expect([await ids(), server.asked.length > 1], [['mini.one@1'], true]);
     });
 
     test('ملفٌّ معطوبٌ أو من إصدارٍ آخر = لا محفوظ، والخادم يعيده', () async {
       await ids();
       final good = await file().readAsString();
-      for (final bad in ['{', '[]', good.replaceFirst('"v":1', '"v":2'), good.replaceFirst('"recipes":[', '"recipes":7,"x":[')]) {
+      for (final bad in [
+        '{', '[]', good.replaceFirst('"v":1', '"v":2'), good.replaceFirst('"recipes":[', '"recipes":7,"x":['), //
+        good.replaceFirst('"etag":', '"etag":5,"x":'),
+      ]) {
         await file().writeAsString(bad);
         server.down = true;
         restart();
@@ -199,7 +230,7 @@ void main() {
         ..recipes = [];
       now = now.add(_Store.freshFor);
       await ids();
-      await pumpEventQueue();
+      await _Store.settled;
       expect([await ids(), _Store.collecting], [isEmpty, false]);
       server.down = true;
       restart();
@@ -219,10 +250,11 @@ void main() {
         expect([await ids(), _Store.collecting, file().existsSync()], [isEmpty, false, false], reason: '$code');
         now = now.add(_Store.refusedFor - const Duration(seconds: 1));
         await ids();
+        await _Store.settled;
         expect(server.asked.length, 1);
         now = now.add(const Duration(seconds: 1));
         await ids();
-        await pumpEventQueue();
+        await _Store.settled;
         expect(server.asked.length, 2);
       }
     });
@@ -245,16 +277,17 @@ void main() {
         now = now.add(_Store.freshFor);
         server.asked.clear();
         await ids();
-        await pumpEventQueue();
+        await _Store.settled;
         expect(server.asked.isNotEmpty, isTrue, reason: label);
         expect([await ids(), _Store.collecting], [['mini.one@1'], true], reason: label);
         server.asked.clear();
         now = now.add(wait - const Duration(seconds: 1));
         await ids();
+        await _Store.settled;
         expect(server.asked, isEmpty, reason: label);
         now = now.add(const Duration(seconds: 1));
         await ids();
-        await pumpEventQueue();
+        await _Store.settled;
         expect(server.asked, isNotEmpty, reason: label);
       }
     });
@@ -271,33 +304,67 @@ void main() {
       expect(await ids(), ['mini.one@1']);
       expect(sw.elapsedMilliseconds, greaterThanOrEqualTo(75));
       now = now.add(const Duration(milliseconds: 80));
-      sw.reset();
+      _Store.firstWait = const Duration(minutes: 5); // لو انتظر ثانيةً لعلق هنا: الانتظار مرّةٌ واحدة لا لكلّ جهاز
       expect(await ids(), ['mini.one@1']);
-      expect(sw.elapsedMilliseconds, lessThan(60), reason: 'الانتظار مرّةٌ واحدة لا لكلّ جهاز');
       server.hold!.complete();
-      await pumpEventQueue();
+      await _Store.settled;
       expect(await ids(), ['mini.two@1']);
     });
 
-    test('تبديل الصفحة والطلب جارٍ: جواب السابقة لا يدخل ولا يُحفظ', () async {
-      server.hold = Completer<void>();
-      final late_ = _Store.ready();
-      await pumpEventQueue();
-      expect(server.asked.length, 1);
+    test('تبديل الصفحة والطلب جارٍ: التالية تسأل لنفسها فوراً، وجواب السابقة لا يدخل ولا يُحفظ', () async {
+      final first = server.hold = Completer<void>();
+      final before = _Store.ready();
+      await until(() => server.asked.isNotEmpty);
       restart();
       page('9');
-      server.hold!.complete();
-      expect(await late_, isEmpty);
-      await pumpEventQueue();
-      expect(file().existsSync(), isFalse);
       server.hold = null;
+      expect(await ids(), ['mini.one@1'], reason: 'لا تنتظر طلب السابقة');
+      server.recipes = [_recipe('mini.old')];
+      first.complete();
+      await before;
+      expect([await ids(), server.asked.length], [['mini.one@1'], 2]);
+      final saved = jsonDecode(await file().readAsString()) as Map;
+      expect([saved['page'], '${saved['recipes']}'.contains('mini.old')], ['9', false]);
+    });
+
+    test('تبديل الصفحة والقرص يُقرأ ⇒ السابقة لا تسأل الخادم أصلاً', () async {
+      final gate = Completer<void>(), open = _Store.dir;
+      _Store.dir = () async {
+        await gate.future;
+        return dir;
+      };
+      unawaited(_Store.ready());
+      final before = _Store.settled;
+      await pumpEventQueue();
+      restart();
+      _Store.dir = open;
+      page('9');
       expect(await ids(), ['mini.one@1']);
-      expect([server.asked.length, (jsonDecode(await file().readAsString()) as Map)['page']], [2, '9']);
+      gate.complete();
+      await before;
+      expect(server.asked.length, 1);
+    });
+
+    test('تبديل الصفحة وطلب السابقة انقطع بعده ⇒ التالية تسأل فوراً، لا بعد مهلة السابقة', () async {
+      final first = server.hold = Completer<void>();
+      unawaited(_Store.ready());
+      final before = _Store.settled;
+      await until(() => server.asked.isNotEmpty);
+      restart();
+      page('9');
+      server
+        ..hold = null
+        ..down = true;
+      first.complete();
+      await before;
+      server.down = false;
+      expect(await ids(), ['mini.one@1']);
     });
 
     test('موظّفٌ بلا أيّ صلاحيّةٍ للأجهزة لا يَسأل؛ وبواحدةٍ منها يسأل', () async {
       Perms.debugSet(isEmployee: true, permissions: {'subscribers.view': true});
       expect(await ids(), isEmpty);
+      await _Store.settled;
       expect(server.asked, isEmpty);
       Perms.debugSet(isEmployee: true, permissions: {'devices.monitor': true});
       expect(await ids(), ['mini.one@1']);
@@ -310,43 +377,39 @@ void main() {
   });
 
   group('بصمة المجهول', () {
-    CpeLook seen(String body, {CpeRecipe? recipe, bool page = true, CpeMiss? miss = CpeMiss.none}) =>
-        (recipe: recipe, page: page ? CpeHello(status: 200, headers: const {}, body: body) : null, miss: miss);
-    CpeLook form(int i) => seen('<form action="/f$i"></form>');
-    Future<void> settle() async {
-      for (var i = 0; i < 5; i++) {
-        await pumpEventQueue();
-      }
-    }
+    var devices = 0;
+    CpeLook seen(String body, {CpeRecipe? recipe, bool page = true, CpeMiss? miss = CpeMiss.none, Future<CpeHello?> Function(String to)? open}) =>
+        (recipe: recipe, page: page ? CpeHello(status: 200, headers: const {}, body: body, host: '10.0.0.${devices++}', open: open) : null, miss: miss);
+    CpeLook form(int i) => seen('<form action="/f$i"></form>'); // جهازٌ آخر كلّ مرّة
 
     test('مرّةً لكلّ بصمة، للشركة المفتوحة، وباليوم التالي مرّةً أخرى', () async {
       await ids();
       _Reporter.note(form(1));
       _Reporter.note(form(1));
       _Reporter.note(form(2));
-      await settle();
+      await _Reporter.settled;
       expect([for (final f in server.noted) (f['marks'] as List).single], ['form/f1', 'form/f2']);
-      expect(server.noted.first, CpeFingerprint.of(form(1).page!, miss: CpeMiss.none));
+      expect(server.noted.first, CpeFingerprint.of([form(1).page!], miss: CpeMiss.none));
       _Reporter.note(form(2));
-      await settle();
+      await _Reporter.settled;
       expect(server.noted.length, 2);
       now = now.add(const Duration(days: 1));
       _Reporter.note(form(2));
-      await settle();
+      await _Reporter.settled;
       expect(server.noted.length, 3);
     });
 
     test('لا تُرسل لمن عُرفت وصفته، ولا لمن لم يردّ، ولا قبل أن تُعرف القائمة', () async {
       _Reporter.note(form(1));
-      await settle();
+      await _Reporter.settled;
       expect(server.unknown, 0, reason: 'بلا قائمةٍ لا يُقال «مجهول»');
       await ids();
       _Reporter.note(seen('x', recipe: _Store.recipes.single, miss: null));
       _Reporter.note(seen('', page: false, miss: CpeMiss.silent));
-      await settle();
+      await _Reporter.settled;
       expect(server.unknown, 0);
       _Reporter.note(form(1));
-      await settle();
+      await _Reporter.settled;
       expect(server.unknown, 1);
     });
 
@@ -365,22 +428,94 @@ void main() {
         for (var i = 0; i < 4; i++) {
           _Reporter.note(form(i));
         }
-        // طبقة الشبكة تعيد المنقطع مرّةً أو اثنتين — العدّ على ما بعدها
-        await Future<void>.delayed(const Duration(milliseconds: 1500));
-        await settle();
+        await _Reporter.settled; // طبقة الشبكة تعيد المنقطع مرّةً أو اثنتين — العدّ على ما بعدها
         final tries = server.unknown;
         expect(tries, inInclusiveRange(1, 3), reason: label);
         off();
+        now = now.add(quiet - const Duration(seconds: 1));
         _Reporter.note(form(1));
-        await settle();
+        await _Reporter.settled;
         expect(server.unknown, tries, reason: '$label: ساكت');
-        now = now.add(quiet + const Duration(seconds: 1));
-        for (var i = 0; i < 4; i++) {
-          _Reporter.note(form(i));
+        now = now.add(const Duration(seconds: 2));
+        for (var i = 1; i < 5; i++) {
+          _Reporter.note(form(i * 11));
         }
-        await settle();
-        expect(server.noted.length, 4, reason: label);
+        await _Reporter.settled;
+        expect([for (final f in server.noted) (f['marks'] as List).single], ['form/f11', 'form/f22', 'form/f33', 'form/f44'], reason: label);
       }
+    });
+
+    test('راوترٌ يحوّل: صفحة دخوله تُفتح مرّةً باليوم لكلّ جهاز — ولا تضيع إن رُفضت', () async {
+      final d = await FakeCpe((t) {
+        t.hit.path == '/' ? t.redirect('/login.html') : t.html('<title>R9</title><form action="/auth"><input type="password" name="p"></form>');
+        return null;
+      }).start();
+      addTearDown(d.stop);
+      final look = await CpeRecipeEngine.look(d.host, await _Store.ready());
+      Future<int> opened() async {
+        _Reporter.note(look);
+        await _Reporter.settled;
+        return d.count('/login.html');
+      }
+
+      server.unknownStatus = 500;
+      expect(await opened(), 1);
+      server.unknownStatus = 200;
+      expect([await opened(), server.noted], [1, isEmpty], reason: 'ساكت');
+      now = now.add(_Reporter.quietFor + const Duration(seconds: 1));
+      expect([await opened(), server.noted.single['title'], server.noted.single['marks']], [2, 'R9', ['go/login.html', 'form/auth', 'pass/p']]);
+      expect(await opened(), 2);
+      now = now.add(const Duration(days: 1));
+      expect([await opened(), server.noted.length], [3, 2]);
+      expect(d.count('/'), 1);
+    });
+
+    test('الأجهزة التي تُفتح صفحاتها باليوم معدودة، وما تعطّل منها لا يوقف ما بعده', () async {
+      await ids();
+      var opened = 0;
+      _Reporter.note(seen('<meta http-equiv="refresh" content="0;url=/x">', open: (_) => throw StateError('x')));
+      for (var i = 0; i < _Reporter.maxDevices + 5; i++) {
+        _Reporter.note(seen('<meta http-equiv="refresh" content="0;url=/login">', open: (to) async {
+          opened++;
+          return null;
+        }));
+      }
+      await _Reporter.settled;
+      expect([opened, server.noted.length], [_Reporter.maxDevices - 1, 1]);
+    });
+
+    test('تبديل الصفحة وصفحة الدخول تُفتح ⇒ لا تُرسل، والتالية تُرسل لنفسها', () async {
+      await ids();
+      final hold = Completer<CpeHello?>(), same = form(3);
+      _Reporter.note(same);
+      await _Reporter.settled;
+      _Reporter.note(seen('<meta http-equiv="refresh" content="0;url=/login">', open: (_) => hold.future));
+      final old = _Reporter.settled;
+      _Reporter.reset();
+      _Reporter.note(same);
+      hold.complete(null);
+      await old;
+      await _Reporter.settled;
+      expect([for (final f in server.noted) (f['marks'] as List).single], ['form/f3', 'form/f3']);
+    });
+
+    test('تبديل الصفحة وبصمة السابقة بالطريق ثمّ رُفضت ⇒ لا تُسكت التالية', () async {
+      await ids();
+      final hold = server.holdUnknown = Completer<void>();
+      _Reporter.note(form(1));
+      await until(() => server.unknown == 1);
+      final old = _Reporter.settled;
+      _Reporter.reset();
+      server.holdUnknown = null;
+      _Reporter.note(form(2));
+      await _Reporter.settled;
+      server.unknownStatus = 403;
+      hold.complete();
+      await old;
+      server.unknownStatus = 200;
+      _Reporter.note(form(3));
+      await _Reporter.settled;
+      expect([for (final f in server.noted) (f['marks'] as List).single], ['form/f2', 'form/f3']);
     });
 
     test('سقفٌ يوميّ، وتبديل الصفحة يُفرغ الطابور', () async {
@@ -388,20 +523,22 @@ void main() {
       for (var i = 0; i < _Reporter.maxPerDay + 20; i++) {
         _Reporter.note(form(i));
       }
-      for (var i = 0; i < 30; i++) {
-        await settle();
-      }
+      await _Reporter.settled;
       expect(server.noted.length, _Reporter.maxPerDay);
       _Reporter.reset();
       server.noted.clear();
-      _Reporter.gap = const Duration(milliseconds: 60);
+      _Reporter.gap = const Duration(milliseconds: 400);
       for (var i = 0; i < 5; i++) {
         _Reporter.note(form(i));
       }
-      await settle();
+      final sending = _Reporter.settled;
+      await until(() => server.noted.isNotEmpty);
       _Reporter.reset();
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-      expect(server.noted.length, 1);
+      _Reporter.note(form(7));
+      _Reporter.note(form(8));
+      await sending;
+      await _Reporter.settled;
+      expect([for (final f in server.noted) (f['marks'] as List).single], ['form/f0', 'form/f7', 'form/f8'], reason: 'مرسلٌ واحد: لا بقيّة السابقة ولا تكرار');
     });
   });
 
@@ -414,16 +551,18 @@ void main() {
     final locked = CpeRecipe.parse(_recipe('mini.one')
       ..['recipe']['login'] = {'type': 'form', 'post': '/login', 'body': 'p={p}', 'ok': {'cookie': true}, 'reject': {'in': 'body', 're': 'bad'}})!;
     await ids();
-    _Reporter.gap = const Duration(milliseconds: 80);
-    for (final p in ['/a', '/b']) {
-      _Reporter.note((recipe: null, page: CpeHello(status: 200, headers: const {}, body: '<form action="$p"></form>'), miss: CpeMiss.none));
-    }
     expect(await CpeRecipeEngine.readOnce(d.host, locked, 'x'), isNull);
     expect(CpeRecipeEngine.lastIssue(d.host)?.issue, CpeIssue.rejected);
+    _Reporter.gap = const Duration(seconds: 1);
+    for (final p in ['/a', '/b']) {
+      _Reporter.note((recipe: null, page: CpeHello(status: 200, headers: const {}, body: '<form action="$p"></form>', host: p), miss: CpeMiss.none));
+    }
+    final sending = _Reporter.settled;
+    await until(() => server.noted.isNotEmpty);
     await SessionManager.clearAllSessionData(unregisterFcm: false);
     expect(CpeRecipeEngine.lastIssue(d.host), isNull);
     expect(_Store.collecting, isFalse);
-    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await sending;
     expect(server.noted.length, 1, reason: 'الثانية كانت تنتظر دورها');
   });
 
@@ -438,8 +577,7 @@ void main() {
     });
     var look = await CpeRecipeEngine.look(d.host, await _Store.ready());
     _Reporter.note(look);
-    await pumpEventQueue();
-    await pumpEventQueue();
+    await _Reporter.settled;
     expect([look.recipe, server.noted.single['title'], server.noted.single['marks']], [null, 'NewBrand R9', ['form/dologin.cgi']]);
 
     server
@@ -447,12 +585,12 @@ void main() {
       ..recipes = [_recipe('mini.one'), _recipe('newbrand.r9', mark: 'NewBrand R9')];
     now = now.add(_Store.freshFor);
     await _Store.ready();
-    await pumpEventQueue();
+    await _Store.settled;
     look = await CpeRecipeEngine.look(d.host, _Store.recipes);
     expect(look.recipe?.id, 'newbrand.r9');
     expect((await CpeRecipeEngine.readOnce(d.host, look.recipe!, ''))?.peerCount, 6);
     _Reporter.note(look);
-    await pumpEventQueue();
+    await _Reporter.settled;
     expect(server.noted.length, 1);
   });
 }
