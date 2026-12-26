@@ -544,6 +544,59 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     });
   }
 
+  /// «تحديث المعلومات» بكرت الاتصال (٢٦ ديسمبر — المالك): التحميل والرفع والعنوان ومدّة الاتصال **الآن** من المتّصلين بشركته، بلا
+  /// قائمة المشتركين الثقيلة. الحساب الكبير بلا قائمة متّصلين ⇒ صفّه وحده كالسحب للتحديث. false = لم تُقرأ (وقيل السبب).
+  Future<bool> _refreshSession() async {
+    Map<String, OnlineSessionInfo>? online;
+    try {
+      final key = sub.companyKey;
+      if (key != null) {
+        final c = MergedMode.companyOf(key);
+        final list = c == null ? null : await MergedSubscribers.fetchCompany(c).timeout(_sessionTimeout);
+        if (list != null && list.rows == null && list.bigTotal != null) return _refreshBigRow();
+        if (c != null) online = await MergedSubscribers.fetchOnline(c, fresh: true).timeout(_sessionTimeout);
+      } else if (await BigSubscribersApi.probe() > 0) {
+        return _refreshBigRow();
+      } else {
+        online = await SubscribersApi.loadOnline().timeout(_sessionTimeout);
+      }
+    } catch (_) {
+      online = null;
+    }
+    if (!mounted) return false;
+    if (online == null) {
+      unawaited(showSheetSnack(context, tl('تعذّر تحديث المعلومات — أعد المحاولة'), isError: true));
+      return false;
+    }
+    final x = online[sub.username.trim().toLowerCase()];
+    if (x == null) {
+      setState(() => sub = sub.copyWithOnline(online: false));
+      unawaited(showSheetSnack(context, tl('غير متّصل الآن')));
+      return false;
+    }
+    final before = (sub.ipAddress ?? '').trim();
+    setState(() => sub = sub.copyWithOnline(
+          online: true,
+          ip: x.ip,
+          session: x.sessionTime,
+          dl: x.downloadBytes,
+          ul: x.uploadBytes,
+          device: x.device,
+          mac: x.mac,
+        ));
+    // اتّصل بعنوانٍ آخر ⇒ كرت الجهاز يفحص عليه
+    if ((sub.ipAddress ?? '').trim() != before) SubscriberRefreshSignal.bump();
+    return true;
+  }
+
+  static const _sessionTimeout = Duration(seconds: 30);
+
+  /// صفّه وحده من الساس — وحين يتعذّر يقول ذلك [_onDataChanged] نفسه ويقفل المال.
+  Future<bool> _refreshBigRow() async {
+    await _onDataChanged(force: true);
+    return mounted && _staleLock == null;
+  }
+
   /// «كل الشركات» (٩ نوفمبر — مراجعة 179): مشتركٌ بلا مفتاح شركة (من إشعارٍ أو الجرس أو طلبٍ أو تذكرة — صفٌّ من قائمة الشركة
   /// المفتوحة) ⇒ صفحته للمفتوحة صراحةً ([OpenCompanyScope]): لا تتبع قراءاتها ولا نوافذها («تابع إلى»، رمز الوكيل، خطر الرقم…)
   /// قسماً ظاهراً لشركةٍ أخرى تحتها. صفّ شركةٍ بمفتاحها كما كان (كلّ نداءٍ بـMergedOps لشركته).
@@ -742,6 +795,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                     _LiveSessionCard(
                       sub: sub,
                       onDrawn: (cfg) => _drawnConfig = cfg,
+                      onRefresh: _refreshSession,
                     ),
                     // «حالة تطبيق المشترك» صارت رمزاً ببطاقة الهويّة (سطر الهاتف) لا بطاقةً هنا — المالك ١٠ ديسمبر: «حاول تقلها اكثر حتى
                     // لو تسويها برمز ليش هيج مستهلك مساحه» (كانت تلتصق بـ«معلومات الجهاز»).
@@ -2583,10 +2637,13 @@ List<CopyField> msgFormattedCopyFields(List<CopyField> fields, MsgFormat f) {
 
 /// كارت «معلومات الاتصال» — كارت أبيض r20 بحدّ 1px وبلا ظلّ، رأسه
 /// أيقونة 18 بلون الـaccent + عنوان 14/w600 وحبّة «متصل منذ …» في
-/// الطرف، وجسمه ثلاث بلاطات غاطسة (#F7F8F5 / r14): تحميل · رفع · IP.
+/// الطرف، وجسمه ثلاث بلاطات غاطسة (#F7F8F5 / r14): تحميل · رفع · IP، وتحتها «تحديث المعلومات».
 class _LiveSessionCard extends StatelessWidget {
-  const _LiveSessionCard({required this.sub, this.onDrawn});
+  const _LiveSessionCard({required this.sub, required this.onRefresh, this.onDrawn});
   final Subscriber sub;
+
+  /// «تحديث المعلومات»: يقرأ الجلسة الآن ويحدّث [sub] عند صاحبه. true = قُرئت.
+  final Future<bool> Function() onRefresh;
 
   /// يُبلَّغ في كلّ بناءٍ بالإعداد الذي رُسم به الكرت — فينسخ «نسخ كلّ
   /// المعلومات» العنوانَ المثبَّت الذي على الشاشة. (جلبٌ فاشلٌ بعد انقضاء
@@ -2811,6 +2868,8 @@ class _LiveSessionCard extends StatelessWidget {
           // ٩٥ نقطة للنصّ و«192.168.100.254» يحتاج ١١٤ — فيُقصّ رقم
           // المضيف، وهو المميِّز الوحيد بين جهازٍ وآخر.
           ..._ipRow(context, hasSession: hasSession, ip: ip, pinned: pinned),
+          const SizedBox(height: 10),
+          _RefreshSessionButton(onRefresh: onRefresh),
         ],
       ),
     );
@@ -2917,6 +2976,70 @@ class _LiveSessionCard extends StatelessWidget {
 
 /// البلاطة الغاطسة — تسمية 10.5 فوق قيمة 14/w700 ملوّنة دلاليّاً.
 /// تسميتها وقيمتها من [field] نفسه الذي يُنسخ، فالضغط المطوّل ينسخ ما يُرى.
+/// «تحديث المعلومات» آخر كرت الاتصال: يدور أثناء القراءة ثمّ «حُدِّثت الآن» ثوانيَ — فالرقم الذي لم يتغيّر مقروءٌ الآن لا زرٌّ لا يعمل.
+class _RefreshSessionButton extends StatefulWidget {
+  const _RefreshSessionButton({required this.onRefresh});
+  final Future<bool> Function() onRefresh;
+
+  @override
+  State<_RefreshSessionButton> createState() => _RefreshSessionButtonState();
+}
+
+class _RefreshSessionButtonState extends State<_RefreshSessionButton> {
+  bool _busy = false;
+  bool _done = false;
+  Timer? _reset;
+
+  @override
+  void dispose() {
+    _reset?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _tap() async {
+    if (_busy) return;
+    _reset?.cancel();
+    setState(() {
+      _busy = true;
+      _done = false;
+    });
+    final ok = await widget.onRefresh();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _done = ok;
+    });
+    if (ok) {
+      _reset = Timer(const Duration(seconds: 3), () {
+        if (mounted) setState(() => _done = false);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return OutlinedButton.icon(
+      key: const ValueKey('session-refresh'),
+      onPressed: _busy ? null : _tap,
+      icon: _busy
+          ? SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brandAccent))
+          : Icon(_done ? LucideIcons.check300 : LucideIcons.refreshCw300, size: 16),
+      label: Text(
+        _busy ? tl('جارٍ التحديث…') : (_done ? tl('حُدِّثت الآن') : tl('تحديث المعلومات')),
+        style: AppType.label(color: _busy ? AppColors.textMid : AppColors.brandOnSoft).copyWith(fontWeight: FontWeight.w700),
+      ),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(42),
+        foregroundColor: AppColors.brandOnSoft,
+        disabledForegroundColor: AppColors.textMid,
+        side: BorderSide(color: AppColors.brandSoftBorder),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.icon)),
+      ),
+    );
+  }
+}
+
 class _SunkenTile extends StatelessWidget {
   const _SunkenTile({
     required this.icon,

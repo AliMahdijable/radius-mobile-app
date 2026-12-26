@@ -25,11 +25,12 @@ import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../services/wa_targets.dart';
+import '../../portal_settings/widgets/agent_code_tab.dart' show SubscriberApp;
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// اسم تطبيق المشترك كما يراه على هاتفه في المتجرين: «MyServices» (كان «MySub»،
-/// وأبل طلبت ترك الاسم القديم) — كـ`SubscriberApp.name` في تبويب «رمز الوكيل».
-const _portalApp = 'MyServices';
+/// وأبل طلبت ترك الاسم القديم) — [SubscriberApp.name] نفسه.
+const _portalApp = SubscriberApp.name;
 
 /// زرّ الدخول بالرمز في شاشة دخول ذلك التطبيق (2.0.7) بنصّه حرفيّاً — كان
 /// «تسجيل الدخول بواسطة QR» في نسخته القديمة (باسم MySub).
@@ -37,17 +38,34 @@ String get _portalQrButton => tl('الدخول برمز QR من وكيلك');
 
 /// نصّ المشاركة وتعليق الصورة المرسلة بواتساب — يرافق صورة الرمز.
 ///
-/// ١٩ نوفمبر (المالك: «رابط معرفة الاشتراك… نريد نلغيه بالتطبيق وبالويب»): لا رابط في أيّ نصّ — الرمز صورةٌ تُمسح من داخل
+/// ١٩ نوفمبر (المالك: «رابط معرفة الاشتراك… نريد نلغيه بالتطبيق وبالويب»): لا رابط اشتراكٍ في أيّ نصّ — الرمز صورةٌ تُمسح من داخل
 /// تطبيق المشترك (كاميرا الهاتف تفتح صفحة تعليماتٍ وحدها). قبله (تدقيق البوّابة ٢٠٢٦-١٠-١٧ §2.3) كان الرابط «معلومات اشتراكك».
-String qrShareText({required String greet}) =>
-    tl('مرحباً {0} 👋\n\n'
-    'للدخول إلى تطبيق {1}: افتح التطبيق واختر «{2}»'
-    '، ثمّ امسح هذا الرمز أو ارفع صورته من المعرض.\n\n'
-    'الرمز صالح لمدة 30 يوم.', [greet, _portalApp, _portalQrButton]);
+///
+/// ٢٦ ديسمبر (المالك: رابط المتجر برسالة الرمز، «الأندرويد هسه»): آخرها رابط تحميل التطبيق — سطرٌ لكلّ متجرٍ **له رابط** وحده. لا
+/// «ابحث عن MyServices في App Store»: البحث هناك يُظهر «MyServices Pro» أوّلاً؛ وسطر الآيفون يظهر وحده حين يُملأ
+/// [SubscriberApp.iosUrl]. ومطابقٌ حرفيّاً لنصّ الموقع.
+String qrShareText({
+  required String greet,
+  String? androidUrl = SubscriberApp.androidUrl,
+  String? iosUrl = SubscriberApp.iosUrl,
+}) {
+  final stores = [
+    if ((androidUrl ?? '').isNotEmpty) tl('أندرويد: {0}', [androidUrl!]),
+    if ((iosUrl ?? '').isNotEmpty) tl('آيفون: {0}', [iosUrl!]),
+  ];
+  final text = tl('مرحباً {0} 👋\n\n'
+      'للدخول إلى تطبيق {1}: افتح التطبيق واختر «{2}»'
+      '، ثمّ امسح هذا الرمز أو ارفع صورته من المعرض.\n\n'
+      'الرمز صالح لمدة 30 يوم.', [greet, _portalApp, _portalQrButton]);
+  return [
+    text,
+    if (stores.isNotEmpty) [tl('لتحميل التطبيق:'), ...stores].join('\n'),
+  ].join('\n\n');
+}
 
 /// Bottom sheet لتوليد رمز QR دخول المشترك (30 يوم). المشترك يمسحه
 /// من **داخل** تطبيق MyServices فيسجّل دخول تلقائياً بلا كتابة username/password
-/// (كاميرا الهاتف تفتح صفحة تعليماتٍ وحدها). الرمز يُحفظ صورةً، يُشارَك، أو يُرسَل للمشترك بواتساب — بلا رابط.
+/// (كاميرا الهاتف تفتح صفحة تعليماتٍ وحدها). الرمز يُحفظ صورةً، يُشارَك، أو يُرسَل للمشترك بواتساب.
 /// التقاط صورة الرمز — يُستبدل في الاختبارات (لا رسم حقيقيّاً هناك): يأخذ الدقّة ويعيد بايتات PNG.
 @visibleForTesting
 Future<Uint8List?> Function(double pixelRatio)? debugQrCapture;
@@ -183,7 +201,7 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
     }
   }
 
-  /// نافذة المشاركة بصورة الرمز ونصّه (بلا رابط).
+  /// نافذة المشاركة بصورة الرمز ونصّه.
   Future<void> _shareBytes(Uint8List bytes, {String? text0}) async {
     // النصّ كما عدّله الوكيل بورقة المعاينة (الوضع اليدويّ)، وإلّا التعليق نفسه
     final text = text0 ?? qrShareText(greet: _greet);

@@ -23,7 +23,7 @@ import 'support/app_fonts.dart';
 /// فيُمسح بالكاميرا.
 ///
 /// ١٩ نوفمبر (المالك: «أكو رابط يتولد مال رابط معرفة الاشتراك. هذا نريد نلغيه بالتطبيق وبالويب. ونخلي إمكانية حفظ الكيو آر،
-/// مو بس مشاركة»): لا رابط في النافذة ولا في أيّ نصّ — الرمز صورةٌ تُحفظ (الصور بالهاتف، «حفظ باسم» بالحاسبة)، تُشارَك، أو
+/// مو بس مشاركة»): لا رابط اشتراكٍ في النافذة ولا في أيّ نصّ — الرمز صورةٌ تُحفظ (الصور بالهاتف، «حفظ باسم» بالحاسبة)، تُشارَك، أو
 /// تُرسَل للمشترك بواتساب صورةً بتعليقها (POST /api/whatsapp/send-media).
 ///
 /// تطبيق المشترك اسمه في المتجرين «MyServices» (كان «MySub» وأبل طلبت تركه) — فلا يظهر الاسم القديم في أيّ نصّ.
@@ -38,7 +38,7 @@ Uint8List _png(int size) {
 
 void main() {
   group('نصّ الإرسال', () {
-    test('🚨 مع صورة الرمز: يُمسح من داخل MyServices أو يُرفع من المعرض — وبلا أيّ رابط', () {
+    test('🚨 مع صورة الرمز: يُمسح من داخل MyServices أو يُرفع من المعرض — ولا رابط اشتراك', () {
       final s = qrShareText(greet: 'علي');
       expect(s, contains('تطبيق MyServices'));
       expect(s, isNot(contains('MySub')), reason: 'الاسم القديم');
@@ -51,9 +51,23 @@ void main() {
       expect(s, contains('30 يوم'));
       expect(s, isNot(contains('هذا رمز QR لتسجيل دخولك')));
       // ١٩ نوفمبر: رابط «معلومات الاشتراك» أُلغي
-      expect(s, isNot(contains('http')));
+      expect(s, isNot(contains('mysvcs.net')));
       expect(s, isNot(contains('الرابط')));
       expect(s, isNot(contains('معلومات اشتراكك')));
+    });
+
+    // ٢٦ ديسمبر (المالك: رابط المتجر برسالة الرمز، «الأندرويد هسه»)
+    test('آخرها رابط تحميل التطبيق: متجرٌ له رابط وحده — والآيفون يظهر وحده حين يُعرف رابطه، ولا «ابحث عن»', () {
+      const play = 'https://play.google.com/store/apps/details?id=com.myservices.mysub';
+      expect(qrShareText(greet: 'علي'), endsWith('الرمز صالح لمدة 30 يوم.\n\nلتحميل التطبيق:\nأندرويد: $play'));
+      const ios = 'https://apps.apple.com/iq/app/id1';
+      expect(qrShareText(greet: 'علي', iosUrl: ios), endsWith('لتحميل التطبيق:\nأندرويد: $play\nآيفون: $ios'));
+      for (final s in [qrShareText(greet: 'علي'), qrShareText(greet: 'علي', iosUrl: '')]) {
+        expect(s, isNot(contains('آيفون')));
+        expect(s, isNot(contains('App Store')));
+        expect(s, isNot(contains('ابحث')));
+      }
+      expect(qrShareText(greet: 'علي', androidUrl: null), endsWith('30 يوم.'), reason: 'بلا أيّ رابط ⇒ لا عنوانَ لقائمةٍ فارغة');
     });
   });
 
@@ -220,7 +234,7 @@ void main() {
       await open(t);
       await tapKey(t, 'qr-save');
       expect(shares, hasLength(1), reason: 'المشاركة بديل الحفظ');
-      expect(shares.single.text, isNot(contains('http')));
+      expect(shares.single.text, isNot(contains('mysvcs.net')));
       expect(find.textContaining('نافذة المشاركة'), findsOneWidget);
       await finish(t);
 
@@ -261,7 +275,7 @@ void main() {
       expect(body['sas4Idx'], '55');
       expect(base64Decode(body['data'] as String).length, 4000);
       expect(body['caption'], qrShareText(greet: 'علي حسن'));
-      expect('${body['caption']}', isNot(contains('http')));
+      expect('${body['caption']}', isNot(contains('mysvcs.net')));
       expect(srv.posts('/api/whatsapp/send-message'), isEmpty, reason: 'لا رابط نصّيّاً بعد الآن');
       expect(captures.last, 2.5, reason: 'صورةٌ أصغر لمسار الخادم');
       expect(find.textContaining('تم إرسال الرمز بواتساب'), findsOneWidget);
