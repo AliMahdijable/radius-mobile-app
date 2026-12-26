@@ -17,6 +17,7 @@ import 'package:rad_mysvcs/screens/dashboard/widgets/money_tabs_card.dart';
 import 'package:rad_mysvcs/screens/dashboard/widgets/stats_grid.dart';
 import 'package:rad_mysvcs/screens/dashboard/widgets/subscribers_card.dart';
 import 'package:rad_mysvcs/screens/dashboard_design_screen.dart';
+import 'package:rad_mysvcs/screens/main_traffic/main_server_sheet.dart';
 import 'package:rad_mysvcs/screens/main_traffic/main_traffic_card.dart';
 import 'package:rad_mysvcs/screens/main_traffic/main_traffic_store.dart';
 import 'package:rad_mysvcs/screens/main_traffic/main_traffic_visibility.dart';
@@ -575,6 +576,22 @@ void main() {
       expect(find.byKey(const ValueKey('mt-panel')), findsNothing);
       expect(find.text('عادت «حركة المرور» إلى الرئيسيّة'), findsOneWidget);
       await drain(t);
+    });
+
+    testWidgets('أضاف السيرفر من هنا بعد «ليس الآن» ⇒ تظهر بالرئيسيّة؛ وأغلق الورقة بلا إضافة ⇒ تبقى مخفيّة', (t) async {
+      final creds = MainServerSheet.credsOf;
+      addTearDown(() => MainServerSheet.credsOf = creds);
+      MainServerSheet.credsOf = (id) async => throw Exception('لا اتّصال بالاختبار');
+      for (final (added, shown) in [(null, false), (true, true)]) {
+        await open(t, _ask, _state(traffic: false));
+        await MainTrafficStore.setHidden(true);
+        await t.tap(find.byKey(const ValueKey('mt-entry-add')));
+        await beat(t);
+        Navigator.of(t.element(find.byType(MainServerSheet))).pop(added);
+        await beat(t);
+        expect(MainTrafficVisibility.shown, shown);
+        await drain(t);
+      }
     });
 
     testWidgets('ظاهرةٌ أصلاً ⇒ لا «إظهار»؛ ومن لا يغيّر السيرفر لا تُفتح له قائمةٌ فارغة', (t) async {
