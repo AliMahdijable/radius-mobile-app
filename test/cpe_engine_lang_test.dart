@@ -28,9 +28,9 @@ CpeRecipe _recipe(String f, [void Function(Map<String, dynamic> recipe)? change]
 }
 
 /// وصفةٌ صغيرة لحالةٍ واحدة: دخولٌ بـ`/login` وقراءة `/st`.
-CpeRecipe _mini({Map<String, dynamic>? login, Map<String, dynamic> more = const {}, String id = 'mini.one', int prio = 50, Map<String, dynamic>? caps}) =>
+CpeRecipe _mini({Map<String, dynamic>? login, Map<String, dynamic> more = const {}, String id = 'mini.one', String kind = 'router', int prio = 50, Map<String, dynamic>? caps}) =>
     CpeRecipe.parse({
-      'id': id, 'rev': 1, 'kind': 'router', 'vendor': 'mini', 'caps': caps ?? {'enabled': true, 'read': true}, //
+      'id': id, 'rev': 1, 'kind': kind, 'vendor': 'mini', 'caps': caps ?? {'enabled': true, 'read': true}, //
       'recipe': {
         'engine': 2,
         'detect': {'prio': prio, 'all': [{'in': 'body', 're': 'MiniRouter'}]},
@@ -136,7 +136,7 @@ void main() {
       expect(fresh.count('/login/Auth') + old.count('/login/Auth'), 0, reason: 'التعرّف بلا دخول');
 
       final s = (await _E.readOnce(fresh.host, both[1], 'pw-1'))!;
-      expect([s.peerCount, s.wanType, s.wanOnlineSeconds, s.wanLinkMbps, s.firmware, s.vendor, s.recipeKind], [4, 'PPPoE', 90061, 100, 'V15.03', 'tenda', 'router']);
+      expect([s.peerCount, s.wanType, s.wanOnlineSeconds, s.wanLinkMbps, s.firmware, s.recipeId, s.brand, s.recipeKind], [4, 'PPPoE', 90061, 100, 'V15.03', both[1].id, both[1].name, 'router']);
       expect(fresh.seen.skip(2).map((x) => x.split('?').first), ['GET /goform/getstok', 'POST /login/Auth', 'GET /goform/getStatus', 'POST /goform/loginOut']);
       expect(fresh.hits.last.body, 'action=loginout');
       expect(fresh.hits.last.cookie, contains('password=tok'), reason: 'الخروج بالجلسة نفسها');
@@ -189,7 +189,7 @@ void main() {
       expect((await _E.detect('10.0.0.9', [_recipe('tenda_goahead.json'), r]))?.id, 'cudy.luci.salted');
       expect(d.hits.every((h) => h.method == 'GET'), isTrue);
       final s = (await _E.readOnce('10.0.0.9', r, 'home pass+1'))!;
-      expect([s.model, s.firmware, s.peerCount, s.wanType, s.wanOnlineSeconds, s.ssid, s.vendor], ['WR3000S', '2.3.15-20260118', 25, 'PPPoE', 6153152, '', 'cudy']);
+      expect([s.model, s.firmware, s.peerCount, s.wanType, s.wanOnlineSeconds, s.ssid, s.recipeId, s.brand], ['WR3000S', '2.3.15-20260118', 25, 'PPPoE', 6153152, '', r.id, r.name]);
       expect(d.count('/cgi-bin/luci/admin/logout'), 1);
       expect(await _E.readOnce('10.0.0.9', r, 'wrong'), isNull);
       expect(_E.lastIssue('10.0.0.9')?.issue, CpeIssue.rejected);
@@ -373,6 +373,7 @@ void main() {
       });
       expect((await _E.readOnce(d.host, r, 'good'))?.peerCount, 7);
       expect(d.seen, ['GET /', 'GET /state', 'POST /login', 'GET /st'], reason: 'الصفحة الواحدة تُقرأ مرّة');
+      expect([for (final h in d.hits) h.headers['x-requested-with']], [null, null, null, 'XMLHttpRequest'], reason: 'الصفحة تُفتح صفحةً لا طلبَ سكربت');
       page = 'tooManyErr';
       expect(await _E.readOnce(d.host, r, 'good'), isNull);
       expect(issue(d), CpeIssue.locked);
@@ -773,7 +774,7 @@ void main() {
         t.json({'n': 99999, 'm': 'R1', 's': 20});
         return true;
       });
-      final r = _mini(more: {
+      final r = _mini(kind: 'radio', more: {
         'extract': {
           'clients': {'from': 'st', 'path': r'$.n', 'type': 'int'}, 'model': {'from': 'st', 'path': r'$.m'}, 'signalDbm': {'from': 'st', 'path': r'$.s', 'type': 'int'} //
         }

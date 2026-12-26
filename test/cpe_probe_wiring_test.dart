@@ -148,7 +148,6 @@ void main() {
 
   group('طرف-لطرف عبر probe()', () {
     late _Api api;
-    late HttpClientAdapter saved;
     late Directory tmp;
 
     setUp(() async {
@@ -160,8 +159,7 @@ void main() {
       tmp = await Directory.systemTemp.createTemp('cpe_wire');
       CpeRecipesStore.dir = () async => tmp;
       api = _Api();
-      saved = ApiClient.dio.httpClientAdapter;
-      ApiClient.dio.httpClientAdapter = api;
+      ApiClient.dio.httpClientAdapter = api; // لا يُعاد الحقيقيّ بعد الاختبار: طلبٌ متأخّر من فحصه كان يصل الخادم الحيّ
       await DeviceProbeApi.clearAllCaches();
       CpeRecipeEngine.baseFor = (h) => 'http://$h';
       CpeRecipesStore.reset();
@@ -169,7 +167,6 @@ void main() {
     });
 
     tearDown(() async {
-      ApiClient.dio.httpClientAdapter = saved;
       await DeviceProbeApi.clearAllCaches();
       CpeRecipesStore.reset();
       CpeUnknownReporter.reset();
@@ -194,7 +191,7 @@ void main() {
       final snap = await DeviceProbeApi.probe(fallbackIp: dev.host, force: true);
       expect(snap, isNotNull);
       expect(snap!.kind, DeviceKind.ubiquiti);
-      expect(snap.ubnt?.vendor, 'mini');
+      expect([snap.ubnt?.vendor, snap.ubnt?.brand], [UbiquitiStatus.recipeVendor, 'Mini']);
       expect(snap.ubnt?.recipeKind, 'router');
       expect(snap.ubnt?.isRouter, isTrue);
       expect(snap.ubnt?.peerCount, 5);

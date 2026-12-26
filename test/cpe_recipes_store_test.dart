@@ -104,9 +104,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     now = DateTime(2026, 12, 26, 4);
     server = _Server()..recipes = [_recipe('mini.one')];
-    final adapter = ApiClient.dio.httpClientAdapter;
-    ApiClient.dio.httpClientAdapter = server;
-    addTearDown(() => ApiClient.dio.httpClientAdapter = adapter);
+    ApiClient.dio.httpClientAdapter = server; // لا يُعاد الحقيقيّ بعد الاختبار: طلبٌ متأخّر من فحصه كان يصل الخادم الحيّ
     dir = await Directory.systemTemp.createTemp('cpe_store');
     final oldDir = _Store.dir, oldWait = _Store.firstWait, oldGap = _Reporter.gap;
     _Store.dir = () async => dir;
@@ -378,8 +376,9 @@ void main() {
 
   group('بصمة المجهول', () {
     var devices = 0;
-    CpeLook seen(String body, {CpeRecipe? recipe, bool page = true, CpeMiss? miss = CpeMiss.none, Future<CpeHello?> Function(String to)? open}) =>
-        (recipe: recipe, page: page ? CpeHello(status: 200, headers: const {}, body: body, host: '10.0.0.${devices++}', open: open) : null, miss: miss);
+    CpeLook seen(String body,
+            {int status = 200, Map<String, String> headers = const {}, CpeRecipe? recipe, bool page = true, CpeMiss? miss = CpeMiss.none, Future<CpeHello?> Function(String to)? open}) =>
+        (recipe: recipe, page: page ? CpeHello(status: status, headers: headers, body: body, host: '10.0.0.${devices++}', open: open) : null, miss: miss);
     CpeLook form(int i) => seen('<form action="/f$i"></form>'); // جهازٌ آخر كلّ مرّة
 
     test('مرّةً لكلّ بصمة، للشركة المفتوحة، وباليوم التالي مرّةً أخرى', () async {
@@ -411,6 +410,33 @@ void main() {
       _Reporter.note(form(1));
       await _Reporter.settled;
       expect(server.unknown, 1);
+    });
+
+    test('جهازٌ له قارئٌ مدمج ولم يُقرأ (كلمة مروره غلط) ليس مجهولاً ⇒ لا يُبلَّغ عنه ولا تُفتح له صفحةٌ أخرى — وما يشبهه يُبلَّغ', () async {
+      await ids();
+      const login = '<form action="/in"><input type="text" name="username"><input type="password" name="password"></form>';
+      const huawei = '<input type="text" id="txt_Username"><input type="password" id="txt_Password">';
+      final opened = <String>[];
+      void look(String body, {int status = 200, Map<String, String> headers = const {}, String then = ''}) =>
+          _Reporter.note(seen(body, status: status, headers: headers, open: (to) async {
+            opened.add(to);
+            return CpeHello(status: 200, headers: const {}, body: then, path: to);
+          }));
+      // كما ردّت أجهزةٌ حقيقيّة: airOS ‏5/6 ثمّ 8، هواوي، ZTE، ميكروتك
+      look('', status: 302, headers: {'server': 'lighttpd/1.4.39', 'location': '/cookiechecker?uri=/'});
+      look('<title>Ubiquiti</title><script src="/main.js"></script>');
+      look(huawei);
+      look('<title>D401</title>$login', headers: {'server': 'Mini web server 1.0 ZTE corp 2005.'});
+      look('<title>RouterOS router configuration page</title>$login');
+      await _Reporter.settled;
+      expect([server.unknown, opened], [0, isEmpty]);
+      look('<script>location="/login.asp"</script>', then: huawei);
+      await _Reporter.settled;
+      expect([server.unknown, opened], [0, ['/login.asp']], reason: 'عُرف من صفحة دخوله');
+      look('<title>Login</title>$login', headers: {'server': 'Boa/0.93.15'});
+      look('<title>Cudy</title>$login', headers: {'server': 'lighttpd/1.4.39'});
+      await _Reporter.settled;
+      expect([for (final f in server.noted) f['title']], ['Login', 'Cudy']);
     });
 
     test('رفض الخادم ⇒ ساعةٌ بلا محاولة؛ وعطله أو الانقطاع ⇒ عشر دقائق — وما في الطابور يعود بفحصٍ لاحق', () async {

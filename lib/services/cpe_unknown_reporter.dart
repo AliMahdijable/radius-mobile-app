@@ -7,6 +7,7 @@ import '../api/api_client.dart';
 import '../api/company_route.dart';
 import '../core/net/cpe_fingerprint.dart';
 import '../core/net/cpe_recipe_engine.dart' show CpeHello, CpeLook, CpeMiss;
+import '../core/net/zte_ont_service.dart' show ZteOntParse;
 import 'cpe_recipes_store.dart';
 
 /// راوترٌ لم يعرفه أيّ قارئٍ ولا وصفة ⇒ تصل بصمة صفحته ([CpeFingerprint] — بلا شيءٍ يخصّ صاحبه) إلى الخادم، فتُكتب له وصفةٌ تصل
@@ -48,10 +49,18 @@ class CpeUnknownReporter {
     if (!_sending) _work = _send();
   }
 
-  /// بصمته بعد أن يُفتح ما تأخذ إليه صفحته — بالخلفيّة، فلا ينتظرها الفحص. لا ترمي.
+  static final _ours = RegExp(r'txt_username|airos|<title>\s*(?:ubiquiti|routeros)', caseSensitive: false);
+
+  /// صفحةُ عائلةٍ لها قارئٌ مدمج (airOS، هواوي، ZTE، ميكروتك): لم تُقرأ لأنّ كلمة مرورها غلط أو دخولها مقفول، فلا وصفة تنقصها.
+  static bool _known(CpeHello p) =>
+      (p.headers['location'] ?? '').contains('cookiechecker') || ZteOntParse.isZte(p.headers['server'], p.body) || _ours.hasMatch(p.body);
+
+  /// بصمته بعد أن يُفتح ما تأخذ إليه صفحته — بالخلفيّة، فلا ينتظرها الفحص. null ⇒ ليس مجهولاً، أو لا بصمة له. لا ترمي.
   static Future<Map<String, Object>?> _print(({CpeHello page, CpeMiss? miss}) x) async {
     try {
-      return CpeFingerprint.of(await CpeFingerprint.trail(x.page), miss: x.miss);
+      if (_known(x.page)) return null;
+      final pages = await CpeFingerprint.trail(x.page);
+      return pages.any(_known) ? null : CpeFingerprint.of(pages, miss: x.miss);
     } catch (_) {
       return null;
     }

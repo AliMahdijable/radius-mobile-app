@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/core/net/cpe_recipe.dart';
 import 'package:rad_mysvcs/core/net/cpe_recipe_engine.dart';
 
+import 'support/fake_cpe.dart';
+
 class _FakeGoAhead {
   late HttpServer server;
   String pass = 'sub-pass';
@@ -107,7 +109,7 @@ void main() {
   test('قراءةٌ طرف-لطرف: دخول base64 ⇒ getStatus ⇒ لقطةٌ بالحقول المعروفة والنوع يقود العرض', () async {
     final snap = await CpeRecipeEngine.readOnce(d.host, recipe, 'sub-pass');
     expect(snap, isNotNull, reason: '${CpeRecipeEngine.lastIssue(d.host)}');
-    expect([snap!.vendor, snap.recipeKind, snap.isRouter, snap.isRecipe], ['tenda', 'router', true, true]);
+    expect([snap!.vendor, snap.brand, snap.recipeKind, snap.isRouter, snap.isRecipe], ['recipe', recipe.name, 'router', true, true]);
     expect([snap.peerCount, snap.wanType, snap.wanLinkMbps, snap.wanOnlineSeconds], [7, 'PPPoE', 100, 99999]);
     expect(snap.firmware, 'V12.01.01.42_multi');
     expect([d.logins, d.status, d.logouts], [1, 1, 1], reason: 'دخولٌ وقراءةٌ وخروج — لا جلسة تبقى على الراوتر');
@@ -149,5 +151,67 @@ void main() {
     expect(CpeRecipeEngine.lastIssue(host)?.issue, anyOf(CpeIssue.unreachable, CpeIssue.readFailed));
     d = _FakeGoAhead();
     await d.start();
+  });
+
+  group('تندا بلا كلمة سرّ (تفتح صفحتها مباشرةً) — كما ردّت راوتراتٌ حقيقيّة', () {
+    late CpeRecipe open;
+    setUpAll(() => open = CpeRecipe.parse(jsonDecode(File('test/support/cpe_recipes/tenda_open.json').readAsStringSync()) as Map<String, dynamic>)!);
+
+    Future<FakeCpe> box({bool counter = true, String title = 'Tenda Wireless Router', bool Function()? locked}) async {
+      final d = await FakeCpe((t) {
+        final asked = (t.hit.args['modules'] ?? '').split(',').toSet(), shut = locked?.call() ?? false;
+        Map<String, Object?> only(Map<String, Object?> all) => {for (final e in all.entries) if (asked.contains(e.key) || (e.key == 'deviceStastics' && asked.contains('deviceStatistics'))) e.key: e.value};
+        switch (t.hit.path) {
+          case '/':
+            t.redirect('http://${t.hit.headers['host']}/${shut ? 'login' : 'index'}.html');
+          case '/index.html' when !shut:
+            t.html('<title>$title</title>');
+          case '/login.html' when shut:
+            t.html('<title>Tenda | LOGIN</title><form method="post" action="/login/Auth"><input type="hidden" name="password"></form>');
+          case '/goform/getStatus' when !shut:
+            t.json(only({
+              'deviceStastics': {if (counter) 'statusOnlineNumber': '7', 'statusDownSpeed': '3.2'},
+              'systemInfo': {'wanType': 'pppoe', 'wanConnectTime': '54321', 'softVersion': 'V15.03.05.19_multi', 'statusWanIP': '10.1.2.3'},
+              'wanAdvCfg': {'wanSpeedCurrent': '100'},
+              'wifiBasicCfg': {'wifiPwd': 'home-secret'},
+            }));
+          case '/goform/getQos' when !shut:
+            t.json(only({'onlineList': [for (var i = 0; i < 3; i++) {'qosListHostname': 'h$i'}], 'macFilter': {'curFilterMode': 'deny'}}));
+          default:
+            shut ? t.redirect('http://${t.hit.headers['host']}/login.html') : t.html('', status: 404);
+        }
+        return true;
+      }, server: 'GoAhead-Webs').start();
+      addTearDown(d.stop);
+      return d;
+    }
+
+    test('تُعرف بلا دخول وتُقرأ بلا كلمة سرّ — ولا يُطلب منها ما فيه كلمة سرّ الواي فاي', () async {
+      final b = await box();
+      expect((await CpeRecipeEngine.detect(b.host, [recipe, open]))?.id, open.id);
+      final s = (await CpeRecipeEngine.readOnce(b.host, open, ''))!;
+      expect([s.peerCount, s.wanType, s.wanLinkMbps, s.wanOnlineSeconds, s.firmware], [7, 'PPPoE', 100, 54321, 'V15.03.05.19_multi']);
+      expect({for (final h in b.hits) h.method}, {'GET'});
+      expect(b.seen.where((u) => u.toLowerCase().contains('wifi')), isEmpty);
+    });
+
+    test('بلا عدّاد ⇒ المتّصلون من قائمتهم', () async {
+      expect((await CpeRecipeEngine.readOnce((await box(counter: false)).host, open, ''))?.peerCount, 3);
+    });
+
+    test('المحميّة ليست لها، ولا جهازٌ آخر يفتح صفحته مباشرةً', () async {
+      expect((await CpeRecipeEngine.detect((await box(locked: () => true)).host, [recipe, open]))?.id, recipe.id);
+      expect(await CpeRecipeEngine.detect((await box(title: 'Wireless Router')).host, [recipe, open]), isNull);
+    });
+
+    test('وُضعت لها كلمة سرٍّ بعد أن عُرفت ⇒ «لم تُقرأ»، لا أصفارٌ ولا دخول', () async {
+      var shut = false;
+      final b = await box(locked: () => shut);
+      expect((await CpeRecipeEngine.readOnce(b.host, open, ''))?.peerCount, 7);
+      shut = true;
+      b.hits.clear();
+      expect(await CpeRecipeEngine.readOnce(b.host, open, ''), isNull);
+      expect([CpeRecipeEngine.lastIssue(b.host)?.issue, b.hits.where((h) => h.method != 'GET')], [CpeIssue.readFailed, isEmpty]);
+    });
   });
 }

@@ -1574,9 +1574,11 @@ class SubscriberNetworkMetrics extends StatelessWidget {
       if (snap.kind == DeviceKind.ubiquiti) {
         final h = snap.ubnt?.hostname.trim() ?? '';
         if (h.isNotEmpty) return h;
-        // الراوتر الكلاسيكيّ بلا hostname — طرازه («TL-WR741ND v4»).
+        // الراوتر الكلاسيكيّ بلا hostname — طرازه («TL-WR741ND v4»). وجهاز الوصفة («الكاشف») طرازه ثمّ شركته.
         final m = snap.ubnt?.model.trim() ?? '';
-        if ((snap.ubnt?.isRouter ?? false) && m.isNotEmpty) return m;
+        final recipe = snap.ubnt?.isRecipe ?? false;
+        if ((recipe || (snap.ubnt?.isRouter ?? false)) && m.isNotEmpty) return m;
+        if (recipe && snap.ubnt!.brand.isNotEmpty) return snap.ubnt!.brand;
       } else if (snap.kind == DeviceKind.ont) {
         final m = snap.ont?.model.trim() ?? '';
         if (m.isNotEmpty) return m;

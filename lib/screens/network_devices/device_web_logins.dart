@@ -34,7 +34,7 @@ class DeviceWebSaved {
   /// دخل بها التطبيق على هذا الجهاز (فحص جهاز المشترك) — «مجرَّبة» في القائمة.
   final bool proven;
 
-  /// نوعها لجهاز المشترك: `ont` · `ubnt` · `tplink` · `tprouter` · `mikrotik` · بيانات المشترك `own` (تلقائي) / `own-ont` /
+  /// نوعها لجهاز المشترك: `ont` · `ubnt` · `tplink` · `tprouter` · `mikrotik` · `generic` («راوترات أخرى») · بيانات المشترك `own` (تلقائي) / `own-ont` /
   /// `own-radio` · `own2` — يطابق نوع الجهاز الذي تقوله صفحته ([fits]). null لجهاز القسم (بياناته له وحده).
   final String? family;
 
@@ -47,6 +47,7 @@ class DeviceWebSaved {
     if (f == 'own' || f == 'own2') return true;
     if (f == 'own-ont') return page == 'ont';
     if (f == 'own-radio') return page != 'ont';
+    if (f == 'generic') return proven; // «راوترات أخرى» لا نوع لها: ما دخل به التطبيق على هذا الجهاز نفسه وحده
     return page == 'tprouter' && f == 'tplink';
   }
 
@@ -208,6 +209,7 @@ abstract final class DeviceWebSavedLogins {
         'tplink' => 'TP-Link',
         'tprouter' => tl('راوتر — كلمة مرور فقط'),
         'mikrotik' => 'MikroTik',
+        'generic' => tl('راوترات أخرى'),
         _ => tl('بيانات محفوظة'),
       };
 }

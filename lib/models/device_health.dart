@@ -254,10 +254,22 @@ class UbiquitiStatus {
     this.apIp,
     this.apName,
     this.recipeKind = '',
+    this.recipeId = '',
+    this.brand = '',
   });
 
-  /// نوع الجهاز حين قُرئ بـ«وصفة» الكاشف (router/radio/ont) — يقود العرض بلا قائمة مورّدين مكتّبة بالكود، فنوعٌ جديد لا يحتاج تحديث تطبيق.
+  /// [vendor] كلّ جهازٍ قُرئ بـ«وصفة» من الخادم («الكاشف»). اسم الشركة في الوصفة نصٌّ حرّ قد يطابق قارئاً مدمجاً («tenda») — لو كان هو المورّد
+  /// لذهب إلى ذلك القارئ فحصُه التالي ونبضته وكلمات مروره وأوامره. فالجهاز وصفته ([recipeId])، واسم شركته للعرض وحده ([brand]).
+  static const recipeVendor = 'recipe';
+
+  /// نوع الجهاز حين قُرئ بوصفة (router/radio/ont) — يقود العرض بلا قائمة مورّدين مكتّبة بالكود، فنوعٌ جديد لا يحتاج تحديث تطبيق.
   final String recipeKind;
+
+  /// معرّف وصفته — يبقى مع اللقطة المحفوظة، فأوّل فحصٍ بعد إعادة فتح التطبيق بها مباشرةً.
+  final String recipeId;
+
+  /// اسم شركته كما تقوله الوصفة («Tenda») — فارغٌ لغير الوصفات.
+  final String brand;
 
   /// السكتر الذي يتّصل به النانو (١٦ ديسمبر — المالك: «اي بي السكتر المتصل عليه، والسيستم ايدنتيتي او الديفايس نيم مالته بين
   /// قوسين»): آيبيه واسمه كما يعرفهما النانو نفسه (airOS: ‎`sta.cgi` ‏— ‎`lastip` و‎`remote.hostname`). null = لا يعرفه الجهاز.
@@ -312,8 +324,8 @@ class UbiquitiStatus {
   /// جهاز المشترك راوترٌ منزليّ (لا راديو) — ما يُعرض له يختلف: المتّصلون ومدّة الاتصال لا الإشارة والمنافذ.
   bool get isRouter => isTpClassic || isTpAgile || isTenda || isTendaWm || isTpCgi || isTpMer || isTpCgiPlain || isMtRouter || isReyee || recipeKind == 'router';
 
-  /// جهازٌ قُرئ بوصفة الكاشف (أيّ نوع) — المورّد نصٌّ حرٌّ من الوصفة، والعرض من [recipeKind].
-  bool get isRecipe => recipeKind.isNotEmpty;
+  /// جهازٌ قُرئ بوصفةٍ من الخادم (أيّ نوع).
+  bool get isRecipe => vendor == recipeVendor;
 
   /// سرعة ربط منفذ الإنترنت (WAN) بالميغابت كما يقولها الراوتر («100») — null حين لا يصدّرها (TP-Link الكلاسيكيّ وAgile).
   final int? wanLinkMbps;
@@ -392,8 +404,8 @@ class UbiquitiStatus {
   }
 
   String get lanHealth {
-    // الراوتر المنزليّ لا يصدّر حالة منافذه — «مجهول» لا «مفصول» (لا إنذارٌ أحمر كاذب على كلّ راوتر).
-    if (isRouter) return 'unknown';
+    // الراوتر المنزليّ لا يصدّر حالة منافذه — «مجهول» لا «مفصول» (لا إنذارٌ أحمر كاذب على كلّ راوتر). والوصفة لا تقرأ منافذ لأيّ نوع.
+    if (isRouter || isRecipe) return 'unknown';
     if (!lanUp) return 'bad';
     // موصولٌ والسرعة مجهولة ليس عطلاً — لا نصبغه بالأحمر.
     if (primaryLan?.speedUnknown ?? false) return 'unknown';
@@ -436,6 +448,9 @@ class UbiquitiStatus {
         if (wanLinkMbps != null) 'wl': wanLinkMbps,
         if (apIp != null && apIp!.isNotEmpty) 'ai': apIp,
         if (apName != null && apName!.isNotEmpty) 'an': apName,
+        if (recipeKind.isNotEmpty) 'rk': recipeKind,
+        if (recipeId.isNotEmpty) 'ri': recipeId,
+        if (brand.isNotEmpty) 'br': brand,
       };
 
   static UbiquitiStatus fromJson(Map<String, dynamic> j) => UbiquitiStatus(
@@ -470,6 +485,9 @@ class UbiquitiStatus {
         wanLinkMbps: j['wl'] is int ? j['wl'] as int : null,
         apIp: j['ai']?.toString(),
         apName: j['an']?.toString(),
+        recipeKind: (j['rk'] ?? '').toString(),
+        recipeId: (j['ri'] ?? '').toString(),
+        brand: (j['br'] ?? '').toString(),
       );
 
   /// نسخةٌ بقراءاتٍ حيّة أحدث (نبضة الكرت) — ما لم يُعطَ يبقى كما هو؛ والمنافذ تُستبدل كلّها حين تُعطى.
@@ -513,6 +531,9 @@ class UbiquitiStatus {
         wanLinkMbps: wanLinkMbps,
         apIp: apIp,
         apName: apName,
+        recipeKind: recipeKind,
+        recipeId: recipeId,
+        brand: brand,
       );
 
   /// نسخةٌ بالسكتر وحده (airOS 6: آيبيه واسمه من `sta.cgi` بعد `status.cgi`) — كلّ ما سواه كما هو.
@@ -543,6 +564,9 @@ class UbiquitiStatus {
         wanLinkMbps: wanLinkMbps,
         apIp: apIp ?? this.apIp,
         apName: apName ?? this.apName,
+        recipeKind: recipeKind,
+        recipeId: recipeId,
+        brand: brand,
       );
 }
 

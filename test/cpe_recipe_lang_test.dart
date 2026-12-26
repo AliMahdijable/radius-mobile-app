@@ -454,6 +454,24 @@ void main() {
       expect(problems((r) => r['logout'] = {'get': '/logout?then=reboot'}).join(), contains('logout path'));
     });
 
+    test('الإشارة والضجيج وCCQ من راديو وحده: بها يُحكم على اتّصال المشترك، وإشارة راوترٍ إلى هاتفٍ ليست إشارته', () {
+      List<String> on(String kind, String field) => CpeRecipe.parse({
+            'id': 'mini.one', 'rev': 1, 'kind': kind, 'vendor': 'mini', 'caps': {'enabled': true, 'read': true}, //
+            'recipe': {
+              'engine': 2,
+              'detect': {'all': [{'in': 'body', 're': 'MiniRouter'}]},
+              'login': {'type': 'none'},
+              'read': [{'get': '/st', 'as': 'st'}],
+              'extract': {field: {'from': 'st', 'path': r'$.n', 'type': 'int'}},
+            }
+          })!.problems;
+      for (final f in ['signalDbm', 'noiseFloorDbm', 'ccqPercent']) {
+        expect(on('router', f), ['extract.$f needs radio']);
+        expect(on('radio', f), isEmpty, reason: f);
+      }
+      expect(on('router', 'clients'), isEmpty);
+    });
+
     test('وصفةٌ تالفة أو بلا معرّف لا تُشغَّل ولا ترمي', () {
       expect(CpeRecipe.parse({'recipe': {'read': 'x'}}), isNull);
       expect(CpeLint.of({'recipe': {'login': {'pre': 'x'}}}), isNotEmpty);

@@ -108,9 +108,10 @@ class CpeFingerprint {
   static final _stok = RegExp(r';stok=[^/?#]*', caseSensitive: false);
   static final _hex = RegExp(r'(?=[a-f]*\d)[0-9a-f]{8,}', caseSensitive: false);
   static final _digits = RegExp(r'\d{6,}');
+  static final _build = RegExp(r'-(?=[A-Za-z]*(?:[\d_-]|[A-Z]{2}))[A-Za-z0-9_-]{8}(?=\.(?:m?js|css)\b)'); // index-D3s4zU95.js
 
   /// رمزٌ عشوائيّ أو رقم بناءٍ داخل اسمٍ أو مسار ⇒ حرفٌ ثابت مكانه.
-  static String stable(String s) => s.replaceAll(_stok, ';stok=').replaceAll(_digits, 'n').replaceAll(_hex, 'x');
+  static String stable(String s) => s.replaceAll(_stok, ';stok=').replaceAll(_build, '-x').replaceAll(_digits, 'n').replaceAll(_hex, 'x');
 
   /// المسار وحده: بلا مضيفٍ ولا استعلام، ورموزه ثابتة.
   static String path(String url) {
@@ -231,8 +232,9 @@ class _Page {
 
   static final _refresh = RegExp(r'''url\s*=\s*["']?([^"'\s>]+)''', caseSensitive: false);
   static final _jump = RegExp(r'''location(?:\.href)?\s*=\s*["']([^"'\s]{1,200})["']|location\.(?:replace|assign)\(\s*["']([^"'\s]{1,200})["']''');
+  /// متغيّر الموديل — لا ربط الحقول (`ng-model="username"`): قيمته اسم حقل.
   static final _model = RegExp(
-      r'''(?<![a-z])(?:[a-z]{2,8}[_-]?)?model(?:[_-]?(?:name|desc))?["']?\s*[:=]\s*["']([a-z][a-z0-9 .+_-]{1,28}[a-z0-9])["']''',
+      r'''(?<![a-z]|\b(?:ng|v|x)-)(?!ng-)(?:[a-z]{2,8}[_-]?)?model(?:[_-]?(?:name|desc))?["']?\s*[:=]\s*["']([a-z][a-z0-9 .+_-]{1,28}[a-z0-9])["']''',
       caseSensitive: false);
 
   /// آليّاتٌ وعائلاتٌ يدلّ وجود كلمتها في الصفحة على طريقة الدخول أو الشركة — قاموسٌ ثابت، فلا نصّ من الصفحة يخرج منها.
@@ -258,7 +260,7 @@ class _Page {
     return ways.where(_login.hasMatch).firstOrNull ?? (ways.length == 1 && _forms.isEmpty && _files.every((f) => f.isEmpty) ? ways.single : null);
   }
 
-  /// ≤[CpeFingerprint.maxMarks] علامةً، الأنفع لكتابة الوصفة أوّلاً: كيف وُصل إليها ([via])، إلى أين تحوّل، نموذج الدخول وحقوله، الآليّة
+  /// العلامات، والأنفع لكتابة الوصفة أوّلاً (تؤخذ منها [CpeFingerprint.maxMarks]): كيف وُصل إليها ([via])، إلى أين تحوّل، نموذج الدخول وحقوله، الآليّة
   /// والشركة، الموديل، ثمّ الملفّات.
   List<String> marks({List<String> via = const []}) {
     final out = <String>{};
@@ -266,7 +268,7 @@ class _Page {
       final names = values.map((v) => v.toLowerCase().replaceAll(RegExp(r'[^a-z0-9._/-]+'), '-').replaceAll(RegExp(r'^-+|-+$'), ''));
       for (final v in names.where((v) => v.isNotEmpty).toSet().take(max)) {
         final m = '$kind$v', s = m.length > 40 ? m.substring(0, 40) : m;
-        if (out.length < CpeFingerprint.maxMarks && _allowed.hasMatch(s)) out.add(s);
+        if (_allowed.hasMatch(s)) out.add(s);
       }
     }
 

@@ -511,7 +511,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
   void _maybeStartSignal() {
     if (_signalTimer != null) return;
     if (_snap?.kind != DeviceKind.ubiquiti) return;
-    _signalTimer = Timer.periodic(_signalPulse, (_) {
+    _signalTimer = Timer.periodic(_signalPulse, (timer) {
       // TP-Link: الفحص الدوريّ يقرأ بجلسة الكرت الحيّة (طلبٌ واحد). بلاها يكون دخولاً وخروجاً كاملين كلّ عشر ثوانٍ على
       // معالج الجهاز — والنبضة الحيّة نفسها تعيد فتح الجلسة وتحدّث الإشارة، فلا حاجة له.
       if (_isTplink && !TplinkPharosService.hasLive(_snap!.ip)) return;
@@ -520,6 +520,8 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
       // ميكروتك (١٦ نوفمبر): نبضته الحيّة تحدّث الإشارة والمتّصلين بجلسةٍ واحدة؛ بلاها (SSH وحده أو رفض) لا دخولٌ جديدٌ كلّ عشر
       // ثوانٍ — قواعد الحظر بميكروتك تعدّ الاتّصالات الجديدة، وسجلّه يمتلئ.
       if (_snap?.ubnt?.isMikrotik ?? false) return;
+      // جهاز وصفة («الكاشف»): لا نبضة حيّة له ⇒ فحصٌ كلّ نصف دقيقة. ومن وصفته تدخل بكلمة مرور لا يُعاد من نفسه: كلّ مرّةٍ دخولٌ جديد عليه.
+      if ((_snap?.ubnt?.isRecipe ?? false) && (timer.tick % 3 != 0 || DeviceProbeApi.recipeSignsIn(_snap!.ubnt!.recipeId))) return;
       _refreshQuietly(force: true);
     });
     // عدّاد «آخر تحديث» يتقدّم بنفسه ولو لم يصل جديد — وإلّا جمد
@@ -554,6 +556,14 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
       return;
     }
     if (snap.kind != DeviceKind.ubiquiti) return;
+    if (snap.ubnt?.isRecipe ?? false) {
+      // جهاز وصفة («الكاشف»): الوصفة لا تعطي معدّلاً حيّاً، ولا تُفتح عليه جلسة SSH النانو — سطرٌ يقول ذلك، لا «تعذّر».
+      setState(() {
+        _trafficUncounted = true;
+        _trafficNote = snap.ubnt!.isRouter ? tl('حركة البيانات: هذا الراوتر لا يعطيها لحظيّاً') : null;
+      });
+      return;
+    }
     if (snap.ubnt?.isTplink ?? false) {
       // TP-Link: لا SSH — صفحة الجهاز نفسها تعطي معدّل الترافيك جاهزاً.
       _pulseTplink();
@@ -1167,8 +1177,9 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     // (إقلاع النانو بـSSH يوبيكويتي).
     if (k == DeviceKind.ubiquiti && (_snap?.ubnt?.isMikrotik ?? false)) return RouterOps.canReboot(_snap!.ubnt!.vendor);
     // الراوتر (١٢ نوفمبر — المالك: «وعمل ريبوت»): بأمر صفحته نفسها للعائلات المبنيّة ([RouterOps.canReboot])، وغيرها بلا زرّ
-    // (كان سيُرسل إقلاع النانو بـSSH على منفذٍ مقفول).
-    if (k == DeviceKind.ubiquiti && (_snap?.ubnt?.isRouter ?? false)) return RouterOps.canReboot(_snap!.ubnt!.vendor);
+    // (كان سيُرسل إقلاع النانو بـSSH على منفذٍ مقفول). وجهاز الوصفة مثله أيّاً كان نوعه.
+    final u = _snap?.ubnt;
+    if (k == DeviceKind.ubiquiti && u != null && (u.isRouter || u.isRecipe)) return RouterOps.canReboot(u.vendor);
     // TP-Link (١٠ نوفمبر): بأمر صفحته نفسها ([TplinkPharosService.reboot]).
     return k == DeviceKind.ubiquiti || k == DeviceKind.ont;
   }
@@ -1553,7 +1564,9 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
                 ? tl('راوتر')
                 : (snap.ubnt?.isMikrotik ?? false)
                     ? 'MikroTik'
-                    : 'UBNT',
+                    : (snap.ubnt?.isRecipe ?? false)
+                        ? tl('متصل')
+                        : 'UBNT',
         _ => tl('متصل'),
       };
       fg = AppColors.brandOnSoft;
@@ -1707,6 +1720,11 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
       final r = _whyNoReyee(why!.issue, left);
       if (r != null) return r;
     }
+    // جهاز وصفة («الكاشف»، ٢٦ ديسمبر): باسم شركته، وبيانات دخوله بقسم «راوترات أخرى».
+    if (why?.vendor == UbiquitiStatus.recipeVendor) {
+      final r = _whyNoRecipe(why!.issue, why.brand ?? '');
+      if (r != null) return r;
+    }
     // Tenda (١٢ نوفمبر): كلمة سرٍّ وحدها، ولا قفل معروف — جملتان بكلماته.
     if (why?.vendor == 'tenda') {
       final t = switch (why!.issue) {
@@ -1807,6 +1825,23 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
           ),
         ProbeIssue.readFailed => (
             title: tl('دخلنا إلى الراوتر لكن لم تصل قراءاته'),
+            hint: tl('حدّث بعد لحظات'),
+          ),
+        _ => null,
+      };
+
+  /// جملة «لا قراءة» لجهازٍ تقرؤه وصفةٌ من الخادم — null لما يكفيه النصّ العامّ (رفضٌ، مشغول، لا يجاوب).
+  static ({String title, String hint})? _whyNoRecipe(ProbeIssue issue, String brand) => switch (issue) {
+        ProbeIssue.needsCredentials => (
+            title: brand.isEmpty ? tl('الجهاز يحتاج بيانات دخوله') : tl('جهاز {0} يحتاج بيانات دخوله', [brand]),
+            hint: tl('اكتبها بقسم «راوترات أخرى» من «بيانات الدخول» بالإعدادات، أو لهذا المشترك من زرّ الإعدادات هنا'),
+          ),
+        ProbeIssue.locked => (
+            title: tl('الجهاز أقفل الدخول'),
+            hint: tl('تمّت عليه محاولاتٌ خاطئة — جرّب بعد انتهاء المهلة'),
+          ),
+        ProbeIssue.readFailed => (
+            title: tl('دخلنا إلى الجهاز لكن لم تصل قراءاته'),
             hint: tl('حدّث بعد لحظات'),
           ),
         _ => null,
@@ -2822,15 +2857,25 @@ CopyField _ubntKind(UbiquitiStatus u) {
                   ? (u.model.isEmpty ? 'MikroTik' : 'MikroTik ${u.model}')
                   : u.isReyee
                       ? (u.model.isEmpty ? tl('راوتر Ruijie') : tl('راوتر Ruijie {0}', [u.model]))
-                      : u.isRouter
-                          ? (u.model.isEmpty ? tl('راوتر TP-Link') : tl('راوتر TP-Link {0}', [u.model]))
-                          : null;
+                      : u.isRecipe
+                          ? _recipeName(u)
+                          : u.isRouter
+                              ? (u.model.isEmpty ? tl('راوتر TP-Link') : tl('راوتر TP-Link {0}', [u.model]))
+                              : null;
   return CopyField(
     tl('نوع الجهاز'),
     brand != null
         ? (u.hostname.isEmpty ? brand : '${u.hostname} ($brand)')
         : (u.hostname.isEmpty ? 'Ubiquiti' : '${u.hostname} (UBNT)'),
   );
+}
+
+/// جهاز وصفة («الكاشف»): شركته كما تقولها الوصفة ثمّ طرازه — وكثيرٌ من الطُّرز يبدأ باسم شركته، فلا يُكرَّر.
+String _recipeName(UbiquitiStatus u) {
+  final brand = u.brand.trim(), model = u.model.trim();
+  final name = model.toLowerCase().startsWith(brand.toLowerCase()) ? model : '$brand $model'.trim();
+  if (u.isRouter) return name.isEmpty ? tl('راوتر المشترك') : tl('راوتر {0}', [name]);
+  return name.isEmpty ? tl('جهاز المشترك') : name;
 }
 
 CopyField _ubntFirmware(UbiquitiStatus u) => CopyField(tl('الإصدار'), u.firmware);

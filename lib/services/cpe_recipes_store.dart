@@ -67,6 +67,16 @@ class CpeRecipesStore {
   @visibleForTesting
   static Future<void> get settled => _busy ?? Future.value();
 
+  /// للاختبار: قائمةٌ وصلت الآن (بلا خادم).
+  @visibleForTesting
+  static void debugSet(List<CpeRecipe> list) {
+    reset();
+    _loaded = true;
+    _list = list;
+    _rev = 'test';
+    _next = clock().add(freshFor);
+  }
+
   static void reset() {
     _gen++;
     _list = const [];

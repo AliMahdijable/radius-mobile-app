@@ -71,6 +71,16 @@ void main() {
     expect(CpeFingerprint.stable('color.6636804.less v12345'), 'color.n.less v12345', reason: 'والرقم القصير قد يكون موديلاً ⇒ يبقى');
   });
 
+  test('بصمة البناء باسم الملفّ لا تفرّق (١١ راوتراً حقيقيّاً بصفحة «Opening...» كانت خمس بصمات) — والاسم العاديّ يبقى', () {
+    Map<String, Object> of(String f) => _fp('<title>Opening...</title><script type="module" src="./assets/$f"></script>');
+    const builds = ['index-d3s4zu95.js', 'index-boc1wlnk.js', 'index-pkq-nbbg.js', 'index-c4fo_-kh.js', 'index-bkgx-_mj.js', 'index-BkgXAbMj.js'];
+    expect({for (final f in builds) CpeFingerprint.key(of(f))}, hasLength(1));
+    expect(_marks(of(builds.first)), ['js/index-x.js']);
+    for (final f in ['jquery-security.js', 'app-settings.css', 'login-Password.js', 'jquery-1.8.3.min.js', 'reasy-ui-1.0.3.js', 'b28n_async.js', 'index.js', 'ac-ax3000-5g']) {
+      expect(CpeFingerprint.stable(f), f);
+    }
+  });
+
   test('ما يكتبه صاحب الجهاز داخل الوسوم لا يفرّق جهازين: القيمة والتلميح والأمر — وأسماء الحقول تفرّق', () {
     String page(String who, {String field = 'ssid'}) => '<form action="/login"><input type="text" name="$field" value="$who" placeholder="$who" '
         'onclick="go(\'$who\')" data-owner="$who"><input type="password" name="p"></form>';
@@ -82,6 +92,17 @@ void main() {
     final fp = _fp('<html><head><title>AC10</title><meta name="viewport" content="width=device-width"><meta name="author" content="Someone"></head>'
         '<body><svg><title>Eye icon</title></svg></body></html>');
     expect([fp['title'], fp['generator']], ['AC10', null]);
+  });
+
+  test('الموديل من متغيّره — لا من ربط الحقول (`ng-model`‏، `v-model`): ذاك اسم حقلٍ لا موديل', () {
+    for (final bind in ['ng-model', 'data-ng-model', 'v-model', 'x-model', 'NG-Model']) {
+      expect(_marks(_fp('<input type="password" name="p" $bind="username">')), ['pass/p'], reason: bind);
+    }
+    for (final (code, mark) in [
+      ('var model="AC10"', 'ac10'), ("device_model: 'XC220-G3'", 'xc220-g3'), ('"productModel":"HG8145"', 'hg8145'), ('modelDesc = "TL-WR845N"', 'tl-wr845n'),
+    ]) {
+      expect(_marks(_fp('<script>$code</script>')), contains('model/$mark'), reason: code);
+    }
   });
 
   test('إلى أين تأخذ الصفحةُ صاحبها: meta وسكربت وإطارات', () {
@@ -200,6 +221,16 @@ void main() {
       expect(_marks(r.fp), ['go/login.html', 'form/cgi/auth', 'pass/pw', 'user/user', 'md5', 'js/md5.js']);
       expect(r.fp['body_sha'], _fp(login)['body_sha']);
       expect([for (final h in r.d.hits) h.headers['authorization']], [null, null]);
+    });
+
+    test('تُفتح كما يفتحها المتصفّح: من يردّ طلب السكربت بلا صفحة (airOS ⇒ 204) يُوصل إلى صفحة دخوله', () async {
+      final r = await walk({'/': '>/login.cgi', '/login.cgi': login}, on: (t) {
+        if (t.hit.headers['x-requested-with'] == null) return null;
+        t.html('', status: 204);
+        return true;
+      });
+      expect([for (final p in r.trail) p.status], [302, 200]);
+      expect(_marks(r.fp).first, 'go/login.cgi');
     });
 
     test('عائلتان خلف التحويل نفسه بصمتان؛ وجهازان من الموديل نفسه بصمةٌ واحدة', () async {

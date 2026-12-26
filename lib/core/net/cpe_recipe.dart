@@ -384,6 +384,9 @@ class CpeRecipe {
   final CpeKind kind;
   final String vendor;
   final String label;
+
+  /// اسم شركته كما يُعرض — [label]، وإلّا مورّدها.
+  String get name => label.trim().isEmpty ? vendor : label.trim();
   final int prio;
   final CpeCondSet detect;
   final Map<String, dynamic>? login; // null ⇒ قراءةٌ بلا دخول
@@ -589,6 +592,12 @@ class CpeLint {
     if (extract.isEmpty) _bad('nothing to extract');
     for (final e in extract.entries) {
       _spec(e.value, 'extract.${e.key}');
+    }
+    // بهذه يُحكم على اتّصال المشترك ويُنبَّه ⇒ من راديو وحده: إشارة راوترٍ إلى شبكة الهاتف ليست إشارته إلى السكتر
+    if ('${envelope['kind'] ?? b['kind']}' != 'radio') {
+      for (final k in const ['signalDbm', 'noiseFloorDbm', 'ccqPercent'].where(extract.containsKey)) {
+        _bad('extract.$k needs radio');
+      }
     }
 
     final logout = _map(b['logout']);

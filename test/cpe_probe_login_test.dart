@@ -20,6 +20,7 @@ import 'support/fake_cpe.dart';
 class _Api implements HttpClientAdapter {
   List<Map<String, dynamic>> recipes = [];
   List<String> passwords = [];
+  Map<String, dynamic>? device;
   final noted = <Map<String, dynamic>>[];
 
   @override
@@ -44,7 +45,7 @@ class _Api implements HttpClientAdapter {
           'groups': ['generic']
         });
     }
-    return out({'success': true});
+    return out({'success': true, if (o.uri.path.endsWith('/device')) 'device': device});
   }
 
   @override
@@ -69,7 +70,6 @@ Map<String, dynamic> _recipe({int? maxTries, String id = 'mini.login', String ma
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late _Api api;
-  late HttpClientAdapter saved;
   late Directory tmp;
 
   setUp(() async {
@@ -81,8 +81,7 @@ void main() {
     tmp = await Directory.systemTemp.createTemp('cpe_login');
     CpeRecipesStore.dir = () async => tmp;
     api = _Api();
-    saved = ApiClient.dio.httpClientAdapter;
-    ApiClient.dio.httpClientAdapter = api;
+    ApiClient.dio.httpClientAdapter = api; // لا يُعاد الحقيقيّ بعد الاختبار: طلبٌ متأخّر من فحصه كان يصل الخادم الحيّ
     await DeviceProbeApi.clearAllCaches();
     CpeRecipeEngine.baseFor = (h) => 'http://$h';
     CpeRecipesStore.reset();
@@ -90,7 +89,6 @@ void main() {
   });
 
   tearDown(() async {
-    ApiClient.dio.httpClientAdapter = saved;
     await DeviceProbeApi.clearAllCaches();
     CpeRecipesStore.reset();
     CpeUnknownReporter.reset();
@@ -124,6 +122,18 @@ void main() {
     addTearDown(d.stop);
     return (d, tried);
   }
+
+  test('نوع الجهاز مثبَّتٌ «Ubiquiti» ⇒ تدخله الوصفة ببيانات «راوترات أخرى» كذلك', () async {
+    api
+      ..recipes = [_recipe()]
+      ..passwords = ['good']
+      ..device = {'deviceType': 'ubiquiti'};
+    final (d, tried) = await router();
+    for (var i = 0; i < 2; i++) {
+      expect((await DeviceProbeApi.probe(fallbackIp: d.host, subscriberUsername: 'u1', force: true))?.ubnt?.peerCount, 7);
+    }
+    expect(tried, ['good', 'good']);
+  });
 
   for (final (tries, turns) in [(null, ['w1 w2', 'good']), (1, ['w1', 'w2', 'good'])]) {
     test('كلمتان خاطئتان قبل الصحيحة، والوصفة تحتمل ${tries ?? 'ما لم تقل: ٢'}', () async {

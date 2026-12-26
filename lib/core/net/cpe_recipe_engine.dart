@@ -170,7 +170,6 @@ class CpeRecipeEngine {
       final cookie = ctx.cookieHeader;
       if (cookie.isNotEmpty) req.headers.set(HttpHeaders.cookieHeader, cookie);
       if (ctx.authorization != null) req.headers.set(HttpHeaders.authorizationHeader, ctx.authorization!);
-      if (body == null) req.headers.set('X-Requested-With', 'XMLHttpRequest');
       headers.forEach((k, v) => req.headers.set(k, v, preserveHeaderCase: true));
       if (body != null) {
         final bytes = utf8.encode(body);
@@ -459,13 +458,15 @@ class CpeRecipeEngine {
     final esc = switch (s.ct) { 'json' => CpeEsc.json, 'xml' => CpeEsc.xml, 'text' => CpeEsc.raw, _ => CpeEsc.form };
     final body = s.method != 'POST' ? null : CpeTpl.render(s.body ?? '', ctx.get, esc: esc);
     if (path == null || (s.method == 'POST' && body == null)) return (reply: null, why: 'variable missing');
-    final headers = <String, String>{};
+    final sends = s.method == 'POST' && (s.body != null || sent);
+    // كما تطلب صفحتُه بياناتها — والصفحات نفسها تُفتح بلا هذه العلامة: من الأجهزة من يردّ عليها فارغاً بدل صفحته
+    final headers = <String, String>{if (!sends) 'X-Requested-With': 'XMLHttpRequest'};
     for (final e in s.headers.entries) {
       final v = CpeTpl.render(e.value, ctx.get, esc: CpeEsc.header);
       if (v == null) return (reply: null, why: 'header ${e.key}');
       headers[e.key] = v;
     }
-    final res = await _req(ctx, s.method, path, body: s.method == 'POST' && (s.body != null || sent) ? body : null, ct: s.ct, headers: headers);
+    final res = await _req(ctx, s.method, path, body: sends ? body : null, ct: s.ct, headers: headers);
     if (res == null) return (reply: null, why: null);
     if (s.status != null && !s.status!.contains(res.status)) return (reply: res, why: '${res.status}');
     for (final e in s.vars.entries) {
@@ -547,12 +548,14 @@ class CpeRecipeEngine {
       peerMac: null,
       peerCount: v.number('clients'),
       baseUrl: ctx.base,
-      vendor: r.vendor,
+      vendor: UbiquitiStatus.recipeVendor,
       model: v.text('model'),
       wanOnlineSeconds: v.number('wanOnlineSeconds'),
       wanType: v.text('wanType'),
       wanLinkMbps: v.number('wanLinkMbps'),
       recipeKind: r.kind.name,
+      recipeId: r.id,
+      brand: r.name,
     );
   }
 }
