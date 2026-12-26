@@ -281,6 +281,10 @@ class UbiquitiStatus {
   /// الإنترنت من صفحتي الحالة والتحكّم بالشبكة.
   bool get isTenda => vendor == 'tenda';
 
+  /// راوتر Tenda بواجهة «Web Master» (نظام Http Server/reasy-ui — سطر AC/FH الأقدم، ٢١ ديسمبر) — دخولٌ بـmd5(كلمة السرّ) واليوزر
+  /// الثابت admin؛ قراءةٌ ونفس عمليّات الواي فاي وإعادة التشغيل كبقيّة الراوترات.
+  bool get isTendaWm => vendor == 'tendawm';
+
   /// راوتر TP-Link بواجهة CGI وتعمية GDPR (Archer C50 v4 وأخواته، ١٢ نوفمبر) — يوزر وباسورد.
   bool get isTpCgi => vendor == 'tpcgi';
 
@@ -302,7 +306,7 @@ class UbiquitiStatus {
   bool get isReyee => vendor == 'reyee';
 
   /// جهاز المشترك راوترٌ منزليّ (لا راديو) — ما يُعرض له يختلف: المتّصلون ومدّة الاتصال لا الإشارة والمنافذ.
-  bool get isRouter => isTpClassic || isTpAgile || isTenda || isTpCgi || isTpMer || isTpCgiPlain || isMtRouter || isReyee;
+  bool get isRouter => isTpClassic || isTpAgile || isTenda || isTendaWm || isTpCgi || isTpMer || isTpCgiPlain || isMtRouter || isReyee;
 
   /// سرعة ربط منفذ الإنترنت (WAN) بالميغابت كما يقولها الراوتر («100») — null حين لا يصدّرها (TP-Link الكلاسيكيّ وAgile).
   final int? wanLinkMbps;
