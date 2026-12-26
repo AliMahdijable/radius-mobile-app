@@ -10,7 +10,9 @@ class _FakeGoAhead {
   late HttpServer server;
   String pass = 'sub-pass';
   bool busy = false;
-  int logins = 0, wrong = 0, status = 0;
+  int logins = 0, wrong = 0, status = 0, logouts = 0;
+  bool md5Page = false; // جيل getstok: صفحة الدخول نفسها ومعها md5.js
+  bool noCounter = false; // فيرموير بلا عدّاد متّصلين ⇒ يُعدّون من القائمة
 
   String get host => '127.0.0.1:${server.port}';
   String get b64 => base64.encode(utf8.encode(pass));
@@ -24,6 +26,10 @@ class _FakeGoAhead {
       if (path == '/') {
         res.statusCode = 302;
         res.headers.set(HttpHeaders.locationHeader, 'http://$host/login.html');
+      } else if (path == '/login.html') {
+        res.headers.contentType = ContentType.html;
+        res.write('<html><head><title>Tenda | LOGIN</title>${md5Page ? '<script src="/js/libs/md5.js"></script>' : ''}</head>'
+            '<body><form method="post" action="/login/Auth"><input type="hidden" name="password"></form></body></html>');
       } else if (path == '/login/Auth') {
         logins++;
         final body = await utf8.decoder.bind(req).join();
@@ -40,18 +46,29 @@ class _FakeGoAhead {
           res.statusCode = 302;
           res.headers.set(HttpHeaders.locationHeader, 'http://$host/login.html?1');
         }
-      } else if (path == '/goform/getStatus') {
+      } else if (path.startsWith('/goform/')) {
         if (!cookie.contains('ecos_pw=$b64')) {
           res.statusCode = 302;
           res.headers.set(HttpHeaders.locationHeader, 'http://$host/login.html');
+        } else if (path == '/goform/loginOut') {
+          await utf8.decoder.bind(req).join();
+          logouts++;
+          res.write('{"errCode":"0"}');
         } else {
-          status++;
+          // كالجهاز الحقيقيّ: ما طُلب باسمه وحده — والوحدة تُطلب deviceStatistics وتُردّ deviceStastics (خطأ الشركة الإملائيّ)
+          final asked = (req.uri.queryParameters['modules'] ?? '').split(',').toSet();
+          if (path == '/goform/getStatus') status++;
           res.headers.contentType = ContentType.json;
-          res.write(jsonEncode({
-            'deviceStastics': {'statusOnlineNumber': '7', 'statusDownSpeed': '120'},
-            'systemInfo': {'wanType': 'pppoe', 'wanConnectTime': '99999'},
-            'wanAdvCfg': {'wanSpeedCurrent': '100'},
-          }));
+          res.write(jsonEncode(path == '/goform/getStatus'
+              ? {
+                  if (asked.contains('deviceStatistics'))
+                    'deviceStastics': {if (!noCounter) 'statusOnlineNumber': '7', 'statusDownSpeed': '120'},
+                  if (asked.contains('systemInfo')) 'systemInfo': {'wanType': 'pppoe', 'wanConnectTime': '99999', 'softVersion': 'V12.01.01.42_multi'},
+                  if (asked.contains('wanAdvCfg')) 'wanAdvCfg': {'wanType': 'pppoe', 'wanSpeedCurrent': '100'},
+                }
+              : {
+                  if (asked.contains('onlineList')) 'onlineList': [for (var i = 0; i < 3; i++) {'qosListMac': 'aa:bb:cc:00:00:0$i'}],
+                }));
         }
       } else {
         res.statusCode = 404;
@@ -91,9 +108,20 @@ void main() {
     final snap = await CpeRecipeEngine.readOnce(d.host, recipe, 'sub-pass');
     expect(snap, isNotNull, reason: '${CpeRecipeEngine.lastIssue(d.host)}');
     expect([snap!.vendor, snap.recipeKind, snap.isRouter, snap.isRecipe], ['tenda', 'router', true, true]);
-    expect([snap.peerCount, snap.wanType, snap.wanLinkMbps, snap.wanOnlineSeconds], [7, 'pppoe', 100, 99999]);
-    expect(d.logins, 1);
-    expect(d.status, 1);
+    expect([snap.peerCount, snap.wanType, snap.wanLinkMbps, snap.wanOnlineSeconds], [7, 'PPPoE', 100, 99999]);
+    expect(snap.firmware, 'V12.01.01.42_multi');
+    expect([d.logins, d.status, d.logouts], [1, 1, 1], reason: 'دخولٌ وقراءةٌ وخروج — لا جلسة تبقى على الراوتر');
+  });
+
+  test('فيرموير بلا عدّاد ⇒ يُعدّ المتّصلون من قائمتهم', () async {
+    d.noCounter = true;
+    expect((await CpeRecipeEngine.readOnce(d.host, recipe, 'sub-pass'))?.peerCount, 3);
+  });
+
+  test('الجيل الثاني (صفحته بـmd5.js) ليس لهذه الوصفة ⇒ لا كلمة سرٍّ تُرسل إليه', () async {
+    d.md5Page = true;
+    expect(await CpeRecipeEngine.detect(d.host, [recipe]), isNull);
+    expect(d.logins, 0);
   });
 
   test('كلمة سرٍّ غلط ⇒ rejected ولا يُعاد', () async {
