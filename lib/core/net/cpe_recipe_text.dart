@@ -200,6 +200,9 @@ class CpeGuard {
   /// ما لا يصحّ حتى بمسار الدخول: إعادة تشغيلٍ أو تصفيرٌ أو ترقية — ملتصقاً كان أو لا.
   static bool destructive(String template) => _words(template).any(_destroy.hasMatch);
 
+  /// كلمة الخروج من الجلسة.
+  static final leave = RegExp(r'log(?:in)?[-_]?(?:out|off)|sign[-_]?out', caseSensitive: false);
+
   static final _header = RegExp(r'^[A-Za-z][A-Za-z0-9_-]{0,40}$');
   static const _reserved = {
     'host', 'content-length', 'content-type', 'cookie', 'connection', 'transfer-encoding', 'upgrade', 'te', 'trailer', 'expect', 'proxy-authorization' //

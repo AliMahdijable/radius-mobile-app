@@ -13,7 +13,7 @@ export 'cpe_recipe_text.dart';
 /// ## لغة الوصفة (إصدار [kCpeEngine])
 /// - `detect`: شروطٌ على ردّ `/` بلا دخول (`all`/`any`/`none`)، و`probe` اختياريّ: صفحةٌ ثانية تفصل عائلتين يتشابه أوّلهما.
 /// - `preflight`: صفحةٌ (الافتراض `/`) تُقرأ قبل الدخول؛ مطابقتها (`meaning`: locked أو busy) ⇒ لا دخول. واحدةٌ أو قائمة.
-/// - `login`: `pre` (طلباتٌ تلتقط متغيّرات)، `let` (متغيّراتٌ محسوبة)، الطلب نفسه، ثمّ `ok`/`reject`/`busy`/`locked`.
+/// - `login`: `pre` (طلباتٌ تلتقط متغيّرات)، `let` (متغيّراتٌ محسوبة)، الطلب نفسه، ثمّ `ok`/`reject`/`busy`/`locked`، و`max_tries`.
 /// - `read`: خطواتٌ تُسمّى (`as`) بصيغة `json`/`text`/`html`/`kv`؛ `opt` لا يُسقط القراءة إن غابت. `logout` بعدها.
 /// - `extract`: حقولٌ معروفة وحدها (القائمة في المحرّك) — من مسار JSON، أو مفتاح، أو تسميةٍ بصفحة، أو تعبيرٍ نمطيّ،
 ///   و`{"items":[…]}` بدائل: أوّل ما يُعرف منها.
@@ -390,6 +390,8 @@ class CpeRecipe {
   final List<Map<String, dynamic>> read;
   final Map<String, dynamic> extract;
   final CpeCaps caps;
+
+  /// كم اعتماداً مرفوضاً يحتمله الجهاز قبل أن يُترك ليستريح (`max_tries`) — والافتراض دون أشدّ قفلٍ معروف (٣).
   final int maxTries;
   final Map<String, dynamic> raw;
 
@@ -454,7 +456,7 @@ class CpeRecipe {
         read: [for (final r in (b['read'] as List? ?? const [])) Map<String, dynamic>.from(r as Map)],
         extract: _map(b['extract']) ?? const {},
         caps: CpeCaps.fromJson(_map(j['caps'])),
-        maxTries: (login?['max_tries'] as num?)?.toInt() ?? 1,
+        maxTries: (login?['max_tries'] as num?)?.toInt() ?? 2,
         raw: j,
         engine: ((b['engine'] ?? j['engine']) as num?)?.toInt() ?? 1,
         tls: base?['tls'] == true,
@@ -516,7 +518,7 @@ class CpeLint {
     'from', 'path', 'key', 'after', 're', 'count', 'where', 'sum', 'type', 'div', 'mul', 'map', 'not', 'min', 'max', 'trim', 'lower', 'note' //
   };
   static const _types = {'int', 'float', 'dur', 'bytes', 'kbps'};
-  static const _ports = {80, 443, 4433, 8080, 8443};
+  static const ports = {80, 443, 4433, 8080, 8443};
 
   static List<String> of(Map<String, dynamic> j) {
     final l = CpeLint._();
@@ -545,7 +547,7 @@ class CpeLint {
     final base = _map(b['base']);
     if (base != null) {
       _keys(base, const {'tls', 'port', 'note'}, 'base');
-      if (base['port'] != null && !_ports.contains(base['port'])) _bad('port ${base['port']}');
+      if (base['port'] != null && !ports.contains(base['port'])) _bad('port ${base['port']}');
     }
 
     final detect = _map(b['detect']) ?? const {};
@@ -593,7 +595,7 @@ class CpeLint {
     if (logout != null) {
       _step(logout, 'logout', write: true);
       final p = '${logout['get'] ?? logout['post'] ?? logout['p'] ?? ''} ${CpeStep.bodyText(logout['body']) ?? ''}';
-      if (!_logoutWord.hasMatch(p) || CpeGuard.destructive(p)) _bad('logout path');
+      if (!CpeGuard.leave.hasMatch(p) || CpeGuard.destructive(p)) _bad('logout path');
     }
 
     final pre = (login?['pre'] as List? ?? const []).length + (login?['nonce'] == null ? 0 : 1);
@@ -601,8 +603,6 @@ class CpeLint {
     final all = gates + pre + (login == null ? 0 : 1) + (b['read'] as List? ?? const []).length + (logout == null ? 0 : 1);
     if (all > kCpeMaxRequests) _bad('$all requests');
   }
-
-  static final _logoutWord = RegExp(r'log(?:in)?[-_]?(?:out|off)|sign[-_]?out', caseSensitive: false);
 
   /// كتلةٌ لا تتحقّق إلّا بشيءٍ يُسمّى: شرطٌ مُسمّى بين `all`، أو كلّ بدائل `any` مُسمّاة. والمُسمّى تعبيرٌ من ٤ حروفٍ فأكثر على
   /// ترويسةٍ أو نصّ (لا رمز حالة)، أو بصمة الصفحة.
@@ -620,6 +620,7 @@ class CpeLint {
     _keys(login, _loginKeys, 'login');
     final type = '${login['type'] ?? 'form'}';
     if (!const {'form', 'basic', 'cookie', 'none'}.contains(type)) _bad('login type $type');
+    if (login['max_tries'] case final Object n when n is! int || n < 1) _bad('max_tries $n');
     for (final s in (login['pre'] as List? ?? const [])) {
       _step(Map<String, dynamic>.from(s as Map), 'pre');
     }

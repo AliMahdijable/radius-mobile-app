@@ -14,13 +14,17 @@ enum CpeIssue { rejected, busy, locked, unreachable, readFailed, needsCredential
 /// لماذا لم تُعرف وصفة الجهاز: لم يردّ · لا وصفة تطابقه · تطابقه وصفتان بأولويّةٍ واحدة (لا تخمين).
 enum CpeMiss { silent, none, tie }
 
-/// صفحة الجهاز الأولى كما ردّت بلا دخول، والباب الذي ردّ — يحكم بها التعرّف، ومنها بصمة المجهول (طلبٌ واحدٌ للاثنين).
+/// صفحةٌ من الجهاز كما ردّت بلا دخول، والباب الذي ردّ — بأولاها يحكم التعرّف، ومنها بصمة المجهول (طلبٌ واحدٌ للاثنين).
 class CpeHello {
-  const CpeHello({required this.status, required this.headers, required this.body, this.port = 80, this.tls = false});
+  const CpeHello(
+      {required this.status, required this.headers, required this.body, this.port = 80, this.tls = false, this.host = '', this.path = '/', this.open});
   final int status, port;
   final Map<String, String> headers; // أسماؤها بحروفٍ صغيرة
-  final String body;
+  final String body, host, path;
   final bool tls;
+
+  /// يفتح ما تأخذ إليه هذه الصفحة على الجهاز نفسه — GET واحد بلا دخول. null ⇒ هي نفسها، أو مسارٌ لا يُطلب، أو لم يردّ.
+  final Future<CpeHello?> Function(String to)? open;
 }
 
 typedef CpeLook = ({CpeRecipe? recipe, CpeHello? page, CpeMiss? miss});
@@ -58,8 +62,9 @@ class CpeRecipeEngine {
   static DateTime Function() clock = DateTime.now;
 
   static final _issues = <String, ({CpeIssue issue, String trace, DateTime at})>{};
-  static final _rejected = <String, Set<String>>{}; // host ⇒ بصمات اعتمادٍ مرفوضة
-  static final _held = <String, ({CpeIssue issue, DateTime until})>{}; // «host» مقفول، أو «host|اعتماد» لم يُفهم ردّه
+  static final _rejected = <String, Set<String>>{}; // host ⇒ بصمات اعتمادٍ مرفوضة، لا تُعاد حتى [forget]
+  static final _refusals = <String, Set<String>>{}; // host ⇒ ما رفضه بهذه الجلسة، الأقدم أوّلاً ([inTurn])
+  static final _held = <String, ({CpeIssue issue, DateTime until})>{}; // «host» مقفول أو يستريح، أو «host|اعتماد» لم يُفهم ردّه
   static final _silent = <String, int>{}; // «host|اعتماد» ⇒ كم دخولاً متتالياً قطعه الجهاز بلا ردّ
   static final _running = <String, Future<UbiquitiStatus?>>{}; // «host|اعتماد» ⇒ القراءة الجارية (طلبان معاً = دخولٌ واحد)
   static final _random = Random();
@@ -82,6 +87,7 @@ class CpeRecipeEngine {
   static void reset() {
     _issues.clear();
     _rejected.clear();
+    _refusals.clear();
     _held.clear();
     _silent.clear();
     _running.clear();
@@ -111,6 +117,31 @@ class CpeRecipeEngine {
   static String _origin(String host, ({int port, bool tls}) d) => !d.tls && d.port == 80 ? baseFor(host) : doorFor(host, d.port, d.tls);
 
   static String _base(String host, CpeRecipe r) => _origin(host, _doorOf(r));
+
+  /// «IP:منفذ» من إعداد الوكيل: جهازٌ بعينه خلف التوجيه — بابه هذا وحده، وغيره على العنوان نفسه جهازٌ آخر.
+  static int? _ownPort(String h) => h.contains(':') ? int.tryParse(h.substring(h.lastIndexOf(':') + 1)) : null;
+
+  static CpeHello _hello(_Ctx ctx, _Reply r, ({int port, bool tls}) door, String base, [String path = '/']) => CpeHello(
+      status: r.status, headers: r.headers, body: r.body, port: door.port, tls: door.tls, host: ctx.host, path: path,
+      open: (to) => _open(ctx, door, base, path, to));
+
+  /// ما تأخذ إليه صفحةٌ من الجهاز — على الجهاز نفسه مهما قال التحويل: يذكر اسماً (`tplinkwifi.net`) أو عنوانه الداخليّ، فيُؤخذ منه
+  /// المسار والمنفذ وحدهما.
+  static Future<CpeHello?> _open(_Ctx ctx, ({int port, bool tls}) door, String base, String path, String to) async {
+    final Uri u;
+    try {
+      u = Uri.parse('${door.tls ? 'https' : 'http'}://${ctx.host.split(':').first}:${door.port}$path').resolve(to);
+    } on FormatException {
+      return null;
+    }
+    final at = _ownPort(ctx.host) != null ? door : (port: u.port, tls: u.isScheme('https'));
+    final next = '${u.path.isEmpty ? '/' : u.path}${u.hasQuery ? '?${u.query}' : ''}';
+    if ((at == door ? next == path : !CpeLint.ports.contains(at.port)) || CpeGuard.writes(next)) return null;
+    ctx.extend(_connect + _read);
+    final origin = at == door ? base : _origin(ctx.host, at);
+    final r = await _req(ctx, 'GET', next, base: origin);
+    return r == null ? null : _hello(ctx, r, at, origin, next);
+  }
 
   /// طلبٌ واحد (الحدود كلّها هنا). null ⇒ لا ردّ، و[_Ctx.refused] تقول هل رُفض الاتّصال نفسه.
   static Future<_Reply?> _req(
@@ -190,12 +221,10 @@ class CpeRecipeEngine {
 
   static Future<CpeLook> _look(String h, List<CpeRecipe> usable, {required bool page}) async {
     final ctx = _Ctx(h, baseFor(h), clock().add(_maxTotal));
-    final own = h.contains(':') ? int.tryParse(h.substring(h.lastIndexOf(':') + 1)) : null; // «IP:منفذ» من إعداد الوكيل
+    final own = _ownPort(h);
     CpeHello? first;
-    CpeHello hello(_Reply r, ({int port, bool tls}) d) =>
-        CpeHello(status: r.status, headers: r.headers, body: r.body, port: d.port, tls: d.tls);
     final plain = await _req(ctx, 'GET', '/');
-    if (plain != null && !plain.toTls) first = hello(plain, (port: own ?? 80, tls: false));
+    if (plain != null && !plain.toTls) first = _hello(ctx, plain, (port: own ?? 80, tls: false), ctx.base);
     final matches = [
       if (plain != null)
         for (final r in usable)
@@ -211,16 +240,16 @@ class CpeRecipeEngine {
       for (final door in {...doors, if (page && own == null) https}) {
         if (matches.isNotEmpty) break;
         if (first != null && !doors.contains(door)) break; // عُرفت صفحته من باب وصفة
-        final x = await _req(ctx, 'GET', '/', base: _origin(h, door));
+        final base = _origin(h, door), x = await _req(ctx, 'GET', '/', base: base);
         if (x == null) continue;
-        first ??= hello(x, door);
+        first ??= _hello(ctx, x, door, base);
         matches.addAll([
           for (final r in usable)
             if (_doorOf(r) == door && r.detect.test(x.status, x.headers, x.body)) r
         ]);
       }
       // حوّل إلى https وصمتَ هناك: تحويله نفسه هو ما نعرفه عنه
-      if (plain != null) first ??= hello(plain, (port: own ?? 80, tls: false));
+      if (plain != null) first ??= _hello(ctx, plain, (port: own ?? 80, tls: false), ctx.base);
     }
     matches.sort((a, b) => b.prio.compareTo(a.prio));
 
@@ -251,11 +280,21 @@ class CpeRecipeEngine {
     return (recipe: null, page: first, miss: first == null ? CpeMiss.silent : CpeMiss.none);
   }
 
+  /// الاعتماد بهذه الوصفة — وصفةٌ صُحّحت (rev أعلى) لا ترث حكم سابقتها عليه.
+  static String _tag(CpeRecipe r, String username, String password) => '${r.id}@${r.rev}:$username:${password.hashCode}';
+
+  /// الاعتمادات بدورها: ما لم يرفضه هذا الجهاز أوّلاً، ثمّ الأقدم رفضاً — فما لم يُجرَّب لا يبقى خلف ما رُفض حين يبلغ الجهاز حدّ
+  /// وصفته (`max_tries`)، وكلّ تحديثٍ باليد يجرّب.
+  static List<T> inTurn<T>(String host, CpeRecipe r, List<T> creds, ({String username, String password}) Function(T c) of) {
+    final past = [...?_refusals[host.trim()]];
+    int at(T c) => past.indexOf(_tag(r, of(c).username, of(c).password));
+    return [...creds.where((c) => at(c) < 0), ...creds.where((c) => at(c) >= 0).toList()..sort((a, b) => at(a) - at(b))];
+  }
+
   /// تنفيذ الوصفة باعتمادٍ واحد ⇒ لقطة أو null (السبب في [lastIssue]). المرفوض لا يُعاد، وما لم يُفهم ردّ دخوله يُمسك [holdFor]،
   /// وقراءتان معاً بنفس الاعتماد دخولٌ واحد.
   static Future<UbiquitiStatus?> readOnce(String host, CpeRecipe r, String password, {String username = ''}) {
-    final h = host.trim();
-    final tag = '${r.id}@${r.rev}:$username:${password.hashCode}'; // وصفةٌ صُحّحت (rev أعلى) لا ترث حكم سابقتها على الاعتماد
+    final h = host.trim(), tag = _tag(r, username, password);
     final key = '$h|$tag';
     return _running[key] ??= _once(h, r, password, username, tag).whenComplete(() {
       _running.remove(key);
@@ -341,7 +380,11 @@ class CpeRecipeEngine {
       return true;
     }
     if (_says(r, 'reject', x) || (r.loginType == 'basic' && x.status == 401)) {
-      (_rejected[h] ??= <String>{}).add(tag);
+      final no = (_rejected[h] ??= <String>{})..add(tag);
+      (_refusals[h] ??= <String>{})
+        ..remove(tag)
+        ..add(tag);
+      if (no.length % r.maxTries == 0) _hold(h, CpeIssue.rejected); // كلماتٌ خاطئة أكثر الآن قد تقفله على صاحبه
       _note(h, CpeIssue.rejected, 'login rejected');
       return true;
     }
@@ -484,6 +527,7 @@ class CpeRecipeEngine {
       return null;
     }
     _rejected[h]?.remove(tag);
+    _refusals[h]?.remove(tag);
     _issues.remove(h);
     return UbiquitiStatus(
       hostname: '',
