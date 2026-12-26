@@ -1,6 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
+import '../../api/device_reach.dart' show DeviceReach;
 import '../../models/device_health.dart';
 import 'cpe_recipe.dart';
 import 'device_net.dart';
@@ -9,234 +13,438 @@ enum CpeIssue { rejected, busy, locked, unreachable, readFailed, needsCredential
 
 /// محرّك «الكاشف»: ينفّذ [CpeRecipe] (بياناتٌ من الخادم) على جهازٍ حقيقيّ عبر DeviceNet (فيعمل بوضع VPN كبقيّة قرّاء الـCPE).
 /// ⛔ حدودٌ يفرضها المحرّك لا الوصفة: نفس عنوان الجهاز، مسارات تبدأ بـ`/` بلا `..` ولا `://`، GET/POST فقط، ≤[_maxReq] طلباً،
-/// محاولةٌ واحدة لكلّ اعتماد ثمّ يُتذكّر الرفض (لا قفلٌ للأجهزة)، وفحص «مقفول/مشغول» قبل أيّ دخول. لا كتابة هنا (قراءةٌ فقط).
+/// ردٌّ ≤[_maxBody]، مهلةٌ للقراءة كلّها، محاولةٌ واحدة لكلّ اعتماد ثمّ يُتذكّر الرفض (لا قفلٌ للأجهزة)، وفحص «مقفول/مشغول» قبل أيّ دخول.
+/// لا كتابة هنا (قراءةٌ فقط — [CpeGuard.writes])، ووصفةٌ لا نفهمها كاملةً لا تُشغَّل ([CpeRecipe.problems]).
 class CpeRecipeEngine {
   CpeRecipeEngine._();
 
-  static const _maxReq = 15;
+  static const _maxReq = kCpeMaxRequests;
+  static const _maxProbes = 4;
+  static const _maxBody = 262144;
   static const _connect = Duration(seconds: 5);
   static const _read = Duration(seconds: 12);
+
+  /// أطول ما تأخذه قراءةٌ كاملة أو تعرّف — جهازٌ يجرّ كلّ طلبٍ إلى مهلته لا يعلّق الفحص دقائق.
+  static const _maxTotal = Duration(seconds: 45);
+
+  /// دخولٌ لم يُفهم ردّه، أو جهازٌ قال «مقفول»: لا يُعاد قبلها — إعادة المحاولة كلّ جولةٍ هي ما يقفل الأجهزة.
+  static const holdFor = Duration(minutes: 10);
+
+  /// مهلة الخروج من الجلسة بعد القراءة — ولو انتهت مهلتها: جهازٌ يبقى مشغولاً بجلستنا يمنع صاحبه.
+  static const _leave = Duration(seconds: 6);
 
   /// أصل الجهاز (منفذٌ محلّيّ للاختبار).
   static String Function(String host) baseFor = (h) => 'http://$h';
 
+  /// أصله حين لا تكون واجهته على 80 (`base`: ‏tls أو port).
+  static String Function(String host, int port, bool tls) doorFor = _door;
+  static String _door(String h, int port, bool tls) => tls ? (port == 443 ? 'https://$h' : 'https://$h:$port') : 'http://$h:$port';
+
+  /// الساعة (تُحقن في الاختبار).
+  static DateTime Function() clock = DateTime.now;
+
   static final _issues = <String, ({CpeIssue issue, String trace, DateTime at})>{};
   static final _rejected = <String, Set<String>>{}; // host ⇒ بصمات اعتمادٍ مرفوضة
+  static final _held = <String, ({CpeIssue issue, DateTime until})>{}; // «host» مقفول، أو «host|اعتماد» لم يُفهم ردّه
+  static final _silent = <String, int>{}; // «host|اعتماد» ⇒ كم دخولاً متتالياً قطعه الجهاز بلا ردّ
+  static final _running = <String, Future<UbiquitiStatus?>>{}; // «host|اعتماد» ⇒ القراءة الجارية (طلبان معاً = دخولٌ واحد)
+  static final _random = Random();
 
   static ({CpeIssue issue, String trace})? lastIssue(String host) {
     final i = _issues[host.trim()];
     return i == null ? null : (issue: i.issue, trace: i.trace);
   }
 
-  static void _note(String h, CpeIssue issue, String trace) => _issues[h] = (issue: issue, trace: trace, at: DateTime.now());
+  static void _note(String h, CpeIssue issue, String trace) => _issues[h] = (issue: issue, trace: trace, at: clock());
 
   static void forget(String host) {
     final h = host.trim();
     _issues.remove(h);
     _rejected.remove(h);
+    _held.removeWhere((k, _) => k == h || k.startsWith('$h|'));
+    _silent.removeWhere((k, _) => k.startsWith('$h|'));
   }
 
   static void reset() {
     _issues.clear();
     _rejected.clear();
+    _held.clear();
+    _silent.clear();
+    _running.clear();
   }
 
-  static bool _safePath(String p) => p.startsWith('/') && !p.contains('://') && !p.contains('..');
-
-  static String _cookie(HttpHeaders h, String? name) {
-    final out = <String>[];
-    for (final c in h[HttpHeaders.setCookieHeader] ?? const <String>[]) {
-      final first = c.split(';').first.trim();
-      if (!first.contains('=')) continue;
-      if (name == null || name.isEmpty || first.startsWith('$name=')) out.add(first);
-    }
-    return out.join('; ');
+  /// يعيد ما حُقن للاختبار.
+  @visibleForTesting
+  static void restoreSeams() {
+    baseFor = (h) => 'http://$h';
+    doorFor = _door;
+    clock = DateTime.now;
   }
 
-  /// عدّاد الطلبات لكلّ تنفيذٍ (يُفرض الحدّ ضمنه).
-  static Future<({int status, Map<String, String> headers, HttpHeaders raw, String body})?> _req(
+  static void _hold(String key, CpeIssue issue) => _held[key] = (issue: issue, until: clock().add(holdFor));
+
+  static CpeIssue? _heldIssue(String key) {
+    final x = _held[key];
+    if (x == null) return null;
+    if (clock().isBefore(x.until)) return x.issue;
+    _held.remove(key);
+    return null;
+  }
+
+  static String _base(String host, CpeRecipe r) {
+    final port = r.port ?? (r.tls ? 443 : 80);
+    return !r.tls && port == 80 ? baseFor(host) : doorFor(host, port, r.tls);
+  }
+
+  /// طلبٌ واحد (الحدود كلّها هنا). null ⇒ لا ردّ، و[_Ctx.refused] تقول هل رُفض الاتّصال نفسه.
+  static Future<_Reply?> _req(
     _Ctx ctx,
     String method,
     String path, {
-    String? cookie,
+    String? base,
     String? body,
+    String ct = 'form',
+    Map<String, String> headers = const {},
   }) async {
-    if (ctx.n >= _maxReq || !(method == 'GET' || method == 'POST') || !_safePath(path)) return null;
+    ctx.refused = false;
+    if (ctx.n >= _maxReq || !(method == 'GET' || method == 'POST') || !CpeGuard.safePath(path)) return null;
+    final left = ctx.left;
+    if (left <= Duration.zero) return null;
+    Duration cap(Duration d) => d < left ? d : left;
     ctx.n++;
-    final base = baseFor(ctx.host);
+    final origin = base ?? ctx.base;
     final client = DeviceNet.cpeHttp(HttpClient()
       ..connectionTimeout = _connect
       ..badCertificateCallback = (_, __, ___) => true);
     try {
-      final req = await client.openUrl(method, Uri.parse('$base$path')).timeout(_connect);
+      final req = await client.openUrl(method, Uri.parse('$origin$path')).timeout(cap(_connect));
       req.followRedirects = false;
-      req.headers.set(HttpHeaders.refererHeader, '$base/');
-      if (cookie != null && cookie.isNotEmpty) req.headers.set(HttpHeaders.cookieHeader, cookie);
+      req.headers.set(HttpHeaders.refererHeader, '$origin/');
+      final cookie = ctx.cookieHeader;
+      if (cookie.isNotEmpty) req.headers.set(HttpHeaders.cookieHeader, cookie);
+      if (ctx.authorization != null) req.headers.set(HttpHeaders.authorizationHeader, ctx.authorization!);
+      if (body == null) req.headers.set('X-Requested-With', 'XMLHttpRequest');
+      headers.forEach((k, v) => req.headers.set(k, v, preserveHeaderCase: true));
       if (body != null) {
         final bytes = utf8.encode(body);
-        req.headers.contentType = ContentType('application', 'x-www-form-urlencoded', charset: 'utf-8');
+        req.headers.contentType = switch (ct) {
+          'json' => ContentType('application', 'json', charset: 'utf-8'),
+          'xml' => ContentType('text', 'xml', charset: 'utf-8'),
+          'text' => ContentType('text', 'plain', charset: 'utf-8'),
+          _ => ContentType('application', 'x-www-form-urlencoded', charset: 'utf-8'),
+        };
         req.contentLength = bytes.length;
         req.add(bytes);
-      } else {
-        req.headers.set('X-Requested-With', 'XMLHttpRequest');
       }
-      final res = await req.close().timeout(_read);
-      final raw = await res.fold<List<int>>(<int>[], (a, b) => a..addAll(b)).timeout(_read);
-      if (raw.length > 262144) return null; // ≤256KB
-      final headers = <String, String>{};
-      res.headers.forEach((k, v) => headers[k.toLowerCase()] = v.join(', '));
-      return (status: res.statusCode, headers: headers, raw: res.headers, body: utf8.decode(raw, allowMalformed: true));
-    } catch (_) {
+      final res = await req.close().timeout(cap(_read));
+      final raw = <int>[];
+      await for (final chunk in res.timeout(cap(_read))) {
+        raw.addAll(chunk);
+        if (raw.length > _maxBody || ctx.left <= Duration.zero) return null; // ≤256KB، وقطراتٌ لا تنتهي ليست ردّاً
+      }
+      final h = <String, String>{};
+      res.headers.forEach((k, v) => h[k.toLowerCase()] = v.join(', '));
+      final reply = _Reply(res.statusCode, h, res.headers[HttpHeaders.setCookieHeader] ?? const [], utf8.decode(raw, allowMalformed: true));
+      ctx.keep(reply);
+      return reply;
+    } catch (e) {
+      ctx.refused = DeviceReach.isRefused(e);
       return null;
     } finally {
       client.close(force: true);
     }
   }
 
-  static Object? _parse(String fmt, String body) {
-    if (fmt == 'json') {
-      try {
-        return jsonDecode(body);
-      } catch (_) {
+  /// أيّ وصفةٍ يطابقها هذا الجهاز (بلا دخول)؟ الأعلى prio، والتعادل ⇒ null (لا تخمين). [recipes] المدعومة والمفعّلة فقط.
+  /// طلبٌ واحد على `/`، ومعه صفحةٌ ثانية (`detect.probe`) لمن تطابق أوّلها وطلبتها وصفته فقط. ومن واجهته على منفذٍ آخر (يرفض 80،
+  /// أو يحوّل منه إلى https) يُسأل هناك إن كانت بين الوصفات من هي عليه.
+  static Future<CpeRecipe?> detect(String host, List<CpeRecipe> recipes) async {
+    final h = host.trim();
+    final usable = [
+      for (final r in recipes)
+        if (r.caps.enabled && r.supported && !r.detect.isEmpty) r
+    ];
+    if (usable.isEmpty) return null;
+    final ctx = _Ctx(h, baseFor(h), clock().add(_maxTotal));
+    final plain = await _req(ctx, 'GET', '/');
+    final matches = [
+      if (plain != null)
+        for (final r in usable)
+          if (r.detect.test(plain.status, plain.headers, plain.body)) r
+    ];
+    if (plain == null ? ctx.refused : plain.toTls) {
+      final doors = {
+        for (final r in usable)
+          if (r.tls || (plain == null && (r.port ?? 80) != 80)) _base(h, r)
+      };
+      for (final door in doors.take(2)) {
+        if (matches.isNotEmpty) break;
+        final page = await _req(ctx, 'GET', '/', base: door);
+        if (page == null) continue;
+        matches.addAll([
+          for (final r in usable)
+            if (_base(h, r) == door && r.detect.test(page.status, page.headers, page.body)) r
+        ]);
+      }
+    }
+    matches.sort((a, b) => b.prio.compareTo(a.prio));
+
+    // الأعلى أوّلاً: طبقةٌ طبقة، ولا يُسأل الجهاز عن الأدنى ما دام الأعلى حسم
+    final pages = <String, _Reply?>{};
+    for (var i = 0; i < matches.length;) {
+      final prio = matches[i].prio;
+      final sure = <CpeRecipe>[];
+      for (; i < matches.length && matches[i].prio == prio; i++) {
+        final r = matches[i];
+        final probe = r.probe;
+        if (probe == null) {
+          sure.add(r);
+          continue;
+        }
+        final base = _base(h, r);
+        final key = '$base${probe.path}';
+        if (!pages.containsKey(key)) {
+          if (pages.length >= _maxProbes) return null; // لم يُفصل بينها ⇒ لا تخمين
+          pages[key] = await _req(ctx, 'GET', probe.path, base: base);
+        }
+        final p = pages[key];
+        if (p != null && probe.when.test(p.status, p.headers, p.body)) sure.add(r);
+      }
+      if (sure.length == 1) return sure.first;
+      if (sure.length > 1) return null; // غامض ⇒ لا تخمين
+    }
+    return null;
+  }
+
+  /// تنفيذ الوصفة باعتمادٍ واحد ⇒ لقطة أو null (السبب في [lastIssue]). المرفوض لا يُعاد، وما لم يُفهم ردّ دخوله يُمسك [holdFor]،
+  /// وقراءتان معاً بنفس الاعتماد دخولٌ واحد.
+  static Future<UbiquitiStatus?> readOnce(String host, CpeRecipe r, String password, {String username = ''}) {
+    final h = host.trim();
+    final tag = '${r.id}:$username:${password.hashCode}';
+    final key = '$h|$tag';
+    return _running[key] ??= _once(h, r, password, username, tag).whenComplete(() {
+      _running.remove(key);
+    });
+  }
+
+  static Future<UbiquitiStatus?> _once(String h, CpeRecipe r, String password, String username, String tag) async {
+    if (!r.supported) {
+      _note(h, CpeIssue.readFailed, 'unsupported recipe ${r.id}: ${r.problems.first}');
+      return null;
+    }
+    if (!r.caps.enabled || !r.caps.read) {
+      _note(h, CpeIssue.readFailed, 'recipe off ${r.id}');
+      return null;
+    }
+    final signsIn = r.loginType != 'none';
+    if (signsIn) {
+      if (_rejected[h]?.contains(tag) ?? false) {
+        _note(h, CpeIssue.rejected, 'remembered');
+        return null;
+      }
+      final held = _heldIssue(h) ?? _heldIssue('$h|$tag');
+      if (held != null) {
+        _note(h, held, 'held');
         return null;
       }
     }
-    return body; // text/kv: نصٌّ خام للـregex
-  }
-
-  /// اختبار كتلة شرطٍ (CpeCondSet مخزَّنة raw في login) على ردّ.
-  static bool _cond(Object? spec, int status, Map<String, String> headers, String body) {
-    if (spec is! Map) return false;
-    return CpeCondSet(all: [CpeCond.fromJson(Map<String, dynamic>.from(spec))]).test(status, headers, body);
-  }
-
-  /// أيّ وصفةٍ يطابقها هذا الجهاز (بلا دخول)؟ الأعلى prio، والتعادل ⇒ null (لا تخمين). [recipes] المدعومة فقط.
-  static Future<CpeRecipe?> detect(String host, List<CpeRecipe> recipes) async {
-    final c = _Ctx(host.trim());
-    final root = await _req(c, 'GET', '/');
-    if (root == null) return null;
-    final matches = <CpeRecipe>[];
-    for (final r in recipes) {
-      if (!r.supported || r.detect.isEmpty) continue;
-      if (r.detect.test(root.status, root.headers, root.body)) matches.add(r);
-    }
-    if (matches.isEmpty) return null;
-    matches.sort((a, b) => b.prio.compareTo(a.prio));
-    if (matches.length > 1 && matches[0].prio == matches[1].prio) return null; // غامض ⇒ لا تخمين
-    return matches.first;
-  }
-
-  /// تنفيذ الوصفة باعتمادٍ واحد ⇒ لقطة أو null (السبب في [lastIssue]). المرفوض لا يُعاد.
-  static Future<UbiquitiStatus?> readOnce(String host, CpeRecipe r, String password, {String username = ''}) async {
-    final h = host.trim();
-    if (!r.supported) {
-      _note(h, CpeIssue.readFailed, 'unsupported recipe ${r.id}');
-      return null;
-    }
-    final tag = '${r.id}:$username:${password.hashCode}';
-    if (_rejected[h]?.contains(tag) ?? false) {
-      _note(h, CpeIssue.rejected, 'remembered');
-      return null;
-    }
-    final ctx = _Ctx(h);
+    final ctx = _Ctx(h, _base(h, r), clock().add(_maxTotal))..only = _cookieNames(r.login?['cookie_name']);
+    ctx.vars.addAll({
+      'u': username,
+      'p': password,
+      'up': '$username:$password',
+      'host': h.split(':').first,
+      'now': '${clock().millisecondsSinceEpoch ~/ 1000}',
+      'nowms': '${clock().millisecondsSinceEpoch}',
+      'rand': '${_random.nextInt(9000000) + 1000000}',
+      'randhex': [for (var i = 0; i < 32; i++) _random.nextInt(16).toRadixString(16)].join(),
+    });
 
     // فحص القفل قبل الدخول
-    if (!r.preflight.isEmpty) {
-      final pf = await _req(ctx, 'GET', '/');
+    final seen = <String, _Reply>{};
+    for (final g in r.gates) {
+      final pf = seen[g.path] ?? await _req(ctx, 'GET', g.path);
       if (pf == null) {
         _note(h, CpeIssue.unreachable, 'preflight no-reply');
         return null;
       }
-      if (r.preflight.test(pf.status, pf.headers, pf.body)) {
-        _note(h, CpeIssue.locked, 'preflight locked/busy');
+      seen[g.path] = pf;
+      if (g.when.test(pf.status, pf.headers, pf.body)) {
+        _note(h, g.busy ? CpeIssue.busy : CpeIssue.locked, 'preflight ${g.busy ? 'busy' : 'locked'}');
         return null;
       }
     }
 
-    String cookie = '';
-    final login = r.login;
-    if (login != null && '${login['type']}' != 'none') {
-      // nonce اختياريّ (md5b64nonce)
-      String? nonce;
-      if (login['nonce'] is Map) {
-        final nj = Map<String, dynamic>.from(login['nonce'] as Map);
-        final nr = await _req(ctx, '${nj['m'] ?? 'GET'}', '${nj['p'] ?? nj['get']}');
-        if (nr == null) {
-          _note(h, CpeIssue.unreachable, 'nonce no-reply');
-          return null;
-        }
-        if (nj['json'] != null) {
-          final j = _parse('json', nr.body);
-          nonce = j is Map ? '${j[nj['json']] ?? ''}' : null;
-        } else if (nj['re'] != null) {
-          final m = RegExp('${nj['re']}').firstMatch(nr.body);
-          nonce = m != null && m.groupCount >= 1 ? m.group(1) : null;
-        }
-        if (nonce == null || nonce.isEmpty) {
-          _note(h, CpeIssue.readFailed, 'nonce missing');
-          return null;
-        }
-      }
-      final enc = r.pwEnc ?? 'plain';
-      final body = '${login['body'] ?? ''}'
-          .replaceAll('{u}', Uri.encodeQueryComponent(username))
-          .replaceAll(RegExp(r'\{p(?::[a-z0-9]+)?\}'), Uri.encodeQueryComponent(CpePwEnc.encode(enc, password, nonce: nonce)))
-          .replaceAll('{nonce}', nonce ?? '');
-      final method = '${login['m'] ?? 'POST'}';
-      final lr = await _req(ctx, method, '${login['post'] ?? login['p']}', body: method == 'POST' ? body : null);
-      if (lr == null) {
-        _note(h, CpeIssue.unreachable, 'login no-reply');
-        return null;
-      }
-      cookie = _cookie(lr.raw, login['cookie_name'] as String?);
-      // رفض/مشغول صريح
-      if (_cond(login['reject'], lr.status, lr.headers, lr.body)) {
-        (_rejected[h] ??= <String>{}).add(tag);
-        _note(h, CpeIssue.rejected, 'login rejected');
-        return null;
-      }
-      if (_cond(login['busy'], lr.status, lr.headers, lr.body)) {
-        _note(h, CpeIssue.busy, 'login busy');
-        return null;
-      }
-      // نجاح
-      final ok = login['ok'];
-      final okNow = ok is Map
-          ? ((ok['cookie'] == true && cookie.isNotEmpty) ||
-              (ok['status'] is num && lr.status == ok['status']) ||
-              (ok['re'] != null && _cond(ok, lr.status, lr.headers, lr.body)))
-          : cookie.isNotEmpty;
-      if (!okNow) {
-        _note(h, CpeIssue.readFailed, 'login not ok (${lr.status})');
-        return null;
+    if (signsIn && !await _signIn(ctx, r, tag)) return null;
+    try {
+      return await _readAll(ctx, r, tag);
+    } finally {
+      final out = r.logout;
+      if (out != null && signsIn) {
+        ctx.extend(_leave);
+        await _run(ctx, out); // لا يبقى الجهاز مشغولاً بجلستنا — ولا يغيّر نتيجة القراءة
       }
     }
+  }
 
-    // القراءة
+  static Set<String> _cookieNames(Object? v) => {
+        for (final s in '${v ?? ''}'.split(','))
+          if (s.trim().isNotEmpty) s.trim()
+      };
+
+  static bool _says(CpeRecipe r, String k, _Reply x) {
+    final c = CpeCondSet.of(r.login?[k]);
+    return !c.isEmpty && c.test(x.status, x.headers, x.body);
+  }
+
+  /// هل قال الجهاز صراحةً «مقفول» أو «مرفوض» أو «مشغول»؟ true ⇒ السبب مسجّلٌ ومُتذكَّر، ولا قراءة.
+  static bool _refusal(_Ctx ctx, CpeRecipe r, String tag, _Reply x) {
+    final h = ctx.host;
+    if (_says(r, 'locked', x)) {
+      _hold(h, CpeIssue.locked);
+      _note(h, CpeIssue.locked, 'login locked');
+      return true;
+    }
+    if (_says(r, 'reject', x) || (r.loginType == 'basic' && x.status == 401)) {
+      (_rejected[h] ??= <String>{}).add(tag);
+      _note(h, CpeIssue.rejected, 'login rejected');
+      return true;
+    }
+    if (_says(r, 'busy', x)) {
+      _note(h, CpeIssue.busy, 'login busy');
+      return true;
+    }
+    return false;
+  }
+
+  /// الدخول كاملاً: ما قبله، ثمّ الطلب، ثمّ حكم ردّه. false ⇒ السبب مسجّل.
+  static Future<bool> _signIn(_Ctx ctx, CpeRecipe r, String tag) async {
+    final h = ctx.host, key = '$h|$tag';
+    final login = r.login!;
+    for (final s in r.pre) {
+      final x = await _run(ctx, s);
+      if (x.reply == null || x.why != null) {
+        _note(h, x.why == null ? CpeIssue.unreachable : CpeIssue.readFailed, 'pre ${x.why ?? 'no-reply'}');
+        return false;
+      }
+    }
+    final step = r.loginStep!;
+    if (!ctx.compute(step.let)) {
+      _note(h, CpeIssue.readFailed, 'login let');
+      return false;
+    }
+    final own = login['cookie'];
+    if (own is String) {
+      final c = CpeTpl.render(own, ctx.get, esc: CpeEsc.header);
+      if (c == null) {
+        _note(h, CpeIssue.readFailed, 'login cookie');
+        return false;
+      }
+      ctx.ownCookie = c;
+    }
+    if (r.loginType == 'basic') ctx.authorization = 'Basic ${base64.encode(utf8.encode(ctx.vars['up']!))}';
+    if (r.loginType != 'form') return true; // لا طلب دخول: الحكم من أوّل قراءة
+
+    ctx.fresh.clear();
+    final x = await _run(ctx, step, sent: true, escPath: CpeEsc.form);
+    final lr = x.reply;
+    if (lr == null) {
+      // أجهزةٌ تقطع الاتّصال على الكلمة الخطأ بدل أن تجيب: مرّتان متتاليتان ⇒ لا ثالثة الآن
+      if (x.why == null && !ctx.refused) {
+        final n = (_silent[key] ?? 0) + 1;
+        n < 2 ? _silent[key] = n : _silent.remove(key);
+        if (n >= 2) _hold(key, CpeIssue.unreachable);
+      }
+      _note(h, x.why == null ? CpeIssue.unreachable : CpeIssue.readFailed, 'login ${x.why ?? 'no-reply'}');
+      return false;
+    }
+    _silent.remove(key);
+    if (_refusal(ctx, r, tag, lr)) return false;
+    // نجاح: ما تقوله الوصفة، وإلّا كوكي جديدة أو ما التُقط من الردّ
+    final ok = login['ok'];
+    final signed = ctx.fresh.isNotEmpty;
+    final okNow = ok is Map
+        ? ((ok['cookie'] == true && signed) || (ok['status'] is num && lr.status == ok['status']) || _says(r, 'ok', lr))
+        : signed || step.vars.isNotEmpty;
+    if (!okNow || x.why != null) {
+      _hold(key, CpeIssue.readFailed);
+      _note(h, CpeIssue.readFailed, 'login not ok (${x.why ?? lr.status})');
+      return false;
+    }
+    return true;
+  }
+
+  /// خطوةٌ واحدة بقوالبها وما تلتقطه. `why` = سببٌ منّا (متغيّرٌ غائب، رمزٌ غير مقبول) لا انقطاع.
+  static Future<({_Reply? reply, String? why})> _run(_Ctx ctx, CpeStep s, {bool sent = false, CpeEsc escPath = CpeEsc.path}) async {
+    if (!sent && !ctx.compute(s.let)) return (reply: null, why: 'let');
+    final path = CpeTpl.render(s.path, ctx.get, esc: escPath);
+    final esc = switch (s.ct) { 'json' => CpeEsc.json, 'xml' => CpeEsc.xml, 'text' => CpeEsc.raw, _ => CpeEsc.form };
+    final body = s.method != 'POST' ? null : CpeTpl.render(s.body ?? '', ctx.get, esc: esc);
+    if (path == null || (s.method == 'POST' && body == null)) return (reply: null, why: 'variable missing');
+    final headers = <String, String>{};
+    for (final e in s.headers.entries) {
+      final v = CpeTpl.render(e.value, ctx.get, esc: CpeEsc.header);
+      if (v == null) return (reply: null, why: 'header ${e.key}');
+      headers[e.key] = v;
+    }
+    final res = await _req(ctx, s.method, path, body: s.method == 'POST' && (s.body != null || sent) ? body : null, ct: s.ct, headers: headers);
+    if (res == null) return (reply: null, why: null);
+    if (s.status != null && !s.status!.contains(res.status)) return (reply: res, why: '${res.status}');
+    for (final e in s.vars.entries) {
+      final v = _capture(e.value, res);
+      if (v == null) return (reply: res, why: '${e.key} missing');
+      ctx.vars[e.key] = v;
+    }
+    return (reply: res, why: null);
+  }
+
+  /// قيمةٌ من ردّ: مسار JSON، أو كوكي، أو تعبيرٌ على ترويسةٍ أو النصّ — وإلّا `def`، وإلّا null.
+  static String? _capture(Map<String, dynamic> spec, _Reply res) {
+    Object? v;
+    if (spec['json'] != null) {
+      v = CpeExtract.jsonPath(CpePage.json(res.body), '${spec['json']}');
+      if (v is Map || v is List) v = null;
+    } else if (spec['cookie'] != null) {
+      v = _Ctx.cookiesOf(res.cookies)['${spec['cookie']}'];
+    } else {
+      v = spec['header'] != null ? res.headers['${spec['header']}'.toLowerCase()] : res.body;
+    }
+    if (spec['re'] != null && v != null) {
+      final m = CpeRe.of('${spec['re']}').firstMatch('$v');
+      v = m != null && m.groupCount >= 1 ? m.group(1) : null;
+    }
+    final s = v == null ? '' : '$v'.trim();
+    if (s.isNotEmpty && s.length <= 4096) return s;
+    return spec['def'] == null ? null : '${spec['def']}';
+  }
+
+  /// ردودٌ تعني «سجّل الدخول» لا «هاك الصفحة».
+  static const _sentAway = {301, 302, 303, 307, 401, 403};
+
+  static Future<UbiquitiStatus?> _readAll(_Ctx ctx, CpeRecipe r, String tag) async {
+    final h = ctx.host, key = '$h|$tag', type = r.loginType;
     final sources = <String, Object?>{};
-    for (final rd in r.read) {
-      final res = await _req(ctx, '${rd['m'] ?? 'GET'}', '${rd['get'] ?? rd['p']}', cookie: cookie.isEmpty ? null : cookie);
-      if (res == null || res.status != 200) {
-        _note(h, CpeIssue.readFailed, 'read ${rd['as']} ${res?.status ?? 'no-reply'}');
+    var judged = type == 'form' || type == 'none'; // basic وcookie: أوّل ردٍّ هو ردّ الدخول
+    for (final s in r.reads) {
+      final x = await _run(ctx, s);
+      final res = x.reply;
+      if (!judged && res != null) {
+        judged = true;
+        if (_refusal(ctx, r, tag, res)) return null;
+      }
+      if (res == null || x.why != null) {
+        if (s.opt) continue; // صفحةٌ لا يملكها كلّ فيرموير — حقولها تبقى مجهولة
+        // دخولٌ «نجح» وأوّل صفحةٍ تعيدنا إليه: لم ينجح، ولا يُعاد كلّ جولة
+        if (type != 'none' && sources.isEmpty && _sentAway.contains(res?.status)) _hold(key, CpeIssue.readFailed);
+        _note(h, CpeIssue.readFailed, 'read ${s.as} ${x.why ?? 'no-reply'}');
         return null;
       }
-      sources['${rd['as'] ?? 'r'}'] = _parse('${rd['fmt'] ?? 'json'}', res.body);
+      sources[s.as] = CpePage.parse(s.fmt, res.body);
     }
-
-    // الاستخراج إلى الحقول المعروفة
-    int? asInt(Object? v) => v is int ? v : (v is num ? v.round() : (v is String ? int.tryParse(v) : null));
-    String asStr(Object? v) => v == null ? '' : '$v';
-    final ex = r.extract;
-    Object? f(String k) => ex[k] is Map ? CpeExtract.apply(sources, Map<String, dynamic>.from(ex[k] as Map)) : null;
-    final clients = asInt(f('clients'));
-    final wanType = asStr(f('wanType'));
-    final model = asStr(f('model'));
-    final firmware = asStr(f('firmware'));
-    final wanMbps = asInt(f('wanLinkMbps'));
-    final wanUp = asInt(f('wanOnlineSeconds'));
-    final ssid = asStr(f('ssid'));
+    final v = CpeReading.of(sources, r.extract);
     // لا لقطةٌ كاذبة: لا بدّ من حقلٍ واحد على الأقلّ
-    if (clients == null && wanType.isEmpty && model.isEmpty && firmware.isEmpty && wanMbps == null && wanUp == null && ssid.isEmpty) {
+    if (v.isEmpty) {
+      if (type != 'none') _hold(key, CpeIssue.readFailed); // جلسةٌ لا تعطي شيئاً: لا دخول كلّ جولة
       _note(h, CpeIssue.readFailed, 'extract empty');
       return null;
     }
@@ -244,35 +452,152 @@ class CpeRecipeEngine {
     _issues.remove(h);
     return UbiquitiStatus(
       hostname: '',
-      firmware: firmware,
-      uptimeSeconds: asInt(f('uptimeSeconds')),
-      ssid: ssid,
+      firmware: v.text('firmware'),
+      uptimeSeconds: v.number('uptimeSeconds'),
+      ssid: v.text('ssid'),
       mode: r.kind == CpeKind.radio ? '' : 'router',
-      signalDbm: asInt(f('signalDbm')),
-      noiseFloorDbm: asInt(f('noiseFloorDbm')),
-      ccqPercent: asInt(f('ccqPercent')),
+      signalDbm: v.number('signalDbm'),
+      noiseFloorDbm: v.number('noiseFloorDbm'),
+      ccqPercent: v.number('ccqPercent'),
       distanceMeters: null,
-      txRateKbps: asInt(f('txRateKbps')),
-      rxRateKbps: asInt(f('rxRateKbps')),
-      rxBytes: asInt(f('rxBytes')),
-      txBytes: asInt(f('txBytes')),
+      txRateKbps: v.number('txRateKbps'),
+      rxRateKbps: v.number('rxRateKbps'),
+      rxBytes: v.number('rxBytes'),
+      txBytes: v.number('txBytes'),
       lanPorts: const [],
       peerMac: null,
-      peerCount: clients,
-      baseUrl: baseFor(h),
+      peerCount: v.number('clients'),
+      baseUrl: ctx.base,
       vendor: r.vendor,
-      model: model,
-      wanOnlineSeconds: wanUp,
-      wanType: wanType,
-      wanLinkMbps: wanMbps,
+      model: v.text('model'),
+      wanOnlineSeconds: v.number('wanOnlineSeconds'),
+      wanType: v.text('wanType'),
+      wanLinkMbps: v.number('wanLinkMbps'),
       recipeKind: r.kind.name,
     );
   }
 }
 
-/// سياق تنفيذٍ واحد — عدّاد الطلبات والعنوان (الحدّ يُفرض عليه).
+/// الحقول المعروفة وحدها كما استخرجتها الوصفة — وما خرج عن مداه المعقول مجهولٌ لا رقمٌ كاذب.
+class CpeReading {
+  CpeReading._(this._v);
+  final Map<String, Object> _v;
+
+  static const _year = 31536000;
+
+  /// حقلٌ رقميّ ⇒ أقلّ وأكثر ما يُقبل.
+  static const numbers = <String, (int, int)>{
+    'clients': (0, 1024),
+    'wanLinkMbps': (1, 100000),
+    'wanOnlineSeconds': (0, 20 * _year),
+    'uptimeSeconds': (0, 20 * _year),
+    'signalDbm': (-120, -1),
+    'noiseFloorDbm': (-130, -1),
+    'ccqPercent': (0, 100),
+    'txRateKbps': (1, 100000000),
+    'rxRateKbps': (1, 100000000),
+    'rxBytes': (0, 1 << 62),
+    'txBytes': (0, 1 << 62),
+  };
+
+  /// حقلٌ نصّيّ ⇒ أطول ما يُقبل.
+  static const texts = <String, int>{'wanType': 24, 'model': 60, 'firmware': 80, 'ssid': 64};
+
+  static final _control = RegExp(r'[\x00-\x1f\x7f]');
+
+  static CpeReading of(Map<String, Object?> sources, Map<String, dynamic> extract) {
+    final out = <String, Object>{};
+    for (final e in numbers.entries) {
+      final raw = CpeExtract.first(sources, extract[e.key]);
+      final n = raw is num ? raw.round() : (raw is String ? int.tryParse(raw.trim()) : null);
+      if (n != null && n >= e.value.$1 && n <= e.value.$2) out[e.key] = n;
+    }
+    for (final e in texts.entries) {
+      final raw = CpeExtract.first(sources, extract[e.key]);
+      final s = raw == null ? '' : '$raw'.replaceAll(_control, '').trim();
+      if (s.isNotEmpty && s.length <= e.value) out[e.key] = s;
+    }
+    return CpeReading._(out);
+  }
+
+  bool get isEmpty => _v.isEmpty;
+  int? number(String k) => _v[k] as int?;
+  String text(String k) => (_v[k] as String?) ?? '';
+}
+
+class _Reply {
+  const _Reply(this.status, this.headers, this.cookies, this.body);
+  final int status;
+  final Map<String, String> headers;
+  final List<String> cookies;
+  final String body;
+
+  /// تحويلٌ من http إلى https (لا نتبع عنوانه — نسأل الجهاز نفسه على منفذ الوصفة).
+  bool get toTls => status >= 301 && status <= 308 && (headers[HttpHeaders.locationHeader] ?? '').toLowerCase().startsWith('https://');
+}
+
+/// سياق تنفيذٍ واحد — العنوان والمتغيّرات والكوكيز، وعدّاد الطلبات والمهلة (الحدّان يُفرضان عليه).
 class _Ctx {
-  _Ctx(this.host);
-  final String host;
+  _Ctx(this.host, this.base, this._until);
+  final String host, base;
+  DateTime _until;
   int n = 0;
+
+  /// آخر طلبٍ لم يُفتح اتّصاله أصلاً (منفذٌ مقفول).
+  bool refused = false;
+
+  final vars = <String, String>{};
+  String? get(String name) => vars[name];
+
+  String? authorization, ownCookie;
+
+  /// أسماء الكوكيز التي تُرسل (`cookie_name`) — فارغة ⇒ كلّ ما وضعه الجهاز كالمتصفّح.
+  Set<String> only = const {};
+  final _jar = <String, String>{};
+
+  /// ما وضعه الجهاز (من [only]) منذ آخر تصفير — دليل الدخول.
+  final fresh = <String>{};
+
+  Duration get left => _until.difference(CpeRecipeEngine.clock());
+
+  /// مهلةٌ أدناها [d] من الآن.
+  void extend(Duration d) {
+    final t = CpeRecipeEngine.clock().add(d);
+    if (t.isAfter(_until)) _until = t;
+  }
+
+  static Map<String, String> cookiesOf(List<String> set) => {
+        for (final c in set)
+          if (c.split(';').first.trim() case final x when x.contains('=')) x.substring(0, x.indexOf('=')): x.substring(x.indexOf('=') + 1)
+      };
+
+  void keep(_Reply r) {
+    for (final e in cookiesOf(r.cookies).entries) {
+      if (only.isNotEmpty && !only.contains(e.key)) continue;
+      final gone = e.value.isEmpty || e.value.toLowerCase() == 'deleted';
+      if (gone) {
+        _jar.remove(e.key);
+        fresh.remove(e.key);
+      } else {
+        _jar[e.key] = e.value;
+        fresh.add(e.key);
+      }
+    }
+  }
+
+  String get cookieHeader => [
+        if (ownCookie != null) ownCookie!,
+        for (final e in _jar.entries) '${e.key}=${e.value}'
+      ].join('; ');
+
+  /// `let` بترتيبها — false حين يغيب ما تعتمد عليه.
+  bool compute(List<CpeLet> let) {
+    for (final l in let) {
+      final t = CpeTpl.render(l.template, get);
+      final v = t == null ? null : CpePipe.run(t, l.chain, get);
+      if (v == null) return false;
+      vars[l.name] = v;
+    }
+    return true;
+  }
 }

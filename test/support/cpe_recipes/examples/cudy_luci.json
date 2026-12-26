@@ -1,0 +1,56 @@
+{
+  "id": "cudy.luci.salted",
+  "rev": 1,
+  "kind": "router",
+  "vendor": "cudy",
+  "label": "Cudy",
+  "caps": {"enabled": false, "read": true, "wifi_show": false, "wifi_set": false, "reboot": false},
+  "recipe": {
+    "engine": 2,
+    "base": {"tls": true},
+    "detect": {
+      "prio": 60,
+      "any": [{"in": "body", "re": "Shenzhen Cudy Technology"}, {"in": "header:location", "re": "/cgi-bin/luci"}],
+      "probe": {"get": "/cgi-bin/luci/", "all": [{"in": "body", "re": "Shenzhen Cudy Technology"}, {"in": "body", "re": "name=\"salt\""}]}
+    },
+    "preflight": {"get": "/cgi-bin/luci/", "re": "too many (?:login )?(?:failures|attempts)", "meaning": "locked"},
+    "login": {
+      "type": "form",
+      "pre": [
+        {
+          "get": "/cgi-bin/luci/",
+          "as": "door",
+          "vars": {
+            "csrf": {"re": "name=\"_csrf\" value=\"([0-9a-f]{8,64})\""},
+            "token": {"re": "name=\"token\" value=\"([0-9a-f]{8,64})\""},
+            "salt": {"re": "name=\"salt\" value=\"([0-9a-f]{8,64})\""}
+          }
+        }
+      ],
+      "let": [{"v": "s", "t": "{p}{salt}", "enc": "sha256"}, {"v": "h", "t": "{s}{token}", "enc": "sha256"}],
+      "post": "/cgi-bin/luci/",
+      "body": "_csrf={csrf}&token={token}&salt={salt}&zonename=UTC&timeclock={now}&luci_language=en&luci_username=admin&luci_password={h}",
+      "ok": {"cookie": true},
+      "reject": {"all": [{"in": "body", "re": "invalid (?:username|password)|wrong password"}]},
+      "cookie_name": "sysauth,sysauth_http,sysauth_https"
+    },
+    "read": [
+      {"get": "/cgi-bin/luci/admin/network/wan/status?detail=1&iface=wan", "as": "wan", "fmt": "html"},
+      {"get": "/cgi-bin/luci/admin/network/devices/status?detail=1", "as": "devs", "fmt": "html", "opt": true},
+      {"get": "/cgi-bin/luci/admin/network/wireless/status?iface=wlan00", "as": "wifi", "fmt": "html", "opt": true},
+      {"get": "/cgi-bin/luci/", "as": "home", "fmt": "html", "opt": true}
+    ],
+    "logout": {"get": "/cgi-bin/luci/admin/logout"},
+    "extract": {
+      "clients": {"items": [
+        {"from": "devs", "after": ["Devices", "Online Devices"], "re": "(\\d{1,4})", "type": "int"},
+        {"from": "devs", "re": "Devices\\D{1,40}(\\d{1,4})", "type": "int"}
+      ]},
+      "wanType": {"items": {"from": "wan", "after": "Protocol", "not": ["None", "-"]}},
+      "wanOnlineSeconds": {"items": [{"from": "wan", "after": ["Connected Time", "Uptime"], "type": "dur"}]},
+      "ssid": {"items": [{"from": "wifi", "after": ["SSID", "Network Name (SSID)"]}]},
+      "firmware": {"from": "home", "re": "FW:\\s{0,9}([^|<\\s]{3,40})"},
+      "model": {"from": "home", "re": "<title>([^<]{2,40})</title>"}
+    }
+  }
+}
