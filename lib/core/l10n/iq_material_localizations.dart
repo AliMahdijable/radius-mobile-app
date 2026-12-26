@@ -41,10 +41,11 @@ class IqMaterialLocalizationAr extends MaterialLocalizationAr {
         );
 
   /// كما في `rexp.m1..m12` (ar.json) — المصدر الذي يكتب به التطبيق تواريخه.
-  static final months = [
+  static List<String> get months => _monthsTl.value;
+  static final _monthsTl = TlMemo(() => [
     tl('كانون الثاني'), tl('شباط'), tl('آذار'), tl('نيسان'), tl('أيّار'), tl('حزيران'), //
     tl('تمّوز'), tl('آب'), tl('أيلول'), tl('تشرين الأوّل'), tl('تشرين الثاني'), tl('كانون الأوّل'),
-  ];
+  ]);
 
   static final _weekday = intl.DateFormat.EEEE('ar');
 

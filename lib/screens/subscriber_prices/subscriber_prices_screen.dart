@@ -515,14 +515,15 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
 
   /// «الترتيب بالنقر» (المرحلة ٣ — المالك ٢٣ نوفمبر): الهاتف «رتّب حسب» والحاسبة عنوان العمود — الأنفع، ثمّ يقلب، ثمّ الترتيب
   /// الأصليّ؛ يُحفظ (list.v2.subprices.sort — كالموقع). «—» فارغٌ آخر القائمة.
-  static final _sortFields = [
+  static List<OrderField> get _sortFields => _sortFieldsTl.value;
+  static final _sortFieldsTl = TlMemo(() => [
     OrderField('name', tl('الاسم'), OrderKind.text),
     OrderField('username', tl('المشترك'), OrderKind.text),
     OrderField('package', tl('الباقة'), OrderKind.text),
     OrderField('price', tl('سعر الباقة'), OrderKind.number),
     OrderField('fixed', tl('السعر الثابت'), OrderKind.number),
     OrderField('sale', tl('سعر البيع'), OrderKind.number),
-  ];
+  ]);
   OrderValue? _sort;
 
   Object? _sortValue(Subscriber s, String k) {

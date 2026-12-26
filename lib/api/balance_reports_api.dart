@@ -1349,13 +1349,14 @@ class BalanceReportsApi {
 /// حقول ترتيب «الفترات السابقة» (المالك ١٦ ديسمبر: «تصاعدي أو تنازلي، أعلى فترة أقل فترة، أقرب وأبعد فترة») — كالموقع
 /// (client-v2 lib/balance-reports.ts PERIOD_SORT) حرفاً: التاريخ (الأحدث أوّلاً كما تصل من الخادم — الترتيب الافتراضيّ نفسه)، مبلغ
 /// الشحن، المحصَّل، ديون باقية، صافي الربح. والتطبيق بلا «أفقي/عمودي» (بكلمته: «أما بالتطبيق لا، يبقى نفس الترتيب»).
-final balancePeriodOrderFields = <OrderField>[
+List<OrderField> get balancePeriodOrderFields => _balancePeriodOrderFieldsTl.value;
+final _balancePeriodOrderFieldsTl = TlMemo(() => <OrderField>[
   OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc),
   OrderField('amount', tl('مبلغ الشحن'), OrderKind.number),
   OrderField('collected', tl('المحصَّل'), OrderKind.number),
   OrderField('debts', tl('ديون باقية'), OrderKind.number),
   OrderField('net', tl('صافي الربح'), OrderKind.number),
-];
+]);
 
 /// الترتيب الافتراضيّ: الأحدث أوّلاً — ما يرسله الخادم نفسه.
 const balancePeriodDefaultOrder = OrderValue('date', OrderDir.desc);

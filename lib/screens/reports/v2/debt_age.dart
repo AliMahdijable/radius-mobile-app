@@ -6,7 +6,8 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 class DebtAge {
   DebtAge._();
 
-  static final buckets = [tl('أقلّ من شهر'), tl('شهر – 3 أشهر'), tl('3 – 6 أشهر'), tl('أكثر من 6 أشهر'), tl('بلا تاريخ')];
+  static List<String> get buckets => _bucketsTl.value;
+  static final _bucketsTl = TlMemo(() => [tl('أقلّ من شهر'), tl('شهر – 3 أشهر'), tl('3 – 6 أشهر'), tl('أكثر من 6 أشهر'), tl('بلا تاريخ')]);
 
   /// أقدم من 3 أشهر (90 يوماً) — بطاقة «أقدم من 3 أشهر».
   static const oldDays = 90;

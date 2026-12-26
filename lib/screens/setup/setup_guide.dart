@@ -145,7 +145,8 @@ class SetupStepInfo {
   final String action;
 }
 
-final Map<SetupStepId, SetupStepInfo> kSetupSteps = {
+Map<SetupStepId, SetupStepInfo> get kSetupSteps => _kSetupStepsTl.value;
+final _kSetupStepsTl = TlMemo<Map<SetupStepId, SetupStepInfo>>(() => {
   SetupStepId.channel: SetupStepInfo(
     tl('قناة رسائل المشتركين'),
     tl('ليصل المشترك تنبيه الانتهاء والدين والوصل — يكفي واتساب أو تلغرام. وللواتساب رقمٌ قديم عليه محادثات أفضل: الجديد يفصله واتساب كثيراً في أسبوعه الأوّل'),
@@ -195,7 +196,7 @@ final Map<SetupStepId, SetupStepInfo> kSetupSteps = {
     AppTone.danger,
     tl('سجّل مصروف'),
   ),
-};
+});
 
 /// «3 تمّت · تخطّيت 1 · باقي 3».
 String setupProgressLine(SetupGuideData d) {

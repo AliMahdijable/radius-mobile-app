@@ -27,7 +27,7 @@ class AutoActivateScreen extends StatefulWidget {
   /// بديلٌ للاختبار.
   final Future<AaResult<AaList>> Function()? load;
 
-  static final title = tl('التفعيل التلقائي');
+  static String get title => tl('التفعيل التلقائي');
 
   /// «كل الشركات» (١٧ ديسمبر — المالك: «تمام اكمل بعد تعميم الميزات الاخرى بوضع الشركتين»): قواعد الشركة المختارة في الشريط بمكانها —
   /// القائمة موجَّهة لها، والتعديل و«ألغِ هالمرّة» والإيقاف من ورقة الصفّ بمرجع نافذة المشترك في شركته (الخادم: auto-activate ·

@@ -34,7 +34,7 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 class DebtsImportScreen extends StatefulWidget {
   const DebtsImportScreen({super.key});
 
-  static final title = tl('استيراد / تصدير الديون');
+  static String get title => tl('استيراد / تصدير الديون');
 
   /// للاختبار: ملفٌّ يُختار بلا نافذة الاختيار.
   @visibleForTesting
@@ -199,7 +199,8 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
     if (saved != null) _say(saved);
   }
 
-  static final _sheetHeaders = ['username', 'amount', tl('الاسم'), tl('رقم الهاتف'), tl('الباقة'), tl('تاريخ النفاذ')];
+  static List<String> get _sheetHeaders => _sheetHeadersTl.value;
+  static final _sheetHeadersTl = TlMemo(() => ['username', 'amount', tl('الاسم'), tl('رقم الهاتف'), tl('الباقة'), tl('تاريخ النفاذ')]);
 
   List<_Sub> get _debtors => [
         for (final s in _subs ?? const <_Sub>[])

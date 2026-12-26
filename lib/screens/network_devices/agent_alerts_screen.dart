@@ -1124,7 +1124,8 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
 
   // ── «القراءات الحسّاسة» (المرحلة ٢) ─────────────────────────────
 
-  static final _vitalLabel = {'volt': tl('الكهرباء'), 'temp': tl('الحرارة'), 'cpu': tl('المعالج'), 'signal': tl('الإشارة'), 'ccq': tl('جودة الوصلة')};
+  static Map<String, String> get _vitalLabel => _vitalLabelTl.value;
+  static final _vitalLabelTl = TlMemo(() => {'volt': tl('الكهرباء'), 'temp': tl('الحرارة'), 'cpu': tl('المعالج'), 'signal': tl('الإشارة'), 'ccq': tl('جودة الوصلة')});
 
   Widget _vitalsSection(AgentVitalsStatus v) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

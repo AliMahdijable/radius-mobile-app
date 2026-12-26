@@ -864,12 +864,12 @@ class _BulkActivateSheetState extends State<_BulkActivateSheet> {
     final m = r.stopMessage?.trim();
     if (m == null || m.isEmpty || kind == BulkStopKind.cancelled) return base;
     // رسالة الخادم تقول السبب بدقّة (وما يُفعل بعده) — إلّا العامّة منها.
-    if (_genericFailures.contains(m)) return base;
+    if (_genericFailures.any((ar) => tlIs(m, ar))) return base;
     return 'sheets.bulk_stop_with'.tr(namedArgs: {'msg': m});
   }
 
-  /// رسائلُ لا تقول سبباً — مكانها جملتنا بحسب نوع التوقّف.
-  static final _genericFailures = {tl('فشل التفعيل'), tl('تعذّر التفعيل')};
+  /// رسائلُ لا تقول سبباً — مكانها جملتنا بحسب نوع التوقّف. (كلام الخادم عربيٌّ مهما كانت لغة التطبيق — فالمقارنة بـ[tlIs].)
+  static const _genericFailures = ['فشل التفعيل', 'تعذّر التفعيل'];
 
   void _requestStop() {
     if (!_submitting || _stopRequested) return;

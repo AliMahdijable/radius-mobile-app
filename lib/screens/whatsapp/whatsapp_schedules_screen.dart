@@ -89,7 +89,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
   Timer? _dfTimer;
   int _dfSeq = 0;
 
-  static final _dfCountDown = tl('تعذّر العدّ الآن — التحديد يُطبَّق عند كلّ تنفيذ');
+  static String get _dfCountDown => tl('تعذّر العدّ الآن — التحديد يُطبَّق عند كلّ تنفيذ');
 
   @override
   void initState() {

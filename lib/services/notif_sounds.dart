@@ -48,7 +48,8 @@ class SoundCategory {
 }
 
 /// الفئات بترتيب العرض. الطلبات أوّلاً (شخصٌ ينتظر الوكيل)، ثمّ الأعطال، ثمّ المال والإدارة، ثمّ التذكيرات.
-final kSoundCategories = <SoundCategory>[
+List<SoundCategory> get kSoundCategories => _kSoundCategoriesTl.value;
+final _kSoundCategoriesTl = TlMemo(() => <SoundCategory>[
   SoundCategory(
     id: 'renew',
     family: SoundFamily.requests,
@@ -169,15 +170,16 @@ final kSoundCategories = <SoundCategory>[
     types: ['whatsapp_session_failed', 'sas_session_dead', 'system_alert', 'owner_broadcast'],
     defaultTone: 'phone',
   ),
-];
+]);
 
 /// عنوان كلّ عائلة بالشاشة.
-final kSoundFamilyTitles = <SoundFamily, String>{
+Map<SoundFamily, String> get kSoundFamilyTitles => _kSoundFamilyTitlesTl.value;
+final _kSoundFamilyTitlesTl = TlMemo(() => <SoundFamily, String>{
   SoundFamily.requests: tl('الطلبات'),
   SoundFamily.devices: tl('الأجهزة'),
   SoundFamily.money: tl('المال والإدارة'),
   SoundFamily.reminders: tl('التذكيرات والنظام'),
-};
+});
 
 enum ToneKind { voice, builtin, phone, device }
 
@@ -192,7 +194,8 @@ class NotifTone {
 }
 
 /// النغمات من صنعنا (لا منسوخة) — ملفّاتها `assets/sounds/<id>.*` وفي حزمة الآيفون `<id>.caf` وفي `res/raw` لأندرويد.
-final kTones = <NotifTone>[
+List<NotifTone> get kTones => _kTonesTl.value;
+final _kTonesTl = TlMemo(() => <NotifTone>[
   NotifTone('voice', tl('صوت ينطق النوع'), ToneKind.voice, ''),
   NotifTone('bell', tl('جرس'), ToneKind.builtin, tl('رنّة جرس واضحة')),
   NotifTone('chime', tl('رنّة مزدوجة'), ToneKind.builtin, tl('نغمتان متتاليتان')),
@@ -207,7 +210,7 @@ final kTones = <NotifTone>[
   NotifTone('tap', tl('نقرة'), ToneKind.builtin, tl('خفيفة وقصيرة')),
   NotifTone('soft', tl('هادئة'), ToneKind.builtin, tl('نغمة ناعمة وحدة')),
   NotifTone('phone', tl('صوت الهاتف'), ToneKind.phone, tl('نغمة الإشعارات العاديّة بهاتفك')),
-];
+]);
 
 /// نوع إشعار الخادم ⇒ الفئة (مرآة server/notifSounds.js TYPE_CAT). «طلب تسديد دين» = renew_request بـkind=debt،
 /// والإشعار التجريبيّ sound_test بفئته في cat.

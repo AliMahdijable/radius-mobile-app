@@ -10,8 +10,9 @@ class PayKinds {
   PayKinds._();
 
   static const keys = ['cash', 'zaincash', 'master', 'other', 'debt'];
-  static final labels = <String, String>{'cash': tl('كاش'), 'zaincash': tl('زين كاش'), 'master': tl('ماستر'), 'other': tl('أخرى'), 'debt': tl('بالدين')};
-  static final unsupported = tl('فلتر «طريقة الدفع» غير مدعومٍ لهذه الشركة بعد');
+  static Map<String, String> get labels => _labelsTl.value;
+  static final _labelsTl = TlMemo(() => <String, String>{'cash': tl('كاش'), 'zaincash': tl('زين كاش'), 'master': tl('ماستر'), 'other': tl('أخرى'), 'debt': tl('بالدين')});
+  static String get unsupported => tl('فلتر «طريقة الدفع» غير مدعومٍ لهذه الشركة بعد');
 
   /// خيارات ورقة الفلاتر — لصفحةٍ فُتحت لها «الحوالات».
   static List<(String, String)> options() => [for (final k in keys) (k, labels[k]!)];

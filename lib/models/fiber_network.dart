@@ -329,9 +329,8 @@ class FiberOltSettings {
   static const minOnusFloor = 2;
   static const minOnusCeil = 32;
 
-  static final defaultOutageMessage =
-      tl('مشتركنا العزيز، حدث عطلٌ في خطّ الألياف بمنطقتكم والفنّي يعمل عليه. سنبلّغكم فور عودة الإنترنت، ونعتذر عن الإزعاج.');
-  static final defaultBackMessage = tl('مشتركنا العزيز، عاد الإنترنت لديكم. شكراً لصبركم.');
+  static String get defaultOutageMessage => tl('مشتركنا العزيز، حدث عطلٌ في خطّ الألياف بمنطقتكم والفنّي يعمل عليه. سنبلّغكم فور عودة الإنترنت، ونعتذر عن الإزعاج.');
+  static String get defaultBackMessage => tl('مشتركنا العزيز، عاد الإنترنت لديكم. شكراً لصبركم.');
 
   final int oltId;
   final String? techName, techPhone;

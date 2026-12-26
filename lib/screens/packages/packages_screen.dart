@@ -40,10 +40,11 @@ class _PackagesScreenState extends State<PackagesScreen> {
 
   /// «الترتيب بالنقر» (المرحلة ٣ — المالك ٢٣ نوفمبر): «رتّب حسب» بحقول البطاقة (الاسم وسعر البيع) — الأنفع، ثمّ يقلب، ثمّ ترتيب
   /// الساس؛ وبالسعر المحفوظ لا المكتوب الآن (البطاقة لا تقفز تحت إصبعك)، كالموقع (PKG_SORT).
-  static final _sortFields = [
+  static List<OrderField> get _sortFields => _sortFieldsTl.value;
+  static final _sortFieldsTl = TlMemo(() => [
     OrderField('name', tl('الباقة'), OrderKind.text),
     OrderField('user_price', tl('سعر البيع'), OrderKind.number),
-  ];
+  ]);
   OrderValue? _sort;
 
   List<Package> get _shownPackages => sortOrKeep<Package>(

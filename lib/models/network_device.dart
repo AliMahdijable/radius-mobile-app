@@ -184,15 +184,17 @@ class NetworkDeviceLabels {
   /// ترتيب مقصود حسب أهميّة WISP (لنكات/سويتشات/سكاتر أوّلاً)
   /// 2026-08-12: أُزيلت 'ap' و 'camera' حسب طلب المستخدم — غير مستعملة.
   /// (الـENUM في DB ما يزال يقبلها للسجلات القديمة، لكن ما تظهر في UI)
-  static final types = <String, String>{
+  static Map<String, String> get types => _typesTl.value;
+  static final _typesTl = TlMemo(() => <String, String>{
     'link': tl('لنكات'),
     'switch': tl('سويتشات'),
     'sector': tl('سكترات'),
     'router': tl('راوترات'),
     'other': tl('أخرى'),
-  };
+  });
 
-  static final brands = <String, String>{
+  static Map<String, String> get brands => _brandsTl.value;
+  static final _brandsTl = TlMemo(() => <String, String>{
     'mikrotik': 'Mikrotik',
     'ubnt': 'Ubiquiti',
     'mimosa': 'Mimosa',
@@ -217,7 +219,7 @@ class NetworkDeviceLabels {
     // الهجرة 207 (كـcdata).
     'huawei': 'Huawei (OLT)',
     'other': tl('آخر'),
-  };
+  });
 
   static const protocols = <String, String>{
     'api': 'API (HTTP)',

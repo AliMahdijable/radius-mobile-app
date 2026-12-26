@@ -540,7 +540,8 @@ class _FilterChips extends StatelessWidget {
   final String current;
   final ValueChanged<String> onChange;
 
-  static final _filters = [
+  static List<(String, String)> get _filters => _filtersTl.value;
+  static final _filtersTl = TlMemo(() => [
     ('all', tl('الكل')),
     ('SUBSCRIBER_ACTIVATE', tl('تفعيل')),
     ('SUBSCRIBER_EXTEND', tl('تمديد')),
@@ -549,7 +550,7 @@ class _FilterChips extends StatelessWidget {
     ('BALANCE_ADD', tl('إضافة دين')),
     (_MovementsSheetState.stateFilter, tl('تعطيل وتشغيل')),
     ('SUBSCRIBER_DISCONNECT', tl('فصل')),
-  ];
+  ]);
 
   @override
   Widget build(BuildContext context) {

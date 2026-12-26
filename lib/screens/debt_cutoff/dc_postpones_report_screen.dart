@@ -24,7 +24,7 @@ class DcPostponesReportScreen extends StatefulWidget {
   final Future<DcResult<DcPostponeReport>> Function({String? from, String? to, String? reason})? load;
   final DateTime? now;
 
-  static final title = tl('تقرير التأجيلات');
+  static String get title => tl('تقرير التأجيلات');
 
   @override
   State<DcPostponesReportScreen> createState() => _DcPostponesReportScreenState();

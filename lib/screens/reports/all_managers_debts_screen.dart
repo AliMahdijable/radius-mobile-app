@@ -176,7 +176,7 @@ class _MgrEvent {
 /// ما يُعرض لشركة: الوضع العاديّ = المفتوحة (key null)، و«كل الشركات» = كلّ شركةٍ قُرئت بمدرائها.
 typedef _View = ({String? key, List<Manager> managers, ManagerDebtsSummary? summary, List<_MgrEvent> events});
 
-final _noSubAdmins = tl('بلا مدراء فرعيّين');
+String get _noSubAdmins => tl('بلا مدراء فرعيّين');
 
 class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
   List<Manager> _managers = const [];

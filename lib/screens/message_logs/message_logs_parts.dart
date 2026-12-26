@@ -82,7 +82,8 @@ Color mlTypeColor(String? t) => switch (t ?? '') {
     };
 
 /// أنواع التصفية (قيمة الخادم ⇒ اسمها).
-final List<(String, String)> kMlTypes = [
+List<(String, String)> get kMlTypes => _kMlTypesTl.value;
+final _kMlTypesTl = TlMemo<List<(String, String)>>(() => [
   ('all', tl('كلّ الأنواع')),
   ('activation', tl('تفعيل')),
   ('extension', tl('تمديد')),
@@ -91,7 +92,7 @@ final List<(String, String)> kMlTypes = [
   ('service_end', tl('انتهاء الخدمة')),
   ('debt_reminder', tl('تذكير دين')),
   ('broadcast', tl('تبليغ')),
-];
+]);
 
 const _dayNames = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 String _pad(int n) => n.toString().padLeft(2, '0');

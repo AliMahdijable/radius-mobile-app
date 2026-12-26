@@ -17,15 +17,17 @@ const int _onlineNow = 9007199254740991;
 // ─── الموظّفون ───
 
 /// كلّ الحقول — لقراءة المحفوظ؛ والظاهر منها ما تعرضه البطاقة ([empSortShown]).
-final empSort = <OrderField>[
+List<OrderField> get empSort => _empSortTl.value;
+final _empSortTl = TlMemo(() => <OrderField>[
   OrderField('name', tl('الاسم'), OrderKind.text),
   OrderField('seen', tl('آخر دخول'), OrderKind.date),
   OrderField('ops', tl('عمليّات اليوم'), OrderKind.number),
   OrderField('owes', tl('عليه'), OrderKind.number),
   OrderField('created', tl('تاريخ الإضافة'), OrderKind.date),
-];
+]);
 
-final _empSeenLive = OrderField('seen', tl('آخر ظهور'), OrderKind.date);
+OrderField get _empSeenLive => _empSeenLiveTl.value;
+final _empSeenLiveTl = TlMemo(() => OrderField('seen', tl('آخر ظهور'), OrderKind.date));
 
 /// حقول البطاقة: «آخر ظهور» و«عمليّات اليوم» حين «الموظف المتّصل الآن» مفتوح (وإلّا «آخر دخول»)، و«عليه» مع «حساب الموظف».
 List<OrderField> empSortShown({required bool presence, required bool ledger}) {
@@ -78,12 +80,13 @@ Object? empSortValue(
 // ─── المبيعات وموادّها ───
 
 /// «التاريخ» طبيعيّ: القائمة تصل الأحدث أوّلاً ⇒ الافتراض كما كان حرفاً، و«الأقدم» عكسها.
-final saleSort = <OrderField>[
+List<OrderField> get saleSort => _saleSortTl.value;
+final _saleSortTl = TlMemo(() => <OrderField>[
   OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc),
   OrderField('total', tl('المبلغ'), OrderKind.number),
   OrderField('profit', tl('الربح'), OrderKind.number),
   OrderField('customer', tl('الزبون'), OrderKind.text),
-];
+]);
 const saleSortDefault = OrderValue('date', OrderDir.desc);
 
 /// كما يعرضه السطر: الملغى والفاشل بلا ربح («—» آخراً)، والزبون باسمه أو يوزره (بلاهما آخراً).
@@ -100,13 +103,14 @@ Object? saleSortValue(String key, {required String status, required num total, r
   return null;
 }
 
-final itemSort = <OrderField>[
+List<OrderField> get itemSort => _itemSortTl.value;
+final _itemSortTl = TlMemo(() => <OrderField>[
   OrderField('name', tl('الاسم'), OrderKind.text),
   // أوّل نقرة الأقلّ كمّيّةً — النافد أوّلاً (ما يُشترى)، والثانية الأكثر
   OrderField('qty', tl('الكمّيّة'), OrderKind.number, first: OrderDir.asc),
   OrderField('price', tl('سعر البيع'), OrderKind.number),
   OrderField('value', tl('قيمة المخزون'), OrderKind.number),
-];
+]);
 
 Object? itemSortValue(String key, {required String name, required num qty, required num salePrice, required num stockValue}) =>
     switch (key) {
@@ -119,12 +123,13 @@ Object? itemSortValue(String key, {required String name, required num qty, requi
 
 // ─── الكارتات ───
 
-final cardStockSort = <OrderField>[
+List<OrderField> get cardStockSort => _cardStockSortTl.value;
+final _cardStockSortTl = TlMemo(() => <OrderField>[
   OrderField('name', tl('الباقة'), OrderKind.text),
   OrderField('remaining', tl('المتبقّي'), OrderKind.number),
   OrderField('used', tl('المستعمل'), OrderKind.number),
   OrderField('value', tl('القيمة'), OrderKind.number),
-];
+]);
 
 Object? cardStockSortValue(String key, {required String? name, required num remaining, required num used, required num value}) =>
     switch (key) {
@@ -135,14 +140,15 @@ Object? cardStockSortValue(String key, {required String? name, required num rema
       _ => null,
     };
 
-final cardSeriesSort = <OrderField>[
+List<OrderField> get cardSeriesSort => _cardSeriesSortTl.value;
+final _cardSeriesSortTl = TlMemo(() => <OrderField>[
   OrderField('series', tl('السلسلة'), OrderKind.text),
   OrderField('name', tl('الباقة'), OrderKind.text),
   OrderField('remaining', tl('المتبقّي'), OrderKind.number),
   OrderField('created', tl('تاريخ الإنشاء'), OrderKind.date),
   // أوّل نقرة الأقرب انتهاءً
   OrderField('expiry', tl('الانتهاء'), OrderKind.date, first: OrderDir.asc),
-];
+]);
 
 /// حقلا التاريخين حين تحملهما سلسلةٌ واحدةٌ على الأقلّ — ساسٌ لا يرسلهما ⇒ لا رقاقة بلا أثر.
 List<OrderField> cardSeriesShown({required bool created, required bool expiry}) => [
@@ -163,12 +169,13 @@ Object? cardSeriesSortValue(String key, {required String series, String? name, r
 // ─── أرشيف الوصولات ───
 
 /// «التاريخ» طبيعيّ: الأرشيف يصل الأحدث أوّلاً صفحةً صفحة.
-final receiptSort = <OrderField>[
+List<OrderField> get receiptSort => _receiptSortTl.value;
+final _receiptSortTl = TlMemo(() => <OrderField>[
   OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc),
   OrderField('amount', tl('المبلغ'), OrderKind.number),
   OrderField('name', tl('المشترك'), OrderKind.text),
   OrderField('no', tl('رقم الوصل'), OrderKind.number),
-];
+]);
 const receiptSortDefault = OrderValue('date', OrderDir.desc);
 
 /// [name] الاسم المعروض (من قائمة المشتركين) — بلا اسمٍ ⇒ اليوزر؛ وما لم يُطبع بلا رقم («—» آخراً).
@@ -188,11 +195,12 @@ Object? receiptSortValue(String key, {num? amount, String? username, int? receip
 // ─── تذاكر المشتركين ───
 
 /// الافتراض كما يصل (غير المقروءة أوّلاً ثمّ الأحدث نشاطاً) ⇒ ثلاث نقرات.
-final ticketSort = <OrderField>[
+List<OrderField> get ticketSort => _ticketSortTl.value;
+final _ticketSortTl = TlMemo(() => <OrderField>[
   OrderField('activity', tl('آخر نشاط'), OrderKind.date),
   OrderField('opened', tl('تاريخ الفتح'), OrderKind.date),
   OrderField('name', tl('المشترك'), OrderKind.text),
-];
+]);
 
 Object? ticketSortValue(String key, {DateTime? lastActivityAt, DateTime? createdAt, String? name, String? username}) {
   switch (key) {
@@ -210,11 +218,12 @@ Object? ticketSortValue(String key, {DateTime? lastActivityAt, DateTime? created
 // ─── طلبات التفعيل ───
 
 /// الافتراض كما تعرضه الصفحة («بانتظارك» أوّلاً ثمّ المقبولة، الأحدث في كلٍّ) ⇒ ثلاث نقرات.
-final renewSort = <OrderField>[
+List<OrderField> get renewSort => _renewSortTl.value;
+final _renewSortTl = TlMemo(() => <OrderField>[
   OrderField('date', tl('تاريخ الطلب'), OrderKind.date),
   OrderField('name', tl('المشترك'), OrderKind.text),
   OrderField('amount', tl('المبلغ'), OrderKind.number),
-];
+]);
 
 Object? renewSortValue(String key, {DateTime? createdAt, String? name, String? username, num? amount}) {
   switch (key) {
@@ -231,11 +240,12 @@ Object? renewSortValue(String key, {DateTime? createdAt, String? name, String? u
 
 // ─── مدراء ايرث لنك (حساباتك التابعة) — لكلّ الشركات (٢٤ نوفمبر: «كملو كلشي اريد نسخه كامل لكل الشركات»)، والموقع EL_MGR_SORT ───
 
-final elMgrSort = <OrderField>[
+List<OrderField> get elMgrSort => _elMgrSortTl.value;
+final _elMgrSortTl = TlMemo(() => <OrderField>[
   OrderField('name', tl('المدير'), OrderKind.text),
   OrderField('debt', tl('ديون أخرى'), OrderKind.number),
   OrderField('topup', tl('آخر شحن'), OrderKind.date),
-];
+]);
 
 /// كما يعرضه السطر: «ديون أخرى» صفراً «لا شيء» ومن لم يُشحن بعد «—» آخراً.
 Object? elMgrSortValue(String key, {required String name, required num otherDebt, DateTime? lastTopupAt}) => switch (key) {
@@ -272,22 +282,27 @@ OrderValue pickOrder(String list, OrderValue cur, List<OrderField> fields, Strin
 // ═══ «رتّب حسب» لقوائم البوّابات (٢٤ نوفمبر — المالك: «اي طبعا كلها رتبها») — كالموقع (lib/list-sorts.ts) حرفاً ═══
 // تُرتَّب عند البوّابة (الخادم يمرّر ?sort&sort_dir): الحقول ما تقبله البوّابة لكلّ قائمة وحده، والأوّل ترتيب القائمة كما تصل؛
 // «الأقدم أوّلاً» لحركات الوطنيّ يقلبه الخادم (البوّابة ترتّبها الأحدث وحده).
-final ftthTicketSort = <OrderField>[OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc)];
-final ftthRequestSort = <OrderField>[
+List<OrderField> get ftthTicketSort => _ftthTicketSortTl.value;
+final _ftthTicketSortTl = TlMemo(() => <OrderField>[OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc)]);
+List<OrderField> get ftthRequestSort => _ftthRequestSortTl.value;
+final _ftthRequestSortTl = TlMemo(() => <OrderField>[
   OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc),
   OrderField('status', tl('الحالة'), OrderKind.text),
-];
-final ftthTaskSort = <OrderField>[
+]);
+List<OrderField> get ftthTaskSort => _ftthTaskSortTl.value;
+final _ftthTaskSortTl = TlMemo(() => <OrderField>[
   OrderField('due', tl('الموعد'), OrderKind.date, natural: OrderDir.desc),
   OrderField('created', tl('تاريخ الإنشاء'), OrderKind.date),
-];
-final ftthSessionSort = <OrderField>[
+]);
+List<OrderField> get ftthSessionSort => _ftthSessionSortTl.value;
+final _ftthSessionSortTl = TlMemo(() => <OrderField>[
   OrderField('username', tl('اليوزر'), OrderKind.text, natural: OrderDir.asc),
   OrderField('zone', tl('الزون'), OrderKind.text),
-];
+]);
 
 /// حركات الوطنيّ وإيراداته: التاريخ وحده.
-final portalDateSort = <OrderField>[OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc)];
+List<OrderField> get portalDateSort => _portalDateSortTl.value;
+final _portalDateSortTl = TlMemo(() => <OrderField>[OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc)]);
 
 /// ترتيب كلّ قائمةٍ كما تصل من البوّابة — لا معاملات.
 const portalSortInitial = <String, OrderValue>{
@@ -303,12 +318,13 @@ const portalSortInitial = <String, OrderValue>{
     v == initial ? (sort: null, dir: null) : (sort: v.key, dir: v.dir == OrderDir.asc ? 'asc' : 'desc');
 
 /// «فريقي»: البوّابة لا ترتّبه ⇒ عندنا على القائمة كاملة، بلا ترتيبٍ افتراضيّ (الثالثة ترجعها كما وصلت — كالمدراء).
-final ftthTeamSort = <OrderField>[
+List<OrderField> get ftthTeamSort => _ftthTeamSortTl.value;
+final _ftthTeamSortTl = TlMemo(() => <OrderField>[
   OrderField('name', tl('الاسم'), OrderKind.text),
   OrderField('role', tl('الدور'), OrderKind.text),
   OrderField('limit', tl('حد المحفظة'), OrderKind.number),
   OrderField('login', tl('آخر دخول'), OrderKind.date),
-];
+]);
 
 /// «غير محدود» أكبر حدٍّ ممكن؛ الوكيل الرئيسيّ (بلا حدٍّ معروض) آخراً بالاتّجاهين.
 Object? ftthTeamSortValue(String key,
@@ -322,17 +338,19 @@ Object? ftthTeamSortValue(String key,
     };
 
 /// «تقارير الزونات»: القائمة كاملة عندنا وتصل الأكبر عدداً أوّلاً — الثالثة ترجعها كما وصلت.
-final zoneSubsSort = <OrderField>[
+List<OrderField> get zoneSubsSort => _zoneSubsSortTl.value;
+final _zoneSubsSortTl = TlMemo(() => <OrderField>[
   OrderField('zone', tl('الزون'), OrderKind.text),
   OrderField('total', tl('الكلّ'), OrderKind.number),
   OrderField('active', tl('فعّال'), OrderKind.number),
   OrderField('expired', tl('منتهي'), OrderKind.number),
-];
-final zoneSessSort = <OrderField>[
+]);
+List<OrderField> get zoneSessSort => _zoneSessSortTl.value;
+final _zoneSessSortTl = TlMemo(() => <OrderField>[
   OrderField('zone', tl('الزون'), OrderKind.text),
   OrderField('online', tl('نشطة'), OrderKind.number),
   OrderField('offline', tl('غير نشطة'), OrderKind.number),
-];
+]);
 Object? zoneSortValue(String key, {required String zone, int? total, int? active, int? expired, int? online, int? offline}) => switch (key) {
       'zone' => zone,
       'total' => total,

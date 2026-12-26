@@ -75,11 +75,12 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
   int _visible = _page;
 
   /// «رتّب حسب» فوق الحركات (المالك ٢٣ نوفمبر) — القواعد كالموقع حرفاً (core/util/order_rules.dart)، والمفتاح نفسه.
-  static final _rowFields = [
+  static List<OrderField> get _rowFields => _rowFieldsTl.value;
+  static final _rowFieldsTl = TlMemo(() => [
     rpDateField,
     OrderField('amount', tl('المبلغ'), OrderKind.number),
     OrderField('type', tl('النوع'), OrderKind.text),
-  ];
+  ]);
   OrderValue _rowSort = rpDateDesc;
 
   DateTime get _now => AccountStatementV2Screen.clock();

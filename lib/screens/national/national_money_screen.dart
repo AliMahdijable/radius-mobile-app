@@ -42,11 +42,12 @@ class _NationalMoneyScreenState extends State<NationalMoneyScreen> {
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   /// شرائح المبلغ الجاهزة ⇒ (من، إلى).
-  static final _amounts = [
+  static List<NationalChoice> get _amounts => _amountsTl.value;
+  static final _amountsTl = TlMemo(() => [
     NationalChoice('0-25000', tl('حتى 25,000')),
     NationalChoice('25000-50000', '25,000 – 50,000'),
     NationalChoice('50000-', tl('أكثر من 50,000')),
-  ];
+  ]);
 
   int get _active => [_f['amount']].where((v) => v != null && v.isNotEmpty).length;
 

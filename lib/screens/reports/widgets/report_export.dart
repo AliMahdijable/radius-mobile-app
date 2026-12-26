@@ -341,7 +341,8 @@ class ReportPdf {
   static final _int = RegExp(r'^-?\d+$');
 
   /// كلماتٌ في رأس العمود تجعله عمود مال (فواصل الآلاف).
-  static final _moneyWords = [
+  static List<String> get _moneyWords => _moneyWordsTl.value;
+  static final _moneyWordsTl = TlMemo(() => [
     tl('مبلغ'),
     tl('كلفة'),
     tl('سعر'),
@@ -358,7 +359,7 @@ class ReportPdf {
     tl('المحصل'),
     tl('تحصيل'),
     tl('دائن')
-  ];
+  ]);
 
   /// الأعمدة من هذا العدد فصاعداً ⇒ A4 أفقيّ.
   static const wideFrom = 6;

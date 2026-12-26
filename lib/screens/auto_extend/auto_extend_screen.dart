@@ -26,7 +26,7 @@ class AutoExtendScreen extends StatefulWidget {
   final Future<AaResult<AxRule?>> Function(String idx)? stop;
   final Future<AaResult<AxRule>> Function(AxRule r)? restart;
 
-  static final title = tl('التمديد التلقائي');
+  static String get title => tl('التمديد التلقائي');
 
   /// «كل الشركات» (١٧ ديسمبر — المالك: «تمام اكمل بعد تعميم الميزات الاخرى بوضع الشركتين»): قواعد الشركة المختارة في الشريط بمكانها —
   /// القائمة موجَّهة لها، والإيقاف و«أعد التشغيل» لمشتركٍ واحد بمرجع نافذته في شركته (الخادم: auto-extend · auto-extend-*). المُضافة

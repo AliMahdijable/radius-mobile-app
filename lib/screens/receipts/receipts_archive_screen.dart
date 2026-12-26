@@ -41,7 +41,7 @@ part 'manager_receipts_pane.dart';
 class ReceiptsArchiveScreen extends StatefulWidget {
   const ReceiptsArchiveScreen({super.key});
 
-  static final title = tl('أرشيف الوصولات');
+  static String get title => tl('أرشيف الوصولات');
 
   /// «كل الشركات»: وصولات الشركة المختارة في الشريط بمكانها — القائمة والإصدار والإعادة موجَّهة لها (الخادم:
   /// receipts-archive · receipt-issue/reprint).
@@ -56,20 +56,22 @@ class ReceiptsArchiveScreen extends StatefulWidget {
 }
 
 /// المدّة: أيّام، أو null لكلّ المدّة.
-final _spans = <(int?, String)>[
+List<(int?, String)> get _spans => _spansTl.value;
+final _spansTl = TlMemo(() => <(int?, String)>[
   (7, tl('آخر ٧ أيّام')),
   (30, tl('آخر ٣٠ يوماً')),
   (90, tl('آخر ٩٠ يوماً')),
   (180, tl('آخر ٦ أشهر')),
   (null, tl('كلّ المدّة')),
-];
+]);
 
-final _types = <(ArchiveOp?, String)>[
+List<(ArchiveOp?, String)> get _types => _typesTl.value;
+final _typesTl = TlMemo(() => <(ArchiveOp?, String)>[
   (null, tl('كلّ الأنواع')),
   (ArchiveOp.activate, tl('تفعيل')),
   (ArchiveOp.extend, tl('تمديد')),
   (ArchiveOp.payDebt, tl('تسديد دين')),
-];
+]);
 
 /// «2026-11-11 21:43» بتوقيت بغداد مهما كانت منطقة الجهاز (كالوصل نفسه).
 String archiveStamp(DateTime at) => intl.DateFormat('yyyy-MM-dd HH:mm', 'en_US').format(at.toUtc().add(const Duration(hours: 3)));

@@ -29,7 +29,7 @@ import 'network_devices/device_alerts_screen.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// اسم الشاشة وصفّها بالإعدادات (٢٠ نوفمبر): ما يصل الوكيلَ نفسه — المال والأجهزة والاشتراكات وأوقات السكون.
-final kMyAlertsTitle = tl('إشعاراتي');
+String get kMyAlertsTitle => tl('إشعاراتي');
 
 /// تنبيه «دين على مدير فرعي» لهذه الجلسة؟ شركات SAS4 نعم، وايرث لنك نعم منذ صار لها «المدراء» و«ديون أخرى» على حساباتها
 /// التابعة (المالك ٢٣ نوفمبر: «ايرث لنك ممابيها هاي الميزه… تاكد هاي ميزه موجوده لكل انواع الساسات» — الخادم يرسله لحسابها
@@ -45,9 +45,9 @@ bool showManagerDebtToggle() {
 bool showNationalTicketToggle() => ProviderService.isKit && ProviderService.parentIsZone;
 
 /// «عمليّات الموظّفين» — نصوص الموقع نفسها (MyAlerts.tsx، W25).
-final kEmployeeOpsLabel = tl('عمليّات الموظّفين');
-final kEmployeeOpsHint = tl('إشعارٌ بكلّ عمليّةٍ يجريها موظّفوك — تفعيل، تسديد، تعديل… — مجمّعاً بالدقيقة، ويحترم أوقات السكون');
-final kEmployeeOpsLocked = tl('لصاحب الحساب وحده — يصله إشعارٌ بعمليّات الموظّفين');
+String get kEmployeeOpsLabel => tl('عمليّات الموظّفين');
+String get kEmployeeOpsHint => tl('إشعارٌ بكلّ عمليّةٍ يجريها موظّفوك — تفعيل، تسديد، تعديل… — مجمّعاً بالدقيقة، ويحترم أوقات السكون');
+String get kEmployeeOpsLocked => tl('لصاحب الحساب وحده — يصله إشعارٌ بعمليّات الموظّفين');
 
 /// «إشعاراتي» — ما يصل الوكيلَ نفسه: «تنبيهات المال» (٢٠ نوفمبر، حين يقدّمها الخادم)، «تنبيهات الأجهزة»، toggles إشعارات FCM،
 /// وأوقات السكون (DND) التي تؤجّل كلّ ذلك. كل تغيير يُحفظ تلقائياً بـPUT مع snackbar.

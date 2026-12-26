@@ -787,12 +787,13 @@ class _TwinsCard extends StatelessWidget {
   final ValueChanged<PendingTwin> onSame;
   final ValueChanged<PendingTwin> onDistinct;
 
-  static final _status = {
+  static Map<String, String> get _status => _statusTl.value;
+  static final _statusTl = TlMemo(() => {
     'deleted': tl('محذوفٌ من الساس'),
     'absent': tl('غير موجود بقائمتك'),
     'pending_sas': tl('لم يُدرَج بعد'),
     'present': tl('موجودٌ الآن'),
-  };
+  });
 
   @override
   Widget build(BuildContext context) {

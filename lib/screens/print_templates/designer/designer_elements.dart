@@ -20,7 +20,8 @@ class DesignerElement {
 }
 
 /// أسماء العناصر كما يقرؤها الوكيل.
-final Map<String, String> designerElementNames = {
+Map<String, String> get designerElementNames => _designerElementNamesTl.value;
+final _designerElementNamesTl = TlMemo<Map<String, String>>(() => {
   'logo': tl('الشعار'),
   'shop_name': tl('اسم المحلّ'),
   'shop_lines': tl('العنوان والهاتف'),
@@ -53,7 +54,7 @@ final Map<String, String> designerElementNames = {
   'sale_customer': tl('الزبون'),
   'sale_items': tl('المواد'),
   'sale_totals': tl('المجموع وطريقة الدفع'),
-};
+});
 
 /// مفتاح v1 الذي يُظهر العنصر (حين لا يكون `fields[id].show`).
 const Map<String, String> _v1Show = {

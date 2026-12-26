@@ -99,12 +99,13 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
   int _visible = _page;
 
   /// «رتّب حسب» فوق الحركات (المالك ٢٣ نوفمبر) — القواعد كالموقع حرفاً (core/util/order_rules.dart)، والمفتاح نفسه.
-  static final _rowFields = [
+  static List<OrderField> get _rowFields => _rowFieldsTl.value;
+  static final _rowFieldsTl = TlMemo(() => [
     rpDateField,
     OrderField('amount', tl('المبلغ'), OrderKind.number),
     OrderField('name', tl('الاسم'), OrderKind.text),
     OrderField('package', tl('الباقة'), OrderKind.text),
-  ];
+  ]);
   OrderValue _rowSort = rpDateDesc;
 
   bool get _merged => MergedMode.active.value;

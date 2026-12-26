@@ -130,13 +130,14 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
   }
 
   /// (النوع، اسم الشريحة، عنوان المجموعة، الأيقونة)
-  static final _kinds = [
+  static List<(ConnectionProblemKind, String, String, IconData)> get _kinds => _kindsTl.value;
+  static final _kindsTl = TlMemo(() => [
     (ConnectionProblemKind.cable, tl('الكيبل'), tl('الكيبل مفصول أو 10 ميغا'), LucideIcons.cable300),
     (ConnectionProblemKind.signal, tl('الإشارة'), tl('إشارة ضعيفة'), LucideIcons.signal300),
     (ConnectionProblemKind.ccq, 'CCQ', tl('CCQ منخفض'), LucideIcons.activity300),
     (ConnectionProblemKind.fiberRx, tl('ضوء الفايبر'), tl('ضوء الفايبر ضعيف'), LucideIcons.sun300),
     (ConnectionProblemKind.fiberTemp, tl('حرارة الفايبر'), tl('حرارة الفايبر عالية'), LucideIcons.thermometer300),
-  ];
+  ]);
 
   static ({ConnectionProblemKind kind, String chip, String group, IconData icon}) _kindOf(ConnectionProblemKind k) {
     final x = _kinds.firstWhere((e) => e.$1 == k);

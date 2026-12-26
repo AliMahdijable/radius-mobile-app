@@ -19,19 +19,21 @@ import 'package:rad_mysvcs/core/util/format.dart' show arMinutes;
 /// «تنبيه المشترك» التلقائيّ (٣ نوفمبر): الوضع والضوابط بشاشة الإعدادات، وقائمة «بانتظار موافقتك».
 /// النصوص بالعربيّة مباشرةً (كأقسام الوطنيّ) — كلماتٌ يفهمها الوكيل.
 
-final _kindLabel = <String, String>{
+Map<String, String> get _kindLabel => _kindLabelTl.value;
+final _kindLabelTl = TlMemo(() => <String, String>{
   'cable': tl('الكيبل'),
   'signal': tl('الإشارة'),
   'ccq': 'CCQ',
   'fiber_rx': tl('الضوئيّ'),
   'fiber_temp': tl('الحرارة'),
-};
+});
 
-final _modes = <(String, String, String)>[
+List<(String, String, String)> get _modes => _modesTl.value;
+final _modesTl = TlMemo(() => <(String, String, String)>[
   ('manual', tl('يدويّ'), tl('ترسل أنت من بطاقة المشترك كما الآن — لا شيء تلقائيّ')),
   ('approval', tl('بموافقتي'), tl('النظام يكتشف المشكلة ويتأكّد منها، وأنت تضغط «أرسل» قبل أن تصل للمشترك')),
   ('auto', tl('تلقائيّ'), tl('النظام يرسل وحده بعد التأكّد — ضمن ساعات الإرسال والسقف اليوميّ')),
-];
+]);
 
 Widget _box({required Widget child, Color? color, Color? border}) => Container(
       padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
@@ -482,13 +484,14 @@ class _ConnAutoQueueScreenState extends State<ConnAutoQueueScreen> {
     ConnCheckNow.forgetOtherAccount();
   }
 
-  static final _tabs = <(String, String)>[
+  static List<(String, String)> get _tabs => _tabsTl.value;
+  static final _tabsTl = TlMemo(() => <(String, String)>[
     ('pending', tl('بانتظار موافقتك')),
     ('queued', tl('بالطابور')),
     ('sent,skipped', tl('أُرسل')),
     ('watching', tl('تحت المراقبة')),
     ('log', tl('السجلّ')),
-  ];
+  ]);
 
   @override
   Widget build(BuildContext context) {
@@ -893,7 +896,8 @@ class _LogListState extends State<_LogList> with AutomaticKeepAliveClientMixin {
 
   void _onChanges() => _pager.reload(keepDepth: true);
 
-  static final _action = <String, String>{
+  static Map<String, String> get _action => _actionTl.value;
+  static final _actionTl = TlMemo(() => <String, String>{
     'confirmed': tl('تأكّدت مشكلة'),
     'approved': tl('وافقتَ على الإرسال'),
     'sent': tl('أُرسلت رسالة'),
@@ -905,7 +909,7 @@ class _LogListState extends State<_LogList> with AutomaticKeepAliveClientMixin {
     'mute': tl('منعتَ الإرسال له'),
     'unmute': tl('سمحتَ بالإرسال له'),
     'requeue': tl('طلبتَ تذكيره الآن'),
-  };
+  });
 
   @override
   Widget build(BuildContext context) {

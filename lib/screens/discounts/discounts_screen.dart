@@ -645,21 +645,23 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
 
   /// «الترتيب بالنقر» (المرحلة ٣ — المالك ٢٣ نوفمبر): الهاتف «رتّب حسب» والحاسبة عنوان العمود — الأنفع (الأسماء أ ← ي، الأرقام
   /// الأكبر)، ثمّ يقلب، ثمّ الترتيب الأصليّ؛ يُحفظ (list.v2.discounts.sort — كالموقع). «—» فارغٌ آخر القائمة.
-  static final _sortFields = [
+  static List<OrderField> get _sortFields => _sortFieldsTl.value;
+  static final _sortFieldsTl = TlMemo(() => [
     OrderField('name', tl('الاسم'), OrderKind.text),
     OrderField('username', tl('المشترك'), OrderKind.text),
     OrderField('package', tl('الباقة'), OrderKind.text),
     OrderField('price', tl('سعر الباقة'), OrderKind.number),
     OrderField('discount', tl('الخصم'), OrderKind.number),
     OrderField('sale', tl('سعر البيع'), OrderKind.number),
-  ];
+  ]);
 
   /// «للعرض وحده» (خصومات الشركة): الحقول التي يعرضها صفّها.
-  static final _viewSortFields = [
+  static List<OrderField> get _viewSortFields => _viewSortFieldsTl.value;
+  static final _viewSortFieldsTl = TlMemo(() => [
     OrderField('name', tl('الاسم'), OrderKind.text),
     OrderField('package', tl('الباقة'), OrderKind.text),
     OrderField('discount', tl('الخصم'), OrderKind.number),
-  ];
+  ]);
   OrderValue? _sort;
 
   Object? _sortValue(Subscriber s, String k) {

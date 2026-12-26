@@ -150,7 +150,8 @@ const List<String> receiptReservedFieldIds = ['old_debt', 'discount_amount', 'ca
 /// كلّ معرّفات الحقول التي يقبلها الخادم (٢١ + ٣ محجوزة) — بترتيبه القانونيّ.
 const List<String> receiptAllFieldIds = [...receiptFieldIds, ...receiptReservedFieldIds];
 
-final Map<String, ReceiptFieldDef> receiptFieldDefs = {
+Map<String, ReceiptFieldDef> get receiptFieldDefs => _receiptFieldDefsTl.value;
+final _receiptFieldDefsTl = TlMemo<Map<String, ReceiptFieldDef>>(() => {
   'shop_name': ReceiptFieldDef('header', '', bold: true, ltr: false, mode: 'none', kinds: _kAll),
   'shop_address': ReceiptFieldDef('header', '', bold: false, ltr: false, mode: 'inline', kinds: _kAll),
   'shop_phone': ReceiptFieldDef('header', '', bold: false, ltr: true, mode: 'inline', kinds: _kAll),
@@ -177,13 +178,14 @@ final Map<String, ReceiptFieldDef> receiptFieldDefs = {
   'issuer':
       ReceiptFieldDef('footer', tl('أصدره'), bold: false, ltr: false, mode: 'inline', v1: 'show_manager_signature', kinds: _kAll),
   'footer_text': ReceiptFieldDef('footer', '', bold: false, ltr: false, mode: 'none', kinds: _kAll),
-};
+});
 
 /// المحجوزة التي تُطبع، بافتراضيّات صفّها كـ[receiptFieldDefs] (بند 33 — «تسديد بخصم»، ٨ ديسمبر): «الخصم» بوصل التسديد
 /// حين يُمنح خصم. old_debt وcard_tail لا تُطبع بعد.
-final Map<String, ReceiptFieldDef> receiptReservedFieldDefs = {
+Map<String, ReceiptFieldDef> get receiptReservedFieldDefs => _receiptReservedFieldDefsTl.value;
+final _receiptReservedFieldDefsTl = TlMemo<Map<String, ReceiptFieldDef>>(() => {
   'discount_amount': ReceiptFieldDef('transaction', tl('الخصم'), bold: true, ltr: false, mode: 'row', kinds: const ['payment']),
-};
+});
 
 /// افتراضيّات الحقل: [receiptFieldDefs]، أو [receiptReservedFieldDefs] للمحجوز الذي يُطبع.
 ReceiptFieldDef? receiptFieldDefOf(String id) => receiptFieldDefs[id] ?? receiptReservedFieldDefs[id];
@@ -194,13 +196,13 @@ const Map<String, String> receiptLabelVariants = {'amount_payment': 'المبل�
 /// «زيادة الآجل» (٩ ديسمبر ٢٠٢٦ — بند العقد 35؛ = CREDIT_FEE_ROW في الموقع): صفٌّ يلي صفّ «المبلغ» في وصل التفعيل حين أُضيفت
 /// الزيادة (المبلغ يشملها أصلاً). ليس حقلاً في المصمّم (لا يُخفى ولا يُسمّى ولا يُنقل وحده — يتبع المبلغ، وبلا صفّ مبلغٍ لا صفّ له).
 const String receiptCreditFeeRowId = 'credit_fee';
-final String receiptCreditFeeLabel = tl('زيادة الآجل');
+String get receiptCreditFeeLabel => tl('زيادة الآجل');
 const List<String> receiptCreditFeeKinds = ['activation'];
 
 /// «موعد التسديد» (١٤ ديسمبر ٢٠٢٦ — بند العقد 36؛ = DUE_DATE_ROW في الموقع): صفٌّ يلي صفّ «المبلغ» (وصفّ «زيادة الآجل» إن كان) في وصل
 /// التفعيل حين ضُبط موعد تسديدٍ لدينه. ليس حقلاً في المصمّم (يتبع المبلغ، وبلا صفّ مبلغٍ لا صفّ له). القيمة [receiptDueDateText].
 const String receiptDueDateRowId = 'due_date';
-final String receiptDueDateLabel = tl('موعد التسديد');
+String get receiptDueDateLabel => tl('موعد التسديد');
 const List<String> receiptDueDateKinds = ['activation'];
 
 /// «موعد التسديد» (بند 36): 'YYYY-MM-DD' تاريخٌ حقيقيّ ⇒ «اسم اليوم YYYY/MM/DD» (= dueDateText في الموقع)، وغيره ⇒ null.
@@ -259,7 +261,8 @@ const Map<String, String> receiptPaymentLabels = {
   'wallet': 'من محفظة المشترك',
 };
 
-final Map<String, String> receiptSaleLabels = {
+Map<String, String> get receiptSaleLabels => _receiptSaleLabelsTl.value;
+final _receiptSaleLabelsTl = TlMemo<Map<String, String>>(() => {
   'total': 'المجموع',
   'payment': 'طريقة الدفع',
   'cash': 'نقداً',
@@ -267,9 +270,9 @@ final Map<String, String> receiptSaleLabels = {
   'void': 'مُلغاة',
   'note': 'ملاحظة',
   'customer': tl('زبون'),
-};
+});
 
-final String receiptDefaultFooter = tl('شكراً لاختياركم خدماتنا');
+String get receiptDefaultFooter => tl('شكراً لاختياركم خدماتنا');
 const String receiptDefaultShopName = 'MyServices';
 const Map<String, Object> receiptTextDefaults = {'align': 'center', 'size': 'md', 'bold': false, 'boxed': false};
 const Map<String, int> receiptLimits = {
@@ -327,7 +330,8 @@ const List<({String id, String label})> receiptVarGroups = [
 ];
 
 /// المتغيّرات بأسماء قوالب واتساب. متغيّرٌ نوعُ الوصل خارج kinds قيمته فارغة دائماً.
-final List<ReceiptVarDef> receiptVariables = [
+List<ReceiptVarDef> get receiptVariables => _receiptVariablesTl.value;
+final _receiptVariablesTl = TlMemo<List<ReceiptVarDef>>(() => [
   ReceiptVarDef('shop_name', tl('اسم المحلّ'), _kAll, 'shop'),
   ReceiptVarDef('shop_phone', tl('هاتف المحلّ'), _kAll, 'shop'),
   ReceiptVarDef('shop_address', tl('عنوان المحلّ'), _kAll, 'shop'),
@@ -354,7 +358,7 @@ final List<ReceiptVarDef> receiptVariables = [
   ReceiptVarDef('balance', tl('الدين أو الرصيد'), _kSubs, 'money'),
   ReceiptVarDef('sale_total', tl('مجموع الفاتورة'), ['sale'], 'sale'),
   ReceiptVarDef('sale_payment', tl('دفع الفاتورة'), ['sale'], 'sale'),
-];
+]);
 
 @immutable
 class ReceiptPresetDef {
@@ -371,7 +375,8 @@ class ReceiptPresetDef {
 }
 
 /// «حجم الوصل».
-final Map<String, ReceiptPresetDef> receiptPresets = {
+Map<String, ReceiptPresetDef> get receiptPresets => _receiptPresetsTl.value;
+final _receiptPresetsTl = TlMemo<Map<String, ReceiptPresetDef>>(() => {
   'normal': ReceiptPresetDef(
     tl('عادي'),
     {
@@ -402,7 +407,7 @@ final Map<String, ReceiptPresetDef> receiptPresets = {
     density: 'tight',
     emoji: false,
   ),
-};
+});
 
 // ───────────────────────── ثوابت v3 (spec §1) ─────────────────────────
 
@@ -598,7 +603,8 @@ class ReceiptTemplateDef {
 
 const List<String> receiptTemplateIds = ['pos58_compact', 'pos80', 'a4_formal'];
 
-final Map<String, ReceiptTemplateDef> receiptTemplates = {
+Map<String, ReceiptTemplateDef> get receiptTemplates => _receiptTemplatesTl.value;
+final _receiptTemplatesTl = TlMemo<Map<String, ReceiptTemplateDef>>(() => {
   'pos58_compact': ReceiptTemplateDef(
     tl('حراريّ ٥٨ مضغوط'),
     paperSize: 'pos',
@@ -635,7 +641,7 @@ final Map<String, ReceiptTemplateDef> receiptTemplates = {
     density: 'normal',
     mono: false,
   ),
-};
+});
 
 /// عيّنات المعاينة (الموقع والتطبيق): أرقامٌ متّسقة — باقة ٣٥٬٠٠٠، جزئيّ ٢٥٬٠٠٠، دين ١٠٬٠٠٠. `issuedText` null = «الآن».
 const Map<String, Object?> _sampleSub = {

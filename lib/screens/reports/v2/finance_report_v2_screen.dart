@@ -152,12 +152,13 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
   int _visible = _page;
 
   /// «رتّب حسب» فوق الحركات (المالك ٢٣ نوفمبر) — القواعد كالموقع حرفاً (core/util/order_rules.dart)، والمفتاح نفسه.
-  static final _rowFields = [
+  static List<OrderField> get _rowFields => _rowFieldsTl.value;
+  static final _rowFieldsTl = TlMemo(() => [
     rpDateField,
     OrderField('amount', tl('المبلغ'), OrderKind.number),
     OrderField('name', tl('الاسم'), OrderKind.text),
     OrderField('type', tl('النوع'), OrderKind.text),
-  ];
+  ]);
   OrderValue _rowSort = rpDateDesc;
 
   /// «رتّب حسب» والشاشة مقصوصة (آخر 500): ترتيبٌ غير الافتراض على جزء الفترة يكذب («الأكبر» ليس الأكبر) ⇒ كلّ حركاتها بطلبات

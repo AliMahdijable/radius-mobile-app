@@ -131,12 +131,13 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
   int _visible = _page;
 
   /// «رتّب حسب» فوق الحركات (المالك ٢٣ نوفمبر) — القواعد كالموقع حرفاً (core/util/order_rules.dart)، والمفتاح نفسه.
-  static final _rowFields = [
+  static List<OrderField> get _rowFields => _rowFieldsTl.value;
+  static final _rowFieldsTl = TlMemo(() => [
     rpDateField,
     OrderField('amount', tl('المبلغ'), OrderKind.number),
     OrderField('name', tl('الاسم'), OrderKind.text),
     OrderField('type', tl('النوع'), OrderKind.text),
-  ];
+  ]);
   OrderValue _rowSort = rpDateDesc;
 
   bool get _merged => widget.push == null && MergedMode.active.value;
@@ -446,7 +447,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
   /// ايرث لنك المفتوحة بفلتر موظّف (واحدٍ أو أكثر).
   bool get _elEmployeeFilter => !_merged && ProviderService.isEarthlink && _employeeIds(_open).isNotEmpty;
 
-  static final _elNote = tl('ايرث لنك: الصرفيّات لا تُفرز بالموظّف — لا تُدمج تحت فلتر الموظّف');
+  static String get _elNote => tl('ايرث لنك: الصرفيّات لا تُفرز بالموظّف — لا تُدمج تحت فلتر الموظّف');
 
   /// موظّفو الشركة المختارون — واحدٌ أو أكثر (lib/api/employee_filter.dart).
   List<int> _employeeIds(String group) => [

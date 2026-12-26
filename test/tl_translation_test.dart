@@ -30,7 +30,14 @@ void main() {
   test('tlIs وtlAr: المقارنة تقبل العربيّ وترجمته', () {
     AppLang.code = 'ar';
     expect(tlIs('كاش', 'كاش'), isTrue);
-    expect(tlIs('Cash', 'كاش'), isFalse);
+    expect(tlIs('Cash', 'كاش'), isTrue, reason: 'حفظته شاشةٌ بالإنجليزيّ ثمّ صار التطبيق عربيّاً');
+    // سببٌ حُفظ في حالة بطاقة جهازٍ والتطبيق بالإنجليزيّ (device_big_card: ثلاثتها بلا ترجمةٍ مشتركة)
+    for (final reason in ['تعذّر الاتّصال', 'بلا بيانات دخول', 'لا مقاييس لهذه العلامة']) {
+      expect(tlAr(kTlEn[reason]!), reason);
+      expect(tlAr(reason), reason);
+    }
+    expect(tlIs('Other', 'كاش'), isFalse);
+    expect(tlIs(null, 'كاش'), isFalse);
     AppLang.code = 'en';
     expect(tlIs('كاش', 'كاش'), isTrue, reason: 'بيانات الخادم عربيّة');
     expect(tlIs(tl('كاش'), 'كاش'), isTrue, reason: 'نصّ الواجهة المترجم');

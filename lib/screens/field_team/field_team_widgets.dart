@@ -51,8 +51,8 @@ String fieldAtText(DateTime? at, {DateTime? now}) {
 }
 
 /// زرٌّ مقفلٌ بمكانه (صلاحيّتا الموظّف — ٢٦ نوفمبر): يُرى بقفله، والنقر يقول السبب.
-final kFieldNeedReopen = tl('إعادة الفتح وتغيير المُسندة والإلغاء تحتاج صلاحيّةً من مديرك');
-final kFieldNeedAdmin = tl('إدارة الفريق والأنواع لمدير الصفحة وحده');
+String get kFieldNeedReopen => tl('إعادة الفتح وتغيير المُسندة والإلغاء تحتاج صلاحيّةً من مديرك');
+String get kFieldNeedAdmin => tl('إدارة الفريق والأنواع لمدير الصفحة وحده');
 void fieldLockedTap(BuildContext context, String reason) {
   ScaffoldMessenger.maybeOf(context)
     ?..hideCurrentSnackBar()

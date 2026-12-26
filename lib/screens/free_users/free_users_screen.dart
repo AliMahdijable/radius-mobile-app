@@ -49,7 +49,7 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 class FreeUsersScreen extends StatefulWidget {
   const FreeUsersScreen({super.key});
 
-  static final title = tl('اليوزرات الفري');
+  static String get title => tl('اليوزرات الفري');
 
   /// «كل الشركات» (١٨ ديسمبر — بند «قيد العمل» من الرئيسيّة؛ الخادم: free-users · free-user-*): يوزرات شركة الشريط بمكانها —
   /// القائمة والدين والسجلّ وعرض «لحدّ تاريخ» لها، والتخصيص (بمرجع نافذة المشترك) والبيع والتعديل والترك و«تعديل تاريخ الانتهاء»

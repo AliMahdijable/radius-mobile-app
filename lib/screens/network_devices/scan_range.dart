@@ -55,7 +55,7 @@ class ScanRange {
 /// نطاقٌ صالح أو سببٌ بالعربيّة يُعرض للمدير كما هو.
 typedef ScanRangeResult = ({ScanRange? range, String? error});
 
-final _examples = tl('أمثلة: 192.168.1  •  10.70.241.0/24  •  10.10.10.2-10.10.10.20');
+String get _examples => tl('أمثلة: 192.168.1  •  10.70.241.0/24  •  10.10.10.2-10.10.10.20');
 
 ScanRangeResult _err(String e) => (range: null, error: e);
 

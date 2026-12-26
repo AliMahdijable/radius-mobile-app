@@ -2127,7 +2127,8 @@ class RpRowsSort {
 }
 
 /// حقل التاريخ لحركات التقارير — القائمة تصل الأحدث أوّلاً فتبقى كما هي، و«الأقدم أوّلاً» عكسها حرفاً.
-final rpDateField = OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc);
+OrderField get rpDateField => _rpDateFieldTl.value;
+final _rpDateFieldTl = TlMemo(() => OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc));
 
 /// الترتيب الافتراضيّ لحركات التقارير.
 const rpDateDesc = OrderValue('date', OrderDir.desc);

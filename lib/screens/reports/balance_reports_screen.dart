@@ -110,8 +110,7 @@ class BalanceReportsController extends ChangeNotifier {
   /// الموظّف بلا مفتاح «التسجيل»: القسم له للعرض — سطرٌ يقول لماذا ([employeeReadOnlyText]).
   bool employeeReadOnly = false;
 
-  static final employeeReadOnlyText =
-      tl('للعرض — تسجيل الشحن والتسوية والإغلاق يحتاج صلاحيّة «تقارير الأرصدة — تسجيل الشحن والتسوية والإغلاق» من مدير الصفحة.');
+  static String get employeeReadOnlyText => tl('للعرض — تسجيل الشحن والتسوية والإغلاق يحتاج صلاحيّة «تقارير الأرصدة — تسجيل الشحن والتسوية والإغلاق» من مدير الصفحة.');
 
   BalanceOverview? data;
   String? error;
@@ -173,7 +172,7 @@ class BalanceReportsController extends ChangeNotifier {
 class BalanceReportsScreen extends StatefulWidget {
   const BalanceReportsScreen({super.key, this.focusPeriodId, this.askClose = false});
 
-  static final title = tl('تقارير الأرصدة');
+  static String get title => tl('تقارير الأرصدة');
 
   /// من إشعار «الفترة جاهزة للإغلاق» (١٩ ديسمبر — المالك: «يدزلي اشعار مباشرة ويكلي هل تحب غلق الفترة؟»): حين تصل اللوحة تُفتح
   /// تفاصيل هذه الفترة، و[askClose] يسأل فوقها «إغلاق الفترة؟» بحالها الآن ([BalancePeriodScreen.askClose]).

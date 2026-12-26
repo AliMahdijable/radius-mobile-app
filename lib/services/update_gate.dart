@@ -50,7 +50,7 @@ class UpdateGate {
   static const freshFor = Duration(hours: 6);
 
   /// ١٥ ديسمبر — المالك: «مع جمله حدث للمتع بيمزات احدث» (نصّ الخادم نفسه منذ اليوم: pro_settings.app_gate.message).
-  static final _fallbackMessage = tl('حدِّث التطبيق للتمتّع بميزاتٍ أحدث.');
+  static String get _fallbackMessage => tl('حدِّث التطبيق للتمتّع بميزاتٍ أحدث.');
   static const _fallbackStore = <String, String>{
     'android': 'https://play.google.com/store/apps/details?id=com.mysvcs.rad_mysvcs',
     'ios': 'https://apps.apple.com/app/id6770731907',

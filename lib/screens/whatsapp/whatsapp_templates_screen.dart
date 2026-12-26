@@ -24,7 +24,8 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// Label عربي لكل متغير قالب — يظهر بـtooltip + كـsubtitle داخل
 /// الـchip في الـEditTemplateSheet. مطابق v1
 /// mobile-app/lib/models/template_model.dart:90-117.
-final Map<String, String> _kVariableLabels = {
+Map<String, String> get _kVariableLabels => _kVariableLabelsTl.value;
+final _kVariableLabelsTl = TlMemo<Map<String, String>>(() => {
   // Subscriber
   '{firstname}': tl('الاسم الأول'),
   '{subscriber_name}': tl('اسم المشترك'),
@@ -78,7 +79,7 @@ final Map<String, String> _kVariableLabels = {
   '{support_phone}': tl('هاتف التواصل'),
   '{whatsapp_number}': tl('واتساب التواصل'),
   '{telegram}': tl('تلغرام التواصل'),
-};
+});
 
 /// قائمة قوالب الواتساب القابلة للتحرير. كل قالب له:
 ///   • templateType (مفتاح ثابت — welcome_message, activation_notice, …)
@@ -150,7 +151,8 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
     '{movement_description}',
   ];
 
-  static final _knownTypes = <_TemplateDef>[
+  static List<_TemplateDef> get _knownTypes => _knownTypesTl.value;
+  static final _knownTypesTl = TlMemo(() => <_TemplateDef>[
     _TemplateDef(
       type: 'welcome_message',
       label: tl('رسالة الترحيب'),
@@ -205,7 +207,7 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
       icon: LucideIcons.shield300,
       placeholders: _managerVariables,
     ),
-  ];
+  ]);
 
   @override
   void initState() {

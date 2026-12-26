@@ -238,7 +238,8 @@ class ElAuditScreen extends StatefulWidget {
 
 class _ElAuditScreenState extends State<ElAuditScreen> {
   static const List<int> _counts = [50, 100, 200];
-  static final List<String> _countLabels = [tl('٥٠'), tl('١٠٠'), tl('٢٠٠')];
+  static List<String> get _countLabels => _countLabelsTl.value;
+  static final _countLabelsTl = TlMemo<List<String>>(() => [tl('٥٠'), tl('١٠٠'), tl('٢٠٠')]);
 
   int _index = 1; // ١٠٠ افتراضاً
   List<ElAuditRow>? _items;

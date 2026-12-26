@@ -41,7 +41,7 @@ class DcScheduleScreen extends StatefulWidget {
   final Future<DcResult<bool>> Function(int id, {required String reason, String? note})? cancelManual;
   final Future<DcResult<DcPostponeHistory>> Function(String sub)? history;
 
-  static final title = tl('مواعيد الإيقاف');
+  static String get title => tl('مواعيد الإيقاف');
 
   /// «كل الشركات» (١٧ ديسمبر — المالك: «اكو هواي ميزات ما مفتوحة بالشركتين… حتى تعممها»): مواعيد الشركة المختارة بمكانها
   /// (قراءاتها بمفتاحها — companyRoutingAllow dc-upcoming/dc-postpones/dc-me)، وقرار مشتركٍ واحد بنافذته في شركته (التأجيل و«لا
