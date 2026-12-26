@@ -50,6 +50,7 @@ import 'router_backup/router_backup_screen.dart';
 import 'router_ports/router_ports_screen.dart';
 import 'router_ppp/router_ppp_screen.dart';
 import 'sector_flow/sector_flow_view.dart';
+import 'wifi_key/wifi_key_screen.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة تفاصيل جهاز — تصميم متقدّم:
@@ -744,7 +745,8 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
               final ports = RouterPortsScreen.available(_d);
               final ppp = RouterPppScreen.available(_d);
               final link = LinkEditScreen.available(_d);
-              if (!radio && !backup && !ports && !ppp && !link) return const SizedBox.shrink();
+              final wifiKey = WifiKeyScreen.available(_d);
+              if (!radio && !backup && !ports && !ppp && !link && !wifiKey) return const SizedBox.shrink();
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
                 if (radio) ...[const SizedBox(height: Sp.md), _radioEditTile()],
                 if (link) ...[
@@ -755,6 +757,16 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                     title: tl('الوصلة بطرفيها'),
                     detail: tl('تغييرٌ يلزمه طرفا الوصلة معاً (اسم الشبكة، العرض، تردّدٌ خارج قائمة المحطّة): البعيد أوّلاً ثمّ القريب، ويرجعان وحدهما إن لم تعد.'),
                     open: () => LinkEditScreen(device: _d),
+                  ),
+                ],
+                if (wifiKey) ...[
+                  const SizedBox(height: Sp.md),
+                  _deviceEditTile(
+                    key: const ValueKey('device-wifi-key'),
+                    icon: LucideIcons.keyRound300,
+                    title: tl('كلمة سرّ الشبكة'),
+                    detail: tl('تغيير كلمة WPA لشبكةٍ مشفَّرة — تجربةً ترجع وحدها إن لم تثبّتها.'),
+                    open: () => WifiKeyScreen(device: _d),
                   ),
                 ],
                 if (backup) ...[
