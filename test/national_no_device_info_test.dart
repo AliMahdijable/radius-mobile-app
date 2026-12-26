@@ -111,6 +111,9 @@ void main() {
       await pumpSim(t, v, home: (_) => SubscriberDetailScreen(sub: _sub()), settle: false);
       await t.pump(const Duration(seconds: 1));
       await t.pump(const Duration(seconds: 1));
+      // آخر الصفحة يُبنى حين يُقترب منه — فالغياب غيابٌ لا بُعد
+      await t.drag(find.byType(ListView).first, const Offset(0, -300));
+      await t.pump(const Duration(seconds: 1));
     }
 
     Future<void> close(WidgetTester t) async {

@@ -245,6 +245,21 @@ void main() {
       await simOpen(t);
     }
 
+    testWidgets('رسالةٌ طويلة: كاملةٌ في صندوقها وتُمرَّر فيه، وزرّ الإرسال ظاهرٌ بلا تمرير الورقة', (t) async {
+      final long = [for (var i = 1; i <= 40; i++) 'السطر $i من الرسالة'].join('\n');
+      await show(t, (_) {}, phone: _first, targets: const [WaTarget(_first)], message: long);
+      final text = find.byKey(const ValueKey('wa-preview-text'));
+      expect((t.widget<Text>(text).data, t.widget<Text>(text).maxLines), (long, null));
+      expect(t.getRect(find.text('إرسال تلقائي')).bottom, lessThan(kSimHeight));
+      final box = find.ancestor(of: text, matching: find.byType(SingleChildScrollView)).first;
+      expect(t.getRect(text).bottom, greaterThan(t.getRect(box).bottom), reason: 'أطول من صندوقها');
+      await t.drag(box, const Offset(0, -2000));
+      await t.pumpAndSettle();
+      expect(t.getRect(text).bottom, lessThanOrEqualTo(t.getRect(box).bottom), reason: 'آخر سطرٍ يُرى');
+      expect(t.takeException(), isNull);
+      await simDrain(t);
+    });
+
     testWidgets('رقمان: «أرسل إلى» بعلامتين — الاثنان معلَّمان من البداية ويعودان بالترتيب', (t) async {
       ManualWaChoice? out;
       await show(t, (c) => out = c, phone: _first, targets: const [WaTarget(_first), WaTarget(_second, second: true)]);
