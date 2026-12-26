@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/platform/app_platform.dart';
 import '../core/util/format.dart';
+import '../models/merged_company.dart';
 import '../services/app_resumed_signal.dart';
 import '../services/auth_storage.dart';
 import '../services/permissions_service.dart';
@@ -260,14 +261,23 @@ class EmployeePresenceApi {
   /// للشركة المفتوحة صراحةً — لا تأخذ وجهة قسمٍ موجَّه.
   static Options get _open => CompanyRoute.explicit(null);
 
+  /// القراءتان (القائمة ونشاط موظّف) لشركةٍ بعينها بـ«كل الشركات» (٢٦ ديسمبر — المالك: «كلها ب ٢٢٢»): [companyKey] مفتاح شركة قسم
+  /// «الموظفون» المعروضة (null = المفتوحة). الخادم يوجّههما للساس وايرث لنك والشركات المُضافة وفايبر اكس ([servedRouted]).
+  static Options _for(String? companyKey) => CompanyRoute.explicit(companyKey);
+
+  /// هل يوجّه الخادم قراءة «المتّصل الآن» لشركة هذا المزوّد؟ (جدول التوجيه: الساس وايرث لنك والمُضافة، وفايبر اكس قراءةً —
+  /// FX_READS؛ كصفحة «الموظفون» بالموقع. لا الوطنيّ القديم.) غيرها لا يُسأل أصلاً — لا طلب يُرفض كلّ دقيقة.
+  static bool servedRouted(MergedProvider p) =>
+      p == MergedProvider.sas4 || p == MergedProvider.earthlink || p == MergedProvider.kit || p == MergedProvider.fiberx;
+
   static void _log(String what, Object e) {
     if (!kReleaseMode) debugPrint('🔴 employee-presence $what: $e');
   }
 
   /// موظّفو الصفحة بحالهم الآن — للمدير وحده. null = الميزة مطفأة لهذه الصفحة، أو المستعمل موظّف، أو تعذّر السؤال.
-  static Future<PresenceList?> list() async {
+  static Future<PresenceList?> list({String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>(_base, options: _open);
+      final r = await ApiClient.dio.get<Map<String, dynamic>>(_base, options: _for(companyKey));
       final body = r.data ?? const {};
       if (body['success'] != true) return null;
       return PresenceList.fromJson(body['data']);
@@ -278,9 +288,9 @@ class EmployeePresenceApi {
   }
 
   /// نشاط موظّفٍ واحد. (data, message): تعذّر ⇒ رسالة الخادم العربيّة.
-  static Future<({PresenceDetail? data, String? message})> detail(int id) async {
+  static Future<({PresenceDetail? data, String? message})> detail(int id, {String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/$id', options: _open);
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/$id', options: _for(companyKey));
       final body = r.data ?? const {};
       final d = body['success'] == true ? PresenceDetail.fromJson(body['data']) : null;
       return (data: d, message: d == null ? (body['message']?.toString() ?? 'تعذّر تحميل نشاط الموظف') : null);

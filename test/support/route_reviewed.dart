@@ -49,7 +49,12 @@ const sectionDirs = [
 /// open: داخل CompanyRoute.runOpen أو pin(null · row: بشركة صفّه (MergedOps.run/write(<صفّ>، writeAt/pinned(<…>.companyKey،
 /// CompanyRoute.pin/run(<…>.companyKey) · section: open، أو شركة القسم الموجَّه المُمرَّرة صراحةً (CompanyRoute.pin/run(routeKey —
 /// ورقةٌ أو شاشةٌ يفتحها القسم ليست تحته في الشجرة) · value: قيمةٌ بلا نداء · implicit: ضمنيٌّ عن قصد (يتبع قاعدة المعترض) — سببه مكتوب.
+/// company: حلقةٌ على شركات الوضع، كلٌّ بمفتاحها هي (CompanyRoute.run(<شركة>.key).
 const reviewedSectionSites = <String, (String, String)>{
+  // «الجرس المدموج» (٢٦ ديسمبر — المالك: «كلها ب ٢٢٢»): ما ينتظر في كلّ شركةٍ غير المفتوحة — كلٌّ بمفتاحها صراحةً، لا الشريط
+  'lib/services/merged_bell.dart RenewRequestsApi.access': ('company', 'CompanyRoute.run(c.key — قسم «طلبات التفعيل» لشركة الحلقة'),
+  'lib/services/merged_bell.dart RenewRequestsApi.list': ('company', 'CompanyRoute.run(c.key — طلباتها المفتوحة'),
+  'lib/services/merged_bell.dart TicketsApi.summary': ('company', 'CompanyRoute.run(c.key — ملخّص تذاكرها'),
   'lib/screens/accounts/accounts_screen.dart ManagersApi.fetchPassword': ('open', '«الصفحات» (OpenCompanyScope)'),
   'lib/screens/accounts/accounts_screen.dart ManagersApi.listFull': ('open', '«الصفحات» (OpenCompanyScope)'),
   'lib/screens/app_modules.dart TicketsApi.servedByProvider': ('value', 'قيمةٌ ثابتة، لا طلب'),

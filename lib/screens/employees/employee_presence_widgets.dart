@@ -47,20 +47,25 @@ class PresenceDot extends StatelessWidget {
 // ─────────────────────────── نشاط الموظفين (الجميع) ───────────────────────────
 
 /// «نشاط الموظفين»: كلّ موظّفي الصفحة — المتّصلون أوّلاً — بسطرٍ لكلٍّ منهم («متّصل الآن · 12 عمليّة اليوم»). النقر يفتح نشاطه.
-Future<void> showEmployeesPresenceSheet(BuildContext context, {required PresenceList list}) {
+/// [companyKey]: شركة قسم «الموظفون» المعروضة بـ«كل الشركات» (null = المفتوحة) — تُؤخذ لحظة الفتح من شاشته، فتحديث الورقة ونشاط
+/// الموظّف منها يبقيان لشركتها ولو تبدّل الشريط تحتها.
+Future<void> showEmployeesPresenceSheet(BuildContext context, {required PresenceList list, String? companyKey}) {
   return showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.scrim,
-    builder: (_) => EmployeesPresenceSheet(initial: list),
+    builder: (_) => EmployeesPresenceSheet(initial: list, companyKey: companyKey),
   );
 }
 
 class EmployeesPresenceSheet extends StatefulWidget {
-  const EmployeesPresenceSheet({super.key, required this.initial, this.loader});
+  const EmployeesPresenceSheet({super.key, required this.initial, this.loader, this.companyKey});
   final PresenceList initial;
+
+  /// شركة الورقة (null = المفتوحة).
+  final String? companyKey;
 
   /// للاختبار: مصدرٌ بديل للقائمة.
   final Future<PresenceList?> Function()? loader;
@@ -86,7 +91,7 @@ class _EmployeesPresenceSheetState extends State<EmployeesPresenceSheet> {
   }
 
   Future<void> _reload() async {
-    final l = await (widget.loader ?? EmployeePresenceApi.list)();
+    final l = await (widget.loader ?? () => EmployeePresenceApi.list(companyKey: widget.companyKey))();
     if (!mounted || l == null) return;
     setState(() => _list = l);
   }
@@ -128,7 +133,8 @@ class _EmployeesPresenceSheetState extends State<EmployeesPresenceSheet> {
                     child: InkWell(
                       key: ValueKey('presence-row-${r.employeeId}'),
                       borderRadius: BorderRadius.circular(R.md),
-                      onTap: () => showEmployeeActivitySheet(context, employeeId: r.employeeId, name: r.displayName),
+                      onTap: () => showEmployeeActivitySheet(context,
+                          employeeId: r.employeeId, name: r.displayName, companyKey: widget.companyKey),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
                         child: Row(
@@ -178,21 +184,24 @@ class _EmployeesPresenceSheetState extends State<EmployeesPresenceSheet> {
 // ─────────────────────────── نشاط الموظف (واحد) ───────────────────────────
 
 /// «نشاط الموظف»: حاله الآن ومنصّته، نشاط اليوم (أوّل ظهورٍ وآخره، مدّة الاستعمال، العمليّات بأنواعها)، آخر عمليّة، وسجلّ ثلاثين يوماً.
-Future<void> showEmployeeActivitySheet(BuildContext context, {required int employeeId, required String name}) {
+Future<void> showEmployeeActivitySheet(BuildContext context, {required int employeeId, required String name, String? companyKey}) {
   return showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.scrim,
-    builder: (_) => EmployeeActivitySheet(employeeId: employeeId, name: name),
+    builder: (_) => EmployeeActivitySheet(employeeId: employeeId, name: name, companyKey: companyKey),
   );
 }
 
 class EmployeeActivitySheet extends StatefulWidget {
-  const EmployeeActivitySheet({super.key, required this.employeeId, required this.name, this.loader});
+  const EmployeeActivitySheet({super.key, required this.employeeId, required this.name, this.loader, this.companyKey});
   final int employeeId;
   final String name;
+
+  /// شركة الموظّف (null = المفتوحة).
+  final String? companyKey;
 
   /// للاختبار: مصدرٌ بديل للتفصيل.
   final Future<({PresenceDetail? data, String? message})> Function()? loader;
@@ -216,7 +225,7 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
       _loading = _d == null;
       _error = null;
     });
-    final r = await (widget.loader ?? () => EmployeePresenceApi.detail(widget.employeeId))();
+    final r = await (widget.loader ?? () => EmployeePresenceApi.detail(widget.employeeId, companyKey: widget.companyKey))();
     if (!mounted) return;
     setState(() {
       _loading = false;

@@ -71,10 +71,12 @@ class BellApi {
   }
 
   /// الحالة وحدها (بلا السجلّ) لصفحة [adminId].
-  static Future<BellServerState?> state(String adminId) async {
+  /// [adminId] null («كل الشركات» — شركةٌ غير المفتوحة بمفتاحها، ٢٦ ديسمبر): بلا هدف — الخادم يأخذ صفحة الجلسة الموجَّهة نفسها،
+  /// كما يسأل جرس الموقع المدموج حرفاً (لا معرّفٌ يُرسل فيُرفض إن اختلفت صيغته).
+  static Future<BellServerState?> state(String? adminId) async {
     if (!await _signedIn()) return null;
     try {
-      final d = await _call('GET', '/api/v2/bell', {'adminId': adminId, 'items': '0'});
+      final d = await _call('GET', '/api/v2/bell', {if (adminId != null) 'adminId': adminId, 'items': '0'});
       return BellServerState.fromJson(d);
     } catch (e) {
       if (kDebugMode) debugPrint('⚠️ bell state: $e');
@@ -83,11 +85,12 @@ class BellApi {
   }
 
   /// «تعليم الكلّ كمقروء» (`read`) أو «مسح الكلّ» (`clear`) ⇒ الحالة الجديدة.
-  static Future<BellServerState?> mark(String adminId, String kind) async {
+  /// [adminId] null: كـ[state] — لشركةٍ بمفتاحها.
+  static Future<BellServerState?> mark(String? adminId, String kind) async {
     assert(kind == 'read' || kind == 'clear');
     if (!await _signedIn()) return null;
     try {
-      final d = await _call('POST', '/api/v2/bell/$kind', {'adminId': adminId});
+      final d = await _call('POST', '/api/v2/bell/$kind', {if (adminId != null) 'adminId': adminId});
       return BellServerState.fromJson(d);
     } catch (e) {
       if (kDebugMode) debugPrint('⚠️ bell $kind: $e');

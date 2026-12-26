@@ -408,6 +408,10 @@ bool openWrapper(String prefix) => prefix == 'CompanyRoute.runOpen(' || prefix =
 /// الشجرة) — `CompanyRoute.pin/run(<…>routeKey,` وحده (لا الشريط ولا صفّ).
 bool sectionWrapper(String prefix) => RegExp(r'^CompanyRoute\.(?:pin|run)\((?:\w+=)?(?:widget\.)?routeKey,$').hasMatch(prefix);
 
+/// `company` (٢٦ ديسمبر — الجرس في «كل الشركات»): حلقةٌ على شركات الوضع، كلٌّ بمفتاحها هي صراحةً — `CompanyRoute.run(<شركة>.key,`
+/// وحده (لا الشريط ولا صفّ ولا المفتوحة).
+bool companyWrapper(String prefix) => RegExp(r'^CompanyRoute\.run\((?:\w+=)?[a-z]\w*\.key,$').hasMatch(prefix);
+
 bool rowWrapper(String prefix) =>
     RegExp(r'^MergedOps\.(?:run|write)\((?:widget\.)?[a-z]\w*,$').hasMatch(prefix) && !prefix.contains('(null,') ||
     RegExp(r'^MergedOps\.(?:writeAt|pinned)\((?:widget\.)?(?:\w+\.)?companyKey,$').hasMatch(prefix) ||
@@ -450,6 +454,9 @@ bool rowWrapper(String prefix) =>
           if (wr == null || !(openWrapper(wr.prefix) || sectionWrapper(wr.prefix))) {
             bad.add('$where: ليس للمفتوحة ولا لشركة القسم المُمرَّرة (${wr?.prefix})');
           }
+          if (wr != null && wr.deferred) bad.add('$where: داخل إغلاقٍ مؤجَّل في ${wr.prefix}');
+        case 'company':
+          if (wr == null || !companyWrapper(wr.prefix)) bad.add('$where: ليس بمفتاح شركته (${wr?.prefix})');
           if (wr != null && wr.deferred) bad.add('$where: داخل إغلاقٍ مؤجَّل في ${wr.prefix}');
         case 'value':
           final after = code.substring(at).replaceFirst(RegExp(r'^\w+\s*\.\s*\w+'), '').trimLeft();

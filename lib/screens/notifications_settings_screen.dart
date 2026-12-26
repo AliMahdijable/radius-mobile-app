@@ -6,15 +6,20 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../api/agent_alerts_api.dart';
 import '../api/agent_notifs_api.dart';
+import '../api/company_route.dart';
 import '../api/notifications_api.dart';
 import '../core/platform/app_platform.dart';
 import '../core/widgets/permission_locked.dart';
+import '../models/merged_company.dart';
 import '../services/active_company.dart';
+import '../services/merged_mode.dart';
+import '../services/merged_text.dart' show MergedTr;
 import '../services/provider_service.dart';
 import '../theme/colors.dart';
 import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import '../widgets/merged_section.dart';
 import 'desktop/desk_widgets.dart';
 import 'my_alerts/employee_ops_pick_sheet.dart';
 import 'my_alerts/money_alerts_section.dart';
@@ -49,6 +54,26 @@ final kEmployeeOpsLocked = tl('لصاحب الحساب وحده — يصله إ�
 class NotificationsSettingsScreen extends StatefulWidget {
   const NotificationsSettingsScreen({super.key});
 
+  /// «كل الشركات» (٢٦ ديسمبر — المالك: «كلها ب ٢٢٢»، بعد أن نزل بالموقع): «إشعاراتي» بقسمها — شركة الشريط المعروضة بمكانها،
+  /// إعدادها يُقرأ ويُحفظ بمفتاحها هي (الخادم يوجّه agent-notifs وnotification-prefs للساس وايرث لنك والشركات المُضافة). وفايبر
+  /// اكس للعرض هنا كالموقع: قراءتها موجَّهة وحفظها من صفحتها (كتاباتها لا تُوجَّه — [MergedOps.writeLockAt]).
+  /// «الكل» أو المفتوحة ⇒ الشاشة كما هي، وخارج الوضع لا أثر.
+  static Widget mergedPage() => MergedSection(
+        prefixes: const ['/api/admin/notification-prefs', AgentNotifsApi.path],
+        serves: servedRouted,
+        servesNote: tl('«إشعاراتي» لهذه الشركة من صفحتها'),
+        lockTitle: kMyAlertsTitle,
+        routedLine: (c) => tl('تنبيهات «{0}» — لكلّ شركةٍ إعدادها، ويُحفظ على خادمها', [c.name]),
+        child: const NotificationsSettingsScreen(),
+      );
+
+  /// من يوجّه الخادم قراءة إعداد تنبيهاته من «كل الشركات» (جدول التوجيه — وفايبر اكس قراءةً: FX_READS).
+  static bool servedRouted(MergedCompany c) =>
+      c.provider == MergedProvider.sas4 ||
+      c.provider == MergedProvider.earthlink ||
+      c.provider == MergedProvider.kit ||
+      c.provider == MergedProvider.fiberx;
+
   @override
   State<NotificationsSettingsScreen> createState() =>
       _NotificationsSettingsScreenState();
@@ -75,9 +100,35 @@ class _NotificationsSettingsScreenState
     super.dispose();
   }
 
+  /// شركة القسم المعروضة بـ«كل الشركات» — null: المفتوحة (أو خارج الوضع). تُؤخذ مرّةً من الشجرة: القسم يبني الشاشة من جديد لكلّ
+  /// شركة، فكلّ قراءةٍ وحفظٍ هنا لها هي ([CompanyRoute.pin]) ولو تبدّل الشريط أو غُطّي القسم والحفظ في الطريق.
+  MergedCompany? _co;
+  String? get _key => _co?.key;
+
+  /// الشاشة للعرض وحده لشركتها: كتابتها لا تُوجَّه (فايبر اكس)، أو صفحةٌ ليست صفحة الموظّف الحاليّة — سببها من
+  /// [MergedOps.writeLockAt] كبقيّة أقسام «كل الشركات». null: تُحفظ من هنا.
+  String? get _lock => _co == null ? null : MergedOps.writeLockAt(_co!.key);
+
+  /// مقفلة ⇒ يقول السبب ولا يُرسل شيء.
+  bool _refuseLocked() {
+    final why = _lock;
+    if (why == null) return false;
+    showNoPermission(context, message: why);
+    return true;
+  }
+
+  void _saysLocked() => _refuseLocked();
+
+  /// «دين على مدير فرعي» و«تذاكر المشروع الوطني» بحسب شركة الشاشة — لا المفتوحة حين المعروضة غيرها.
+  bool get _mgrDebtToggle =>
+      _co == null ? showManagerDebtToggle() : _co!.provider != MergedProvider.ftth && _co!.code != 'ftth-iq';
+  bool get _nationalToggle =>
+      _co == null ? showNationalTicketToggle() : _co!.provider == MergedProvider.kit && _co!.code == 'watani';
+
   @override
   void initState() {
     super.initState();
+    _co = MergedSection.routedCompanyOf(context);
     _load();
   }
 
@@ -85,7 +136,7 @@ class _NotificationsSettingsScreenState
     setState(() => _loading = true);
     // الشاشة لا تنتظر قراءات المال (قد تأخذ ثوانٍ): التفضيلات أوّلاً، والمال يصل بمكانه
     unawaited(_loadMoney());
-    final p = await NotificationsApi.load();
+    final p = await CompanyRoute.pin(_key, NotificationsApi.load);
     if (!mounted) return;
     setState(() {
       _prefs = p ?? NotificationPrefs.defaults;
@@ -94,7 +145,7 @@ class _NotificationsSettingsScreenState
   }
 
   Future<void> _loadMoney() async {
-    final m = await AgentNotifsApi.load();
+    final m = await CompanyRoute.pin(_key, () => AgentNotifsApi.load(remember: _key == null));
     if (!mounted) return;
     setState(() {
       // سؤالٌ ثانٍ فشل (شبكة) بعد أن عُرض القسم ⇒ يبقى ما عُرض لا يختفي
@@ -113,8 +164,9 @@ class _NotificationsSettingsScreenState
   /// حفظ جزءٍ من «تنبيهات المال» — الخادم يردّ الإعداد كلّه بحاله الآن؛ الرفض يبقي القديم ويقول السبب.
   Future<bool> _patchMoney(Map<String, Object?> patch) async {
     if (_moneyBusy) return false;
+    if (_refuseLocked()) return false;
     setState(() => _moneyBusy = true);
-    final r = await AgentNotifsApi.save(patch);
+    final r = await CompanyRoute.pin(_key, () => AgentNotifsApi.save(patch));
     if (!mounted) return r.ok;
     setState(() {
       if (r.ok && r.data != null) _money = r.data;
@@ -146,6 +198,11 @@ class _NotificationsSettingsScreenState
   }
 
   Future<void> _openDeviceAlerts() async {
+    // تنبيهات الأجهزة (الأبراج والسكترات) إعدادٌ وقراءاتٌ لا تُوجَّه: لشركةٍ غير المفتوحة تُفتح من صفحتها
+    if (_co != null) {
+      showNoPermission(context, message: tl('تنبيهات أجهزة «{0}» من صفحتها — بدّل إليها من «شركاتي» ثمّ افتح «إشعاراتي»', [_co!.name]));
+      return;
+    }
     final st = AgentAlertsApi.cached ?? await AgentAlertsApi.status();
     if (!mounted) return;
     await Navigator.of(context).push(MaterialPageRoute(
@@ -157,13 +214,14 @@ class _NotificationsSettingsScreenState
   /// نضرب PUT. لو فشل، نُرجِع القديم ونطبع snackbar.
   Future<void> _patch(NotificationPrefs Function(NotificationPrefs) op) async {
     if (_prefs == null || _saving) return;
+    if (_refuseLocked()) return;
     final old = _prefs!;
     final next = op(old);
     setState(() {
       _prefs = next;
       _saving = true;
     });
-    final r = await NotificationsApi.save(next);
+    final r = await CompanyRoute.pin(_key, () => NotificationsApi.save(next));
     if (!mounted) return;
     setState(() {
       _prefs = r.prefs ?? (r.ok ? next : old);
@@ -185,10 +243,11 @@ class _NotificationsSettingsScreenState
     final p = _prefs;
     final list = p?.employeeOpsEmployees;
     if (p == null || list == null || _saving) return;
+    if (_refuseLocked()) return;
     final r = await showEmployeeOpsPickSheet(context, employees: list, initial: p.employeeOpsIds);
     if (r == null || !mounted) return;
     setState(() => _saving = true);
-    final res = await NotificationsApi.saveEmployeeOpsIds(r.ids);
+    final res = await CompanyRoute.pin(_key, () => NotificationsApi.saveEmployeeOpsIds(r.ids));
     if (!mounted) return;
     setState(() {
       _saving = false;
@@ -251,7 +310,10 @@ class _NotificationsSettingsScreenState
           iconTheme: IconThemeData(color: AppColors.textHi),
         ),
       ),
-      body: _loading || p == null
+      body: MergedSectionBody(
+        // شركةٌ للعرض هنا (فايبر اكس): سطر القسم يقولها بسببها — كبقيّة الأقسام
+        lockedText: _lock != null ? 'merged.section_locked'.trm(args: [_co!.name]) : null,
+        child: _loading || p == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
@@ -272,7 +334,7 @@ class _NotificationsSettingsScreenState
                   _SectionLabel(tl('تنبيهات المال')),
                   MoneyAlertsSection(data: _money!, onPatch: _patchMoney, busy: _moneyBusy),
                   const SizedBox(height: Sp.md),
-                ] else if (_moneyLoading && AgentNotifsApi.lastAvailable == true) ...[
+                ] else if (_moneyLoading && _co == null && AgentNotifsApi.lastAvailable == true) ...[
                   // كان القسم هنا من قبل ⇒ مكانه بانتظار القراءة (لا يقفز المحتوى حين يصل)
                   _SectionLabel(tl('تنبيهات المال')),
                   const Padding(
@@ -287,7 +349,7 @@ class _NotificationsSettingsScreenState
                   key: const ValueKey('my-alerts-devices'),
                   icon: LucideIcons.router300,
                   label: tl('انطفاء أجهزتي ورجوعها'),
-                  sub: tl('الأبراج والسكترات والأولتات، والحرارة والفولتيّة'),
+                  sub: _co == null ? tl('الأبراج والسكترات والأولتات، والحرارة والفولتيّة') : tl('من صفحة الشركة نفسها'),
                   onTap: _openDeviceAlerts,
                 ),
                 const SizedBox(height: Sp.md),
@@ -297,38 +359,38 @@ class _NotificationsSettingsScreenState
                   label: 'notifs.near_expiry_label'.tr(),
                   sub: 'notifs.near_expiry_hint'.tr(),
                   value: p.pushNearExpiry,
-                  onChanged: (v) =>
-                      _patch((x) => x.copyWith(pushNearExpiry: v)),
+                  onChanged: _lock != null ? null : (v) => _patch((x) => x.copyWith(pushNearExpiry: v)),
+                  onLockedTap: _saysLocked,
                 ),
                 _Toggle(
                   icon: LucideIcons.calendarX300,
                   label: 'notifs.expired_today_label'.tr(),
                   sub: 'notifs.expired_today_hint'.tr(),
                   value: p.pushExpiredToday,
-                  onChanged: (v) =>
-                      _patch((x) => x.copyWith(pushExpiredToday: v)),
+                  onChanged: _lock != null ? null : (v) => _patch((x) => x.copyWith(pushExpiredToday: v)),
+                  onLockedTap: _saysLocked,
                 ),
                 // «دين على مدير فرعي»: الساس وايرث لنك (٢٣ نوفمبر)؛ المشروع الوطنيّ القديم بلا مدراء
                 // فرعيّين ولا ديون مدراء — تنبيهٌ لا يقع أبداً، فلا يُعرض (ما لا
                 // يدعمه المزوّد يُخفى). قيمته المحفوظة تبقى كما هي في الحفظ.
-                if (showManagerDebtToggle())
+                if (_mgrDebtToggle)
                   _Toggle(
                     icon: LucideIcons.creditCard300,
                     label: 'notifs.mgr_debt_label'.tr(),
                     sub: 'notifs.mgr_debt_hint'.tr(),
                     value: p.pushManagerDebt,
-                    onChanged: (v) =>
-                        _patch((x) => x.copyWith(pushManagerDebt: v)),
+                    onChanged: _lock != null ? null : (v) => _patch((x) => x.copyWith(pushManagerDebt: v)),
+                    onLockedTap: _saysLocked,
                   ),
                 // «تذاكر المشروع الوطني» (١ نوفمبر): للوطنيّ على providerKit وحده — غيره لا تصله هذه التنبيهات.
-                if (showNationalTicketToggle())
+                if (_nationalToggle)
                   _Toggle(
                     icon: LucideIcons.headset300,
                     label: 'notifs.national_ticket_label'.tr(),
                     sub: 'notifs.national_ticket_hint'.tr(),
                     value: p.pushWataniTicket,
-                    onChanged: (v) =>
-                        _patch((x) => x.copyWith(pushWataniTicket: v)),
+                    onChanged: _lock != null ? null : (v) => _patch((x) => x.copyWith(pushWataniTicket: v)),
+                    onLockedTap: _saysLocked,
                   ),
                 // «عمليّات الموظّفين» (المالك ٢٣ نوفمبر: «اي موظف يسوي عمليه يذهب اشعار للمدير») — حين يقدّمها الخادم لهذه
                 // الصفحة (مفتاحها وموظّفون فعّالون). الإشعار لصاحب الصفحة وحده ⇒ الموظّف يراه بمكانه مقفلاً كالموقع.
@@ -339,12 +401,12 @@ class _NotificationsSettingsScreenState
                     label: kEmployeeOpsLabel,
                     sub: p.employeeOpsCanEdit ? kEmployeeOpsHint : kEmployeeOpsLocked,
                     value: p.pushEmployeeOps,
-                    onChanged: p.employeeOpsCanEdit ? (v) => _patch((x) => x.copyWith(pushEmployeeOps: v)) : null,
-                    onLockedTap: () => showNoPermission(context, message: kEmployeeOpsLocked),
+                    onChanged: p.employeeOpsCanEdit && _lock == null ? (v) => _patch((x) => x.copyWith(pushEmployeeOps: v)) : null,
+                    onLockedTap: _lock != null ? _saysLocked : () => showNoPermission(context, message: kEmployeeOpsLocked),
                   ),
                 // «من موظّفيك» (المالك ٢٣ نوفمبر: «يحدد اكثر من واحد او واحد مستقل او الكل») — لصاحب الصفحة حين تصل قائمة موظّفيها؛
                 // خافتٌ والمفتاح مطفأ كالموقع
-                if (p.employeeOpsAvailable && p.employeeOpsCanEdit && (p.employeeOpsEmployees?.isNotEmpty ?? false))
+                if (p.employeeOpsAvailable && p.employeeOpsCanEdit && _lock == null && (p.employeeOpsEmployees?.isNotEmpty ?? false))
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
                     child: Opacity(
@@ -370,8 +432,8 @@ class _NotificationsSettingsScreenState
                         })
                       : 'notifs.no_mute_hint'.tr(),
                   value: p.quietHoursEnabled,
-                  onChanged: (v) =>
-                      _patch((x) => x.copyWith(quietHoursEnabled: v)),
+                  onChanged: _lock != null ? null : (v) => _patch((x) => x.copyWith(quietHoursEnabled: v)),
+                  onLockedTap: _saysLocked,
                 ),
                 if (p.quietHoursEnabled) ...[
                   const SizedBox(height: Sp.sm),
@@ -423,6 +485,7 @@ class _NotificationsSettingsScreenState
                 ],
               ],
             ),
+      ),
     );
   }
 }
