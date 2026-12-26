@@ -21,6 +21,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../radio_edit/device_changes_screen.dart';
 import '../radio_edit/radio_edit_text.dart' show radioCountdownText, radioUndoText;
+import '../radio_edit/router_link.dart';
 import '../spectrum/spectrum_widgets.dart';
 
 /// «منافذ الراوتر» (٢٦ ديسمبر — السطر ٧ من جدول تعديل الأجهزة؛ المالك: «لا كلها ب ٢٢٢»): تعطيل منفذٍ **تجربةً ترجع وحدها**، تشغيل
@@ -85,7 +86,7 @@ class RouterPortsScreen extends StatefulWidget {
 }
 
 class _RouterPortsScreenState extends State<RouterPortsScreen> {
-  RouterPortsSession? _session;
+  late final _router = RouterLink<RouterPortsSession>(open: () => RouterPortsScreen.opener(widget.device), close: (s) => s.close(), alive: () => mounted);
   RosPortsState? _state;
   String? _loadError;
   String? _error;
@@ -103,7 +104,6 @@ class _RouterPortsScreenState extends State<RouterPortsScreen> {
 
   /// «ثبّت» أُرسل ولم يصل ردّه (انقطع الاتّصال): مآله يُقرأ من الراوتر — مهمّةٌ اختفت والمنفذ معطَّل = ثُبّت.
   bool _confirmTried = false;
-  Future<RouterPortsSession>? _opening;
   Timer? _tick;
   Timer? _poll;
 
@@ -120,8 +120,7 @@ class _RouterPortsScreenState extends State<RouterPortsScreen> {
     // أُغلقت الشاشة والتعطيل لم يُحسم: المنفذ يعود وحده — والسجلّ يقول ذلك
     final j = _journal;
     if (j != null && _pending != null) unawaited(DeviceChangesApi.finish(j, DeviceChangesApi.left));
-    final s = _session;
-    if (s != null) unawaited(s.close());
+    _router.drop();
     super.dispose();
   }
 
@@ -131,30 +130,10 @@ class _RouterPortsScreenState extends State<RouterPortsScreen> {
           ? e.message
           : humanError(e, fallback: fallback);
 
-  void _drop() {
-    final s = _session;
-    _session = null;
-    if (s != null) unawaited(s.close());
-  }
+  void _drop() => _router.drop();
 
-  /// الطريق إلى الراوتر — يُفتح من جديد إن أُسقط (قراءةٌ تعذّرت أو اتّصالٌ انقطع)، وطلبان معاً يفتحان طريقاً واحداً لا اثنين
-  /// (الثاني كان يبقى مفتوحاً على الراوتر بلا مَن يغلقه).
-  Future<RouterPortsSession> _link() {
-    final s = _session;
-    if (s != null) return Future.value(s);
-    return _opening ??= () async {
-      try {
-        final x = await RouterPortsScreen.opener(widget.device);
-        if (!mounted) {
-          unawaited(x.close());
-          throw StateError('closed');
-        }
-        return _session = x;
-      } finally {
-        _opening = null;
-      }
-    }();
-  }
+  /// الطريق إلى الراوتر — يُفتح من جديد إن أُسقط، وطلبان معاً يفتحان طريقاً واحداً ([RouterLink]).
+  Future<RouterPortsSession> _link() => _router.get();
 
   Future<void> _load({bool reopen = false}) async {
     setState(() {

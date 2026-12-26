@@ -141,10 +141,13 @@ class ListKpiTile extends StatelessWidget {
 
 /// حقل البحث بأيقونته وزرّ المسح.
 class ListSearchField extends StatelessWidget {
-  const ListSearchField({super.key, required this.controller, required this.hint, this.onChanged});
+  const ListSearchField({super.key, required this.controller, required this.hint, this.onChanged, this.onSubmitted});
   final TextEditingController controller;
   final String hint;
   final ValueChanged<String>? onChanged;
+
+  /// زرّ «بحث» بلوحة المفاتيح — لبحثٍ يُرسَل عند الطلب لا مع كلّ حرف.
+  final ValueChanged<String>? onSubmitted;
 
   @override
   Widget build(BuildContext context) {
@@ -160,6 +163,7 @@ class ListSearchField extends StatelessWidget {
         builder: (_, v, __) => TextField(
           controller: controller,
           onChanged: onChanged,
+          onSubmitted: onSubmitted,
           textInputAction: TextInputAction.search,
           style: AppType.input(color: AppColors.textHi),
           decoration: InputDecoration(

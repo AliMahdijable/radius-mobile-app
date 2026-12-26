@@ -1132,6 +1132,21 @@ void main() {
       await leave(t);
     });
 
+    testWidgets('أُغلقت الشاشة والطريق ما زال يُفتح ⇒ يُغلق حال وصوله (لا اتّصال يبقى مفتوحاً على الراوتر)', (t) async {
+      final gate = Completer<void>();
+      RouterPortsScreen.opener = (d) async {
+        await gate.future;
+        return dev;
+      };
+      await open(t);
+      expect(has('ports-loading'), isTrue);
+      await leave(t);
+      gate.complete();
+      await t.pump(const Duration(milliseconds: 50));
+      expect(dev.closed, 1);
+      expect(dev.log, isEmpty, reason: 'ولا قراءة بعد الإغلاق');
+    });
+
     testWidgets('تعذّرت القراءة: السبب وزرّ إعادةٍ بطريقٍ جديد', (t) async {
       dev.readFails = RadioEditException('هذه العمليّة تحتاج منفذ الـAPI (8728) مفتوحاً على الجهاز (IP ← Services ← api)', code: 'unsupported');
       await open(t);
