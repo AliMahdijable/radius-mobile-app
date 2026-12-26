@@ -283,6 +283,24 @@ void main() {
       await finish(t);
     });
 
+    testWidgets('معاينة «إرسال بواتساب»: النصّ كاملاً برابط المتجر — والطويل يُمرَّر داخل صندوقه وزرّ الإرسال ظاهر', (t) async {
+      for (final size in const [Size(390, 844), Size(320, 568)]) {
+        await open(t, size: size);
+        await tapKey(t, 'qr-send-wa');
+        await some(t);
+        final text = find.byKey(const ValueKey('wa-preview-text'));
+        final w = t.widget<Text>(text);
+        expect((w.data, w.maxLines), (qrShareText(greet: 'علي حسن'), null));
+        final box = find.ancestor(of: text, matching: find.byType(SingleChildScrollView)).first;
+        await t.drag(box, const Offset(0, -600));
+        await some(t);
+        expect(t.getRect(text).bottom, lessThanOrEqualTo(t.getRect(box).bottom), reason: 'آخر سطرٍ (الرابط) يُرى');
+        expect(t.getRect(find.text('إرسال تلقائي')).bottom, lessThan(size.height), reason: '$size');
+        expect(t.takeException(), isNull);
+        await finish(t);
+      }
+    });
+
     testWidgets('صورةٌ أكبر من حدّ الخادم تُخفَّض دقّتها حتى تصغر؛ وإن لم تصغر لا يُرسَل شيء', (t) async {
       // 2.5 ⇒ 90KB (فوق الحدّ)، 1.8 ⇒ 40KB
       debugQrCapture = (ratio) async {

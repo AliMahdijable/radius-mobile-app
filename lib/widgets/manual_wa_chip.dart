@@ -248,6 +248,7 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
 
   /// النصّ المعدَّل بالوضع اليدويّ.
   late final TextEditingController _msg = TextEditingController(text: widget.messagePreview);
+  final _previewScroll = ScrollController();
 
   bool get _edited => _msg.text != widget.messagePreview;
 
@@ -262,6 +263,7 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
   @override
   void dispose() {
     _msg.dispose();
+    _previewScroll.dispose();
     super.dispose();
   }
 
@@ -432,24 +434,33 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
                             onReset: () => setState(() => _msg.text = widget.messagePreview),
                           )
                         else ...[
+                          // النصّ كاملاً كما سيصل (٢٦ ديسمبر: كان ثمانية أسطر فينقصّ آخره بصمت — رابط المتجر آخر رسالة الرمز)؛
+                          // والطويل يُمرَّر داخل صندوقه فيبقى زرّ الإرسال ظاهراً.
                           Container(
-                            padding: const EdgeInsets.all(12),
+                            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.42),
+                            clipBehavior: Clip.antiAlias,
                             decoration: BoxDecoration(
                               color: AppColors.surfaceInput,
                               borderRadius: BorderRadius.circular(R.sm),
                               border: Border.all(color: AppColors.border, width: 0.5),
                             ),
-                            child: Text(
-                              messagePreview,
-                              key: const ValueKey('wa-preview-text'),
-                              style: TextStyle(
-                                fontFamily: AppType.family,
-                                fontSize: 12.5,
-                                color: AppColors.textHi,
-                                height: 1.6,
+                            child: Scrollbar(
+                              controller: _previewScroll,
+                              thumbVisibility: true,
+                              child: SingleChildScrollView(
+                                controller: _previewScroll,
+                                padding: const EdgeInsets.all(12),
+                                child: Text(
+                                  messagePreview,
+                                  key: const ValueKey('wa-preview-text'),
+                                  style: TextStyle(
+                                    fontFamily: AppType.family,
+                                    fontSize: 12.5,
+                                    color: AppColors.textHi,
+                                    height: 1.6,
+                                  ),
+                                ),
                               ),
-                              maxLines: 8,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           // عدّله باليدويّ ثمّ بدّل للتلقائيّ ⇒ يُقال إنّ التلقائيّ يرسل الأصل
