@@ -23,6 +23,8 @@ void main() {
   const sections = ['subscribers', 'wallet', 'revenue', 'activities', 'wa_banner'];
 
   test('كلّ قسم مبوَّب في الرسم', () {
+    // «حركة المرور» قسمٌ منذ ٢٦ ديسمبر — بالهاتف وبالحاسبة
+    expect("_shown('traffic')".allMatches(src).length, greaterThanOrEqualTo(2));
     for (final s in sections) {
       expect(src.contains("_shown('$s')"), isTrue,
           reason: 'القسم $s غير مبوَّب — يظهر مهما أخفاه المدير');

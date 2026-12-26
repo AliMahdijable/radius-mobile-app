@@ -14,6 +14,8 @@ class MainTrafficStore {
   MainTrafficStore._();
 
   static final status = ValueNotifier<MainTrafficStatus?>(null);
+
+  /// أُخفيت البطاقة على هذا الجهاز وحده — ظهورها الفعليّ وإرجاعها من [MainTrafficVisibility].
   static final hidden = ValueNotifier<bool>(false);
 
   @visibleForTesting
@@ -29,12 +31,13 @@ class MainTrafficStore {
   @visibleForTesting
   static int Function() nowMs = () => DateTime.now().millisecondsSinceEpoch;
 
-  static String _pageKey() {
+  /// الصفحة المفتوحة الآن — مفتاح ما يُحفظ لها على الجهاز.
+  static String pageKey() {
     final c = ActiveCompany.current;
     return '${c?.sasCode ?? ''}|${c?.username ?? ''}';
   }
 
-  static String get _hideKey => 'main_traffic.hidden.${_pageKey()}';
+  static String get _hideKey => 'main_traffic.hidden.${pageKey()}';
 
   /// تعذّر ⇒ تبقى آخر حالٍ معروفة (لا تختفي البطاقة لعثرة شبكة)؛ غير مفتوح ⇒ [MainTrafficStatus.off].
   static Future<MainTrafficStatus?> load() async {

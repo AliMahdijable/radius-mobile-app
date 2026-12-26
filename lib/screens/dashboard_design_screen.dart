@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -10,6 +12,8 @@ import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'dashboard/widgets/subscribers_card.dart';
 import 'desktop/desk_widgets.dart';
+import 'main_traffic/main_traffic_store.dart' show MainTrafficStore;
+import 'main_traffic/main_traffic_visibility.dart';
 import '../widgets/skeleton.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -54,7 +58,7 @@ DashDesign _preset(String id) {
         statuses: statuses(['debtors', 'expired', 'disabled', 'neglected']),
         shape: DashShape.nums,
         sections: [
-          for (final k in ['wallet', 'subscribers', 'revenue', 'packages', 'activities', 'wa_banner']) (k, true),
+          for (final k in ['wallet', 'subscribers', 'traffic', 'revenue', 'packages', 'activities', 'wa_banner']) (k, true),
         ],
       ),
     _ => base,
@@ -70,6 +74,9 @@ class _DashboardDesignScreenState extends State<DashboardDesignScreen> {
 
   /// «رئيسيّتي» (المدير: صفحته؛ الموظّف: لنفسه).
   DashDesign? _mine;
+
+  /// تصميمه المحفوظ كما يراه هذا الجهاز: «حركة المرور» المخفيّة على الجهاز وحده تظهر مطفأةً هنا فيُرجّعها ([MainTrafficVisibility]).
+  DashDesign? _mineSaved;
 
   /// «إرجاع الرئيسيّة كما كانت» ⇒ يُحفظ null.
   bool _mineReset = false;
@@ -87,7 +94,7 @@ class _DashboardDesignScreenState extends State<DashboardDesignScreen> {
       _loading = true;
       _failed = false;
     });
-    final st = await DashboardDesignApi.load();
+    final (st, _) = await (DashboardDesignApi.load(), MainTrafficStore.loadHidden()).wait;
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -98,30 +105,37 @@ class _DashboardDesignScreenState extends State<DashboardDesignScreen> {
 
   void _adopt(DashDesignState st) {
     _st = st;
-    _mine = st.design;
+    _mine = _mineSaved = MainTrafficVisibility.seen(st.design);
     _mineReset = false;
     _mode = st.employeesMode;
     _emps = st.employeesDesign ?? st.design;
   }
 
-  bool get _mineDirty => _st != null && (_mineReset || _mine != _st!.design);
+  bool get _mineDirty => _st != null && (_mineReset || _mine != _mineSaved);
   bool get _empsDirty => _st != null && (_mode != _st!.employeesMode || (_mode == DashEmpMode.custom && _emps != (_st!.employeesDesign ?? _st!.design)));
   bool get _dirty => _tab == 0 ? _mineDirty : _empsDirty;
 
   Future<void> _save() async {
     if (_saving || !_dirty) return;
     setState(() => _saving = true);
-    final r = _tab == 0 ? await DashboardDesignApi.save(_mineReset ? null : _mine) : await DashboardDesignApi.saveEmployees(_mode, design: _emps, withDesign: _mode == DashEmpMode.custom);
+    final forMine = _tab == 0;
+    final sent = _mineReset ? null : _mine;
+    final r = forMine ? await DashboardDesignApi.save(sent) : await DashboardDesignApi.saveEmployees(_mode, design: _emps, withDesign: _mode == DashEmpMode.custom);
+    final saved = r.ok ? r.state : null;
+    if (saved != null) {
+      DashDesignStore.set(saved);
+      // «حركة المرور» يحملها التصميم المحفوظ ⇒ لا مفتاح على الجهاز يخالفه
+      if (forMine) await MainTrafficVisibility.saved(saved, on: sent?.sectionOn(DashDesign.traffic) ?? true);
+    }
     if (!mounted) return;
     setState(() {
       _saving = false;
-      if (r.ok && r.state != null) {
+      if (saved != null) {
         final keepTab = _tab;
-        _adopt(r.state!);
+        _adopt(saved);
         _tab = keepTab;
       }
     });
-    if (r.ok && r.state != null) DashDesignStore.set(r.state!);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(r.ok ? tl('حُفظ — الرئيسيّة تغيّرت') : (r.message ?? tl('تعذّر الحفظ'))),
       backgroundColor: r.ok ? null : AppColors.errorFill,
@@ -219,7 +233,7 @@ class _DesignEditor extends StatelessWidget {
   final ValueChanged<DashDesign> onChanged;
   final VoidCallback? onReset;
 
-  static const _cardSections = ['subscribers', 'wallet', 'revenue', 'packages', 'activities'];
+  static const _cardSections = ['subscribers', 'traffic', 'wallet', 'revenue', 'packages', 'activities'];
 
   @override
   Widget build(BuildContext context) {

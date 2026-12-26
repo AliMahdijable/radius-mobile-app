@@ -64,6 +64,7 @@ import '../../widgets/employee_limits_card.dart';
 import '../setup/section_help.dart';
 import '../setup/setup_guide.dart';
 import '../main_traffic/main_traffic_card.dart' show MainTrafficCard;
+import '../main_traffic/main_traffic_store.dart' show MainTrafficStore;
 import '../whatsapp/schedules_v2.dart';
 import '../stories/feature_stories.dart';
 import '../employees/employee_my_ledger_screen.dart' show EmployeeLedgerCard;
@@ -158,7 +159,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// اختار الوكيل تصميماً (لا الافتراض) — الحاسبة تتبع حالاته حينها وإلّا بقيت كما كانت.
   bool _designCustom = false;
 
-  /// أقسام الرئيسيّة كما ردّها الخادم (٦ مع «الباقات») — «كلّها مخفيّة» بعددها لا برقمٍ ثابت.
+  /// أقسام الرئيسيّة كما ردّها الخادم (٦ مع «الباقات»، بلا «حركة المرور») — «كلّها مخفيّة» بعددها لا برقمٍ ثابت.
   int _sectionCount = 0;
   bool _sectionsLoaded = false;
 
@@ -304,7 +305,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         for (final s in r.sections)
           if (s.hidden) s.key
       };
-      _sectionCount = r.sections.length;
+      _sectionCount = r.sections.where((s) => s.key != DashDesign.traffic).length;
       _sectionsLoaded = true;
     });
   }
@@ -316,9 +317,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       for (final s in st.design.sections)
         if (!s.$2) s.$1
     };
-    _sectionCount = st.design.sections.length;
+    _sectionCount = st.design.sections.where((s) => s.$1 != DashDesign.traffic).length;
     _sectionsLoaded = true;
   }
+
+  /// كلّ الأقسام مخفيّة. «حركة المرور» لا تُعدّ منها: قد يكون قسمها ظاهراً وليس فيه ما يُرسم (لا سيرفر ولا صلاحيّة) — فتُسأل بطاقتها.
+  bool get _allHidden =>
+      _sectionsLoaded && _sectionCount > 0 && _hiddenSections.where((k) => k != DashDesign.traffic).length >= _sectionCount;
 
   /// حُفظ تصميمٌ من الإعدادات ⇒ يُرسم الآن، ويُجلب ما ظهر من الأقسام (المخفيّ لم يُجلب).
   void _onDesignChanged() {
@@ -328,7 +333,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _refreshLive(silent: true);
   }
 
-  /// أقسام الهاتف بترتيب التصميم. الافتراض (المشتركون · الرصيد · الإيرادات والباقات · النشاطات) = اليوم بالبكسل: موظّفٌ بلا مفتاح
+  /// أقسام الهاتف بترتيب التصميم. الافتراض (المشتركون · حركة المرور · الرصيد · الإيرادات والباقات · النشاطات) = اليوم: موظّفٌ بلا مفتاح
   /// قسمٍ يرى إطاره مقفلاً بمكانه، و«قصص الميزات» بعد الرصيد والمدينين، والإيرادات والباقات بطاقةٌ واحدة بتبويبين حين يظهران معاً.
   List<Widget> _phoneOrdered({
     Widget? subs,
@@ -340,9 +345,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }) {
     final keys = _design == null ? DashDesign.sectionKeys : [for (final s in _design!.sections) s.$1];
     final out = <Widget>[];
-    // بين بطاقتين متتاليتين بترتيبٍ غير الافتراض: الفراغ نفسه — و«القصص» والفراغ فاصلان أصلاً.
+    // ما قبلها ينتهي بفراغ (أو لا شيء قبلها)؟ «القصص» والفراغ فاصلان أصلاً، و«حركة المرور» مسافتها معها.
+    bool spaced() {
+      if (out.isEmpty) return true;
+      final last = out.last;
+      return last is SizedBox || last is FeatureStoriesRow || (last is MainTrafficCard && !last.gapAbove);
+    }
+
+    // بين بطاقتين متتاليتين بترتيبٍ غير الافتراض: الفراغ نفسه.
     void gap() {
-      if (out.isNotEmpty && out.last is! SizedBox && out.last is! FeatureStoriesRow) out.add(const SizedBox(height: Sp.md));
+      if (!spaced()) out.add(const SizedBox(height: Sp.md));
     }
 
     var moneyDone = false;
@@ -354,8 +366,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           if (subs != null) out.add(subs);
           // ⚠️ الفراغ خارج الشرط كما كان: المالك الذي أخفى القسم يرى المسافات نفسها.
           out.add(const SizedBox(height: Sp.md));
-          // «حركة المرور» (٢١ ديسمبر): بعد المشتركين — مسافتها معها، ولا شيء ولا مساحة حين لا تُعرض
-          if (!MergedMode.active.value) out.add(const MainTrafficCard());
+        case 'traffic':
+          // «حركة المرور» (٢١ ديسمبر؛ قسمٌ بمكانه منذ ٢٦ ديسمبر، وافتراضه بعد المشتركين): لا شيء ولا مساحة حين لا تُعرض
+          if (!MergedMode.active.value && _shown('traffic')) {
+            out.add(spaced() ? const MainTrafficCard() : const MainTrafficCard(gapAbove: true));
+          }
         case 'wallet':
           gap();
           if (wallet != null) out.add(wallet);
@@ -373,7 +388,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             gap();
             out.add(revenue);
           } else if (packages != null) {
-            out.addAll([const SizedBox(height: Sp.md), packages]);
+            if (out.isEmpty || out.last is! MainTrafficCard || !spaced()) out.add(const SizedBox(height: Sp.md));
+            out.add(packages);
           }
         case 'activities':
           if (activities != null) out.add(activities);
@@ -1391,7 +1407,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     // «قصص الميزات» (٧ ديسمبر): بعد الأرقام — لا شيء ولا مساحة بلا قصص
                     if (!MergedMode.active.value) const FeatureStoriesRow(),
                     // «حركة المرور» (٢١ ديسمبر): ما يدخل من خطّ المزوّد — لا شيء ولا مساحة حين لا تُعرض
-                    if (!MergedMode.active.value) const MainTrafficCard(),
+                    if (!MergedMode.active.value && _shown('traffic')) const MainTrafficCard(),
                     // ٢٤ أكتوبر (إعادة تصميم الحاسبة): «التجديدات القادمة» بجانب «توزيع المشتركين» — عمل الوكيل
                     // اليوميّ (من يجدّد، ومن متّصل/منتهٍ) أوّل ما تراه العين بعد الأرقام.
                     if (_deskDistribution) ...[
@@ -1469,8 +1485,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   // ⚠️ لو أُخفي كلّ شيء لا تُترك الشاشة بيضاء: المدير
                   // لن يعرف أنّه هو من أخفاها، وسيظنّها معطوبة.
                   // (والموظّف بلا مفاتيح لا يصل هنا: أقسامه مقفلةٌ في أماكنها.)
-                  if (_sectionsLoaded && _sectionCount > 0 && _hiddenSections.length >= _sectionCount)
-                    const _AllHidden(),
+                  if (_allHidden)
+                    ListenableBuilder(
+                      listenable: Listenable.merge([MainTrafficStore.status, MainTrafficStore.hidden]),
+                      builder: (context, _) => !MergedMode.active.value &&
+                              _shown('traffic') &&
+                              MainTrafficCard.draws(MainTrafficStore.status.value, MainTrafficStore.hidden.value)
+                          ? const SizedBox.shrink()
+                          : const _AllHidden(),
+                    ),
                 ]),
               ),
             ),

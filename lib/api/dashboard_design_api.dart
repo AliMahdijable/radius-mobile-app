@@ -27,8 +27,15 @@ class DashDesign {
     this.revenuePeriod = DashPeriod.day,
   });
 
-  /// أقسام الرئيسيّة بترتيبها (الهاتف يرسمها به) وظهورها.
-  static const sectionKeys = ['subscribers', 'wallet', 'revenue', 'packages', 'activities', 'wa_banner'];
+  /// أقسام الرئيسيّة بترتيبها (الهاتف يرسمها به) وظهورها. «حركة المرور» (٢٦ ديسمبر — المالك: «ولاتنسى تضمنها بتصميم الصفحه
+  /// الرئيسي») بمكانها منذ ٢٢١: بعد المشتركين.
+  static const sectionKeys = ['subscribers', traffic, 'wallet', 'revenue', 'packages', 'activities', 'wa_banner'];
+
+  /// مفتاح قسم «حركة المرور».
+  static const traffic = 'traffic';
+
+  /// قسمٌ أُضيف بعد نشر «تصميم الرئيسيّة»: غيابه عن تصميمٍ محفوظٍ قبله (أو عن خادمٍ لا يعرفه بعد) ⇒ مكانه المعتاد لا آخر الصفحة.
+  static const _homeAfter = {traffic: 'subscribers'};
 
   /// حالات بطاقة المشتركين بترتيبها — الستّ الأولى ظاهرةٌ افتراضاً (كما اليوم).
   static const statusKeys = ['active', 'online', 'offline', 'expired', 'near', 'nonet', 'disabled', 'neglected', 'debtors'];
@@ -58,12 +65,15 @@ class DashDesign {
       }
     }
     for (final k in allowed) {
-      if (!out.any((x) => x.$1 == k)) out.add((k, defOn(k)));
+      if (out.any((x) => x.$1 == k)) continue;
+      final home = out.indexWhere((x) => x.$1 == _homeAfter[k]);
+      out.insert(home < 0 ? out.length : home + 1, (k, defOn(k)));
     }
     return out;
   }
 
-  /// ردّ الخادم ⇒ التصميم بالشكل نفسه الذي يعتمده (مفاتيح معروفة بلا تكرار، والناقص يُلحق بآخره بافتراضه). null = ليس كائناً.
+  /// ردّ الخادم ⇒ التصميم بالشكل نفسه الذي يعتمده (مفاتيح معروفة بلا تكرار، والناقص يُلحق بآخره بافتراضه — و«حركة المرور» بمكانها
+  /// المعتاد). null = ليس كائناً.
   static DashDesign? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final w = raw['wallet'];
@@ -89,6 +99,9 @@ class DashDesign {
       };
 
   bool sectionOn(String k) => sections.firstWhere((e) => e.$1 == k, orElse: () => (k, true)).$2;
+
+  /// التصميم نفسه وقد ظهر القسم [k] أو اختفى — مكانه كما هو.
+  DashDesign withSection(String k, bool on) => copyWith(sections: [for (final s in sections) s.$1 == k ? (k, on) : s]);
 
   /// الحالات الظاهرة بترتيبها.
   List<String> get shownStatuses => [for (final s in statuses) if (s.$2) s.$1];
@@ -135,6 +148,7 @@ class DashDesignState {
     required this.design,
     this.employeesMode = DashEmpMode.same,
     this.employeesDesign,
+    this.trafficOnServer = false,
   });
 
   final bool isEmployee;
@@ -153,6 +167,20 @@ class DashDesignState {
   final DashEmpMode employeesMode;
   final DashDesign? employeesDesign;
 
+  /// الخادم يحفظ قسم «حركة المرور» (٢٦ ديسمبر). خادمٌ أقدم ⇒ ظهورها على هذا الجهاز وحده ([MainTrafficVisibility]).
+  final bool trafficOnServer;
+
+  DashDesignState withDesign(DashDesign d) => DashDesignState(
+        isEmployee: isEmployee,
+        canEdit: canEdit,
+        mode: mode,
+        source: source,
+        design: d,
+        employeesMode: employeesMode,
+        employeesDesign: employeesDesign,
+        trafficOnServer: trafficOnServer,
+      );
+
   static DashEmpMode _mode(Object? v) => DashEmpMode.values.where((e) => e.name == v).firstOrNull ?? DashEmpMode.same;
 
   static DashDesignState? fromJson(Object? body) {
@@ -160,6 +188,7 @@ class DashDesignState {
     final d = DashDesign.fromJson(body['design']);
     if (d == null) return null;
     final emps = body['employees'];
+    final raw = (body['design'] as Map)['sections'];
     return DashDesignState(
       isEmployee: body['role'] == 'employee',
       canEdit: body['canEdit'] == true,
@@ -168,6 +197,7 @@ class DashDesignState {
       design: d,
       employeesMode: emps is Map ? _mode(emps['mode']) : DashEmpMode.same,
       employeesDesign: emps is Map ? DashDesign.fromJson(emps['design']) : null,
+      trafficOnServer: raw is List && raw.any((e) => e is Map && e['k'] == DashDesign.traffic),
     );
   }
 }

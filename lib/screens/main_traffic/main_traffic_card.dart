@@ -17,8 +17,10 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'main_server_sheet.dart';
 import 'main_traffic_chart.dart';
+import 'main_traffic_settings.dart';
 import 'main_traffic_store.dart';
 import 'main_traffic_text.dart';
+import 'main_traffic_visibility.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «حركة المرور» بالرئيسيّة (٢١ ديسمبر — المالك: «اي ابدي بحركة المرور ودخلها بنسخة 221»): ما يدخل من خطّ المزوّد الآن ورسمة اليوم
@@ -28,8 +30,16 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// ٢٥ ديسمبر (المالك: «كارت الترفك ليس لحضي قراءاته وتتاخر كلش… اريد مراقبه لحضيه ان كان ع البرج نفسه وحتى ان كان خارج برج ع vpn»
 /// + «والكراف مينرسم اصلا فقط نقطه ثابته»): والبطاقة ظاهرة تُقرأ الأرقام من السيرفر نفسه كلّ ثانية ([MainTrafficLive]) برسمةٍ حيّة؛
 /// وحال الخادم (رسمة اليوم والأعلى والأدنى من بلاغ الدقيقة) تبقى كما هي. «مباشر» تُقال للقراءة اللحظيّة وحدها.
+///
+/// ٢٦ ديسمبر: قسمٌ من «تصميم الرئيسيّة» بترتيبه وظهوره، وإخفاؤها وإرجاعها من [MainTrafficVisibility].
 class MainTrafficCard extends StatefulWidget {
-  const MainTrafficCard({super.key});
+  const MainTrafficCard({super.key, this.gapAbove = false});
+
+  /// مسافتها معها — تحتها افتراضاً، وفوقها حين يسبقها قسمٌ بلا فراغٍ بعده؛ فلا مساحة حين لا تُعرض.
+  final bool gapAbove;
+
+  /// تُرسم الآن؟ (الميزة مفتوحة للصفحة، غير مخفيّةٍ على الجهاز، وفيها سيرفرٌ مضاف أو يقدر من يراها أن يضيفه)
+  static bool draws(MainTrafficStatus? s, bool hidden) => s != null && s.available && !hidden && (s.config != null || s.canEdit);
 
   /// كلّ كم تُعاد الحال والبطاقة ظاهرة (الراوتر يبلّغ كلّ دقيقة)
   static Duration refreshEvery = const Duration(seconds: 60);
@@ -78,12 +88,10 @@ class _MainTrafficCardState extends State<MainTrafficCard> {
       builder: (context, s, _) => ValueListenableBuilder<bool>(
         valueListenable: MainTrafficStore.hidden,
         builder: (context, hidden, _) {
-          if (s == null || !s.available || hidden) return const SizedBox.shrink();
-          final cfg = s.config;
-          if (cfg == null && !s.canEdit) return const SizedBox.shrink();
+          if (s == null || !MainTrafficCard.draws(s, hidden)) return const SizedBox.shrink();
           return Padding(
-            padding: const EdgeInsets.only(bottom: Sp.md),
-            child: cfg == null ? MtAskCard(status: s, onChanged: _refresh) : MtTrafficPanel(status: s, onChanged: _refresh),
+            padding: widget.gapAbove ? const EdgeInsets.only(top: Sp.md) : const EdgeInsets.only(bottom: Sp.md),
+            child: s.config == null ? MtAskCard(status: s, onChanged: _refresh) : MtTrafficPanel(status: s, onChanged: _refresh),
           );
         },
       ),
@@ -216,7 +224,7 @@ class MtAskCard extends StatelessWidget {
         ),
         TextButton(
           key: const ValueKey('mt-later'),
-          onPressed: () => MainTrafficStore.setHidden(true),
+          onPressed: () => hideMainTraffic(context),
           style: TextButton.styleFrom(foregroundColor: AppColors.textMid),
           child: Text(tl('ليس الآن'), style: AppType.bodyBold(color: AppColors.textMid)),
         ),
@@ -300,6 +308,7 @@ class _MtTrafficPanelState extends State<MtTrafficPanel> with WidgetsBindingObse
         ),
         body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (s.canEdit) _menuRow(ctx, 'change', LucideIcons.repeat300, tl('تغيير السيرفر أو المنفذ')),
+          if (_canReturn) _menuRow(ctx, 'show', LucideIcons.eye300, tl('إظهار في الرئيسيّة')),
           if (s.canEdit) _menuRow(ctx, 'remove', LucideIcons.trash2300, tl('إزالة السيرفر الرئيسيّ'), danger: true),
           if (!widget.inSheet) _menuRow(ctx, 'hide', LucideIcons.eyeOff300, tl('إخفاء من الرئيسيّة')),
         ]),
@@ -336,10 +345,19 @@ class _MtTrafficPanelState extends State<MtTrafficPanel> with WidgetsBindingObse
             : tl('أُزيل عندنا — وتعذّر الحذف من السيرفر: {0}', [routerErr]);
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(msg, style: AppType.body(color: AppColors.onBrand))));
         await widget.onChanged();
+      case 'show':
+        final m = ScaffoldMessenger.maybeOf(context);
+        final ok = await MainTrafficVisibility.show();
+        // الشريط تحت الورقة لا يُرى ⇒ تُغلق قبله
+        if (mounted && (_route?.isCurrent ?? false)) Navigator.of(context).pop();
+        tellMainTrafficShown(m, ok);
       case 'hide':
-        await MainTrafficStore.setHidden(true);
+        await hideMainTraffic(context);
     }
   }
+
+  /// من ورقة «الترابط» وهي مخفيّةٌ من الرئيسيّة: تُرجَع من هنا أيضاً.
+  bool get _canReturn => widget.inSheet && !MainTrafficVisibility.shown && !MainTrafficVisibility.lockedByManager;
 
   Widget _menuRow(BuildContext ctx, String id, IconData icon, String label, {bool danger = false}) => InkWell(
         key: ValueKey('mt-menu-$id'),
@@ -410,16 +428,20 @@ class _MtTrafficPanelState extends State<MtTrafficPanel> with WidgetsBindingObse
           ),
           const SizedBox(width: Sp.xs + 2),
           Text(freshWord, key: const ValueKey('mt-fresh'), style: AppType.microBold(color: liveOn ? AppColors.success : AppColors.textMid)),
-          SizedBox(
-            width: 34,
-            height: 34,
-            child: IconButton(
-              key: const ValueKey('mt-menu'),
-              padding: EdgeInsets.zero,
-              onPressed: _menu,
-              icon: Icon(LucideIcons.ellipsisVertical300, size: 18, color: AppColors.textMid),
-            ),
-          ),
+          // بورقة «الترابط» لمن لا يغيّر السيرفر ولا شيء يرجّعه: لا قائمةٌ فارغة
+          if (!widget.inSheet || widget.status.canEdit || _canReturn)
+            SizedBox(
+              width: 34,
+              height: 34,
+              child: IconButton(
+                key: const ValueKey('mt-menu'),
+                padding: EdgeInsets.zero,
+                onPressed: _menu,
+                icon: Icon(LucideIcons.ellipsisVertical300, size: 18, color: AppColors.textMid),
+              ),
+            )
+          else
+            const SizedBox(height: 34),
         ]),
         Text(
           liveOn && live.viaVpn ? tl('السيرفر الرئيسيّ: {0} — عبر VPN', [MtText.device(cfg)]) : tl('السيرفر الرئيسيّ: {0}', [MtText.device(cfg)]),
@@ -685,7 +707,7 @@ class _MainTrafficEntryState extends State<MainTrafficEntry> with WidgetsBinding
   @override
   void initState() {
     super.initState();
-    if (MainTrafficStore.status.value == null) MainTrafficStore.load();
+    MainTrafficVisibility.prime();
     MainTrafficStore.status.addListener(_onStatus);
     _onStatus();
   }
@@ -741,7 +763,10 @@ class _MainTrafficEntryState extends State<MainTrafficEntry> with WidgetsBinding
                 key: const ValueKey('mt-entry-add'),
                 onPressed: () async {
                   final ok = await showMainServerSheet(context, s);
-                  if (ok == true) await MainTrafficStore.load();
+                  if (ok != true) return;
+                  // أضافه بنفسه بعد «ليس الآن» ⇒ يراه بالرئيسيّة أيضاً
+                  if (!MainTrafficVisibility.shown) await MainTrafficVisibility.show();
+                  await MainTrafficStore.load();
                 },
                 icon: const Icon(LucideIcons.globe300, size: 16),
                 label: Text(tl('أضِف السيرفر الرئيسيّ لترى ما يدخل من المزوّد'), style: AppType.bodyBold(color: AppColors.brand)),

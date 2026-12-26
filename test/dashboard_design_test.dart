@@ -85,7 +85,7 @@ void main() {
         'wallet': {'debts': false},
         'revenuePeriod': 'year',
       })!;
-      expect([for (final s in d.sections) s.$1], ['activities', 'subscribers', 'wallet', 'revenue', 'packages', 'wa_banner']);
+      expect([for (final s in d.sections) s.$1], ['activities', 'subscribers', 'traffic', 'wallet', 'revenue', 'packages', 'wa_banner']);
       expect(d.sections.first, ('activities', true));
       expect(d.statuses.take(2).toList(), [('debtors', true), ('online', false)]);
       expect(d.statuses.length, DashDesign.statusKeys.length);
@@ -321,7 +321,7 @@ void main() {
       await tapKey(t, 'dash-seg-الشهر');
       // الترتيب: «الإيرادات» إلى أعلى الأقسام (المقبض يستدعي هذا نفسه)
       final secList = find.descendant(of: find.byKey(const ValueKey('dash-design-mine')), matching: find.byType(ReorderableListView)).first;
-      t.widget<ReorderableListView>(secList).onReorderItem!(2, 0);
+      t.widget<ReorderableListView>(secList).onReorderItem!(3, 0);
       await t.pumpAndSettle();
       server.reply('PUT', '/api/v2/dashboard-design', 200, _state());
       await t.tap(save());
@@ -330,7 +330,7 @@ void main() {
       expect(d.shape, DashShape.nums);
       expect(d.walletDebts, isFalse);
       expect(d.revenuePeriod, DashPeriod.month);
-      expect([for (final s in d.sections) s.$1].take(3).toList(), ['revenue', 'subscribers', 'wallet']);
+      expect([for (final s in d.sections) s.$1].take(4).toList(), ['revenue', 'subscribers', 'traffic', 'wallet']);
       expect(d.sections.last.$1, 'wa_banner', reason: 'الواتساب خارج القائمة ويبقى بآخرها');
     });
 

@@ -43,6 +43,8 @@ import 'print_templates/print_templates_screen.dart';
 import '../api/message_exclusions_api.dart';
 import '../services/merged_mode.dart';
 import 'dashboard_design_screen.dart';
+import 'main_traffic/main_traffic_settings.dart';
+import 'main_traffic/main_traffic_visibility.dart';
 import 'view_scope_screen.dart';
 import 'more_modules_screen.dart' show MorePanel;
 import '../widgets/list_kit.dart';
@@ -83,6 +85,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (_elOwner) ElDepositPassword.load();
     // «المستثنون من الرسائل»: هل الميزة مفتوحةٌ للحساب وكم مستثنى (صفّها في قسم الواتساب) — و«كل الشركات»: قوائم شركاته كلّها
     unawaited(MessageExclusionsState.ensureFresh());
+    // «حركة المرور»: المخفيّة لا تُبنى بطاقتها بالرئيسيّة فلا يُعرف حالها إلّا من هنا — وصفّها هو ما يرجّعها
+    if (!MergedMode.active.value) unawaited(MainTrafficVisibility.prime());
     // «النسخ الاحتياطيّ إلى Google Drive»: هل البند مفتوحٌ لهذه الصفحة (لكلّ شركةٍ على حدة — لا في «كل الشركات»)
     if (!MergedMode.active.value) unawaited(GdriveBackupApi.loadMe());
     if (MergedMode.active.value) {
@@ -264,7 +268,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       valueListenable: SectionHelpState.enabled,
                       builder: (context, help, _) => ValueListenableBuilder<FeatureStoriesReply?>(
                       valueListenable: FeatureStoriesState.reply,
-                      builder: (context, stories, _) => _panel(const ValueKey('settings-panel-account'), 'settings.group_account'.tr(), [
+                      builder: (context, stories, _) => ListenableBuilder(
+                      listenable: MainTrafficVisibility.changes,
+                      builder: (context, _) => _panel(const ValueKey('settings-panel-account'), 'settings.group_account'.tr(), [
                         if (!EmployeeSession.isActive && (d != null || help))
                           (
                             help ? tl('جهّز حسابك وشرح الأقسام') : tl('جهّز حسابك'),
@@ -317,6 +323,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DashboardDesignScreen())),
                           ),
                         ),
+                        // «حركة المرور» (٢٦ ديسمبر — المالك: «من اخفي حركه مرور الترفك منين اظهرهن»): تطلع بالرئيسيّة أو لا، ومنها تعود.
+                        // «كل الشركات» لا ترسمها فلا صفّ لها.
+                        if (MainTrafficVisibility.available && !MergedMode.active.value)
+                          (
+                            tl('حركة المرور'),
+                            _Row(
+                              key: const ValueKey('settings-main-traffic'),
+                              icon: LucideIcons.activity300,
+                              tone: AppTone.info,
+                              label: tl('حركة المرور'),
+                              trailing: MainTrafficVisibility.shown ? tl('ظاهرة') : tl('مخفيّة'),
+                              onTap: () => showMainTrafficSettingsSheet(context),
+                            ),
+                          ),
                         // «نطاق العرض» — تفضيل عرضٍ يغيّر ما يراه كلّ موظّفي الحساب، فيُقفل بـsettings.edit كنظائره.
                         if (permShown(const ['settings.edit']))
                           (
@@ -330,6 +350,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ),
                       ]),
+                    ),
                     ),
                     ),
                   ),
