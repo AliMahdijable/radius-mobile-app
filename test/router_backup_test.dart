@@ -436,6 +436,11 @@ void main() {
         expect(MikrotikBackup.ourName.hasMatch(n), isFalse, reason: n);
       }
       expect(MikrotikBackup.baseName(DateTime(2026, 1, 2, 3, 4, 5)), 'ms-20260102-0304');
+      // التاريخ من الاسم لنسخ التطبيق وحدها
+      expect(const RosBackupFile(id: '*1', name: 'ms-20261226-0312.backup', created: 'nov/21/2009 15:26:29').takenAt, DateTime(2026, 12, 26, 3, 12));
+      expect(const RosBackupFile(id: '*1', name: 'flash/ms-20261226-0312-21.backup').takenAt, DateTime(2026, 12, 26, 3, 12, 21));
+      expect(const RosBackupFile(id: '*1', name: 'owner.backup').takenAt, isNull);
+      expect(const RosBackupFile(id: '*1', name: 'ms-20261340-9999.backup').takenAt, isNull, reason: 'اسمٌ بتاريخٍ لا يصحّ');
       expect(MikrotikBackup.baseName(DateTime(2026, 1, 2, 3, 4, 5), flash: true, seconds: true), 'flash/ms-20260102-0304-05');
     });
   });
@@ -508,6 +513,13 @@ void main() {
       expect(has('backup-del-owner-before-upgrade.backup'), isFalse);
       expect(find.textContaining('ليست من التطبيق'), findsOneWidget);
       expect(has('backup-keep-hint'), isFalse);
+      // نسخة التطبيق تُؤرَّخ من اسمها (ساعة الهاتف) — ساعة الراوتر قد تكون خاطئةً بسنوات (التجربة الحيّة: 2009)
+      String metaOf(String name) => [
+            for (final w in t.widgetList<Text>(find.descendant(of: find.byKey(ValueKey('backup-file-$name')), matching: find.byType(Text)))) _plain(w.data ?? ''),
+          ].join(' | ');
+      expect(metaOf('ms-20261225-0105.backup'), contains('2026-12-25 01:05'));
+      expect(metaOf('ms-20261225-0105.backup'), isNot(contains('dec/25/2026')));
+      expect(metaOf('owner-before-upgrade.backup'), contains('nov/02/2026 11:20:05'));
       expect(journal, isEmpty);
       expect(t.takeException(), isNull);
     });

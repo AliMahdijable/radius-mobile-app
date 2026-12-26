@@ -338,9 +338,12 @@ class _RouterBackupScreenState extends State<RouterBackupScreen> {
 
   Widget _fileRow(RosBackupFile f) {
     // كلّ قطعةٍ نصٌّ لا ينكسر: إن ضاق السطر نزلت القطعة كاملةً (الحجم · التاريخ بوقته) لا «dec/» في سطرٍ وبقيّته في آخر
+    // نسخة التطبيق تُؤرَّخ من اسمها (ساعة الهاتف) لا من ساعة الراوتر — قد تكون خاطئةً بسنوات؛ وغيرها بما سجّله الراوتر
+    String two(int n) => n.toString().padLeft(2, '0');
+    final at = f.takenAt;
     final meta = [
       if (f.sizeBytes != null) iso(formatBytes(f.sizeBytes!)),
-      if (f.created.isNotEmpty) iso(f.created),
+      if (at != null) iso('${at.year}-${two(at.month)}-${two(at.day)} ${two(at.hour)}:${two(at.minute)}') else if (f.created.isNotEmpty) iso(f.created),
       if (!f.ours) tl('ليست من التطبيق'),
     ];
     return Padding(
